@@ -4,9 +4,9 @@
 ---
 
 ## 📌 Metadados da Última Sessão
-- **Última Atualização:** 18/11/2026 21:35
-- **Data da Apresentação:** Quarta-feira (18/11/2026) · Seminário Iteração 3 (`sem3`) / Tópicos Avançados em IA (AI4Good) / UFRPE
-- **Branch Ativo:** `main` (v3.8 integrada via `feature/grafoparada-v3.8-gps-laya-maranguape-device-auth` — GPS real na Laya, `UFRPE -> Maranguape 2` / `1953 · Maranguape II / TI Pelópidas`, zero `24:xx`, "Lembrar este dispositivo" em 3 camadas + `device_id` no Neon/SQLite e deck Sem3 MinimalDark · `https://grafoparadaweb.vercel.app`)
+- **Última Atualização:** 22/11/2026 21:26
+- **Data da Apresentação:** Quarta-feira (18/11/2026) · Seminário Iteração 3 (`sem3`) / Tópicos Avançados em IA (AI4Good) / UFRPE · Iteração contínua pós-banca (`v3.9`)
+- **Branch Ativo:** `main` (v3.9 integrada via `feature/grafoparada-v3.9-ux-performance` — horários GTFS nunca invertidos em 393 linhas + `(amanhã)`/`Ponto final`, modo visitante discreto `"Explorar sem cadastro agora"`, cold-start Neon otimizado em `api/_db.js` + cache `/data/` & `/img/` em `vercel.json`, zero `"Parada CTM"`/prefixo duplicado/emojis em modais na visão do passageiro · `https://grafoparadaweb.vercel.app`)
 - **Repositórios GitHub:** [lira-labs/workspace](https://github.com/lira-labs/workspace.git)
 - **Harness Principal:** Google Antigravity (Turbo Mode)
 - **Harness de Contingência:** OpenCode (`core/harness/FAILOVER.md`)
@@ -14,7 +14,7 @@
 - **Sistema Full Stack Multiagente:** [`core/engineering/SISTEMA_FULLSTACK_MULTIAGENTE.md`](core/engineering/SISTEMA_FULLSTACK_MULTIAGENTE.md)
   - Subagentes Especializados Ativos (`.agents/agents/`): `ux-spec-planner`, `frontend-layout-ui`, `frontend-map-engine`, `backend-engineer`, `db-data-manager`, `transit-trainer`, `qa-gatekeeper`, `visual-design-critic` (acionamento automático garantido em `AGENTS.md` e `.agents/rules/ui_ux_design_system.md`).
 - **Contratos Compartilhados (OpenAPI v2.2.0):** [`contracts/api-contract.yaml`](contracts/api-contract.yaml), [`contracts/data-model.md`](contracts/data-model.md) e [`contracts/integration-notes.md`](contracts/integration-notes.md)
-- **Gatekeeper Pré-Deploy (v3.8):** `pre_flight_check.py` (11/11 blocos, 100% PASS) + Suíte Pytest completa (`test_unitarios_cientificos.py` + `teste_rotinas_e_realocacao.py` + `test_e2e_e_motor.py`: 51/51 PASS) + `hook_continuous_train.py --quick` (`47.2 ms`, `rmr_places=322`) + Auditoria Visual Chrome CDP (`390x844` e `1280x800`: 0 overflow, 0 console/JS errors) + Hooks Antigravity (`.agents/hooks.json` / `.agents/hooks/agent_guard.py`) + Skill `.agents/skills/unslop/`
+- **Gatekeeper Pré-Deploy (v3.9):** `pre_flight_check.py` (11/11 blocos, 100% PASS) + Suíte Pytest completa (`test_e2e_e_motor.py` + `test_unitarios_cientificos.py`: 41/41 PASS, 0 failed, 0 skipped) + `hook_continuous_train.py --quick` (`126.5 ms`, `rmr_places=322`) + Auditoria Visual Chrome CDP (`390x844` e `1280x800`: 0 overflow, 0 console/JS errors) + Hooks Antigravity (`.agents/hooks.json` / `.agents/hooks/agent_guard.py`) + Skill `.agents/skills/unslop/`
 - **Ambientes Sincronizados:**
   - *Notebook*: `D:\workspace`
   - *Desktop*: `C:\Users\ccunh\Documents\workspace` (Instância Antigravity: `Desktop-Caua`)
@@ -34,6 +34,27 @@
 ---
 
 ## ✅ O que foi Concluído nesta Sessão
+
+### 0l. Rodada 1 de Melhorias UX, GTFS, Cold-Start & Anti-AI-Slop (`feature/grafoparada-v3.9-ux-performance`, 22/11/2026)
+- **Diagnóstico ao vivo em `https://grafoparadaweb.vercel.app` & Fluxo Multiagente Completo:**
+  - Ciclo completo executado: `ux-spec-planner` -> `backend-engineer` + `frontend-map-engine` + `frontend-layout-ui` -> `qa-gatekeeper` -> `visual-design-critic` (2 rodadas até **APPROVED**).
+- **Correção Crítica de Horários GTFS & Checkpoints (`code/grafoparada_web/real_transit_engine.js`, `index.html`):**
+  - Resolvido bug em 145 combinações linha/sentido onde `max(stop_offsets_min) > duration_min` (e 40 bordas de arredondamento em paradas finais), que fazia `#resting-gtfs-schedule-meta` exibir horários invertidos (`sai 20:39 · chega ~20:35`).
+  - `getScheduledEstimate()` agora usa `effectiveDurationMin = Math.max(durationMin, maxOffsetMin)`, compara em minutos arredondados (`isAtOrPastEnd`), expõe `isTerminalStop` quando no ponto final e filtra `tiCheckpoints` já ultrapassados (`offset_min >= offsetMin`).
+  - `updateRestingGtfsScheduleMeta()` e Laya IA passam a indicar explicitamente `(amanhã)` quando `isNextDay === true` e `"Ponto final"` na última parada.
+- **Modo Visitante Discreto no Onboarding (`code/grafoparada_web/index.html`):**
+  - Adicionados `#btn-onb-guest-step1` e `#btn-onb-guest-step2` (`"Explorar sem cadastro agora"`) + `enterGuestExploreMode()` (`grafoparada_guest_mode="true"`), liberando Home, Mapa e Laya IA sem bloquear visitantes/avaliadores, preservando o boot limpo abrindo Passo 1, o cadastro em 2 passos, `"Lembrar este dispositivo"` e opção `#btn-profile-register-now` no Perfil para cadastrar depois.
+- **Resiliência de Cold Start Neon, Boot & Cache Vercel (`code/grafoparada_web/api/_db.js`, `vercel.json`, `index.html`):**
+  - `ensureSchema(sql)` em `api/_db.js` otimizado com fast-path único via `information_schema.columns` (62 colunas) e `pg_indexes` (8 índices): reduz cold start de **24 queries DDL sequenciais para 1 query** (mantendo fallback DDL agrupado via `Promise.all` se faltar algo).
+  - `vercel.json` atualizado com cache HTTP para `/data/(.*)` (`max-age=3600, stale-while-revalidate=86400`) e `/img/(.*)` (`max-age=86400, stale-while-revalidate=604800`).
+  - `index.html`: removida chamada duplicada de `refreshCloudTelemetryUI()` em `1600ms`, adicionada coalescência in-flight (`_gpTelemetryPromise`) + throttle 5s, timeout de cold-start elevado para `8500ms` sem fallback redundante de `user_id` em erro de rede, e hidratação local otimista imediata quando `onboarding_done === true`.
+- **Higiene Visual Anti-AI-Slop (`code/grafoparada_web/index.html`):**
+  - Eliminado prefixo duplicado (`"Linha 199 · 199 · Camela / TI Cabo"` -> `"Linha 199 · Camela / TI Cabo"`) via `gpStripLineCodePrefix()` / `gpFormatLineTitle()`.
+  - Removido todo resquício de `"Parada CTM"` na visão do passageiro (`applyAdaptivePreviewUI`, `getDynamicQueimaContext`, `#queima-stop-label`, `NIGHT_BEACON_MAIN_LINES`) e substituídos emojis de UI em `#modal-vem`, `#modal-safe-disembark`, `#modal-flood`, `#modal-data-origin`, `solveLostGuideQuery` e alertas de alagamento/pane por ícones `.gp-svg`.
+- **Verificação Final (`v3.9`):**
+  - `pre_flight_check.py`: **11/11 blocos (100% PASS)**.
+  - `pytest code/grafoparada_tec -v`: **41/41 PASS** (inclui novo `test_v39_horarios_nao_invertidos_e_dia_seguinte` cobrindo >2.000 paradas nas 393 linhas + `TestRealBrowserE2E` validando visitante, zero `"Parada CTM"` e zero emojis).
+  - `visual-design-critic`: **APPROVED** em Mobile `390x844` e Desktop `1280x800` (`overflowX=0`, `0` erros de console/JS).
 
 ### 0k. Ciclo v3.1: Neon Postgres + `GEMINI_API_KEY` na Vercel, Recuperação por Contato, Check-in Cidadão & Métricas ao Vivo (`feature/grafoparada-v3-db-cadastro`, 16/11/2026)
 - **Provisionamento Nuvem Completo na Vercel (`caualira-3186/grafoparada_web`):**
@@ -768,18 +789,16 @@
 
 ---
 
-## 📋 Próximos Passos para a Próxima Sessão (GrafoParada · Banca 17/11/2026 & Promoção v3.1)
-1. **Promoção Controlada `feature/grafoparada-v3-db-cadastro` -> `main` (quando desejar publicar na URL oficial `https://grafoparadaweb.vercel.app`):**
-   - `Neon Postgres` (`grafoparada-db`) e `GEMINI_API_KEY` já estão ativos na Vercel em `Production` e `Preview`.
-   - Testar o Preview v3.1 atualizado no navegador; quando aprovado pelo usuário, rodar `git merge --no-ff feature/grafoparada-v3-db-cadastro` na `main` (somente após `pre_flight_check.py` + `pytest`) e `git push origin main`.
-2. **Treino Contínuo Agendado:**
-   - Usar `/schedule` (ou agendador do sistema) chamando `uv run --project code/grafoparada_tec python code/grafoparada_tec/hook_continuous_train.py --retrain` (com `GRAFOPARADA_API_BASE=https://grafoparadaweb.vercel.app` após promover para `main`) para puxar check-ins reais do Neon Postgres e retreinar o ST-GCN continuamente.
-3. **Ensaio Geral da Apresentação (`17/11/2026`):**
-   - Passar roteiro completo (`Cadastro + Autocomplete RMR` / `Home` -> `Mapa Ao Vivo + Check-in na Parada` -> `Laya Voz Sulafat` -> `Central CTM` -> `Pesquisa & Banca`) com [GrafoParada_Seminario2_CauaLira.pptx](code/grafoparada_web/GrafoParada_Seminario2_CauaLira.pptx) e `https://grafoparadaweb.vercel.app/roteiro.html`.
-4. **Higiene Opcional de Branches:**
-   - Avaliar mover o commit local `4a553ea` (`feat(eso2): adiciona apresentacao final de equiparacao ESO II`, hoje em `feature/grafoparada-voice`) para `feature/eso2-equiparacao-slides` sem tocar na `main`.
+## 📋 Próximos Passos para a Próxima Sessão (GrafoParada · Rodada 2 após Críticas do GPT)
+1. **Receber a Crítica do GPT sobre `https://grafoparadaweb.vercel.app` (v3.9):**
+   - Enviar ao GPT o link oficial `https://grafoparadaweb.vercel.app` com o resumo das melhorias da `v3.9` (horários GTFS corrigidos, modo visitante no onboarding, cold-start Neon/cache Vercel, copy limpa sem `"Parada CTM"`/emojis).
+   - Trazer os pontos críticos/sugestões do GPT para iniciar a **Rodada 2 de melhorias** em uma nova branch `feature/grafoparada-v3.10-...` criada a partir da `main`.
+2. **Validar em Campo no Celular Real (após Deploy Vercel `main`):**
+   - Testar no smartphone o fluxo `"Explorar sem cadastro agora"`, busca/rotina e check-in na parada, verificando latência inicial de `/api/register` e `/api/telemetry` no Neon Postgres.
+3. **Treino Contínuo Periódico:**
+   - Quando houver novos check-ins reais acumulados no Neon Postgres, rodar `uv run --project code/grafoparada_tec python code/grafoparada_tec/hook_continuous_train.py --retrain` (com `GRAFOPARADA_API_BASE=https://grafoparadaweb.vercel.app`).
 
 ---
 
 ## ⚡ Prompt de 1 Linha para o Próximo Agente
-> *"Estamos continuando o projeto GrafoParada antes da banca de 17/11. Execute `git pull`, leia `AGENTS.md` e `HANDOFF.md` (seção `0i` e Próximos Passos), abra uma branch limpa a partir da `main` se formos editar código e me diga o status atual da produção na Vercel e os próximos testes."*
+> *"Estou continuando as rodadas de melhoria do GrafoParada em outra máquina. Execute `git pull origin main`, leia `AGENTS.md` e `HANDOFF.md` (seção `0l` e Próximos Passos), abra uma branch limpa `feature/grafoparada-*` a partir da `main` e aguarde as críticas do GPT sobre `https://grafoparadaweb.vercel.app` para iniciarmos a próxima rodada."*

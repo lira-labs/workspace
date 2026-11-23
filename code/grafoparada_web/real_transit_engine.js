@@ -2186,18 +2186,33 @@
       const nextDepMin = Math.round(isNextDay ? adjustedDeps[0] : upcomingToday[0]);
       const originDepMin = Math.round(nextDepMin - offsetMin);
       const durationMin = sched.duration_min != null ? Number(sched.duration_min) : null;
-      const arrivalAtDestFormatted = (durationMin != null && Number.isFinite(durationMin))
-        ? fmtMin(originDepMin + durationMin)
+      const maxOffsetMin = offsets.reduce((mx, v) => {
+        const n = (v != null && v !== '') ? Number(v) : NaN;
+        return Number.isFinite(n) && n > mx ? n : mx;
+      }, 0);
+      const effectiveDurationMin = (durationMin != null && Number.isFinite(durationMin))
+        ? Math.max(durationMin, maxOffsetMin)
+        : (maxOffsetMin > 0 ? maxOffsetMin : null);
+      const rawArrMin = effectiveDurationMin != null ? Math.round(originDepMin + effectiveDurationMin) : null;
+      const isAtOrPastEnd = Boolean(effectiveDurationMin != null && (offsetMin >= effectiveDurationMin || nextDepMin >= rawArrMin));
+      const isTerminalStop = isAtOrPastEnd;
+      const arrivalAtDestFormatted = (effectiveDurationMin != null && !isAtOrPastEnd)
+        ? fmtMin(rawArrMin)
         : null;
       const rawCheckpoints = Array.isArray(dirObj.ti_checkpoints) ? dirObj.ti_checkpoints : [];
-      const tiCheckpoints = rawCheckpoints.map(cp => ({
-        stop_id: cp && cp.stop_id != null ? String(cp.stop_id) : null,
-        stop_name: this._formatDisplayName((cp && cp.stop_name) || ''),
-        stop_idx: cp && cp.stop_idx != null ? Number(cp.stop_idx) : null,
-        offset_min: cp && cp.offset_min != null ? Number(cp.offset_min) : 0,
-        role: (cp && cp.role) || 'integracao',
-        estimatedPassFormatted: fmtMin(originDepMin + (Number(cp && cp.offset_min) || 0))
-      }));
+      const tiCheckpoints = rawCheckpoints
+        .filter(cp => (Number(cp && cp.offset_min) || 0) >= offsetMin)
+        .map(cp => {
+          const cpOffset = Number(cp && cp.offset_min) || 0;
+          return {
+            stop_id: cp && cp.stop_id != null ? String(cp.stop_id) : null,
+            stop_name: this._formatDisplayName((cp && cp.stop_name) || ''),
+            stop_idx: cp && cp.stop_idx != null ? Number(cp.stop_idx) : null,
+            offset_min: cp && cp.offset_min != null ? Number(cp.offset_min) : 0,
+            role: (cp && cp.role) || 'integracao',
+            estimatedPassFormatted: fmtMin(originDepMin + cpOffset)
+          };
+        });
 
       const waitMin = isNextDay
         ? Math.max(0, Math.round((1440 - nowMin) + adjustedDeps[0]))
@@ -2222,6 +2237,7 @@
         nextDepMin,
         nextDepFormatted: fmtMin(nextDepMin),
         arrivalAtDestFormatted,
+        isTerminalStop,
         tiCheckpoints,
         waitMin,
         isNextDay,
@@ -4174,7 +4190,7 @@
         const firstCode = opt.codes && opt.codes[0] ? opt.codes[0] : null;
         const sched = firstCode ? this.getScheduledEstimate(firstCode, 'ida') : null;
         const schedBadgeHtml = sched
-          ? `<span class="gp-badge-gtfs" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; padding:1px 5px; border-radius:5px; font-size:9.5px; font-weight:800; line-height:1.25;">${this.escapeHtml(sched.provenanceLabel)} · Próx. ${this.escapeHtml(sched.nextDepFormatted)} (${sched.waitMin} min)</span>`
+          ? `<span class="gp-badge-gtfs" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; padding:1px 5px; border-radius:5px; font-size:9.5px; font-weight:800; line-height:1.25;">${this.escapeHtml(sched.provenanceLabel)} · Próx. ${this.escapeHtml(sched.nextDepFormatted)}${sched.isNextDay ? ' (dia seguinte)' : ''} (${sched.waitMin} min)</span>`
           : '';
         const schedExtraText = sched
           ? ` · ${sched.headwayMin != null ? `Intervalo ${sched.headwayMin} min · ` : ''}1º ${this.escapeHtml(sched.firstDep)} / Último ${this.escapeHtml(sched.lastDep)}`
@@ -4220,7 +4236,7 @@
         const destStopLabel = plan.destStop ? plan.destStop.name : (plan.destCorridor && plan.destCorridor.stopName) || plan.destLabel;
         const waitStr = plan.originStop
           ? `${plan.originStop.wait_gps_min || 3} min (Telemetria PE-60)`
-          : (mainSched ? `Próx. ${mainSched.nextDepFormatted} (${mainSched.waitMin} min · ${mainSched.provenanceLabel})` : 'Horário Programado · GTFS');
+          : (mainSched ? `Próx. ${mainSched.nextDepFormatted}${mainSched.isNextDay ? ' (dia seguinte)' : ''} (${mainSched.waitMin} min · ${mainSched.provenanceLabel})` : 'Horário Programado · GTFS');
         const tripDur = plan.telemetryEtaMin
           ? this.formatDurationHuman(plan.telemetryEtaMin)
           : (mainSched && mainSched.durationMin ? this.formatDurationHuman(mainSched.durationMin) : formatDuration(mainRoute.totalMin || 25));
@@ -4234,7 +4250,7 @@
         }
 
         const schedSpeech = mainSched
-          ? ` Próxima saída às ${mainSched.nextDepFormatted}.`
+          ? ` Próxima saída ${mainSched.isNextDay ? 'do dia seguinte ' : ''}às ${mainSched.nextDepFormatted}.`
           : '';
         return {
           intent: 'trip_plan',
@@ -4269,7 +4285,7 @@
           : '';
 
         const schedLineHtml = leg1Sched
-          ? `<div style="font-size:10px; color:#065f46; font-weight:700; line-height:1.25; margin-bottom:2px;">${this.escapeHtml(leg1Sched.provenanceLabel)} (${this.escapeHtml(leg1Sched.routeCode)}): próx. ${this.escapeHtml(leg1Sched.nextDepFormatted)} (em ${leg1Sched.waitMin} min) · 1º ${this.escapeHtml(leg1Sched.firstDep)} / Último ${this.escapeHtml(leg1Sched.lastDep)}</div>`
+          ? `<div style="font-size:10px; color:#065f46; font-weight:700; line-height:1.25; margin-bottom:2px;">${this.escapeHtml(leg1Sched.provenanceLabel)} (${this.escapeHtml(leg1Sched.routeCode)}): próx. ${this.escapeHtml(leg1Sched.nextDepFormatted)}${leg1Sched.isNextDay ? ' (dia seguinte)' : ''} (em ${leg1Sched.waitMin} min) · 1º ${this.escapeHtml(leg1Sched.firstDep)} / Último ${this.escapeHtml(leg1Sched.lastDep)}</div>`
           : '';
 
         const html = nightSafetyBanner +
@@ -4364,12 +4380,12 @@
         const cleanLastDep = this._normalizeTimeStr(sched.lastDep);
         const cleanFirstArr = sched.firstArr ? this._normalizeTimeStr(sched.firstArr) : null;
         const cleanLastArr = sched.lastArr ? this._normalizeTimeStr(sched.lastArr) : null;
-        const arrivalLineHtml = (isAskingArrivalOrTiEarly && (sched.arrivalAtDestFormatted || cleanFirstArr || cleanLastArr))
-          ? `• <strong>Chegada prevista no terminal (${this.escapeHtml(sched.provenanceLabel)}):</strong> ${sched.arrivalAtDestFormatted ? `<strong>${this.escapeHtml(sched.arrivalAtDestFormatted)}</strong>` : 'n/d'}` +
+        const arrivalLineHtml = (isAskingArrivalOrTiEarly && (sched.arrivalAtDestFormatted || sched.isTerminalStop || cleanFirstArr || cleanLastArr))
+          ? `• <strong>Chegada prevista no terminal (${this.escapeHtml(sched.provenanceLabel)}):</strong> ${sched.isTerminalStop ? '<strong>Terminal final (ponto de chegada)</strong>' : (sched.arrivalAtDestFormatted ? `<strong>${this.escapeHtml(sched.arrivalAtDestFormatted)}</strong>${sched.isNextDay ? ' (dia seguinte)' : ''}` : 'n/d')}` +
             (cleanFirstArr && cleanLastArr ? ` (1ª chegada: <strong>${this.escapeHtml(cleanFirstArr)}</strong> · Última: <strong>${this.escapeHtml(cleanLastArr)}</strong>)` : '') + `<br>`
           : '';
         const tiCheckpointsHtml = (isAskingArrivalOrTiEarly && Array.isArray(sched.tiCheckpoints) && sched.tiCheckpoints.length > 0)
-          ? `• <strong>Checkpoints em TIs (${this.escapeHtml(sched.provenanceLabel)}):</strong> ${sched.tiCheckpoints.slice(0, 5).map(cp => `${this.escapeHtml(this._formatDisplayName(cp.stop_name))} (<strong>${this.escapeHtml(cp.estimatedPassFormatted)}</strong>)`).join(' → ')}<br>`
+          ? `• <strong>Checkpoints em TIs (${this.escapeHtml(sched.provenanceLabel)}):</strong> ${sched.tiCheckpoints.slice(0, 5).map(cp => `${this.escapeHtml(this._formatDisplayName(cp.stop_name))} (<strong>${this.escapeHtml(cp.estimatedPassFormatted)}${sched.isNextDay ? ' · dia seguinte' : ''}</strong>)`).join(' → ')}<br>`
           : '';
         const titleLabel = this._formatDisplayName(rkSummary.fullLabel || `${sched.routeCode} · ${sched.routeName}`);
         return `<div style="display:inline-flex; align-items:center; gap:5px; font-weight:800; margin-bottom:4px;">${this._layaSvgIcon('clock', 14)}<span>Linha ${this.escapeHtml(titleLabel)}</span></div><br>` +
@@ -4498,7 +4514,7 @@
             speechTone: 'info',
             speech: this._formatBriefSpeech(
               corrSched
-                ? `Obrigado pela correção! Anotei sua observação sobre a linha ${corrCode}${corrPlaceLabel ? ' para ' + corrPlaceLabel : ''}. Próxima saída às ${corrSched.nextDepFormatted}, operando de ${corrSched.firstDep} até ${corrSched.lastDep}.`
+                ? `Obrigado pela correção! Anotei sua observação sobre a linha ${corrCode}${corrPlaceLabel ? ' para ' + corrPlaceLabel : ''}. Próxima saída ${corrSched.isNextDay ? 'do dia seguinte ' : ''}às ${corrSched.nextDepFormatted}, operando de ${corrSched.firstDep} até ${corrSched.lastDep}.`
                 : `Obrigado pela correção! Anotei sua observação sobre a linha ${corrCode}${corrPlaceLabel ? ' para ' + corrPlaceLabel : ''}.`
             )
           };
@@ -4829,8 +4845,8 @@
               ? `<div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; padding:7px 9px; margin:7px 0; font-size:11px; line-height:1.4;">• <strong>Sem GPS em tempo real (GTFS-RT indisponível para esta linha):</strong> Os horários acima refletem a tabela oficial <strong>${this.escapeHtml(sched.provenanceLabel)}</strong>.</div>`
               : '') + transferHtml;
             const arrivalSpeech = isAskingArrivalOrTi && sched.arrivalAtDestFormatted
-              ? ` Chegada prevista no terminal final às ${sched.arrivalAtDestFormatted}.`
-              : '';
+              ? ` Chegada prevista no terminal final às ${sched.arrivalAtDestFormatted}${sched.isNextDay ? ' do dia seguinte' : ''}.`
+              : (isAskingArrivalOrTi && sched.isTerminalStop ? ' Você já está no terminal final da linha.' : '');
             return {
               intent: 'schedule_lookup',
               type: 'bus_status',
@@ -4848,7 +4864,7 @@
                 const waypointsSpeech = rkSummary.waypoints.length > 0
                   ? `, passando por ${rkSummary.waypoints.slice(0, 4).join(', ')}`
                   : '';
-                return this._formatBriefSpeech(`A linha ${sched.routeCode} ${routeDescSpeech}${waypointsSpeech}. Próxima saída às ${sched.nextDepFormatted}, em ${sched.waitMin} minutos, operando de ${sched.firstDep} até ${sched.lastDep}.${arrivalSpeech}`, 360);
+                return this._formatBriefSpeech(`A linha ${sched.routeCode} ${routeDescSpeech}${waypointsSpeech}. Próxima saída ${sched.isNextDay ? 'do dia seguinte ' : ''}às ${sched.nextDepFormatted}, em ${sched.waitMin} minutos, operando de ${sched.firstDep} até ${sched.lastDep}.${arrivalSpeech}`, 360);
               })()
             };
           }
@@ -4871,7 +4887,7 @@
                 provenanceLabel: strongSched.provenanceLabel,
                 html: buildGtfsScheduleCard(strongSched, null, ''),
                 speechTone: 'info',
-                speech: this._formatBriefSpeech(`A linha ${strongSched.routeCode} ${routeDescSpeech}. Próxima saída às ${strongSched.nextDepFormatted}, em ${strongSched.waitMin} minutos.`, 360)
+                speech: this._formatBriefSpeech(`A linha ${strongSched.routeCode} ${routeDescSpeech}. Próxima saída ${strongSched.isNextDay ? 'do dia seguinte ' : ''}às ${strongSched.nextDepFormatted}, em ${strongSched.waitMin} minutos.`, 360)
               };
             }
           }
@@ -4896,7 +4912,7 @@
             const linesListHtml = enriched.map(s =>
               `<div style="padding:5px 7px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:4px; font-size:11px; background:#fff;">` +
                 `<strong>${this.escapeHtml(this.getLineDisplayName(s.routeCode) || `${s.routeCode} · ${s.routeName}`)}</strong><br>` +
-                `Próx. <strong>${this.escapeHtml(s.nextDepFormatted)}</strong> (${s.waitMin} min) · 1º ${this.escapeHtml(s.firstDep)} / Último ${this.escapeHtml(s.lastDep)}${s.headwayMin != null ? ` · Intervalo ${s.headwayMin} min` : ''}` +
+                `Próx. <strong>${this.escapeHtml(s.nextDepFormatted)}</strong>${s.isNextDay ? ' (dia seguinte)' : ''} (${s.waitMin} min) · 1º ${this.escapeHtml(s.firstDep)} / Último ${this.escapeHtml(s.lastDep)}${s.headwayMin != null ? ` · Intervalo ${s.headwayMin} min` : ''}` +
               `</div>`
             ).join('');
             const stopsHtml = nearbyStops.length
@@ -4916,7 +4932,7 @@
               provenanceLabel: mainSched.provenanceLabel,
               html,
               speechTone: 'info',
-              speech: this._formatBriefSpeech(`Para ${rmrPlaceMatch.label}, a linha ${mainSched.routeCode} sai às ${mainSched.nextDepFormatted}, em ${mainSched.waitMin} minutos, operando de ${mainSched.firstDep} até ${mainSched.lastDep}.`)
+              speech: this._formatBriefSpeech(`Para ${rmrPlaceMatch.label}, a linha ${mainSched.routeCode} sai ${mainSched.isNextDay ? 'no dia seguinte ' : ''}às ${mainSched.nextDepFormatted}, em ${mainSched.waitMin} minutos, operando de ${mainSched.firstDep} até ${mainSched.lastDep}.`)
             };
           }
         }
@@ -4941,7 +4957,7 @@
               provenanceLabel: sched.provenanceLabel,
               html: buildGtfsScheduleCard(sched, stopName, crowdInfoHtml),
               speechTone: 'info',
-              speech: this._formatBriefSpeech(`Para ${matchedCorridor ? matchedCorridor.label : 'a linha ' + best.code}, a linha ${best.code} sai às ${sched.nextDepFormatted}, em ${sched.waitMin} minutos.`)
+              speech: this._formatBriefSpeech(`Para ${matchedCorridor ? matchedCorridor.label : 'a linha ' + best.code}, a linha ${best.code} sai ${sched.isNextDay ? 'no dia seguinte ' : ''}às ${sched.nextDepFormatted}, em ${sched.waitMin} minutos.`)
             };
           }
 
@@ -5019,14 +5035,14 @@
             provenanceLabel: activeSched.provenanceLabel,
             html: buildGtfsScheduleCard(activeSched, activeStop, ''),
             speechTone: 'info',
-            speech: this._formatBriefSpeech(`Perto de ${activeStop}, a linha ${activeCode} sai às ${activeSched.nextDepFormatted}, em ${activeSched.waitMin} minutos.`)
+            speech: this._formatBriefSpeech(`Perto de ${activeStop}, a linha ${activeCode} sai ${activeSched.isNextDay ? 'no dia seguinte ' : ''}às ${activeSched.nextDepFormatted}, em ${activeSched.waitMin} minutos.`)
           };
         }
 
         const html = `<div style="display:inline-flex; align-items:center; gap:5px; font-weight:800; margin-bottom:6px;">${this._layaSvgIcon('bus', 14)}<span>Sua Linha Mais Próxima: ${this.escapeHtml(activeCode)} · ${this.escapeHtml(activeRouteName)}</span></div><br>` +
           `• <strong>Parada detectada:</strong> ${this.escapeHtml(activeStop)}<br>` +
           `• <strong>Próximo ônibus previsto:</strong> <strong>${activeEta} minutos</strong> (espera percebida Yap &amp; Cats: <strong>${perceivedActive} min</strong> sob lotação)<br>` +
-          (activeSched ? `• <strong>${this.escapeHtml(activeSched.provenanceLabel)}:</strong> Próx. ${this.escapeHtml(activeSched.nextDepFormatted)} · 1º ${this.escapeHtml(activeSched.firstDep)} / Último ${this.escapeHtml(activeSched.lastDep)}<br>` : '') +
+          (activeSched ? `• <strong>${this.escapeHtml(activeSched.provenanceLabel)}:</strong> Próx. ${this.escapeHtml(activeSched.nextDepFormatted)}${activeSched.isNextDay ? ' (dia seguinte)' : ''} · 1º ${this.escapeHtml(activeSched.firstDep)} / Último ${this.escapeHtml(activeSched.lastDep)}<br>` : '') +
           `• <strong>Indicador Híbrido de Lotação:</strong> Ocupação <strong>Moderada</strong> (~88% APC + série temporal CTM)<br><br>` +
           `<div style="display:flex; flex-wrap:wrap; gap:6px;">` +
           `<button type="button" onclick="if(window.navigateToScreen){window.navigateToScreen('radar');} if(window.trackBusLocation){window.trackBusLocation(true);} if(window.closeLayaModal){window.closeLayaModal();}" style="display:inline-flex; align-items:center; gap:5px; background:#059669; color:#fff; border:none; padding:7px 12px; border-radius:9px; font-size:11.5px; font-weight:800; cursor:pointer;">${this._layaSvgIcon('bus', 13)}<span>Rastrear no Mapa</span></button>` +
@@ -5083,7 +5099,7 @@
           ? this.getStopsForPlace(rmrPlaceMatch.lat, rmrPlaceMatch.lon, rmrPlaceMatch.label, 3)
           : [];
         const schedLineHtml = sched
-          ? `• <strong>${this.escapeHtml(sched.provenanceLabel)}:</strong> Próx. <strong>${this.escapeHtml(sched.nextDepFormatted)}</strong> (em ${sched.waitMin} min) · 1º ${this.escapeHtml(sched.firstDep)} / Último ${this.escapeHtml(sched.lastDep)}${sched.headwayMin != null ? ` · Intervalo ${sched.headwayMin} min` : ''}<br>`
+          ? `• <strong>${this.escapeHtml(sched.provenanceLabel)}:</strong> Próx. <strong>${this.escapeHtml(sched.nextDepFormatted)}</strong>${sched.isNextDay ? ' (dia seguinte)' : ''} (em ${sched.waitMin} min) · 1º ${this.escapeHtml(sched.firstDep)} / Último ${this.escapeHtml(sched.lastDep)}${sched.headwayMin != null ? ` · Intervalo ${sched.headwayMin} min` : ''}<br>`
           : '';
         const stopsLineHtml = nearbyStops.length
           ? `• <strong>Paradas GTFS próximas:</strong> ${nearbyStops.map(s => `${this.escapeHtml(s.stop_name)} (${s.distance_m}m)`).join(', ')}<br>`
@@ -5104,7 +5120,7 @@
           speechTone: 'info',
           speech: this._formatBriefSpeech(
             sched
-              ? `Para ${refLabel}, a linha ${bestCode} opera de ${sched.firstDep} até ${sched.lastDep}, com próxima saída às ${sched.nextDepFormatted}.`
+              ? `Para ${refLabel}, a linha ${bestCode} opera de ${sched.firstDep} até ${sched.lastDep}, com próxima saída ${sched.isNextDay ? 'do dia seguinte ' : ''}às ${sched.nextDepFormatted}.`
               : `Para ${refLabel}, a linha principal é a ${bestCode}.`
           )
         };

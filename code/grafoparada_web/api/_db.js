@@ -46,6 +46,9 @@ function getSqlClient() {
   return _cachedSql;
 }
 
+const EXPECTED_SCHEMA_COLUMNS = 62;
+const EXPECTED_SCHEMA_INDEXES = 8;
+
 async function ensureSchema(sql) {
   if (!sql) return false;
   if (_schemaReadyPromise) {
@@ -53,110 +56,167 @@ async function ensureSchema(sql) {
   }
 
   _schemaReadyPromise = (async () => {
-    await sql`
-      CREATE TABLE IF NOT EXISTS users (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        contact_hint TEXT,
-        consent_at TEXT,
-        device_id TEXT,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      )
-    `;
-    await sql`
-      CREATE TABLE IF NOT EXISTS routines (
-        id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL,
-        origin_city TEXT NOT NULL,
-        origin_neighborhood TEXT,
-        origin_stop_id TEXT,
-        origin_stop_name TEXT NOT NULL,
-        origin_lat DOUBLE PRECISION,
-        origin_lon DOUBLE PRECISION,
-        dest_city TEXT NOT NULL,
-        dest_neighborhood TEXT,
-        dest_stop_id TEXT,
-        dest_stop_name TEXT NOT NULL,
-        dest_lat DOUBLE PRECISION,
-        dest_lon DOUBLE PRECISION,
-        departure_time TEXT,
-        return_time TEXT,
-        preferred_line TEXT,
-        frequency TEXT,
-        legs_json TEXT,
-        transfer_hub_name TEXT,
-        return_origin_name TEXT,
-        updated_at TEXT,
-        created_at TEXT NOT NULL
-      )
-    `;
-    await sql`
-      CREATE TABLE IF NOT EXISTS demand_observations (
-        id SERIAL PRIMARY KEY,
-        user_id TEXT,
-        stop_id TEXT,
-        route_code TEXT NOT NULL,
-        direction TEXT,
-        observed_wait_min DOUBLE PRECISION,
-        predicted_wait_min DOUBLE PRECISION,
-        occupancy_est INTEGER,
-        delay_min DOUBLE PRECISION,
-        wait_report_type TEXT,
-        ti_hub_id TEXT,
-        transfer_ok BOOLEAN,
-        notes TEXT,
-        source TEXT NOT NULL,
-        created_at TEXT NOT NULL
-      )
-    `;
-    await sql`
-      CREATE TABLE IF NOT EXISTS training_runs (
-        id SERIAL PRIMARY KEY,
-        dataset_rows INTEGER NOT NULL,
-        real_observations INTEGER NOT NULL,
-        lines_covered INTEGER NOT NULL,
-        stgcn_mae DOUBLE PRECISION NOT NULL,
-        ols_mae DOUBLE PRECISION NOT NULL,
-        persistence_mae DOUBLE PRECISION NOT NULL,
-        weights_hash TEXT NOT NULL,
-        notes TEXT,
-        created_at TEXT NOT NULL
-      )
-    `;
-    await sql`
-      CREATE TABLE IF NOT EXISTS app_events (
-        id SERIAL PRIMARY KEY,
-        user_id TEXT,
-        event_type TEXT NOT NULL,
-        route_code TEXT,
-        stop_id TEXT,
-        payload_json TEXT,
-        created_at TEXT NOT NULL
-      )
+    // Fast-path em 1 round-trip: evita 24 DDLs sequenciais em cold starts quando o schema já está íntegro.
+    const checkRows = await sql`
+      SELECT
+        (
+          SELECT COUNT(*)::int
+          FROM information_schema.columns
+          WHERE table_schema = current_schema()
+            AND (
+              (table_name = 'users' AND column_name IN ('id', 'name', 'contact_hint', 'consent_at', 'device_id', 'created_at', 'updated_at'))
+              OR (table_name = 'routines' AND column_name IN ('id', 'user_id', 'origin_city', 'origin_neighborhood', 'origin_stop_id', 'origin_stop_name', 'origin_lat', 'origin_lon', 'dest_city', 'dest_neighborhood', 'dest_stop_id', 'dest_stop_name', 'dest_lat', 'dest_lon', 'departure_time', 'return_time', 'preferred_line', 'frequency', 'legs_json', 'transfer_hub_name', 'return_origin_name', 'updated_at', 'created_at'))
+              OR (table_name = 'demand_observations' AND column_name IN ('id', 'user_id', 'stop_id', 'route_code', 'direction', 'observed_wait_min', 'predicted_wait_min', 'occupancy_est', 'delay_min', 'wait_report_type', 'ti_hub_id', 'transfer_ok', 'notes', 'source', 'created_at'))
+              OR (table_name = 'training_runs' AND column_name IN ('id', 'dataset_rows', 'real_observations', 'lines_covered', 'stgcn_mae', 'ols_mae', 'persistence_mae', 'weights_hash', 'notes', 'created_at'))
+              OR (table_name = 'app_events' AND column_name IN ('id', 'user_id', 'event_type', 'route_code', 'stop_id', 'payload_json', 'created_at'))
+            )
+        ) AS col_count,
+        (
+          SELECT COUNT(*)::int
+          FROM pg_indexes
+          WHERE schemaname = current_schema()
+            AND indexname IN (
+              'idx_users_contact_hint_lower',
+              'idx_users_device_id',
+              'idx_routines_user_id',
+              'idx_routines_created_at',
+              'idx_obs_route_code',
+              'idx_obs_created_at',
+              'idx_obs_stop_created',
+              'idx_app_events_type_created'
+            )
+        ) AS idx_count
     `;
 
-    // Migrações idempotentes para bancos já provisionados
-    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS consent_at TEXT`;
-    await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS device_id TEXT`;
-    await sql`ALTER TABLE routines ADD COLUMN IF NOT EXISTS legs_json TEXT`;
-    await sql`ALTER TABLE routines ADD COLUMN IF NOT EXISTS transfer_hub_name TEXT`;
-    await sql`ALTER TABLE routines ADD COLUMN IF NOT EXISTS return_origin_name TEXT`;
-    await sql`ALTER TABLE routines ADD COLUMN IF NOT EXISTS updated_at TEXT`;
-    await sql`ALTER TABLE demand_observations ADD COLUMN IF NOT EXISTS delay_min DOUBLE PRECISION`;
-    await sql`ALTER TABLE demand_observations ADD COLUMN IF NOT EXISTS wait_report_type TEXT`;
-    await sql`ALTER TABLE demand_observations ADD COLUMN IF NOT EXISTS ti_hub_id TEXT`;
-    await sql`ALTER TABLE demand_observations ADD COLUMN IF NOT EXISTS transfer_ok BOOLEAN`;
-    await sql`ALTER TABLE demand_observations ADD COLUMN IF NOT EXISTS notes TEXT`;
+    const checkRow = Array.isArray(checkRows) ? checkRows[0] : null;
+    if (
+      checkRow &&
+      Number(checkRow.col_count) === EXPECTED_SCHEMA_COLUMNS &&
+      Number(checkRow.idx_count) === EXPECTED_SCHEMA_INDEXES
+    ) {
+      return true;
+    }
 
-    await sql`CREATE INDEX IF NOT EXISTS idx_users_contact_hint_lower ON users (LOWER(TRIM(contact_hint)))`;
-    await sql`CREATE INDEX IF NOT EXISTS idx_users_device_id ON users (device_id)`;
-    await sql`CREATE INDEX IF NOT EXISTS idx_routines_user_id ON routines (user_id)`;
-    await sql`CREATE INDEX IF NOT EXISTS idx_routines_created_at ON routines (created_at)`;
-    await sql`CREATE INDEX IF NOT EXISTS idx_obs_route_code ON demand_observations (route_code)`;
-    await sql`CREATE INDEX IF NOT EXISTS idx_obs_created_at ON demand_observations (created_at)`;
-    await sql`CREATE INDEX IF NOT EXISTS idx_obs_stop_created ON demand_observations (stop_id, created_at)`;
-    await sql`CREATE INDEX IF NOT EXISTS idx_app_events_type_created ON app_events (event_type, created_at)`;
+    // Fallback completo e idempotente para banco novo ou schema incompleto
+    await Promise.all([
+      sql`
+        CREATE TABLE IF NOT EXISTS users (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          contact_hint TEXT,
+          consent_at TEXT,
+          device_id TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `,
+      sql`
+        CREATE TABLE IF NOT EXISTS routines (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          origin_city TEXT NOT NULL,
+          origin_neighborhood TEXT,
+          origin_stop_id TEXT,
+          origin_stop_name TEXT NOT NULL,
+          origin_lat DOUBLE PRECISION,
+          origin_lon DOUBLE PRECISION,
+          dest_city TEXT NOT NULL,
+          dest_neighborhood TEXT,
+          dest_stop_id TEXT,
+          dest_stop_name TEXT NOT NULL,
+          dest_lat DOUBLE PRECISION,
+          dest_lon DOUBLE PRECISION,
+          departure_time TEXT,
+          return_time TEXT,
+          preferred_line TEXT,
+          frequency TEXT,
+          legs_json TEXT,
+          transfer_hub_name TEXT,
+          return_origin_name TEXT,
+          updated_at TEXT,
+          created_at TEXT NOT NULL
+        )
+      `,
+      sql`
+        CREATE TABLE IF NOT EXISTS demand_observations (
+          id SERIAL PRIMARY KEY,
+          user_id TEXT,
+          stop_id TEXT,
+          route_code TEXT NOT NULL,
+          direction TEXT,
+          observed_wait_min DOUBLE PRECISION,
+          predicted_wait_min DOUBLE PRECISION,
+          occupancy_est INTEGER,
+          delay_min DOUBLE PRECISION,
+          wait_report_type TEXT,
+          ti_hub_id TEXT,
+          transfer_ok BOOLEAN,
+          notes TEXT,
+          source TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        )
+      `,
+      sql`
+        CREATE TABLE IF NOT EXISTS training_runs (
+          id SERIAL PRIMARY KEY,
+          dataset_rows INTEGER NOT NULL,
+          real_observations INTEGER NOT NULL,
+          lines_covered INTEGER NOT NULL,
+          stgcn_mae DOUBLE PRECISION NOT NULL,
+          ols_mae DOUBLE PRECISION NOT NULL,
+          persistence_mae DOUBLE PRECISION NOT NULL,
+          weights_hash TEXT NOT NULL,
+          notes TEXT,
+          created_at TEXT NOT NULL
+        )
+      `,
+      sql`
+        CREATE TABLE IF NOT EXISTS app_events (
+          id SERIAL PRIMARY KEY,
+          user_id TEXT,
+          event_type TEXT NOT NULL,
+          route_code TEXT,
+          stop_id TEXT,
+          payload_json TEXT,
+          created_at TEXT NOT NULL
+        )
+      `
+    ]);
+
+    // Migrações idempotentes agrupadas por tabela para bancos já provisionados
+    await Promise.all([
+      sql`
+        ALTER TABLE users
+          ADD COLUMN IF NOT EXISTS consent_at TEXT,
+          ADD COLUMN IF NOT EXISTS device_id TEXT
+      `,
+      sql`
+        ALTER TABLE routines
+          ADD COLUMN IF NOT EXISTS legs_json TEXT,
+          ADD COLUMN IF NOT EXISTS transfer_hub_name TEXT,
+          ADD COLUMN IF NOT EXISTS return_origin_name TEXT,
+          ADD COLUMN IF NOT EXISTS updated_at TEXT
+      `,
+      sql`
+        ALTER TABLE demand_observations
+          ADD COLUMN IF NOT EXISTS delay_min DOUBLE PRECISION,
+          ADD COLUMN IF NOT EXISTS wait_report_type TEXT,
+          ADD COLUMN IF NOT EXISTS ti_hub_id TEXT,
+          ADD COLUMN IF NOT EXISTS transfer_ok BOOLEAN,
+          ADD COLUMN IF NOT EXISTS notes TEXT
+      `
+    ]);
+
+    await Promise.all([
+      sql`CREATE INDEX IF NOT EXISTS idx_users_contact_hint_lower ON users (LOWER(TRIM(contact_hint)))`,
+      sql`CREATE INDEX IF NOT EXISTS idx_users_device_id ON users (device_id)`,
+      sql`CREATE INDEX IF NOT EXISTS idx_routines_user_id ON routines (user_id)`,
+      sql`CREATE INDEX IF NOT EXISTS idx_routines_created_at ON routines (created_at)`,
+      sql`CREATE INDEX IF NOT EXISTS idx_obs_route_code ON demand_observations (route_code)`,
+      sql`CREATE INDEX IF NOT EXISTS idx_obs_created_at ON demand_observations (created_at)`,
+      sql`CREATE INDEX IF NOT EXISTS idx_obs_stop_created ON demand_observations (stop_id, created_at)`,
+      sql`CREATE INDEX IF NOT EXISTS idx_app_events_type_created ON app_events (event_type, created_at)`
+    ]);
     return true;
   })().catch((err) => {
     _schemaReadyPromise = null;

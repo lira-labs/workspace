@@ -3052,6 +3052,31 @@
       padding-top: 10px;
       margin-top: 8px;
     }
+    .gp-btn-ghost {
+      width: 100%;
+      min-height: 36px;
+      margin-top: 6px;
+      padding: 6px 10px;
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .gp-btn-ghost:hover,
+    .gp-btn-ghost:focus-visible {
+      background: #f1f5f9;
+      color: var(--text-main);
+      border-color: var(--border-color);
+    }
     .gp-onb-step-head {
       display: flex;
       align-items: center;
@@ -4074,6 +4099,11 @@
           <span id="label-senior-pill">Aa Fácil</span>
         </button>
 
+        <button type="button" id="btn-profile-register-now" class="btn-secondary" style="display:none; margin-bottom:8px; color:var(--brand-green-dark); border-color:var(--brand-green-border); background:var(--brand-green-bg); align-items:center; justify-content:center; gap:7px;" onclick="openOnboardingFromProfile()">
+          <svg class="gp-svg" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          <span>Cadastrar meu nome e rotina</span>
+        </button>
+
         <button type="button" id="btn-logout-device" class="btn-secondary" style="color:var(--danger-red); border-color:var(--danger-border); display:flex; align-items:center; justify-content:center; gap:7px;" onclick="logoutAndRestart()">
           <svg class="gp-svg" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           <span>Sair / Trocar conta neste dispositivo</span>
@@ -4126,6 +4156,7 @@
             <span>Continuar para sua rotina</span>
             <svg class="gp-svg" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </button>
+          <button type="button" id="btn-onb-guest-step1" class="gp-btn-ghost" onclick="enterGuestExploreMode()">Explorar sem cadastro agora</button>
         </form>
       </div>
 
@@ -4194,6 +4225,7 @@
             <svg class="gp-svg" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
             <span>Salvar rotina e começar</span>
           </button>
+          <button type="button" id="btn-onb-guest-step2" class="gp-btn-ghost" onclick="enterGuestExploreMode()">Explorar sem cadastro agora</button>
         </div>
       </div>
     </div>
@@ -4465,13 +4497,15 @@
       <div class="modal-card" style="border:2px solid #f59e0b; max-width:420px; max-height:85vh; overflow-y:auto;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
           <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:22px;">🔬</span>
+            <div style="width:34px; height:34px; border-radius:10px; background:#fef3c7; color:#b45309; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg class="gp-svg gp-svg-lg" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M10 2v7.31"/><path d="M14 9.3V2"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>
+            </div>
             <div>
               <h3 style="font-size:16px; font-weight:800; color:#b45309; margin:0;">Origem dos Dados & Rigor</h3>
               <span style="font-size:11px; color:var(--text-secondary);">Transparência Acadêmica (Real vs Simulado)</span>
             </div>
           </div>
-          <button style="border:none; background:none; font-size:20px; font-weight:800; color:var(--text-muted); cursor:pointer;" onclick="closeDataOriginModal()">✕</button>
+          <button style="border:none; background:none; font-size:20px; font-weight:800; color:var(--text-muted); cursor:pointer;" onclick="closeDataOriginModal()" aria-label="Fechar">✕</button>
         </div>
 
         <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:10px; margin-bottom:12px; font-size:11.5px; color:#92400e; line-height:1.45;">
@@ -4488,23 +4522,23 @@
           <tbody>
             <tr style="border-bottom:1px solid #e2e8f0;">
               <td style="padding:8px; font-weight:700; color:#334155;">Paradas, linhas e trajetos</td>
-              <td style="padding:8px; color:#059669; font-weight:700;">✅ GTFS oficial CTM Grande Recife (393 linhas, 15.239 paradas)</td>
+              <td style="padding:8px; color:#059669; font-weight:700;"><span style="display:inline-flex; align-items:flex-start; gap:5px;"><svg class="gp-svg" style="width:14px; height:14px; flex-shrink:0; margin-top:1px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>GTFS oficial CTM Grande Recife (393 linhas, 15.239 paradas)</span></span></td>
             </tr>
             <tr style="border-bottom:1px solid #e2e8f0;">
               <td style="padding:8px; font-weight:700; color:#334155;">Horários programados</td>
-              <td style="padding:8px; color:#059669; font-weight:700;">✅ GTFS oficial (stop_times.txt)</td>
+              <td style="padding:8px; color:#059669; font-weight:700;"><span style="display:inline-flex; align-items:flex-start; gap:5px;"><svg class="gp-svg" style="width:14px; height:14px; flex-shrink:0; margin-top:1px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>GTFS oficial (stop_times.txt)</span></span></td>
             </tr>
             <tr style="border-bottom:1px solid #e2e8f0;">
               <td style="padding:8px; font-weight:700; color:#334155;">Atrasos e retenções</td>
-              <td style="padding:8px; color:#d97706; font-weight:700;">⚠️ Dados sintéticos (difusão espaço-temporal via matriz Laplaciana)</td>
+              <td style="padding:8px; color:#d97706; font-weight:700;"><span style="display:inline-flex; align-items:flex-start; gap:5px;"><svg class="gp-svg" style="width:14px; height:14px; flex-shrink:0; margin-top:1px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Dados sintéticos (difusão espaço-temporal via matriz Laplaciana)</span></span></td>
             </tr>
             <tr style="border-bottom:1px solid #e2e8f0;">
               <td style="padding:8px; font-weight:700; color:#334155;">Demanda latente do exemplo</td>
-              <td style="padding:8px; color:#0284c7; font-weight:700;">ℹ️ Estimativa ilustrativa de apoio à decisão (IC 90%)</td>
+              <td style="padding:8px; color:#0284c7; font-weight:700;"><span style="display:inline-flex; align-items:flex-start; gap:5px;"><svg class="gp-svg" style="width:14px; height:14px; flex-shrink:0; margin-top:1px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg><span>Estimativa ilustrativa de apoio à decisão (IC 90%)</span></span></td>
             </tr>
             <tr>
               <td style="padding:8px; font-weight:700; color:#334155;">Telemetria contínua real</td>
-              <td style="padding:8px; color:#dc2626; font-weight:700;">🔒 Não disponível publicamente pelo consórcio CTM</td>
+              <td style="padding:8px; color:#dc2626; font-weight:700;"><span style="display:inline-flex; align-items:flex-start; gap:5px;"><svg class="gp-svg" style="width:14px; height:14px; flex-shrink:0; margin-top:1px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Não disponível publicamente pelo consórcio CTM</span></span></td>
             </tr>
           </tbody>
         </table>
@@ -4574,7 +4608,7 @@
         <div style="background:#fff1f2; border:1px solid #fecdd3; border-radius:12px; padding:12px; margin-bottom:12px; font-size:12px; line-height:1.6; color:#881337;">
           <div><strong>• Linha:</strong> <span id="queima-line-label">199 - Camela / TI Cabo</span></div>
           <div><strong>• Coletivo (Simulado):</strong> <span id="queima-vehicle-label">Veículo CTM 199-04 (Placa Fictícia: BRA-0X00)</span></div>
-          <div><strong>• Local:</strong> <span id="queima-stop-label">Parada CTM #030613 · Terminal de Camela</span></div>
+          <div><strong>• Local:</strong> <span id="queima-stop-label">Parada #030613 · Terminal de Camela</span></div>
           <div><strong>• Velocidade no Ponto:</strong> 44 km/h (Passou direto sem parar)</div>
           <div><strong>• Registro Telemétrico:</strong> Simulação de evento de tráfego (KinematicStopFSM_V3)</div>
         </div>
@@ -4595,13 +4629,15 @@
       <div class="modal-card" style="border:2px solid #0284c7; max-width:400px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
           <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:22px;">⏱️</span>
+            <div style="width:34px; height:34px; border-radius:10px; background:#e0f2fe; color:#0284c7; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg class="gp-svg gp-svg-lg" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
             <div>
               <h3 style="font-size:16px; font-weight:800; color:#0284c7; margin:0;">Integração Temporal VEM</h3>
               <span style="font-size:11px; color:var(--text-secondary);">Regulamento CTM · Janela de até 120 Minutos</span>
             </div>
           </div>
-          <button style="border:none; background:none; font-size:20px; font-weight:800; color:var(--text-muted); cursor:pointer;" onclick="closeVemModal()">✕</button>
+          <button style="border:none; background:none; font-size:20px; font-weight:800; color:var(--text-muted); cursor:pointer;" onclick="closeVemModal()" aria-label="Fechar">✕</button>
         </div>
 
         <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:12px; padding:12px; margin-bottom:12px; font-size:12px; line-height:1.5;">
@@ -4611,8 +4647,9 @@
           <div>3. Previsão de chegada no destino pela STGCN com folga de <strong>42 minutos</strong>.</div>
         </div>
 
-        <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:10px; margin-bottom:14px; font-size:11.5px; color:#065f46;">
-          ⏱️ <strong>Monitoramento da Janela (Proposta de Integração):</strong> O sistema acompanha a janela de até 120 minutos do cartão VEM e emite alerta antecipado caso congestionamentos na via ameacem expirar a gratuidade da baldeação.
+        <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:10px; margin-bottom:14px; font-size:11.5px; color:#065f46; display:flex; align-items:flex-start; gap:8px;">
+          <svg class="gp-svg" style="width:15px; height:15px; flex-shrink:0; margin-top:2px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <div><strong>Monitoramento da Janela (Proposta de Integração):</strong> O sistema acompanha a janela de até 120 minutos do cartão VEM e emite alerta antecipado caso congestionamentos na via ameacem expirar a gratuidade da baldeação.</div>
         </div>
 
         <button class="btn-primary" onclick="closeVemModal()" style="background:#0284c7;">Entendido</button>
@@ -4625,13 +4662,15 @@
       <div class="modal-card" style="border:2px solid #9333ea; max-width:400px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
           <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:24px;">🌙</span>
+            <div style="width:34px; height:34px; border-radius:10px; background:#f3e8ff; color:#9333ea; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg class="gp-svg gp-svg-lg" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            </div>
             <div>
               <h3 style="font-size:16px; font-weight:800; color:#9333ea; margin:0;">Parada Segura Noturna</h3>
               <span style="font-size:11px; color:var(--text-secondary);">Lei Estadual nº 15.878/2016 (PE)</span>
             </div>
           </div>
-          <button style="border:none; background:none; font-size:20px; font-weight:800; color:var(--text-muted); cursor:pointer;" onclick="closeSafeDisembarkModal()">✕</button>
+          <button style="border:none; background:none; font-size:20px; font-weight:800; color:var(--text-muted); cursor:pointer;" onclick="closeSafeDisembarkModal()" aria-label="Fechar">✕</button>
         </div>
 
         <div style="background:#fdf4ff; border:1px solid #f0abfc; border-radius:12px; padding:12px; margin-bottom:12px; font-size:12px; line-height:1.5; color:#581c87;">
@@ -4649,7 +4688,8 @@
         </div>
 
         <button class="btn-primary" onclick="speakDriverCourtesyAudio()" style="background:#9333ea; margin-bottom:8px;">
-          🔊 Avisar Motorista com Áudio Cortês
+          <svg class="gp-svg" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span>Avisar Motorista com Áudio Cortês</span>
         </button>
         <button class="btn-secondary" onclick="closeSafeDisembarkModal()">Fechar</button>
       </div>
@@ -4660,13 +4700,15 @@
       <div class="modal-card" style="border:2px solid #0891b2; max-width:400px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
           <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:24px;">🌊</span>
+            <div style="width:34px; height:34px; border-radius:10px; background:#cffafe; color:#0891b2; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg class="gp-svg gp-svg-lg" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>
+            </div>
             <div>
               <h3 style="font-size:16px; font-weight:800; color:#0891b2; margin:0;">Radar Alagamento & Pane</h3>
               <span style="font-size:11px; color:var(--text-secondary);">Simulação de Incidentes em Corredores Metropolitanos</span>
             </div>
           </div>
-          <button style="border:none; background:none; font-size:20px; font-weight:800; color:var(--text-muted); cursor:pointer;" onclick="closeFloodModal()">✕</button>
+          <button style="border:none; background:none; font-size:20px; font-weight:800; color:var(--text-muted); cursor:pointer;" onclick="closeFloodModal()" aria-label="Fechar">✕</button>
         </div>
 
         <div style="background:#ecfeff; border:1px solid #a5f3fc; border-radius:12px; padding:12px; margin-bottom:12px; font-size:12px; line-height:1.5; color:#164e63;">
@@ -4677,12 +4719,14 @@
         </div>
 
         <!-- PROTOCOLO DE SOCORRO DE TRANSBORDO -->
-        <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:10px; margin-bottom:12px; font-size:11.5px; color:#991b1b; line-height:1.4;">
-          <strong>🚨 Protocolo Operacional Sugerido:</strong> Em caso de pane ou retenção severa, o sistema sugere à Central CTM o redirecionamento de coletivo de suporte para transbordo preventivo.
+        <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:10px; margin-bottom:12px; font-size:11.5px; color:#991b1b; line-height:1.4; display:flex; align-items:flex-start; gap:8px;">
+          <svg class="gp-svg" style="width:15px; height:15px; flex-shrink:0; margin-top:2px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div><strong>Protocolo Operacional Sugerido:</strong> Em caso de pane ou retenção severa, o sistema sugere à Central CTM o redirecionamento de coletivo de suporte para transbordo preventivo.</div>
         </div>
 
         <button class="btn-primary" onclick="simulateTransbordoRescue()" style="background:#0891b2; margin-bottom:8px;">
-          🔧 Simular Pane & Resgate por Transbordo
+          <svg class="gp-svg" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg>
+          <span>Simular Pane & Resgate por Transbordo</span>
         </button>
         <button class="btn-secondary" onclick="closeFloodModal()">Fechar</button>
       </div>
@@ -5480,6 +5524,7 @@
         localStorage.removeItem("gp_device_id");
         localStorage.removeItem("gp_user_profile");
         localStorage.removeItem("grafoparada_logged");
+        localStorage.removeItem("grafoparada_guest_mode");
         localStorage.removeItem("grafoparada_user_profile");
         localStorage.removeItem("grafoparada_user_data");
         localStorage.removeItem("grafoparada_custom_routine");
@@ -5589,7 +5634,7 @@
           }
           if (!localStorage.getItem("grafoparada_custom_routine") && existingProfile.id && isHttp) {
             const rCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-            const rTimer = rCtrl ? setTimeout(function() { rCtrl.abort(); }, 4000) : null;
+            const rTimer = rCtrl ? setTimeout(function() { rCtrl.abort(); }, 8500) : null;
             const rResp = await fetch("/api/routine?user_id=" + encodeURIComponent(existingProfile.id), {
               method: "GET",
               signal: rCtrl ? rCtrl.signal : undefined
@@ -5618,12 +5663,50 @@
         return { restored: false, aborted: true };
       }
 
+      const persistedName = String(persisted.name || "").trim();
+      const hasOptimisticSession = Boolean(
+        persisted.onboarding_done === true &&
+        persisted.user_id &&
+        persistedName.length >= 2
+      );
+      if (hasOptimisticSession) {
+        const optNowIso = new Date().toISOString();
+        const optProfile = {
+          id: persisted.user_id,
+          device_id: persisted.device_id || gpGetOrCreateDeviceId(),
+          name: persistedName,
+          contact_hint: persisted.contact_hint || null,
+          created_at: optNowIso,
+          updated_at: optNowIso,
+          onboarding_done: true,
+          sync_status: "restored_local"
+        };
+        try {
+          localStorage.setItem("grafoparada_user_profile", JSON.stringify(optProfile));
+          localStorage.setItem("grafoparada_user_data", JSON.stringify({
+            id: optProfile.id,
+            name: optProfile.name,
+            contact_hint: optProfile.contact_hint
+          }));
+          localStorage.setItem("grafoparada_logged", "true");
+          localStorage.removeItem("grafoparada_guest_mode");
+        } catch (e) {}
+        loadUserData();
+        if (typeof updateHomeGreeting === "function") updateHomeGreeting();
+        const optOnbModal = document.getElementById("modal-onboarding");
+        if (optOnbModal) optOnbModal.style.display = "none";
+        if (typeof leafletMap !== "undefined" && leafletMap) {
+          setTimeout(function() { leafletMap.invalidateSize(); }, 180);
+        }
+      }
+
       let serverUser = null;
       if (isHttp) {
         const fetchUserByQuery = async function(queryStr) {
+          let timer = null;
           try {
             const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-            const timer = ctrl ? setTimeout(function() { ctrl.abort(); }, 4000) : null;
+            timer = ctrl ? setTimeout(function() { ctrl.abort(); }, 8500) : null;
             const resp = await fetch("/api/register?" + queryStr, {
               method: "GET",
               signal: ctrl ? ctrl.signal : undefined
@@ -5631,19 +5714,25 @@
             if (timer) clearTimeout(timer);
             if (resp && resp.ok) {
               const data = await resp.json().catch(function() { return null; });
-              if (data && data.user && data.user.id && data.user.name) {
-                return data.user;
-              }
+              const foundUser = (data && data.user && data.user.id && data.user.name) ? data.user : null;
+              return { ok: true, user: foundUser };
             }
-          } catch (e) {}
-          return null;
+            return { ok: false, user: null };
+          } catch (e) {
+            if (timer) clearTimeout(timer);
+            return { ok: false, user: null };
+          }
         };
 
+        let deviceLookupOk = true;
         if (persisted.device_id) {
-          serverUser = await fetchUserByQuery("device_id=" + encodeURIComponent(persisted.device_id));
+          const devRes = await fetchUserByQuery("device_id=" + encodeURIComponent(persisted.device_id));
+          deviceLookupOk = devRes.ok;
+          serverUser = devRes.user;
         }
-        if (!serverUser && persisted.user_id) {
-          serverUser = await fetchUserByQuery("user_id=" + encodeURIComponent(persisted.user_id));
+        if (!serverUser && deviceLookupOk && persisted.user_id) {
+          const uidRes = await fetchUserByQuery("user_id=" + encodeURIComponent(persisted.user_id));
+          serverUser = uidRes.user;
         }
       }
 
@@ -5696,13 +5785,14 @@
           contact_hint: restoredProfile.contact_hint
         }));
         localStorage.setItem("grafoparada_logged", "true");
+        localStorage.removeItem("grafoparada_guest_mode");
       } catch (e) {}
 
       let restoredRoutine = null;
       if (isHttp && resolvedId) {
         try {
           const rCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-          const rTimer = rCtrl ? setTimeout(function() { rCtrl.abort(); }, 4000) : null;
+          const rTimer = rCtrl ? setTimeout(function() { rCtrl.abort(); }, 8500) : null;
           const rResp = await fetch("/api/routine?user_id=" + encodeURIComponent(resolvedId), {
             method: "GET",
             signal: rCtrl ? rCtrl.signal : undefined
@@ -5711,7 +5801,7 @@
           if (rResp && rResp.ok) {
             const rData = await rResp.json().catch(function() { return null; });
             const firstR = rData && Array.isArray(rData.routines) && rData.routines.length > 0 ? rData.routines[0] : null;
-            if (firstR) {
+            if (firstR && (window._gpAuthSessionEpoch || 0) === startEpoch) {
               restoredRoutine = gpApplyRestoredRoutine(firstR, resolvedId);
             }
           }
@@ -5763,7 +5853,6 @@
       }
       if (typeof refreshCloudTelemetryUI === "function" && typeof window !== "undefined" && String(window.location.protocol || "").startsWith("http")) {
         refreshCloudTelemetryUI();
-        setTimeout(function() { refreshCloudTelemetryUI(); }, 1600);
       }
     });
 
@@ -5780,24 +5869,37 @@
       return null;
     }
 
+    function enterGuestExploreMode() {
+      try {
+        localStorage.setItem("grafoparada_guest_mode", "true");
+      } catch (e) {}
+      const modal = document.getElementById("modal-onboarding");
+      if (modal) modal.style.display = "none";
+      if (typeof loadUserData === "function") loadUserData();
+      if (typeof updateHomeGreeting === "function") updateHomeGreeting();
+      if (typeof navigateToScreen === "function") {
+        navigateToScreen("home", { silent: true });
+      }
+      if (typeof leafletMap !== "undefined" && leafletMap) {
+        setTimeout(function() { leafletMap.invalidateSize(); }, 120);
+      }
+    }
+
     function checkAuthStatus(options) {
       const opts = options || {};
       loadUserData();
       const modal = document.getElementById("modal-onboarding");
       const appMode = (document.body && document.body.dataset.appMode) || "passenger";
       const isLogged = localStorage.getItem("grafoparada_logged") === "true";
+      const isGuest = localStorage.getItem("grafoparada_guest_mode") === "true";
       const profile = getStoredUserProfile();
       const isRegistered = Boolean(isLogged && profile && profile.name);
 
-      if (!isRegistered) {
+      if (!isRegistered && !(isGuest && !opts.forceStep1)) {
         if (modal) {
           if (appMode === "passenger") {
             modal.style.display = "flex";
-            if (profile && profile.name && !opts.forceStep1) {
-              showOnboardingStep1();
-            } else {
-              showOnboardingStep1();
-            }
+            showOnboardingStep1();
           } else {
             modal.style.display = "none";
           }
@@ -6627,14 +6729,28 @@
       return fallbackName ? String(fallbackName).trim() : "";
     }
 
-    function gpFormatLineTitle(code, displayName, fallbackLabel) {
+    function gpStripLineCodePrefix(code, displayName) {
       const c = String(code || "").trim();
       const name = String(displayName || "").trim();
-      if (name) {
-        if (c && name.indexOf(c) === 0) return name;
-        return c ? (c + " · " + name) : name;
+      if (!name) return "";
+      if (!c) return name;
+      const escaped = c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const stripped = name.replace(new RegExp("^" + escaped + "(?:\\s*[·\\-–—:|]\\s*|\\s+)", "i"), "").trim();
+      if (stripped === c || name === c) return "";
+      return stripped;
+    }
+
+    function gpFormatLineTitle(code, displayName, fallbackLabel) {
+      const c = String(code || "").trim();
+      const cleanName = gpStripLineCodePrefix(c, displayName);
+      if (cleanName) {
+        return c ? (c + " · " + cleanName) : cleanName;
       }
-      return String(fallbackLabel || c).trim();
+      const fb = gpStripLineCodePrefix(c, fallbackLabel);
+      if (fb) {
+        return c ? (c + " · " + fb) : fb;
+      }
+      return c || String(fallbackLabel || "").trim();
     }
 
     function gpGetRouteKnowledgeSearchText(code) {
@@ -6862,16 +6978,17 @@
           origUpdateUIForLine(lineData, dirDataOverride, boardIdxOverride);
           if (!lineData || !lineData.code) return;
           const displayName = gpGetLineDisplayName(lineData.code, lineData.name);
-          if (!displayName) return;
+          const cleanName = gpStripLineCodePrefix(lineData.code, displayName) || displayName;
+          if (!cleanName) return;
           const dirData = dirDataOverride || (typeof this.getDirectionData === "function" ? this.getDirectionData(lineData, this.activeDirection) : null);
           const dirTag = (dirData && dirData.dir === "volta") ? "VOLTA" : "IDA";
           const activeHeader = document.getElementById("active-trip-header");
           if (activeHeader) {
-            activeHeader.textContent = "Linha " + lineData.code + " (" + dirTag + ") → " + displayName;
+            activeHeader.textContent = "Linha " + lineData.code + " (" + dirTag + ") → " + cleanName;
           }
           const destTitle = document.getElementById("active-trip-destination-title");
           if (destTitle) {
-            destTitle.textContent = displayName + (dirData && dirData.headsign ? (" · Sentido " + dirData.headsign) : "");
+            destTitle.textContent = cleanName + (dirData && dirData.headsign ? (" · Sentido " + dirData.headsign) : "");
           }
         };
         rt.__gpWrappedUpdateUIForLine = true;
@@ -7352,7 +7469,7 @@
       }
 
       box.style.display = "block";
-      box.innerHTML = "🧭 Calculando o melhor caminho a partir da sua posição atual...";
+      box.innerHTML = '<span style="display:inline-flex; align-items:center; gap:6px;"><svg class="gp-svg" viewBox="0 0 24 24" stroke="currentColor" fill="none"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>Calculando o melhor caminho a partir da sua posição atual...</span>';
 
       const plan = (window.RealTransit && window.RealTransit.RoutePlanner && typeof window.RealTransit.RoutePlanner.planAsync === "function")
         ? await window.RealTransit.RoutePlanner.planAsync("aqui", query, typeof TELEMETRIA !== "undefined" ? TELEMETRIA : [])
@@ -7369,16 +7486,16 @@
       const hubs = (opt && opt.hubs) ? opt.hubs : [];
       const esc = window.RealTransit && window.RealTransit.escapeHtml ? window.RealTransit.escapeHtml.bind(window.RealTransit) : function(s) { return String(s || ""); };
 
-      let stepsHtml = "<div>✅ <strong>Caminho de " + esc(plan.originLabel) + " até " + esc(plan.destLabel) + ":</strong></div>";
+      let stepsHtml = "<div style='display:flex; align-items:center; gap:6px;'><svg class='gp-svg' style='color:#059669;' viewBox='0 0 24 24' stroke='currentColor' fill='none'><path d='M22 11.08V12a10 10 0 1 1-5.93-9.14'/><polyline points='22 4 12 14.01 9 11.01'/></svg><strong>Caminho de " + esc(plan.originLabel) + " até " + esc(plan.destLabel) + ":</strong></div>";
       if (codes.length === 1) {
-        stepsHtml += "<div style='margin-top:6px;'>1️⃣ Embarque na <strong>Linha " + esc(codes[0]) + "</strong> no ponto destacado no mapa (sem troca de ônibus).</div>";
+        stepsHtml += "<div style='margin-top:6px;'>1. Embarque na <strong>Linha " + esc(codes[0]) + "</strong> no ponto destacado no mapa (sem troca de ônibus).</div>";
       } else {
         codes.forEach(function(c, i) {
           const target = i < hubs.length ? hubs[i] : plan.destLabel;
           stepsHtml += "<div style='margin-top:4px;'>" + (i + 1) + "º trecho: pegue a <strong>Linha " + esc(c) + "</strong> até <strong>" + esc(target) + "</strong>.</div>";
         });
       }
-      stepsHtml += "<button type='button' onclick='closeLostModal(); if(typeof selectGoogleMapsOption===\"function\") selectGoogleMapsOption(0);' style='margin-top:10px; width:100%; background:#059669; color:#fff; border:none; border-radius:8px; padding:8px; font-size:12px; font-weight:800; cursor:pointer;'>🗺️ Ver Rota & Minha Parada no Mapa</button>";
+      stepsHtml += "<button type='button' onclick='closeLostModal(); if(typeof selectGoogleMapsOption===\"function\") selectGoogleMapsOption(0);' style='margin-top:10px; width:100%; background:#059669; color:#fff; border:none; border-radius:8px; padding:8px; font-size:12px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;'><svg class='gp-svg' viewBox='0 0 24 24' stroke='currentColor' fill='none'><polygon points='3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21'/><line x1='9' y1='3' x2='9' y2='18'/><line x1='15' y1='6' x2='15' y2='21'/></svg>Ver Rota & Minha Parada no Mapa</button>";
       box.innerHTML = stepsHtml;
     }
 
@@ -7416,6 +7533,8 @@
 
     function openProfileModal() {
       const profile = (typeof getStoredUserProfile === "function" ? getStoredUserProfile() : null) || getUserData();
+      const isLogged = localStorage.getItem("grafoparada_logged") === "true";
+      const isGuest = localStorage.getItem("grafoparada_guest_mode") === "true";
       let routine = null;
       try {
         const rawR = localStorage.getItem("grafoparada_custom_routine");
@@ -7427,8 +7546,13 @@
       const homeEl = document.getElementById("prof-home");
       const workEl = document.getElementById("prof-work");
       const lineEl = document.getElementById("prof-line");
+      const regBtn = document.getElementById("btn-profile-register-now");
 
-      if (nameEl) nameEl.textContent = (profile && profile.name) ? profile.name : "Não cadastrado";
+      if (nameEl) {
+        nameEl.textContent = (profile && profile.name)
+          ? profile.name
+          : (isGuest ? "Não cadastrado (modo visitante)" : "Não cadastrado");
+      }
       if (contactEl) contactEl.textContent = (profile && profile.contact_hint) ? profile.contact_hint : "Não informado";
       if (homeEl) {
         homeEl.textContent = (routine && (routine.origin_stop_name || routine.origin))
@@ -7444,10 +7568,20 @@
         const lineVal = routine && (routine.preferred_line || routine.preferredLine);
         lineEl.textContent = lineVal ? ("Linha " + lineVal) : "Não definida";
       }
+      if (regBtn) {
+        regBtn.style.display = isLogged ? "none" : "flex";
+      }
       if (typeof refreshCloudTelemetryUI === "function") {
         refreshCloudTelemetryUI();
       }
       document.getElementById("modal-profile").style.display = "flex";
+    }
+
+    function openOnboardingFromProfile() {
+      closeProfileModal();
+      const modal = document.getElementById("modal-onboarding");
+      if (modal) modal.style.display = "flex";
+      if (typeof showOnboardingStep1 === "function") showOnboardingStep1();
     }
 
     function closeProfileModal() {
@@ -7541,6 +7675,7 @@
                 contact_hint: recoveredProfile.contact_hint
               }));
               localStorage.setItem("grafoparada_logged", "true");
+              localStorage.removeItem("grafoparada_guest_mode");
             } catch (_storageErr) {}
 
             if (shouldRemember) {
@@ -7784,6 +7919,7 @@
 
     function logoutAndRestart() {
       window._gpAuthSessionEpoch = (window._gpAuthSessionEpoch || 0) + 1;
+      try { localStorage.removeItem("grafoparada_guest_mode"); } catch (e) {}
       gpClearDeviceSession();
       closeProfileModal();
 
@@ -8219,7 +8355,7 @@
     // FAROL NOTURNO DE EMBARQUE (ANTI-QUEIMA DE PARADA)
     // ==========================================
     const NIGHT_BEACON_MAIN_LINES = [
-      { code: "199", dest: "CAMELA ➔ TI CABO", sub: "Parada CTM · Rodovia PE-60 · Embarque Solicitado" },
+      { code: "199", dest: "CAMELA ➔ TI CABO", sub: "Parada · Rodovia PE-60 · Embarque Solicitado" },
       { code: "522", dest: "DOIS IRMÃOS (UFRPE)", sub: "Corredor Rui Barbosa / Caxangá · Embarque Solicitado" },
       { code: "206", dest: "TI BARRO / TI PRAZERES", sub: "Eixo Sul / Integração SEI · Embarque Solicitado" },
       { code: "196", dest: "NOSSA SRA. DO Ó / TI CABO", sub: "Corredor PE-60 / Ipojuca · Embarque Solicitado" }
@@ -8231,7 +8367,7 @@
       const fallbackActiveName = (window.RealTransit && window.RealTransit.activeRoute && window.RealTransit.activeRoute.code === activeCode && window.RealTransit.activeRoute.name)
         ? window.RealTransit.activeRoute.name
         : "";
-      const activeDisplayName = gpGetLineDisplayName(activeCode, fallbackActiveName);
+      const activeDisplayName = gpStripLineCodePrefix(activeCode, gpGetLineDisplayName(activeCode, fallbackActiveName));
       const rName = activeDisplayName
         ? activeDisplayName.toUpperCase()
         : (preset ? preset.dest : ("LINHA " + activeCode + " · RMR"));
@@ -8290,7 +8426,9 @@
       const fallbackRouteName = (window.RealTransit && window.RealTransit.activeRoute && window.RealTransit.activeRoute.name)
         ? window.RealTransit.activeRoute.name
         : (code === "199" ? "Camela / TI Cabo" : "Corredor RMR");
-      const routeName = gpGetLineDisplayName(code, fallbackRouteName) || fallbackRouteName;
+      const routeName = gpStripLineCodePrefix(code, gpGetLineDisplayName(code, fallbackRouteName))
+        || gpStripLineCodePrefix(code, fallbackRouteName)
+        || fallbackRouteName;
       let stopId = "030613";
       let stopName = "Terminal Camela (PE-60)";
       if (window.RealTransit && window.RealTransit.activeRoute && Array.isArray(window.RealTransit.activeRoute.stops)) {
@@ -8299,7 +8437,7 @@
         if (st) {
           stopId = String(st.stop_id || stopId);
           const rawName = String(st.name || "").trim();
-          stopName = (!rawName || /^\d+$/.test(rawName)) ? ("Parada CTM #" + (rawName || stopId)) : rawName;
+          stopName = (!rawName || /^\d+$/.test(rawName)) ? ("Parada #" + (rawName || stopId)) : rawName;
         }
       } else if (window.RealTransit && window.RealTransit.userAdaptState && window.RealTransit.userAdaptState.stopName) {
         stopName = window.RealTransit.userAdaptState.stopName;
@@ -8400,7 +8538,7 @@
       const banner = document.getElementById("flood-alert-banner");
       if (isFloodActive) {
         if (banner) {
-          banner.innerHTML = "🌊 <strong>ALAGAMENTO NA PE-60 (KM 14):</strong> Linha 199 desviada 800m pela marginal. Embarque temporário na UPA de Ipojuca.";
+          banner.innerHTML = '<span style="display:inline-flex; align-items:center; gap:6px; vertical-align:middle;"><svg class="gp-svg" viewBox="0 0 24 24" stroke="currentColor" fill="none"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg><span><strong>ALAGAMENTO NA PE-60 (KM 14):</strong> Linha 199 desviada 800m pela marginal. Embarque temporário na UPA de Ipojuca.</span></span>';
           banner.style.display = "block";
         }
         playSimpleChime();
@@ -8420,7 +8558,7 @@
       closeFloodModal();
       const banner = document.getElementById("flood-alert-banner");
       if (banner) {
-        banner.innerHTML = "🔧 <strong>PANE NO VEÍCULO 199-04:</strong> Carro reserva do TI Cabo despachado para transbordo. Chegada estimada em 7 minutos.";
+        banner.innerHTML = '<span style="display:inline-flex; align-items:center; gap:6px; vertical-align:middle;"><svg class="gp-svg" viewBox="0 0 24 24" stroke="currentColor" fill="none"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span><strong>PANE NO VEÍCULO 199-04:</strong> Carro reserva do TI Cabo despachado para transbordo. Chegada estimada em 7 minutos.</span></span>';
         banner.style.background = "#ea580c";
         banner.style.borderColor = "#fdba74";
         banner.style.display = "block";
@@ -9439,6 +9577,7 @@
       try {
         localStorage.setItem("grafoparada_custom_routine", JSON.stringify(storedRoutine));
         localStorage.setItem("grafoparada_logged", "true");
+        localStorage.removeItem("grafoparada_guest_mode");
       } catch (e) {}
 
       const rememberChkSave = document.getElementById("chk-remember-device");
@@ -9738,7 +9877,7 @@
         chip.type = "button";
         chip.className = "home-nearby-chip";
         chip.textContent = String(item.code);
-        const itemDisplayName = gpGetLineDisplayName(item.code, item.name);
+        const itemDisplayName = gpStripLineCodePrefix(item.code, gpGetLineDisplayName(item.code, item.name));
         chip.title = itemDisplayName ? ("Selecionar linha " + item.code + " · " + itemDisplayName) : ("Selecionar linha " + item.code);
         chip.addEventListener("click", function() {
           selectHomeNearbyLine(item.code);
@@ -9766,21 +9905,22 @@
         el.textContent = "";
         return;
       }
-      const parts = [];
+      const depLabel = "GTFS: sai " + sched.nextDepFormatted + (sched.isNextDay === true ? " (amanhã)" : "");
+      const parts = [depLabel];
       if (sched.arrivalAtDestFormatted) {
-        parts.push("GTFS: sai " + sched.nextDepFormatted);
         parts.push("chega ~" + sched.arrivalAtDestFormatted);
+      } else if (sched.isTerminalStop) {
+        parts.push("Ponto final");
       } else if (Array.isArray(sched.tiCheckpoints) && sched.tiCheckpoints.length > 0) {
-        const cp = sched.tiCheckpoints.find(function(c) { return c && c.stop_name && c.estimatedPassFormatted; });
+        const stopOffset = Number(sched.stopOffsetMin || 0);
+        const validCps = sched.tiCheckpoints.filter(function(c) {
+          return c && c.stop_name && c.estimatedPassFormatted;
+        });
+        const cp = validCps.find(function(c) { return Number(c.offset_min) > stopOffset; })
+          || validCps.find(function(c) { return Number(c.offset_min) >= stopOffset; });
         if (cp) {
-          parts.push("GTFS: sai " + sched.nextDepFormatted);
           parts.push(cp.stop_name + " ~" + cp.estimatedPassFormatted);
         }
-      }
-      if (!parts.length) {
-        el.style.display = "none";
-        el.textContent = "";
-        return;
       }
       if (sched.p90MarginMin != null && Number.isFinite(Number(sched.p90MarginMin))) {
         parts.push("±" + Math.round(Number(sched.p90MarginMin)) + " min");
@@ -9876,7 +10016,7 @@
         const rawSummaryStop = (adapt.stopName || adapt.lineName || "Parada ativa") + distMeters;
         summaryEl.textContent = rawSummaryStop.replace(/\bParada\s+CTM\s+/gi, "Parada ");
         const lineDisplayName = gpGetLineDisplayName(adapt.lineCode, adapt.lineName);
-        if (linePillEl) linePillEl.textContent = "Linha " + adapt.lineCode + (lineDisplayName ? (" · " + lineDisplayName) : "") + " · " + dirLabel;
+        if (linePillEl) linePillEl.textContent = "Linha " + gpFormatLineTitle(adapt.lineCode, lineDisplayName, adapt.lineCode) + " · " + dirLabel;
         if (etaWrapEl) etaWrapEl.style.display = "block";
         if (etaEl) etaEl.textContent = etaVal + " min";
 
@@ -9885,9 +10025,9 @@
             badgeEl.className = "gp-badge gp-badge-pred";
             const isPassenger = !document.body || !document.body.dataset.appMode || document.body.dataset.appMode === "passenger";
             if (adapt.originSource === "gtfs_estimate") {
-              badgeEl.removeAttribute("data-passenger-label");
-              badgeEl.removeAttribute("data-tech-label");
-              badgeEl.textContent = "Grade GTFS · Estimado";
+              badgeEl.setAttribute("data-passenger-label", "Horário Estimado");
+              badgeEl.setAttribute("data-tech-label", "Grade GTFS · Estimado");
+              badgeEl.textContent = isPassenger ? "Horário Estimado" : "Grade GTFS · Estimado";
             } else {
               badgeEl.setAttribute("data-passenger-label", "Previsão IA");
               badgeEl.setAttribute("data-tech-label", "Previsão · ST-GCN");
@@ -9903,7 +10043,10 @@
         } else {
           if (badgeEl) {
             badgeEl.className = "gp-badge gp-badge-real";
-            badgeEl.textContent = "GPS · Previsão ST-GCN";
+            const isPassenger = !document.body || !document.body.dataset.appMode || document.body.dataset.appMode === "passenger";
+            badgeEl.setAttribute("data-passenger-label", "GPS · Previsão IA");
+            badgeEl.setAttribute("data-tech-label", "GPS · Previsão ST-GCN");
+            badgeEl.textContent = isPassenger ? "GPS · Previsão IA" : "GPS · Previsão ST-GCN";
           }
           if (etaSubEl) etaSubEl.textContent = "previsto na parada";
           setHomeHeroCta(primaryCta, "map", "Acompanhar ônibus no mapa", function() { navigateToScreen("radar"); });
@@ -9930,6 +10073,8 @@
       } else if (status === "gps_denied") {
         if (badgeEl) {
           badgeEl.className = "gp-badge gp-badge-alert";
+          badgeEl.removeAttribute("data-passenger-label");
+          badgeEl.removeAttribute("data-tech-label");
           badgeEl.textContent = "GPS indisponível";
         }
         if (linePillEl) linePillEl.textContent = "Localização manual";
@@ -9948,6 +10093,8 @@
       } else if (status === "out_of_coverage") {
         if (badgeEl) {
           badgeEl.className = "gp-badge gp-badge-sim";
+          badgeEl.removeAttribute("data-passenger-label");
+          badgeEl.removeAttribute("data-tech-label");
           badgeEl.textContent = "Fora da RMR";
         }
         if (linePillEl) linePillEl.textContent = "Simulação disponível";
@@ -9963,6 +10110,8 @@
       } else {
         if (badgeEl) {
           badgeEl.className = "gp-badge gp-badge-sim";
+          badgeEl.removeAttribute("data-passenger-label");
+          badgeEl.removeAttribute("data-tech-label");
           badgeEl.textContent = "Buscando GPS";
         }
         if (linePillEl) linePillEl.textContent = "RMR · Rede GTFS";
@@ -10012,12 +10161,12 @@
       const rawStName = (best && best.stop && best.stop.name) ? String(best.stop.name).trim() : "";
       let stopName = "";
       if (rawStName) {
-        stopName = /^\d+$/.test(rawStName) ? ("Parada CTM #" + rawStName) : rawStName;
+        stopName = /^\d+$/.test(rawStName) ? ("Parada #" + rawStName) : rawStName;
       } else if (best && best.stop && best.stop.stop_id) {
-        stopName = "Parada CTM #" + String(best.stop.stop_id).trim() + (best.name ? (" · " + best.name) : "");
+        stopName = "Parada #" + String(best.stop.stop_id).trim() + (best.name ? (" · " + best.name) : "");
       } else {
         const fb = String(labelFallback || "Parada localizada").trim();
-        stopName = /^\d+$/.test(fb) ? ("Parada CTM #" + fb) : fb;
+        stopName = /^\d+$/.test(fb) ? ("Parada #" + fb) : fb;
       }
 
       const distMeters = (best && typeof best.distanceKm === "number") ? Math.round(best.distanceKm * 1000) : null;
@@ -10030,8 +10179,8 @@
         ? " · Também passam aqui: " + ctx.nearbyLines.slice(1, 4).map(function(l) { return l.code; }).join(", ")
         : "";
 
-      const lineDisplayName = gpGetLineDisplayName(lineCode, best && best.name);
-      if (badgeEl) badgeEl.textContent = "Linha " + lineCode + (lineDisplayName ? (" · " + lineDisplayName) : " · Estimativa inteligente") + distStr;
+      const cleanLineName = gpStripLineCodePrefix(lineCode, gpGetLineDisplayName(lineCode, best && best.name));
+      if (badgeEl) badgeEl.textContent = "Linha " + (cleanLineName ? gpFormatLineTitle(lineCode, cleanLineName, lineCode) : (lineCode + " · Estimativa inteligente")) + distStr;
       if (stopEl) stopEl.textContent = stopName;
       if (etaEl) {
         etaEl.textContent = eta + " min";
@@ -10047,7 +10196,7 @@
       }
 
       const prefixEl = document.getElementById("resting-line-prefix");
-      if (prefixEl) prefixEl.textContent = "Linha " + lineCode + (lineDisplayName ? (" · " + lineDisplayName) : " · Mais próxima de você");
+      if (prefixEl) prefixEl.textContent = "Linha " + (cleanLineName ? gpFormatLineTitle(lineCode, cleanLineName, lineCode) : (lineCode + " · Mais próxima de você"));
       updateHomeGreeting();
     }
     const updateLocateScreenUI = applyAdaptivePreviewUI;
@@ -10423,8 +10572,8 @@
       const chip = document.getElementById("route-indicator-chip");
       const label = document.getElementById("route-chip-label");
       if (!chip || !label) return;
-      const displayName = gpGetLineDisplayName(code, name);
-      label.textContent = "Linha " + code + " · " + (displayName || "Trajeto Ativo");
+      const cleanName = gpStripLineCodePrefix(code, gpGetLineDisplayName(code, name));
+      label.textContent = "Linha " + (cleanName ? gpFormatLineTitle(code, cleanName, code) : (String(code || "").trim() + " · Trajeto Ativo"));
       chip.style.display = "flex";
     }
 
@@ -11411,74 +11560,95 @@
       try { if (ctrl) ctrl.abort(); } catch (_e) {}
     }
 
+    let _gpTelemetryPromise = null;
+    let _gpTelemetryLastAt = 0;
+
     async function refreshCloudTelemetryUI(opts) {
       const options = opts || {};
+      const isForced = Boolean(options.manual || options.force);
+      if (_gpTelemetryPromise) {
+        return _gpTelemetryPromise;
+      }
+      const nowMs = Date.now();
+      if (!isForced && _gpTelemetryLastAt > 0 && (nowMs - _gpTelemetryLastAt) < 5000) {
+        return null;
+      }
       const refreshBtn = document.getElementById("btn-ctm-refresh-db");
       if (options.manual && refreshBtn) {
         refreshBtn.disabled = true;
         refreshBtn.textContent = "Atualizando...";
       }
 
-      const rt = window.RealTransit || null;
-      const isHttp = typeof window !== "undefined" && String(window.location.protocol || "").startsWith("http");
-      let summary = {
-        ok: false,
-        available: false,
-        storage: "client_local",
-        counts: { users: 0, routines: 0, demand_observations: 0, training_runs: 0 },
-        latest_training_run: null
-      };
-      const trainStatus = (rt && typeof rt.getModelTrainingStatus === "function") ? rt.getModelTrainingStatus() : null;
+      _gpTelemetryPromise = (async function() {
+        try {
+          const rt = window.RealTransit || null;
+          const isHttp = typeof window !== "undefined" && String(window.location.protocol || "").startsWith("http");
+          let summary = {
+            ok: false,
+            available: false,
+            storage: "client_local",
+            counts: { users: 0, routines: 0, demand_observations: 0, training_runs: 0 },
+            latest_training_run: null
+          };
+          const trainStatus = (rt && typeof rt.getModelTrainingStatus === "function") ? rt.getModelTrainingStatus() : null;
 
-      try {
-        if (isHttp && rt && typeof rt.fetchLiveTelemetrySummary === "function") {
-          summary = await rt.fetchLiveTelemetrySummary();
+          try {
+            if (isHttp && rt && typeof rt.fetchLiveTelemetrySummary === "function") {
+              summary = await rt.fetchLiveTelemetrySummary();
+            }
+          } catch (_err) {}
+
+          const rawMae = (summary && summary.latest_training_run && Number.isFinite(Number(summary.latest_training_run.stgcn_mae)))
+            ? Number(summary.latest_training_run.stgcn_mae)
+            : ((trainStatus && Number.isFinite(Number(trainStatus.stgcn_mae))) ? Number(trainStatus.stgcn_mae) : 1.285);
+          const rawOls = (trainStatus && Number.isFinite(Number(trainStatus.ols_mae))) ? Number(trainStatus.ols_mae) : 1.2912;
+          const maeStr = rawMae.toFixed(3).replace(".", ",");
+          const olsStr = rawOls.toFixed(3).replace(".", ",");
+          const linesCovered = (trainStatus && trainStatus.lines_covered) ? Number(trainStatus.lines_covered) : 393;
+          const counts = (summary && summary.counts) ? summary.counts : { users: 0, routines: 0, demand_observations: 0, training_runs: 0 };
+          const uCnt = Number(counts.users) || 0;
+          const rCnt = Number(counts.routines) || 0;
+          const oCnt = Number(counts.demand_observations) || 0;
+          const tCnt = Number(counts.training_runs) || 0;
+          const isCloudOnline = Boolean(summary && summary.available && summary.storage === "neon_postgres");
+          const gpPlural = function(n, singular, plural) {
+            const num = Number(n) || 0;
+            return num + " " + (num === 1 ? singular : plural);
+          };
+
+          const profEl = document.getElementById("prof-cloud-status");
+          if (profEl) {
+            profEl.textContent = isCloudOnline
+              ? ("Nuvem ativa · " + gpPlural(rCnt, "rotina salva", "rotinas salvas") + " · " + gpPlural(oCnt, "registro enviado", "registros enviados"))
+              : "Salvo neste aparelho · aguardando sincronização na nuvem";
+          }
+
+          const ctmEl = document.getElementById("ctm-neon-sync-line");
+          if (ctmEl) {
+            ctmEl.textContent = isCloudOnline
+              ? ("Neon Postgres: " + gpPlural(uCnt, "usuário", "usuários") + " · " + gpPlural(rCnt, "rotina", "rotinas") + " · " + gpPlural(oCnt, "observação", "observações") + " · " + gpPlural(tCnt, "treino", "treinos") + " · ST-GCN MAE " + maeStr + " min")
+              : ("Neon Postgres offline/local · ST-GCN MAE " + maeStr + " min (" + linesCovered + "/393 linhas)");
+          }
+
+          const labEl = document.getElementById("lab-neon-live-status");
+          if (labEl) {
+            labEl.textContent = isCloudOnline
+              ? ("Neon Postgres ao vivo: " + gpPlural(uCnt, "usuário", "usuários") + " · " + gpPlural(rCnt, "rotina", "rotinas") + " · " + gpPlural(oCnt, "observação", "observações") + " · " + gpPlural(tCnt, "treino", "treinos") + " | ST-GCN MAE " + maeStr + " min (OLS " + olsStr + " min · " + linesCovered + "/393 linhas)")
+              : ("Telemetria local (" + (summary && summary.storage ? summary.storage : "client_local") + ") | ST-GCN MAE " + maeStr + " min (OLS " + olsStr + " min · " + linesCovered + "/393 linhas)");
+          }
+
+          _gpTelemetryLastAt = Date.now();
+          return summary;
+        } finally {
+          if (options.manual && refreshBtn) {
+            refreshBtn.disabled = false;
+            refreshBtn.textContent = "Atualizar banco";
+          }
+          _gpTelemetryPromise = null;
         }
-      } catch (_err) {}
+      })();
 
-      const rawMae = (summary && summary.latest_training_run && Number.isFinite(Number(summary.latest_training_run.stgcn_mae)))
-        ? Number(summary.latest_training_run.stgcn_mae)
-        : ((trainStatus && Number.isFinite(Number(trainStatus.stgcn_mae))) ? Number(trainStatus.stgcn_mae) : 1.285);
-      const rawOls = (trainStatus && Number.isFinite(Number(trainStatus.ols_mae))) ? Number(trainStatus.ols_mae) : 1.2912;
-      const maeStr = rawMae.toFixed(3).replace(".", ",");
-      const olsStr = rawOls.toFixed(3).replace(".", ",");
-      const linesCovered = (trainStatus && trainStatus.lines_covered) ? Number(trainStatus.lines_covered) : 393;
-      const counts = (summary && summary.counts) ? summary.counts : { users: 0, routines: 0, demand_observations: 0, training_runs: 0 };
-      const uCnt = Number(counts.users) || 0;
-      const rCnt = Number(counts.routines) || 0;
-      const oCnt = Number(counts.demand_observations) || 0;
-      const tCnt = Number(counts.training_runs) || 0;
-      const isCloudOnline = Boolean(summary && summary.available && summary.storage === "neon_postgres");
-      const gpPlural = function(n, singular, plural) {
-        const num = Number(n) || 0;
-        return num + " " + (num === 1 ? singular : plural);
-      };
-
-      const profEl = document.getElementById("prof-cloud-status");
-      if (profEl) {
-        profEl.textContent = isCloudOnline
-          ? ("Nuvem ativa · " + gpPlural(rCnt, "rotina salva", "rotinas salvas") + " · " + gpPlural(oCnt, "registro enviado", "registros enviados"))
-          : "Salvo neste aparelho · aguardando sincronização na nuvem";
-      }
-
-      const ctmEl = document.getElementById("ctm-neon-sync-line");
-      if (ctmEl) {
-        ctmEl.textContent = isCloudOnline
-          ? ("Neon Postgres: " + gpPlural(uCnt, "usuário", "usuários") + " · " + gpPlural(rCnt, "rotina", "rotinas") + " · " + gpPlural(oCnt, "observação", "observações") + " · " + gpPlural(tCnt, "treino", "treinos") + " · ST-GCN MAE " + maeStr + " min")
-          : ("Neon Postgres offline/local · ST-GCN MAE " + maeStr + " min (" + linesCovered + "/393 linhas)");
-      }
-
-      const labEl = document.getElementById("lab-neon-live-status");
-      if (labEl) {
-        labEl.textContent = isCloudOnline
-          ? ("Neon Postgres ao vivo: " + gpPlural(uCnt, "usuário", "usuários") + " · " + gpPlural(rCnt, "rotina", "rotinas") + " · " + gpPlural(oCnt, "observação", "observações") + " · " + gpPlural(tCnt, "treino", "treinos") + " | ST-GCN MAE " + maeStr + " min (OLS " + olsStr + " min · " + linesCovered + "/393 linhas)")
-          : ("Telemetria local (" + (summary && summary.storage ? summary.storage : "client_local") + ") | ST-GCN MAE " + maeStr + " min (OLS " + olsStr + " min · " + linesCovered + "/393 linhas)");
-      }
-
-      if (options.manual && refreshBtn) {
-        refreshBtn.disabled = false;
-        refreshBtn.textContent = "Atualizar banco";
-      }
+      return _gpTelemetryPromise;
     }
 
     function syncAppModeLabels(mode) {
@@ -11528,6 +11698,8 @@
     window.submitStopTelemetryCheckin = submitStopTelemetryCheckin;
     window.refreshCloudTelemetryUI = refreshCloudTelemetryUI;
     window.checkAuthStatus = checkAuthStatus;
+    window.enterGuestExploreMode = enterGuestExploreMode;
+    window.openOnboardingFromProfile = openOnboardingFromProfile;
     window.showOnboardingStep1 = showOnboardingStep1;
     window.showOnboardingStep2 = showOnboardingStep2;
     window.handleOnboardingRegisterSubmit = handleOnboardingRegisterSubmit;

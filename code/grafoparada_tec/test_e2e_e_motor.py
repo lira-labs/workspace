@@ -1265,6 +1265,112 @@ console.log(JSON.stringify({
             f"Capitalização 'Maranguape Ii' vazou na resposta da 1953: {q3['html']!r}"
         )
 
+    def test_v39_horarios_nao_invertidos_e_dia_seguinte(self):
+        js_harness = r"""
+const fs = require('fs');
+const enginePath = process.argv[1];
+const gtfsPath = process.argv[2];
+const schedPath = process.argv[3];
+
+global.window = {};
+global.document = { getElementById: () => null };
+global.localStorage = {
+  _store: {},
+  getItem(k) { return this._store[k] || null; },
+  setItem(k, v) { this._store[k] = String(v); }
+};
+
+eval(fs.readFileSync(enginePath, 'utf8'));
+window.RealTransit.networkData = JSON.parse(fs.readFileSync(gtfsPath, 'utf8'));
+window.RealTransit.schedulesData = JSON.parse(fs.readFileSync(schedPath, 'utf8'));
+
+const toMin = (hhmm) => {
+  const m = String(hhmm || '').match(/^(\d{2}):(\d{2})$/);
+  if (!m) return null;
+  return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+};
+
+const mondayMorning = new Date('2026-11-16T08:00:00');
+const lateNight = new Date('2026-11-16T23:59:00');
+const codes = Object.keys(window.RealTransit.schedulesData.lines || {});
+let checkedStops = 0;
+let terminalCount = 0;
+const invertedErrors = [];
+const checkpointErrors = [];
+
+for (const code of codes) {
+  const lineSched = window.RealTransit.schedulesData.lines[code];
+  for (const dir of ['ida', 'volta']) {
+    const dirObj = lineSched && lineSched[dir];
+    if (!dirObj) continue;
+    const offsets = Array.isArray(dirObj.stop_offsets_min) ? dirObj.stop_offsets_min : [];
+    const sampleIdxs = offsets.length > 0
+      ? Array.from(new Set([0, Math.floor(offsets.length / 2), offsets.length - 1]))
+      : [null];
+    for (const idx of sampleIdxs) {
+      const est = window.RealTransit.getScheduledEstimate(code, dir, idx, mondayMorning);
+      if (!est) continue;
+      checkedStops++;
+      if (est.isTerminalStop) terminalCount++;
+      if (est.arrivalAtDestFormatted) {
+        const depM = toMin(est.nextDepFormatted);
+        const arrM = toMin(est.arrivalAtDestFormatted);
+        if (depM !== null && arrM !== null) {
+          const diff = ((arrM - depM) + 1440) % 1440;
+          if (diff === 0 || diff > 360) {
+            invertedErrors.push({ code, dir, idx, sai: est.nextDepFormatted, chega: est.arrivalAtDestFormatted, stopOffset: est.stopOffsetMin, dur: est.durationMin });
+          }
+        }
+      }
+      for (const cp of (est.tiCheckpoints || [])) {
+        if (Number(cp.offset_min) < Number(est.stopOffsetMin || 0)) {
+          checkpointErrors.push({ code, dir, idx, cpOffset: cp.offset_min, stopOffset: est.stopOffsetMin });
+        }
+      }
+    }
+  }
+}
+
+const nextDay199 = window.RealTransit.getScheduledEstimate('199', 'ida', 0, lateNight);
+const est018End = window.RealTransit.getScheduledEstimate('018', 'ida', 999, mondayMorning);
+const offsets018 = (window.RealTransit.schedulesData.lines['018'].ida.stop_offsets_min || []);
+const lastIdx018 = offsets018.length > 0 ? offsets018.length - 1 : 0;
+const est018Last = window.RealTransit.getScheduledEstimate('018', 'ida', lastIdx018, mondayMorning);
+
+console.log(JSON.stringify({
+  checkedStops,
+  terminalCount,
+  invertedErrors,
+  checkpointErrors,
+  nextDay199,
+  est018Last
+}));
+"""
+        res = subprocess.run(
+            [
+                "node",
+                "-e",
+                js_harness,
+                str(ENGINE_JS),
+                str(GTFS_JSON),
+                str(GTFS_SCHEDULES_JSON),
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=25,
+        )
+        assert res.returncode == 0, f"Erro executando teste v3.9 em Node.js: {res.stderr}"
+        out = json.loads(res.stdout.strip().splitlines()[-1])
+
+        assert out["checkedStops"] >= 2000, f"Poucas paradas validadas: {out['checkedStops']}"
+        assert out["invertedErrors"] == [], f"Horários invertidos detectados: {out['invertedErrors'][:5]}"
+        assert out["checkpointErrors"] == [], f"Checkpoints ultrapassados detectados: {out['checkpointErrors'][:5]}"
+        assert out["terminalCount"] >= 1
+        assert out["nextDay199"] is not None and out["nextDay199"]["isNextDay"] is True
+        assert out["est018Last"] is not None and out["est018Last"]["isTerminalStop"] is True
+        assert out["est018Last"]["arrivalAtDestFormatted"] is None
+
 
 # 3. TESTE END-TO-END REAL NO CHROME HEADLESS VIA CDP + SERVIDOR HTTP LOCAL
 # ---------------------------------------------------------------------------
@@ -1552,12 +1658,45 @@ class TestRealBrowserE2E:
                 assert desk_onb_bar["labAccessible"] is True, "Botão #mode-btn-lab bloqueado durante onboarding em 1280x800"
                 assert desk_onb_bar["overflowPx"] <= 2
 
-                # Volta para Mobile 390x844 para concluir cadastro + rotina em cascata
+                # Volta para Mobile 390x844 para testar visitante discreto e concluir cadastro + rotina em cascata
                 cdp_call(
                     "Emulation.setDeviceMetricsOverride",
                     {"width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": True},
                 )
                 time.sleep(0.2)
+
+                # 1b) Modo Visitante ("Explorar sem cadastro agora"): fecha onboarding sem travar Home e restaura ao fazer logout
+                guest_audit = eval_js("""(() => {
+                  const btn1 = document.getElementById('btn-onb-guest-step1');
+                  if (!btn1) return { hasBtn: false };
+                  btn1.click();
+                  const modal = document.getElementById('modal-onboarding');
+                  const home = document.getElementById('app-screen-home');
+                  return {
+                    hasBtn: true,
+                    btnText: btn1.textContent.trim(),
+                    guestFlag: localStorage.getItem('grafoparada_guest_mode'),
+                    loggedFlag: localStorage.getItem('grafoparada_logged'),
+                    modalDisplay: modal ? getComputedStyle(modal).display : null,
+                    homeActive: Boolean(home && home.classList.contains('screen-active')),
+                    overflowPx: document.documentElement.scrollWidth - window.innerWidth
+                  };
+                })()""")
+                assert guest_audit["hasBtn"] is True, "Botão #btn-onb-guest-step1 ausente no Passo 1"
+                assert guest_audit["btnText"] == "Explorar sem cadastro agora"
+                assert guest_audit["guestFlag"] == "true"
+                assert guest_audit["loggedFlag"] != "true"
+                assert guest_audit["modalDisplay"] == "none"
+                assert guest_audit["homeActive"] is True
+                assert guest_audit["overflowPx"] <= 2
+
+                # Volta para onboarding Passo 1 via logoutAndRestart() antes de testar validação e cadastro completo
+                eval_js("if (typeof logoutAndRestart === 'function') logoutAndRestart();")
+                wait_until(
+                    "getComputedStyle(document.getElementById('modal-onboarding')).display === 'flex'",
+                    timeout_s=4.0,
+                    err_msg="#modal-onboarding não reabriu após logoutAndRestart() no modo visitante",
+                )
 
                 # 2a) Erro intencional no onboarding: tentar avançar com #inp-name vazio exibe #onb-register-error
                 eval_js("""(() => {
@@ -2126,6 +2265,24 @@ class TestRealBrowserE2E:
                 assert passenger_labels_audit["overflowX"] <= 2, (
                     f"Overflow horizontal ao retornar para passenger: {passenger_labels_audit['overflowX']}px"
                 )
+
+                # v3.9: Higiene de copy (zero "Parada CTM" e zero emojis de UI nos modais refatorados)
+                hygiene_v39 = eval_js("""(() => {
+                  const emojiRe = /[⏱🌙🌊🚨🔧🔊🔬✅⚠️ℹ🔒]/u;
+                  const modalIds = ['modal-vem', 'modal-safe-disembark', 'modal-flood', 'modal-data-origin'];
+                  const modalEmojis = {};
+                  modalIds.forEach(id => {
+                    const el = document.getElementById(id);
+                    const txt = el ? el.innerText : '';
+                    if (emojiRe.test(txt)) modalEmojis[id] = txt.match(emojiRe)[0];
+                  });
+                  const previewStop = (document.getElementById('locate-preview-stop') || {}).textContent || '';
+                  const homeStop = (document.getElementById('home-summary-line') || {}).textContent || '';
+                  return { modalEmojis, previewStop, homeStop };
+                })()""")
+                assert hygiene_v39["modalEmojis"] == {}, f"Emojis residuais em modais v3.9: {hygiene_v39['modalEmojis']}"
+                assert "Parada CTM" not in hygiene_v39["previewStop"]
+                assert "Parada CTM" not in hygiene_v39["homeStop"]
 
                 # Filtra apenas erros locais reais (ignora eventuais bloqueios de tiles externos se offline)
                 local_console_errors = [e for e in console_errors if "tile" not in e.lower()]
