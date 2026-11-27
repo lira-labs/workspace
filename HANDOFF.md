@@ -23,7 +23,7 @@
   - *📥 Download Direto PPTX SEM2 (Export Oficial Canva - 13.1 MB)*: `https://grafoparadaweb.vercel.app/GrafoParada_Seminario2_CauaLira.pptx`
   - *Google Drive (Celular/Web)*: `G:\Meu Drive\IA_Projetos\GrafoParada_Sem3_CauaLira.pptx`, `G:\Meu Drive\IA_Projetos\GrafoParada_Sem3_CanvaModel_CauaLira.pptx`, `G:\Meu Drive\IA_Projetos\GrafoParada_Sem2_Roteiro.pptx`, `G:\Meu Drive\IA_Projetos\GrafoParada_Seminario2_CauaLira.pptx`
   - *Deploy Web Vercel*: `https://grafoparadaweb.vercel.app` (Produção + Auto-Deploy conectado ao GitHub `lira-labs/workspace` com `Root Directory = code/grafoparada_web`)
-  - *Roteiro SEM3*: [`va2/sem3.md`](va2/sem3.md) · *Roteiro de Fala SEM2 Mobile*: `https://grafoparadaweb.vercel.app/roteiro.html`
+  - *Roteiro SEM3*: [`va2/sem3.md`](va2/sem3.md) · *Roteiro de Conclusão do Código*: [`docs/ROADMAP_CONCLUSAO_CODIGO.md`](docs/ROADMAP_CONCLUSAO_CODIGO.md) · *Roteiro de Fala SEM2 Mobile*: `https://grafoparadaweb.vercel.app/roteiro.html`
   - *Versões de Identidade Visual*:
     - **Versão PC (Widescreen / Slides)**: `logo_pc_horizontal.svg` e `.png` (560x140) com slogan *"Menos espera · Mais cidade"*
     - **Versão Celular (Mobile / Compacto)**: `logo_mobile_compact.svg` e `.png` (320x80)
