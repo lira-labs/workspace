@@ -1,0 +1,335 @@
+{
+  "total_users": 100000,
+  "seed": 20261127,
+  "lines_covered": 393,
+  "cities_covered": 14,
+  "places_covered": 322,
+  "unique_place_names_covered": 318,
+  "persona_distribution": {
+    "trabalhador_servicos": {
+      "users": 37912,
+      "pct": 37.91
+    },
+    "trabalhador_industrial": {
+      "users": 18204,
+      "pct": 18.2
+    },
+    "estudante": {
+      "users": 19868,
+      "pct": 19.87
+    },
+    "saude_turno": {
+      "users": 11975,
+      "pct": 11.97
+    },
+    "idoso_acessibilidade": {
+      "users": 12041,
+      "pct": 12.04
+    }
+  },
+  "time_band_distribution": {
+    "madrugada_cedinho": {
+      "users": 13602,
+      "pct": 13.6
+    },
+    "pico_manha": {
+      "users": 26987,
+      "pct": 26.99
+    },
+    "entrepico": {
+      "users": 23906,
+      "pct": 23.91
+    },
+    "pico_tarde": {
+      "users": 24025,
+      "pct": 24.02
+    },
+    "noite": {
+      "users": 11480,
+      "pct": 11.48
+    }
+  },
+  "transfer_rate_pct": 37.26,
+  "accessibility_voice_pct": 24.27,
+  "pocket_shield_pct": 57.17,
+  "avg_expected_wait_min": 12.35,
+  "avg_perceived_wait_min": 14.09,
+  "avg_abandonment_prob": 0.3887,
+  "top_15_lines": [
+    {
+      "route_code": "2493",
+      "name": "Tiúma / Ti Camaragibe",
+      "users": 1346,
+      "share_pct": 1.346,
+      "peak_morning_users": 404,
+      "peak_evening_users": 352,
+      "night_users": 140,
+      "transfer_pct": 28.83,
+      "avg_perceived_wait_min": 6.38,
+      "abandonment_risk_pct": 12.26,
+      "top_origin_stop_name": "Estação Derby Módulo I Ida - 180617"
+    },
+    {
+      "route_code": "2450",
+      "name": "Ti Camaragibe (Conde Boa Vista)",
+      "users": 1282,
+      "share_pct": 1.282,
+      "peak_morning_users": 364,
+      "peak_evening_users": 310,
+      "night_users": 141,
+      "transfer_pct": 41.89,
+      "avg_perceived_wait_min": 6.25,
+      "abandonment_risk_pct": 12.1,
+      "top_origin_stop_name": "Estação R. Hospício Módulo I Ida - 180627"
+    },
+    {
+      "route_code": "1076",
+      "name": "Ti Pelópidas (Pcr) (Parador)",
+      "users": 1243,
+      "share_pct": 1.243,
+      "peak_morning_users": 359,
+      "peak_evening_users": 298,
+      "night_users": 128,
+      "transfer_pct": 48.67,
+      "avg_perceived_wait_min": 5.47,
+      "abandonment_risk_pct": 9.77,
+      "top_origin_stop_name": "Estação Istmo Do Recife Retorno - 180514"
+    },
+    {
+      "route_code": "1062",
+      "name": "Ti Abreu E Lima (Pcr) (Parador)",
+      "users": 1227,
+      "share_pct": 1.227,
+      "peak_morning_users": 347,
+      "peak_evening_users": 298,
+      "night_users": 137,
+      "transfer_pct": 43.93,
+      "avg_perceived_wait_min": 6.12,
+      "abandonment_risk_pct": 11.45,
+      "top_origin_stop_name": "Estação Istmo Do Recife Retorno - 180514"
+    },
+    {
+      "route_code": "2437",
+      "name": "Ti Caxangá (Conde Boa Vista)",
+      "users": 1103,
+      "share_pct": 1.103,
+      "peak_morning_users": 323,
+      "peak_evening_users": 275,
+      "night_users": 118,
+      "transfer_pct": 42.7,
+      "avg_perceived_wait_min": 5.73,
+      "abandonment_risk_pct": 10.73,
+      "top_origin_stop_name": "Estação R. Hospício Módulo Ii Ida - 180629"
+    },
+    {
+      "route_code": "1967",
+      "name": "Ti Igarassu (Sítio Histórico)",
+      "users": 856,
+      "share_pct": 0.856,
+      "peak_morning_users": 226,
+      "peak_evening_users": 232,
+      "night_users": 86,
+      "transfer_pct": 43.34,
+      "avg_perceived_wait_min": 10.04,
+      "abandonment_risk_pct": 25.71,
+      "top_origin_stop_name": "Estação Shopping Tacaruna Volta - 180926"
+    },
+    {
+      "route_code": "1909",
+      "name": "Ti Pelópidas / Ti Joana Bezerra",
+      "users": 805,
+      "share_pct": 0.805,
+      "peak_morning_users": 219,
+      "peak_evening_users": 207,
+      "night_users": 89,
+      "transfer_pct": 45.34,
+      "avg_perceived_wait_min": 4.92,
+      "abandonment_risk_pct": 8.66,
+      "top_origin_stop_name": "180187"
+    },
+    {
+      "route_code": "1946",
+      "name": "Ti Igarassu (Br-101)",
+      "users": 802,
+      "share_pct": 0.802,
+      "peak_morning_users": 220,
+      "peak_evening_users": 205,
+      "night_users": 87,
+      "transfer_pct": 43.02,
+      "avg_perceived_wait_min": 9.49,
+      "abandonment_risk_pct": 23.27,
+      "top_origin_stop_name": "Estação Araripina Ida - 180339"
+    },
+    {
+      "route_code": "914",
+      "name": "Ti Pe-15 / Ti Afogados",
+      "users": 787,
+      "share_pct": 0.787,
+      "peak_morning_users": 215,
+      "peak_evening_users": 198,
+      "night_users": 95,
+      "transfer_pct": 45.24,
+      "avg_perceived_wait_min": 4.6,
+      "abandonment_risk_pct": 8.08,
+      "top_origin_stop_name": "180426"
+    },
+    {
+      "route_code": "1906",
+      "name": "Ti Pelópidas / Ti Macaxeira",
+      "users": 698,
+      "share_pct": 0.698,
+      "peak_morning_users": 208,
+      "peak_evening_users": 187,
+      "night_users": 74,
+      "transfer_pct": 46.99,
+      "avg_perceived_wait_min": 5.63,
+      "abandonment_risk_pct": 10.37,
+      "top_origin_stop_name": "Ti Macaxeira - Desembarque 02 - 110915"
+    },
+    {
+      "route_code": "050",
+      "name": "Ti Pe-15 / Boa Viagem",
+      "users": 682,
+      "share_pct": 0.682,
+      "peak_morning_users": 186,
+      "peak_evening_users": 166,
+      "night_users": 71,
+      "transfer_pct": 47.51,
+      "avg_perceived_wait_min": 4.78,
+      "abandonment_risk_pct": 8.35,
+      "top_origin_stop_name": "180190"
+    },
+    {
+      "route_code": "2490",
+      "name": "Ti Camaragibe / Ti Macaxeira",
+      "users": 648,
+      "share_pct": 0.648,
+      "peak_morning_users": 174,
+      "peak_evening_users": 151,
+      "night_users": 75,
+      "transfer_pct": 44.91,
+      "avg_perceived_wait_min": 6.25,
+      "abandonment_risk_pct": 12.1,
+      "top_origin_stop_name": "Ti Macaxeira - Embarque 08 - 110909"
+    },
+    {
+      "route_code": "207",
+      "name": "Ti Barro / Ti Macaxeira (Br-101)",
+      "users": 642,
+      "share_pct": 0.642,
+      "peak_morning_users": 177,
+      "peak_evening_users": 158,
+      "night_users": 77,
+      "transfer_pct": 47.2,
+      "avg_perceived_wait_min": 5.04,
+      "abandonment_risk_pct": 9.25,
+      "top_origin_stop_name": "190023"
+    },
+    {
+      "route_code": "861",
+      "name": "Ti Joana Bezerra / Ti Xambá",
+      "users": 641,
+      "share_pct": 0.641,
+      "peak_morning_users": 187,
+      "peak_evening_users": 163,
+      "night_users": 74,
+      "transfer_pct": 44.31,
+      "avg_perceived_wait_min": 4.84,
+      "abandonment_risk_pct": 8.39,
+      "top_origin_stop_name": "180189"
+    },
+    {
+      "route_code": "2920",
+      "name": "Ti Rio Doce / Ti Cdu",
+      "users": 630,
+      "share_pct": 0.63,
+      "peak_morning_users": 185,
+      "peak_evening_users": 152,
+      "night_users": 60,
+      "transfer_pct": 44.29,
+      "avg_perceived_wait_min": 8.42,
+      "abandonment_risk_pct": 19.71,
+      "top_origin_stop_name": "100186"
+    }
+  ],
+  "top_15_ti_hubs": [
+    {
+      "ti_name": "TI Pelópidas",
+      "transfer_users": 2826,
+      "total_touchpoints": 11243
+    },
+    {
+      "ti_name": "TI Xambá",
+      "transfer_users": 2220,
+      "total_touchpoints": 6195
+    },
+    {
+      "ti_name": "TI PE 15",
+      "transfer_users": 2035,
+      "total_touchpoints": 9347
+    },
+    {
+      "ti_name": "TI Macaxeira",
+      "transfer_users": 1874,
+      "total_touchpoints": 6084
+    },
+    {
+      "ti_name": "TI Tancredo Neves",
+      "transfer_users": 1538,
+      "total_touchpoints": 4041
+    },
+    {
+      "ti_name": "TI Jaboatão",
+      "transfer_users": 1432,
+      "total_touchpoints": 3640
+    },
+    {
+      "ti_name": "TI Joana Bezerra",
+      "transfer_users": 1392,
+      "total_touchpoints": 5081
+    },
+    {
+      "ti_name": "TI Cajueiro Seco",
+      "transfer_users": 1354,
+      "total_touchpoints": 3643
+    },
+    {
+      "ti_name": "TI Cosme E Damião",
+      "transfer_users": 1304,
+      "total_touchpoints": 3439
+    },
+    {
+      "ti_name": "TI Rio Doce",
+      "transfer_users": 1125,
+      "total_touchpoints": 3784
+    },
+    {
+      "ti_name": "TI Caxangá",
+      "transfer_users": 1095,
+      "total_touchpoints": 3373
+    },
+    {
+      "ti_name": "TI Cdu",
+      "transfer_users": 1062,
+      "total_touchpoints": 3505
+    },
+    {
+      "ti_name": "TI Barro",
+      "transfer_users": 1056,
+      "total_touchpoints": 3651
+    },
+    {
+      "ti_name": "TI Abreu E Lima",
+      "transfer_users": 1055,
+      "total_touchpoints": 3914
+    },
+    {
+      "ti_name": "TI Igarassu",
+      "transfer_users": 960,
+      "total_touchpoints": 4124
+    }
+  ],
+  "generation_seconds": 5.957,
+  "data_provenance": "DEMANDA_SINTETICA_100K",
+  "synthetic": true
+}
