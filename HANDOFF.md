@@ -4,9 +4,9 @@
 ---
 
 ## 📌 Metadados da Última Sessão
-- **Última Atualização:** 27/11/2026 19:55
+- **Última Atualização:** 27/11/2026 20:18
 - **Data da Apresentação:** Seminário Iteração 3 (`sem3`: *Como vai ser o teste*) / Tópicos Avançados em IA (AI4Good) / UFRPE
-- **Branch Ativo:** `main` (SEM3 + realocação v1.0 + roteiro de código `docs/ROADMAP_CONCLUSAO_CODIGO.md` + Rodada 1 `vercel.json` C-04 headers validada no Chrome Headless · `https://grafoparadaweb.vercel.app`)
+- **Branch Ativo:** `main` (SEM3 + realocação v1.0 + Rodada 1 `vercel.json` C-04 + Rodada 2 Base Sintética `100.000` Usuários RMR · `https://grafoparadaweb.vercel.app`)
 - **Repositórios GitHub:** [lira-labs/workspace](https://github.com/lira-labs/workspace.git)
 - **Harness Principal:** Google Antigravity (Turbo Mode)
 - **Harness de Contingência:** OpenCode (`core/harness/FAILOVER.md`)
@@ -51,6 +51,16 @@
   - Auditoria Chrome CDP (`390×844` / `1280×800`, 16 capturas): **APROVADO** (`0` overflowX, `0` consoleErrors, `0` jsExceptions).
   - Atualizado `docs/ROADMAP_CONCLUSAO_CODIGO.md` com benchmark externo aberto `GTFS-RT` (`MobilityData`) + repositórios competidores verificados (`kevinwinsper/rt2gtfs`, `Garridoparrayeray/bide-eta`, `erzhu419/Categorical-Feature-SAC-in-bus-simulation`, `Minyu-Shen/OGMAC`).
   - Pendência identificada no painel Vercel: `GRAFOPARADA_SYNC_TOKEN` configurada apenas em `Preview` (pendente espelhar em `Production`).
+- **Rodada 2 — Base Sintética de 100.000 Usuários da RMR (`27/11/2026 20:18`):**
+  - Criado `code/grafoparada_tec/gerar_base_sintetica_100k.py` (determinístico, `--n-users 100000 --seed 20261127`, `5.957s`), ancorado nas `393` linhas reais de `gtfs_real_network.json`, `322` localidades (`318` nomes únicos) em `14` cidades e `133` TI hubs de `gtfs_schedules.json`, reutilizando `calcular_tempo_percebido` e `calcular_probabilidade_reneging`.
+  - Artefatos gerados e versionados (etiquetados explicitamente como `DEMANDA_SINTETICA_100K`):
+    - `code/grafoparada_tec/data/synthetic_100k/synthetic_users_100k.csv.gz` (`4,175,384` bytes / `3.98 MB`)
+    - `code/grafoparada_tec/data/synthetic_100k/synthetic_100k_report.json` (`9,029` bytes)
+    - `code/grafoparada_web/data/rmr_synthetic_demand_100k.json` (`102,230` bytes / `99.83 KB`, pronto para consumo rápido no frontend)
+    - Cópia expandida no Drive: `G:\Meu Drive\IA_Projetos\datasets\grafoparada_synthetic_100k_users.csv` (`21,679,467` bytes / `20.68 MB`)
+  - Suíte dedicada `code/grafoparada_tec/test_base_sintetica_100k.py` criada e validada; zero alterações nos artefatos congelados `sem3` ou `realocacao_frota` v1.0.
+- **Próximo Passo Prioritário (Reunião com o Professor):**
+  - **Rodada 3 — Redesign de Usabilidade ("gostoso de usar")**: diagnóstico completo de fricção em Home, Mapa, Onboarding, Rotina e Laya IA via `ux-spec-planner` + referências Mobbin + execução multiagente e auditoria visual Chrome CDP (`390×844` e `1280×800`).
 - **Pendências Humanas Restantes para o SEM3:**
   - Cronometrar 2 passadas em voz alta (`5 a 7 min`) em `va2/sem3.md` e executar o ensaio cético em conversa nova.
 
