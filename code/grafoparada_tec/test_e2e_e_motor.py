@@ -16,6 +16,7 @@ import shutil
 import socket
 import socketserver
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -40,7 +41,20 @@ LAYA_KNOWLEDGE_JSON = WEB_DIR / "data" / "laya_route_knowledge.json"
 CHROME_PATHS = [
     Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
     Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+    Path("/usr/bin/google-chrome-stable"),
+    Path("/usr/bin/google-chrome"),
+    Path("/usr/bin/chromium"),
+    Path("/usr/bin/chromium-browser"),
 ]
+
+CHROME_PATH_CANDIDATES = (
+    "google-chrome-stable",
+    "google-chrome",
+    "chromium",
+    "chromium-browser",
+    "chrome",
+    "msedge",
+)
 
 
 def _find_free_port() -> int:
@@ -50,9 +64,24 @@ def _find_free_port() -> int:
 
 
 def _get_browser_exe() -> Path | None:
+    env_bin = os.environ.get("CHROME_BIN", "").strip()
+    if env_bin:
+        env_path = Path(env_bin)
+        if env_path.is_file():
+            return env_path
+        resolved = shutil.which(env_bin)
+        if resolved:
+            return Path(resolved)
+        raise FileNotFoundError(
+            f"CHROME_BIN aponta para executável inexistente ou inválido: {env_bin!r}"
+        )
     for p in CHROME_PATHS:
         if p.is_file():
             return p
+    for name in CHROME_PATH_CANDIDATES:
+        found = shutil.which(name)
+        if found:
+            return Path(found)
     return None
 
 
@@ -823,30 +852,6 @@ const enginePath = process.argv[1];
         })
       };
     }
-    if (String(url).startsWith('/api/register?contact_hint=')) {
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({
-          ok: true,
-          available: true,
-          storage: 'neon_postgres',
-          user: { id: 'usr_maria_1', name: 'Maria Silva', contact_hint: 'maria@teste.com' }
-        })
-      };
-    }
-    if (String(url).startsWith('/api/routine?user_id=usr_maria_1')) {
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({
-          ok: true,
-          available: true,
-          storage: 'neon_postgres',
-          routines: [{ id: 'rtn_1', user_id: 'usr_maria_1', preferred_line: '199', origin_city: 'Ipojuca', dest_city: 'Cabo de Santo Agostinho' }]
-        })
-      };
-    }
     return { ok: false, status: 404, json: async () => ({}) };
   };
 
@@ -879,19 +884,22 @@ const enginePath = process.argv[1];
 
         assert out["telOffline"]["ok"] is False
         assert out["telOffline"]["storage"] == "client_local"
-        assert out["recOffline"] == {"found": False, "user": None, "routines": []}
-        assert out["recShort"] == {"found": False, "user": None, "routines": []}
+        assert out["recOffline"]["found"] is False
+        assert out["recOffline"]["disabled"] is True
+        assert out["recOffline"]["reason"] == "contact_recovery_disabled"
+        assert out["recShort"]["found"] is False
+        assert out["recShort"]["disabled"] is True
 
         assert out["telMock"]["ok"] is True
         assert out["telMock"]["storage"] == "neon_postgres"
         assert out["telMock"]["counts"]["demand_observations"] == 12
 
-        assert out["recMock"]["found"] is True
-        assert out["recMock"]["user"]["id"] == "usr_maria_1"
-        assert len(out["recMock"]["routines"]) == 1
+        assert out["recMock"]["found"] is False
+        assert out["recMock"]["disabled"] is True
+        assert out["recMock"]["user"] is None
         assert "/api/telemetry?limit=8" in out["fetchUrls"]
-        assert "/api/register?contact_hint=maria%40teste.com" in out["fetchUrls"]
-        assert "/api/routine?user_id=usr_maria_1" in out["fetchUrls"]
+        assert not any("/api/register?contact_hint=" in u for u in out["fetchUrls"])
+        assert not any("/api/routine?user_id=" in u for u in out["fetchUrls"])
 
     def test_busca_sem_acento_multitoken_e_erros_laya(self):
         js_harness = r"""
@@ -1379,11 +1387,15 @@ class TestRealBrowserE2E:
     def test_fluxo_completo_mobile_e_desktop_sem_erros(self):
         browser_exe = _get_browser_exe()
         if not browser_exe:
+            if os.environ.get("CI") or os.environ.get("GRAFOPARADA_REQUIRE_BROWSER"):
+                pytest.fail(
+                    "Chrome/Chromium obrigatório no CI não encontrado (defina CHROME_BIN ou instale google-chrome)."
+                )
             pytest.skip("Chrome/Edge não encontrado nesta máquina para E2E headless")
 
-        mock_store = {"users": [], "routines": [], "observations": []}
+        mock_store = {"users": [], "routines": [], "observations": [], "sessions": {}, "revoked_tokens": set()}
 
-        # Sobe servidor HTTP local com suporte a /api/* (register, routine, telemetry)
+        # Sobe servidor HTTP local com suporte a /api/* (register, logout, routine, telemetry)
         class QuietHandler(http.server.SimpleHTTPRequestHandler):
             def __init__(self, *args, **kwargs):
                 super().__init__(*args, directory=str(WEB_DIR), **kwargs)
@@ -1391,13 +1403,49 @@ class TestRealBrowserE2E:
             def log_message(self, format, *args):
                 pass
 
-            def _send_json(self, status_code: int, payload: dict):
+            def _send_json(self, status_code: int, payload: dict, set_cookies: list[str] | None = None):
                 raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
                 self.send_response(status_code)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                if set_cookies:
+                    for c in set_cookies:
+                        self.send_header("Set-Cookie", c)
                 self.send_header("Content-Length", str(len(raw)))
                 self.end_headers()
                 self.wfile.write(raw)
+
+            def _get_session_cookie_token(self) -> str:
+                raw_cookie = self.headers.get("Cookie") or ""
+                for part in raw_cookie.split(";"):
+                    if "=" not in part:
+                        continue
+                    k, v = part.split("=", 1)
+                    if k.strip() == "gp_session":
+                        return v.strip()
+                return ""
+
+            def _get_session_entry(self):
+                tok = self._get_session_cookie_token()
+                if not tok or tok in mock_store["revoked_tokens"]:
+                    return None
+                entry = mock_store["sessions"].get(tok)
+                if not entry:
+                    return None
+                if isinstance(entry, str):
+                    entry = {"user_id": entry, "persistent": True, "cookie_header": f"gp_session={tok}; Path=/api; Max-Age=2592000; HttpOnly; SameSite=Lax"}
+                return entry
+
+            def _get_session_user(self):
+                entry = self._get_session_entry()
+                if not entry:
+                    return None
+                uid = entry.get("user_id")
+                return next((u for u in mock_store["users"] if u.get("id") == uid), None)
+
+            def _has_valid_local_origin(self) -> bool:
+                origin = (self.headers.get("Origin") or "").strip()
+                return origin.startswith("http://127.0.0.1:") or origin.startswith("http://localhost:")
 
             def do_OPTIONS(self):
                 self.send_response(204)
@@ -1412,28 +1460,53 @@ class TestRealBrowserE2E:
                 qs = parse_qs(parsed_url.query)
 
                 if clean_path == "/api/register":
-                    hint = (qs.get("contact_hint") or [""])[0].strip().lower()
-                    matched = next(
-                        (u for u in mock_store["users"] if str(u.get("contact_hint") or "").strip().lower() == hint),
-                        None,
-                    ) if hint else None
+                    is_session_check = (qs.get("session_check") or [""])[0] == "1"
+                    entry = self._get_session_entry()
+                    user = self._get_session_user() if entry else None
+                    if not user:
+                        if is_session_check and not qs.get("contact_hint") and not qs.get("device_id") and not qs.get("user_id"):
+                            self._send_json(200, {
+                                "ok": True,
+                                "available": True,
+                                "db_configured": True,
+                                "storage": "neon_postgres",
+                                "authenticated": False,
+                                "session": None,
+                                "user": None,
+                            })
+                            return
+                        self._send_json(401, {"ok": False, "error": "unauthorized"})
+                        return
+                    if qs.get("contact_hint") or qs.get("device_id"):
+                        self._send_json(403, {"ok": False, "error": "forbidden_identity_lookup"})
+                        return
+                    req_uid = (qs.get("user_id") or [""])[0].strip()
+                    if req_uid and req_uid != user["id"]:
+                        self._send_json(403, {"ok": False, "error": "forbidden_cross_user"})
+                        return
                     self._send_json(200, {
                         "ok": True,
                         "available": True,
                         "db_configured": True,
                         "storage": "neon_postgres",
-                        "user": matched,
+                        "authenticated": True,
+                        "session": {"persistent": bool(entry.get("persistent", True))},
+                        "user": user,
                     })
                     return
 
                 if clean_path == "/api/routine":
-                    uid = (qs.get("user_id") or [""])[0].strip()
-                    rtns = [r for r in mock_store["routines"] if not uid or r.get("user_id") == uid]
+                    user = self._get_session_user()
+                    if not user:
+                        self._send_json(401, {"ok": False, "error": "unauthorized", "routines": []})
+                        return
+                    rtns = [r for r in mock_store["routines"] if r.get("user_id") == user["id"]]
                     self._send_json(200, {
                         "ok": True,
                         "available": True,
                         "db_configured": True,
                         "storage": "neon_postgres",
+                        "authenticated": True,
                         "routines": rtns,
                     })
                     return
@@ -1467,11 +1540,80 @@ class TestRealBrowserE2E:
                     parsed = {}
 
                 rec = dict(parsed) if isinstance(parsed, dict) else {}
+                if clean_path in ("/api/register", "/api/routine", "/api/logout"):
+                    if not self._has_valid_local_origin():
+                        self._send_json(403, {"ok": False, "error": "invalid_origin"})
+                        return
+                    ct = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                    if ct != "application/json":
+                        self._send_json(415, {"ok": False, "error": "unsupported_media_type"})
+                        return
+
                 if clean_path == "/api/register":
-                    rec.setdefault("id", rec.get("user_id") or f"usr_e2e_{len(mock_store['users']) + 1}")
+                    action = str(rec.get("action") or "").strip().lower()
+                    active_user = self._get_session_user()
+                    if active_user and action != "update":
+                        self._send_json(409, {"ok": False, "error": "conflict_active_session"})
+                        return
+                    remember_me = rec.get("remember_me", True)
+                    persistent = bool(remember_me) if isinstance(remember_me, bool) else True
+                    rec.pop("user_id", None)
+                    rec["id"] = f"usr_e2e_{len(mock_store['users']) + 1}"
                     mock_store["users"].append(rec)
-                elif clean_path == "/api/routine":
-                    rec.setdefault("id", f"rtn_e2e_{len(mock_store['routines']) + 1}")
+                    tok = f"ses_e2e_{len(mock_store['sessions']) + 1}"
+                    cookie_hdr = (
+                        f"gp_session={tok}; Path=/api; Max-Age=2592000; HttpOnly; SameSite=Lax"
+                        if persistent
+                        else f"gp_session={tok}; Path=/api; HttpOnly; SameSite=Lax"
+                    )
+                    mock_store["sessions"][tok] = {
+                        "user_id": rec["id"],
+                        "persistent": persistent,
+                        "cookie_header": cookie_hdr,
+                    }
+                    self._send_json(
+                        201,
+                        {
+                            "ok": True,
+                            "action": "created",
+                            "persisted": "neon_postgres",
+                            "db_configured": True,
+                            "available": True,
+                            "storage": "neon_postgres",
+                            "authenticated": True,
+                            "session": {"persistent": persistent},
+                            "record": rec,
+                            "user": rec,
+                        },
+                        set_cookies=[cookie_hdr],
+                    )
+                    return
+
+                if clean_path == "/api/logout":
+                    tok = self._get_session_cookie_token()
+                    if tok:
+                        mock_store["revoked_tokens"].add(tok)
+                    self._send_json(
+                        200,
+                        {
+                            "ok": True,
+                            "logged_out": True,
+                            "revoked": bool(tok),
+                            "available": True,
+                            "db_configured": True,
+                            "storage": "neon_postgres",
+                        },
+                        set_cookies=["gp_session=; Path=/api; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax"],
+                    )
+                    return
+
+                if clean_path == "/api/routine":
+                    user = self._get_session_user()
+                    if not user:
+                        self._send_json(401, {"ok": False, "error": "unauthorized"})
+                        return
+                    rec["id"] = f"rtn_e2e_{len(mock_store['routines']) + 1}"
+                    rec["user_id"] = user["id"]
                     mock_store["routines"].append(rec)
                 elif clean_path == "/api/telemetry":
                     rec.setdefault("id", len(mock_store["observations"]) + 1)
@@ -1496,30 +1638,39 @@ class TestRealBrowserE2E:
 
         cdp_port = _find_free_port()
         user_data_dir = Path(tempfile.mkdtemp(prefix="gp_chrome_e2e_"))
+        stderr_log = user_data_dir / "chrome_stderr.log"
+        stderr_fh = None
         proc = None
 
         try:
+            chrome_cmd = [
+                str(browser_exe),
+                "--headless=new",
+                "--disable-gpu",
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--disable-extensions",
+                f"--remote-debugging-port={cdp_port}",
+                f"--user-data-dir={user_data_dir}",
+                "--window-size=390,844",
+            ]
+            if sys.platform.startswith("linux"):
+                chrome_cmd.extend(["--no-sandbox", "--disable-dev-shm-usage"])
+            chrome_cmd.append("about:blank")
+
+            stderr_fh = open(stderr_log, "wb")
             proc = subprocess.Popen(
-                [
-                    str(browser_exe),
-                    "--headless=new",
-                    "--disable-gpu",
-                    "--no-first-run",
-                    "--no-default-browser-check",
-                    "--disable-extensions",
-                    f"--remote-debugging-port={cdp_port}",
-                    f"--user-data-dir={user_data_dir}",
-                    "--window-size=390,844",
-                    "about:blank",
-                ],
+                chrome_cmd,
                 stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                stderr=stderr_fh,
             )
 
             # Aguarda endpoint JSON do CDP ficar pronto
             targets = None
             deadline = time.time() + 12.0
             while time.time() < deadline:
+                if proc.poll() is not None:
+                    break
                 try:
                     with urllib.request.urlopen(f"http://127.0.0.1:{cdp_port}/json/list", timeout=1.0) as resp:
                         data = json.loads(resp.read().decode("utf-8"))
@@ -1530,7 +1681,13 @@ class TestRealBrowserE2E:
                 except Exception:
                     time.sleep(0.25)
 
-            assert targets is not None, "Chrome headless não abriu endpoint CDP a tempo"
+            if targets is None:
+                stderr_fh.flush()
+                stderr_snippet = stderr_log.read_text(encoding="utf-8", errors="replace")[-1000:]
+                pytest.fail(
+                    f"Chrome headless ({browser_exe}) não abriu endpoint CDP a tempo "
+                    f"(returncode={proc.poll()}). stderr={stderr_snippet!r}"
+                )
 
             with ws_connect(targets["webSocketDebuggerUrl"], open_timeout=8, close_timeout=4) as ws:
                 msg_id = 0
@@ -2284,6 +2441,157 @@ class TestRealBrowserE2E:
                 assert "Parada CTM" not in hygiene_v39["previewStop"]
                 assert "Parada CTM" not in hygiene_v39["homeStop"]
 
+                # SEC-01B: Cookie gp_session deve permanecer HttpOnly (invisível no JS)
+                sec_cookie_state = eval_js("document.cookie")
+                assert "gp_session" not in sec_cookie_state
+                assert "gp_device_id" not in sec_cookie_state
+                assert "gp_user_id" not in sec_cookie_state
+                assert len(mock_store["sessions"]) >= 1
+                users_before_reload = len(mock_store["users"])
+
+                # Médio-1 (E2E): Reload normal mantém usuário + rotina via gp_session sem duplicar usuário
+                cdp_call("Page.reload", {"ignoreCache": True})
+                wait_until(
+                    "document.readyState === 'complete' && typeof gpGetAuthItem === 'function' && gpGetAuthItem('grafoparada_logged') === 'true' && Boolean(gpGetAuthItem('grafoparada_custom_routine')) && (!document.getElementById('modal-onboarding') || getComputedStyle(document.getElementById('modal-onboarding')).display === 'none')",
+                    timeout_s=12.0,
+                    err_msg="Reload após cadastro não restaurou sessão e rotina automaticamente",
+                )
+                assert len(mock_store["users"]) == users_before_reload, "Reload criou usuário duplicado"
+
+                # Médio-1 (E2E): Limpar localStorage e IndexedDB mantendo cookie HttpOnly válido -> boot recupera via GET /api/register?session_check=1
+                cdp_call(
+                    "Runtime.evaluate",
+                    {
+                        "expression": "(async () => { localStorage.clear(); sessionStorage.clear(); if (typeof gpIdbClearSession === 'function') await gpIdbClearSession(); return true; })()",
+                        "awaitPromise": True,
+                        "returnByValue": True,
+                    },
+                )
+                cdp_call("Page.reload", {"ignoreCache": True})
+                wait_until(
+                    "document.readyState === 'complete' && typeof gpGetAuthItem === 'function' && gpGetAuthItem('grafoparada_logged') === 'true' && Boolean(gpGetAuthItem('grafoparada_custom_routine')) && (!document.getElementById('modal-onboarding') || getComputedStyle(document.getElementById('modal-onboarding')).display === 'none')",
+                    timeout_s=12.0,
+                    err_msg="Boot não restaurou sessão/rotina pelo cookie HttpOnly após limpar localStorage e IndexedDB",
+                )
+                assert len(mock_store["users"]) == users_before_reload, "Recuperação por cookie com storage vazio criou usuário duplicado"
+
+                # Logout explícito revoga sessão no servidor e limpa storages
+                eval_js("logoutAndRestart()")
+                wait_until(
+                    "Boolean(document.getElementById('modal-onboarding') && getComputedStyle(document.getElementById('modal-onboarding')).display !== 'none')",
+                    timeout_s=5.0,
+                    err_msg="logoutAndRestart() não reabriu #modal-onboarding",
+                )
+                assert len(mock_store["revoked_tokens"]) >= 1, "POST /api/logout não revogou gp_session no servidor"
+
+                # Médio-2 (E2E): Desmarcar #chk-remember-device usa cookie de sessão (sem Max-Age), salva rotina no Passo 2, sobrevive a Page.reload na mesma sessão e mantém localStorage + IndexedDB limpos
+                eval_js("""(() => {
+                  const chk = document.getElementById('chk-remember-device');
+                  const inp = document.getElementById('inp-name');
+                  if (chk) chk.checked = false;
+                  if (inp) inp.value = 'Sessão Efêmera';
+                  const btn = document.getElementById('btn-onb-register-continue');
+                  if (btn) btn.click();
+                })()""")
+                wait_until(
+                    "Boolean(document.getElementById('onboarding-step-routine') && getComputedStyle(document.getElementById('onboarding-step-routine')).display !== 'none')",
+                    timeout_s=8.0,
+                    err_msg="Cadastro com #chk-remember-device desmarcado não avançou para Passo 2",
+                )
+
+                # Seleciona origem e destino rápidos no Passo 2 e salva rotina em modo efêmero
+                eval_js("""(() => {
+                  const inp = document.getElementById('onb-origin-place');
+                  inp.value = 'Camela';
+                  inp.dispatchEvent(new Event('input', { bubbles: true }));
+                })()""")
+                wait_until(
+                    "document.querySelectorAll('#onb-origin-place-list .gp-place-option').length > 0",
+                    timeout_s=5.0,
+                    err_msg="Autocomplete origem não abriu no teste efêmero",
+                )
+                eval_js("document.querySelector('#onb-origin-place-list .gp-place-option').click()")
+                wait_until(
+                    "document.querySelectorAll('#onb-origin-stops-list .gp-stop-card').length > 0",
+                    timeout_s=5.0,
+                    err_msg="Paradas de origem não carregaram no teste efêmero",
+                )
+                eval_js("document.querySelector('#onb-origin-stops-list .gp-stop-card').click()")
+
+                eval_js("""(() => {
+                  const inp = document.getElementById('onb-dest-place');
+                  inp.value = 'TI Cabo';
+                  inp.dispatchEvent(new Event('input', { bubbles: true }));
+                })()""")
+                wait_until(
+                    "document.querySelectorAll('#onb-dest-place-list .gp-place-option').length > 0",
+                    timeout_s=5.0,
+                    err_msg="Autocomplete destino não abriu no teste efêmero",
+                )
+                eval_js("document.querySelector('#onb-dest-place-list .gp-place-option').click()")
+                wait_until(
+                    "document.querySelectorAll('#onb-dest-stops-list .gp-stop-card').length > 0",
+                    timeout_s=5.0,
+                    err_msg="Paradas de destino não carregaram no teste efêmero",
+                )
+                eval_js("document.querySelector('#onb-dest-stops-list .gp-stop-card').click()")
+                eval_js("""(() => {
+                  document.getElementById('inp-custom-time').value = '06:25';
+                  document.getElementById('inp-custom-return').value = '17:50';
+                  document.getElementById('btn-onb-save-routine').click();
+                })()""")
+                wait_until(
+                    "Boolean(document.getElementById('modal-onboarding') && getComputedStyle(document.getElementById('modal-onboarding')).display === 'none') && Boolean(sessionStorage.getItem('grafoparada_custom_routine'))",
+                    timeout_s=8.0,
+                    err_msg="Rotina efêmera não concluiu salvamento no Passo 2",
+                )
+
+                # Page.reload mantendo cookie de sessão (mesma sessão do navegador)
+                users_before_ephemeral_reload = len(mock_store["users"])
+                cdp_call("Page.reload", {"ignoreCache": True})
+                wait_until(
+                    "document.readyState === 'complete' && typeof gpGetAuthItem === 'function' && gpGetAuthItem('grafoparada_logged') === 'true' && Boolean(gpGetAuthItem('grafoparada_custom_routine')) && (!document.getElementById('modal-onboarding') || getComputedStyle(document.getElementById('modal-onboarding')).display === 'none')",
+                    timeout_s=12.0,
+                    err_msg="Reload em modo remember_me=false não manteve sessão e rotina na mesma sessão do navegador",
+                )
+                assert len(mock_store["users"]) == users_before_ephemeral_reload
+
+                ephemeral_audit = cdp_call(
+                    "Runtime.evaluate",
+                    {
+                        "expression": """(async () => ({
+                          lsProfile: localStorage.getItem('grafoparada_user_profile'),
+                          lsGpProfile: localStorage.getItem('gp_user_profile'),
+                          lsLogged: localStorage.getItem('grafoparada_logged'),
+                          lsRoutine: localStorage.getItem('grafoparada_custom_routine'),
+                          ssProfile: sessionStorage.getItem('grafoparada_user_profile'),
+                          ssRoutine: sessionStorage.getItem('grafoparada_custom_routine'),
+                          gpLogged: typeof gpGetAuthItem === 'function' ? gpGetAuthItem('grafoparada_logged') : null,
+                          idbSession: typeof gpIdbReadSession === 'function' ? await gpIdbReadSession() : 'missing'
+                        }))()""",
+                        "awaitPromise": True,
+                        "returnByValue": True,
+                    },
+                )["result"]["value"]
+                assert ephemeral_audit["lsProfile"] is None, f"remember_me=false vazou perfil para localStorage: {ephemeral_audit}"
+                assert ephemeral_audit["lsGpProfile"] is None, f"remember_me=false vazou gp_user_profile para localStorage: {ephemeral_audit}"
+                assert ephemeral_audit["lsLogged"] is None, f"remember_me=false vazou flag de login para localStorage: {ephemeral_audit}"
+                assert ephemeral_audit["lsRoutine"] is None, f"remember_me=false vazou rotina para localStorage: {ephemeral_audit}"
+                assert ephemeral_audit["idbSession"] is None, f"remember_me=false gravou sessão em IndexedDB: {ephemeral_audit}"
+                assert ephemeral_audit["ssProfile"] and "Sessão Efêmera" in ephemeral_audit["ssProfile"], f"Perfil efêmero ausente no sessionStorage após reload: {ephemeral_audit}"
+                assert ephemeral_audit["ssRoutine"] and "Camela" in ephemeral_audit["ssRoutine"], f"Rotina efêmera ausente no sessionStorage após reload: {ephemeral_audit}"
+                last_session_meta = list(mock_store["sessions"].values())[-1]
+                assert last_session_meta.get("persistent") is False
+                assert "Max-Age=" not in last_session_meta.get("cookie_header", "")
+
+                # Logout final limpa inclusive sessionStorage
+                eval_js("logoutAndRestart()")
+                wait_until(
+                    "Boolean(document.getElementById('modal-onboarding') && getComputedStyle(document.getElementById('modal-onboarding')).display !== 'none') && sessionStorage.getItem('grafoparada_user_profile') === null && localStorage.getItem('grafoparada_user_profile') === null",
+                    timeout_s=5.0,
+                    err_msg="logoutAndRestart() não limpou completamente sessionStorage e localStorage",
+                )
+
                 # Filtra apenas erros locais reais (ignora eventuais bloqueios de tiles externos se offline)
                 local_console_errors = [e for e in console_errors if "tile" not in e.lower()]
                 assert not runtime_exceptions, f"Exceções JS em runtime no Chrome: {runtime_exceptions}"
@@ -2296,6 +2604,11 @@ class TestRealBrowserE2E:
                     proc.wait(timeout=3)
                 except Exception:
                     proc.kill()
+            if stderr_fh is not None:
+                try:
+                    stderr_fh.close()
+                except Exception:
+                    pass
             server.shutdown()
             server.server_close()
             shutil.rmtree(user_data_dir, ignore_errors=True)

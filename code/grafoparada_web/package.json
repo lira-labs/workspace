@@ -6,6 +6,9 @@
   "engines": {
     "node": ">=20.0.0"
   },
+  "scripts": {
+    "test": "node --test tests/api.test.js"
+  },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2"
   }

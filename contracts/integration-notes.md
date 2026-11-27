@@ -5,12 +5,15 @@
 
 ## 1. Regras de Integração Frontend ↔ Backend
 
-1. **Zero Campos Inventados:**
-   O Frontend não pode inventar propriedades que não constem em `api-contract.yaml` e `data-model.md`.
-2. **Imutabilidade de Contrato:**
-   O Backend não pode renomear chaves ou alterar tipos sem atualização prévia deste documento.
-3. **Resiliência Offline / Falha de Rede:**
-   O frontend mantém cache local em memória e `localStorage` para navegação contínua mesmo em pontos com sinal 3G/4G degradado na Rodovia PE-60.
+1. **Fonte Canônica por Ambiente:**
+   - As Serverless Functions de produção (`/api/register`, `/api/logout`, `/api/routine`, `/api/telemetry`, `/api/tts`) são especificadas exclusivamente em [`contracts/api-contract.yaml`](api-contract.yaml) (`v3.0.0`) e [`contracts/data-model.md`](data-model.md).
+   - Endpoints exclusivos do servidor local de pesquisa (`/api/live/*`) e especificações acadêmicas/planejadas não implementadas em produção (`/api/v1/*`) ficam isolados em [`contracts/api-local-and-future.yaml`](api-local-and-future.yaml).
+2. **Zero Campos Inventados no Escopo de Produção:**
+   O Frontend não deve inventar propriedades de API fora de `contracts/api-contract.yaml` e `contracts/data-model.md`.
+3. **Imutabilidade de Contrato e Evolução Controlada:**
+   Mudanças de rotas, métodos, payloads ou endurecimento de segurança (como sessão anônima `gp_session` / `SEC-01B` e tokens `C-03` do Grupo C) exigem atualização coordenada do contrato e da suíte `code/grafoparada_web/tests/api.test.js`.
+4. **Resiliência Offline / Falha de Rede:**
+   O frontend mantém cache local em memória e `localStorage` para UX offline (sem armazenar token de sessão fora do cookie `HttpOnly` `gp_session`, e sem recuperação entre dispositivos por `contact_hint` ou `device_id`) com degradação `client_local` / `web_speech` quando `DATABASE_URL` ou `GEMINI_API_KEY` estão ausentes.
 
 ---
 

@@ -4,27 +4,26 @@
 ---
 
 ## 📌 Metadados da Última Sessão
-- **Última Atualização:** 22/11/2026 21:26
-- **Data da Apresentação:** Quarta-feira (18/11/2026) · Seminário Iteração 3 (`sem3`) / Tópicos Avançados em IA (AI4Good) / UFRPE · Iteração contínua pós-banca (`v3.9`)
-- **Branch Ativo:** `main` (v3.9 integrada via `feature/grafoparada-v3.9-ux-performance` — horários GTFS nunca invertidos em 393 linhas + `(amanhã)`/`Ponto final`, modo visitante discreto `"Explorar sem cadastro agora"`, cold-start Neon otimizado em `api/_db.js` + cache `/data/` & `/img/` em `vercel.json`, zero `"Parada CTM"`/prefixo duplicado/emojis em modais na visão do passageiro · `https://grafoparadaweb.vercel.app`)
+- **Última Atualização:** 27/11/2026 15:15
+- **Data da Apresentação:** Seminário Iteração 3 (`sem3`: *Como vai ser o teste*) / Tópicos Avançados em IA (AI4Good) / UFRPE
+- **Branch Ativo:** `main` (unificada com `chore/mission-02-v3.9-audit`, experimentos oficiais `sem3` e realocação de frota v1.0 + 3 sensibilidades, roteiro `va2/sem3.md` com as 4 frases do aluno e deck Canva `.pptx` · `https://grafoparadaweb.vercel.app`)
 - **Repositórios GitHub:** [lira-labs/workspace](https://github.com/lira-labs/workspace.git)
 - **Harness Principal:** Google Antigravity (Turbo Mode)
 - **Harness de Contingência:** OpenCode (`core/harness/FAILOVER.md`)
 - **Harness Auditor / Crítico:** DeepSeek Harness (`core/harness/deepseek/`)
 - **Sistema Full Stack Multiagente:** [`core/engineering/SISTEMA_FULLSTACK_MULTIAGENTE.md`](core/engineering/SISTEMA_FULLSTACK_MULTIAGENTE.md)
   - Subagentes Especializados Ativos (`.agents/agents/`): `ux-spec-planner`, `frontend-layout-ui`, `frontend-map-engine`, `backend-engineer`, `db-data-manager`, `transit-trainer`, `qa-gatekeeper`, `visual-design-critic` (acionamento automático garantido em `AGENTS.md` e `.agents/rules/ui_ux_design_system.md`).
-- **Contratos Compartilhados (OpenAPI v2.2.0):** [`contracts/api-contract.yaml`](contracts/api-contract.yaml), [`contracts/data-model.md`](contracts/data-model.md) e [`contracts/integration-notes.md`](contracts/integration-notes.md)
-- **Gatekeeper Pré-Deploy (v3.9):** `pre_flight_check.py` (11/11 blocos, 100% PASS) + Suíte Pytest completa (`test_e2e_e_motor.py` + `test_unitarios_cientificos.py`: 41/41 PASS, 0 failed, 0 skipped) + `hook_continuous_train.py --quick` (`126.5 ms`, `rmr_places=322`) + Auditoria Visual Chrome CDP (`390x844` e `1280x800`: 0 overflow, 0 console/JS errors) + Hooks Antigravity (`.agents/hooks.json` / `.agents/hooks/agent_guard.py`) + Skill `.agents/skills/unslop/`
+- **Contratos Compartilhados (OpenAPI v2.2.0):** [`contracts/api-contract.yaml`](contracts/api-contract.yaml), [`contracts/api-local-and-future.yaml`](contracts/api-local-and-future.yaml), [`contracts/data-model.md`](contracts/data-model.md) e [`contracts/integration-notes.md`](contracts/integration-notes.md)
+- **Gatekeeper Pré-Deploy (27/11/2026):** `pre_flight_check.py` (5/5 etapas OK) + `protocolo_realocacao_congelado.py --verify` (`verified: true`, 6/6 hashes SHA-256) + Suíte Pytest completa (`test_smoke_realocacao_frota.py` + `test_unitarios_cientificos.py` + `teste_rotinas_e_realocacao.py` + `test_e2e_e_motor.py`: **98 passed, 0 failed, 0 skipped**) + Backend API Web `npm test` (**47 pass, 0 fail**).
 - **Ambientes Sincronizados:**
   - *Notebook*: `D:\workspace`
   - *Desktop*: `C:\Users\ccunh\Documents\workspace` (Instância Antigravity: `Desktop-Caua`)
   - *Conta Oficial Canva*: Cauã Lira (`oUZdnQgRr2EYh1AnvcyI28`), time `oBZdnXhr5CIciUTb_XJoTU`
-  - *🎨 Apresentação Oficial Canva (Link de Edição)*: [Editar no Canva](https://www.canva.com/d/kmsPgwKET9-NfgG) (`https://www.canva.com/d/kmsPgwKET9-NfgG`)
-  - *👁️ Apresentação Canva (Link de Visualização)*: [Ver no Canva](https://www.canva.com/d/NATNJypc5jdvYra)
-  - *📥 Download Direto PPTX (Export Oficial Canva - 13.1 MB)*: `https://grafoparadaweb.vercel.app/GrafoParada_Seminario2_CauaLira.pptx`
-  - *Google Drive (Celular/Web)*: `G:\Meu Drive\IA_Projetos\GrafoParada_Sem2_Roteiro.pptx`, `G:\Meu Drive\IA_Projetos\GrafoParada_Seminario2_CauaLira.pptx`, `slides_canva_sem2.html` e `roteiro_fala_aula_hoje_sem2.html`
+  - *🎨 Deck Oficial SEM3 (Local/Web + Google Drive)*: [`va2/GrafoParada_Sem3_CauaLira.pptx`](va2/GrafoParada_Sem3_CauaLira.pptx) · `https://grafoparadaweb.vercel.app/GrafoParada_Sem3_CauaLira.pptx` · `G:\Meu Drive\IA_Projetos\GrafoParada_Sem3_CauaLira.pptx`
+  - *📥 Download Direto PPTX SEM2 (Export Oficial Canva - 13.1 MB)*: `https://grafoparadaweb.vercel.app/GrafoParada_Seminario2_CauaLira.pptx`
+  - *Google Drive (Celular/Web)*: `G:\Meu Drive\IA_Projetos\GrafoParada_Sem3_CauaLira.pptx`, `G:\Meu Drive\IA_Projetos\GrafoParada_Sem3_CanvaModel_CauaLira.pptx`, `G:\Meu Drive\IA_Projetos\GrafoParada_Sem2_Roteiro.pptx`, `G:\Meu Drive\IA_Projetos\GrafoParada_Seminario2_CauaLira.pptx`
   - *Deploy Web Vercel*: `https://grafoparadaweb.vercel.app` (Produção + Auto-Deploy conectado ao GitHub `lira-labs/workspace` com `Root Directory = code/grafoparada_web`)
-  - *Roteiro de Fala Mobile com Blindagem Técnica*: `https://grafoparadaweb.vercel.app/roteiro.html`
+  - *Roteiro SEM3*: [`va2/sem3.md`](va2/sem3.md) · *Roteiro de Fala SEM2 Mobile*: `https://grafoparadaweb.vercel.app/roteiro.html`
   - *Versões de Identidade Visual*:
     - **Versão PC (Widescreen / Slides)**: `logo_pc_horizontal.svg` e `.png` (560x140) com slogan *"Menos espera · Mais cidade"*
     - **Versão Celular (Mobile / Compacto)**: `logo_mobile_compact.svg` e `.png` (320x80)
@@ -34,6 +33,21 @@
 ---
 
 ## ✅ O que foi Concluído nesta Sessão
+
+### 0m. Entrega Técnica SEM3, Realocação de Frota v1.0 (+3 Sensibilidades), Hardening M2M/Backend & Deck Canva (27/11/2026)
+- **Auditoria & Hardening (`chore/mission-02-v3.9-audit` -> `main`):**
+  - Separação de contratos (`contracts/api-contract.yaml` vs `contracts/api-local-and-future.yaml`), suíte serverless isolada (`code/grafoparada_web/tests/api.test.js`: 47/47 pass), vinculação de sessão/CSRF/payload bounds nas APIs e endurecimento loopback `127.0.0.1` + retry/idempotência em `servidor_tempo_real_pe60.py`.
+- **Experimento Oficial SEM3 (`code/grafoparada_tec/experimento_sem3_choques.py`, `data/sem3/`):**
+  - 180 cenários sintéticos pareados na PE-60 (`t = -1`): `C1` (`100%` TCGNS, `MAE 20,14`), `C2` (`100%`, `MAE 10,68`), `C3` (`100%`, `MAE 18,04`) $\rightarrow$ `CAIU`; `C4` (`5,0%` TCGNS `[1,04%, 13,92%]`, `FPR=0,0%` `[0,0%, 3,03%]`, `MAE=2,13 min`, `1,05 min` nos graves) $\rightarrow$ **`INCONCLUSIVO`** (IC 95% bilateral de Clopper–Pearson cruza `5%`).
+- **Experimento Congelado de Realocação de Frota v1.0 + 3 Sensibilidades (`code/grafoparada_tec/simulador_realocacao_frota.py`, `protocolo_realocacao_congelado.py`, `executar_experimento_realocacao_frota.py`, `executar_sensibilidade_realocacao_frota.py`, `data/realocacao_frota/`):**
+  - 180 cenários pareados (`178 ← 139`, 15 carros fixos, 4 braços `B0/B1/P1/P1_sem_C4`, `DEMANDA_SINTETICA`): `P1 vs B0` em abandono total `-2,4833 [-3,7889, -1,2833]`, porém `P1 == P1_sem_C4`, violou `donor_harm_ceiling` (`+1,6556 > 1,0` na `139`) e teve `5` omissões baseline `B0` na volta (`SCN-112, 117, 118, 119, 121`) $\rightarrow$ **`CAIU`**.
+  - 3 sensibilidades (`sem_reespacamento`, `capacidade_36`, `capacidade_52` — 180×4 cada): `donor_harm_ceiling` passou nas 3 (`+0,6889`, `+0,4722`, `+0,8389`), mantendo `0` violações em realocações aceitas e as mesmas `5` omissões baseline na volta (`SENSITIVITY_ANALYSIS_ONLY_DOES_NOT_OVERRIDE_V1_CAIU`).
+  - `test_smoke_realocacao_frota.py` (40 testes) + `--verify` (`6/6` SHA-256) validados 100%.
+- **Roteiro & Deck Oficial SEM3 (`va2/sem3.md`, `va2/gerar_pptx_sem3.py`, `GrafoParada_Sem3_CauaLira.pptx`):**
+  - As **4 frases sem IA** foram escritas literalmente pelo aluno em `va2/sem3.md`.
+  - Deck 16:9 de 6 slides reconstruído seguindo a estética dos modelos Canva do autor (fotos reais JC Imagem em P&B com crédito + gráficos SVG via Chrome dos JSONs oficiais), exportado em `va2/`, `code/grafoparada_web/` e Google Drive.
+- **Pendências Humanas Restantes para o SEM3:**
+  - Cronometrar 2 passadas em voz alta (`5 a 7 min`) em `va2/sem3.md` e executar o ensaio cético em conversa nova.
 
 ### 0l. Rodada 1 de Melhorias UX, GTFS, Cold-Start & Anti-AI-Slop (`feature/grafoparada-v3.9-ux-performance`, 22/11/2026)
 - **Diagnóstico ao vivo em `https://grafoparadaweb.vercel.app` & Fluxo Multiagente Completo:**

@@ -10,7 +10,16 @@ const {
   getReadyDb,
   sendJson,
   handleOptions,
+  applyCorsHeaders,
+  validateOrigin,
+  validateJsonContentType,
+  isAllowedOrigin,
+  getHeader,
+  hasExplicitSyncHeader,
+  verifySyncToken,
+  resolveAuthenticatedSession,
   readJsonBody,
+  TELEMETRY_MAX_JSON_BODY_BYTES,
   getQueryParam,
   sanitizeText,
   toNullableText,
@@ -19,6 +28,31 @@ const {
   toNullableBool,
   toNullableIso
 } = require('./_db');
+
+// Limites de domínio coerentes com o ciclo diário de operação (24h = 1440 min),
+// schema INTEGER (32 bits) do Postgres e malha metropolitana RMR.
+const MAX_WAIT_MINUTES = 1440;
+const MIN_DELAY_MINUTES = -1440;
+const MAX_DELAY_MINUTES = 1440;
+const MAX_MAE_MINUTES = 1440;
+const MAX_DATASET_COUNT = 100000000;
+const MAX_LINES_COVERED = 10000;
+const MAX_CONFIDENCE_VALUE = 100;
+
+function pickPublicTrainingRun(row) {
+  if (!row || typeof row !== 'object') return null;
+  return {
+    id: row.id ?? null,
+    dataset_rows: row.dataset_rows ?? null,
+    real_observations: row.real_observations ?? null,
+    lines_covered: row.lines_covered ?? null,
+    stgcn_mae: row.stgcn_mae ?? null,
+    ols_mae: row.ols_mae ?? null,
+    persistence_mae: row.persistence_mae ?? null,
+    weights_hash: row.weights_hash ?? null,
+    created_at: row.created_at ?? null
+  };
+}
 
 const LAYA_FEEDBACK_FIELDS = [
   'query',
@@ -75,22 +109,78 @@ function buildEventPayloadJson(body, eventType) {
   return null;
 }
 
+async function resolveTelemetryUserId(sql, req, suppliedUserId) {
+  if (!sql) {
+    if (suppliedUserId) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'forbidden_user_id_override',
+        message: 'Identificador de usuário enviado pelo cliente não autentica telemetria sem sessão ativa.'
+      };
+    }
+    return { ok: true, userId: null };
+  }
+
+  const auth = await resolveAuthenticatedSession(sql, req);
+  if (auth.authenticated) {
+    if (suppliedUserId && suppliedUserId !== auth.session.user_id) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'forbidden_cross_user',
+        message: 'Não é permitido enviar telemetria em nome de outro usuário.'
+      };
+    }
+    return { ok: true, userId: auth.session.user_id };
+  }
+
+  if (suppliedUserId) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'forbidden_user_id_override',
+      message: 'Identificador de usuário enviado pelo cliente não autentica telemetria; omita user_id para envio anônimo.'
+    };
+  }
+
+  return { ok: true, userId: null };
+}
+
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') {
-    handleOptions(res);
+    handleOptions(res, 'GET, POST, OPTIONS', req);
     return;
   }
 
+  applyCorsHeaders(req, res, 'GET, POST, OPTIONS');
+
   if (req.method === 'GET') {
+    const detailMode = getQueryParam(req, 'detail').toLowerCase();
+    const wantsRaw = detailMode === 'raw';
+    const hasSyncHeader = hasExplicitSyncHeader(req);
+    if (wantsRaw || hasSyncHeader) {
+      const auth = verifySyncToken(req);
+      if (!auth.ok) {
+        sendJson(res, auth.status, {
+          ok: false,
+          error: auth.error,
+          message: auth.message
+        });
+        return;
+      }
+    }
+
     try {
       const { sql, reason } = await getReadyDb();
       if (!sql) {
-        sendJson(res, 200, {
+        const offlinePayload = {
           ok: true,
           available: false,
           db_configured: false,
           reason,
           storage: 'client_local',
+          detail_scope: wantsRaw ? 'raw' : 'public_summary',
           counts: {
             users: 0,
             routines: 0,
@@ -99,11 +189,64 @@ module.exports = async function handler(req, res) {
             app_events: 0,
             laya_query_feedback: 0
           },
-          latest_training_run: null,
-          recent_observations: [],
-          recent_app_events: [],
-          laya_query_feedback: []
-        });
+          latest_training_run: null
+        };
+        if (wantsRaw) {
+          offlinePayload.recent_observations = [];
+          offlinePayload.recent_app_events = [];
+          offlinePayload.laya_query_feedback = [];
+        }
+        sendJson(res, 200, offlinePayload);
+        return;
+      }
+
+      const [
+        userCnt,
+        routineCnt,
+        obsCnt,
+        runCnt,
+        appEventsCnt,
+        layaFeedbackCnt,
+        latestRunRows
+      ] = await Promise.all([
+        sql`SELECT COUNT(*)::int AS total FROM users`,
+        sql`SELECT COUNT(*)::int AS total FROM routines`,
+        sql`SELECT COUNT(*)::int AS total FROM demand_observations`,
+        sql`SELECT COUNT(*)::int AS total FROM training_runs`,
+        sql`SELECT COUNT(*)::int AS total FROM app_events`,
+        sql`SELECT COUNT(*)::int AS total FROM app_events WHERE event_type = 'laya_query_feedback'`,
+        wantsRaw
+          ? sql`SELECT * FROM training_runs ORDER BY id DESC LIMIT 1`
+          : sql`
+              SELECT id, dataset_rows, real_observations, lines_covered,
+                     stgcn_mae, ols_mae, persistence_mae, weights_hash, created_at
+              FROM training_runs
+              ORDER BY id DESC
+              LIMIT 1
+            `
+      ]);
+
+      const basePayload = {
+        ok: true,
+        available: true,
+        db_configured: true,
+        storage: 'neon_postgres',
+        detail_scope: wantsRaw ? 'raw' : 'public_summary',
+        counts: {
+          users: Number(userCnt[0] && userCnt[0].total) || 0,
+          routines: Number(routineCnt[0] && routineCnt[0].total) || 0,
+          demand_observations: Number(obsCnt[0] && obsCnt[0].total) || 0,
+          training_runs: Number(runCnt[0] && runCnt[0].total) || 0,
+          app_events: Number(appEventsCnt[0] && appEventsCnt[0].total) || 0,
+          laya_query_feedback: Number(layaFeedbackCnt[0] && layaFeedbackCnt[0].total) || 0
+        },
+        latest_training_run: wantsRaw
+          ? (latestRunRows[0] || null)
+          : pickPublicTrainingRun(latestRunRows[0])
+      };
+
+      if (!wantsRaw) {
+        sendJson(res, 200, basePayload);
         return;
       }
 
@@ -187,33 +330,14 @@ module.exports = async function handler(req, res) {
             LIMIT ${limit}
           `;
 
-      const [userCnt, routineCnt, obsCnt, runCnt, appEventsCnt, layaFeedbackCnt, latestRunRows, obsRows, eventRows, layaFeedbackRows] = await Promise.all([
-        sql`SELECT COUNT(*)::int AS total FROM users`,
-        sql`SELECT COUNT(*)::int AS total FROM routines`,
-        sql`SELECT COUNT(*)::int AS total FROM demand_observations`,
-        sql`SELECT COUNT(*)::int AS total FROM training_runs`,
-        sql`SELECT COUNT(*)::int AS total FROM app_events`,
-        sql`SELECT COUNT(*)::int AS total FROM app_events WHERE event_type = 'laya_query_feedback'`,
-        sql`SELECT * FROM training_runs ORDER BY id DESC LIMIT 1`,
+      const [obsRows, eventRows, layaFeedbackRows] = await Promise.all([
         obsQuery,
         eventsQuery,
         layaFeedbackQuery
       ]);
 
       sendJson(res, 200, {
-        ok: true,
-        available: true,
-        db_configured: true,
-        storage: 'neon_postgres',
-        counts: {
-          users: Number(userCnt[0] && userCnt[0].total) || 0,
-          routines: Number(routineCnt[0] && routineCnt[0].total) || 0,
-          demand_observations: Number(obsCnt[0] && obsCnt[0].total) || 0,
-          training_runs: Number(runCnt[0] && runCnt[0].total) || 0,
-          app_events: Number(appEventsCnt[0] && appEventsCnt[0].total) || 0,
-          laya_query_feedback: Number(layaFeedbackCnt[0] && layaFeedbackCnt[0].total) || 0
-        },
-        latest_training_run: latestRunRows[0] || null,
+        ...basePayload,
         recent_observations: obsRows,
         recent_app_events: eventRows,
         laya_query_feedback: layaFeedbackRows
@@ -237,10 +361,48 @@ module.exports = async function handler(req, res) {
     return;
   }
 
+  const secFetchSite = getHeader(req, 'sec-fetch-site').trim().toLowerCase();
+  if (secFetchSite === 'cross-site') {
+    sendJson(res, 403, {
+      ok: false,
+      error: 'cross_site_forbidden',
+      message: 'Requisições cross-site não são permitidas.'
+    });
+    return;
+  }
+
+  const rawOrigin = getHeader(req, 'origin').trim();
+  if (rawOrigin && !isAllowedOrigin(rawOrigin, req)) {
+    sendJson(res, 403, {
+      ok: false,
+      error: 'invalid_origin',
+      message: 'Origem não autorizada para esta operação.'
+    });
+    return;
+  }
+
+  const ctCheck = validateJsonContentType(req);
+  if (!ctCheck.ok) {
+    sendJson(res, ctCheck.status, {
+      ok: false,
+      error: ctCheck.error,
+      message: ctCheck.message
+    });
+    return;
+  }
+
   let body;
   try {
-    body = await readJsonBody(req);
-  } catch (_) {
+    body = await readJsonBody(req, { maxBytes: TELEMETRY_MAX_JSON_BODY_BYTES });
+  } catch (err) {
+    if (err && err.code === 'payload_too_large') {
+      sendJson(res, 413, {
+        ok: false,
+        error: 'payload_too_large',
+        message: 'Corpo da requisição excede o limite permitido.'
+      });
+      return;
+    }
     sendJson(res, 400, { ok: false, error: 'invalid_json' });
     return;
   }
@@ -251,27 +413,14 @@ module.exports = async function handler(req, res) {
   }
 
   if (sanitizeText(body.kind, 40) === 'training_run') {
-    const expectedSyncToken =
-      typeof process.env.GRAFOPARADA_SYNC_TOKEN === 'string'
-        ? process.env.GRAFOPARADA_SYNC_TOKEN.trim()
-        : '';
-    if (expectedSyncToken) {
-      const headerToken = req.headers
-        ? req.headers['x-sync-token'] || req.headers['X-Sync-Token']
-        : '';
-      const rawHeaderToken = Array.isArray(headerToken) ? headerToken[0] : headerToken;
-      const providedToken = sanitizeText(
-        rawHeaderToken || body.sync_token || '',
-        256
-      );
-      if (!providedToken || providedToken !== expectedSyncToken) {
-        sendJson(res, 401, {
-          ok: false,
-          error: 'unauthorized',
-          message: 'Sync token inválido ou ausente.'
-        });
-        return;
-      }
+    const auth = verifySyncToken(req);
+    if (!auth.ok) {
+      sendJson(res, auth.status, {
+        ok: false,
+        error: auth.error,
+        message: auth.message
+      });
+      return;
     }
 
     const weightsHash = sanitizeText(body.weights_hash, 128);
@@ -307,21 +456,28 @@ module.exports = async function handler(req, res) {
         : 0;
 
     if (
+      stgcnMae > MAX_MAE_MINUTES ||
       Number.isNaN(datasetRows) ||
       Number.isNaN(realObservations) ||
       Number.isNaN(linesCovered) ||
       Number.isNaN(olsMae) ||
       Number.isNaN(persistenceMae) ||
       datasetRows < 0 ||
+      datasetRows > MAX_DATASET_COUNT ||
       realObservations < 0 ||
+      realObservations > MAX_DATASET_COUNT ||
       linesCovered < 0 ||
+      linesCovered > MAX_LINES_COVERED ||
       olsMae < 0 ||
-      persistenceMae < 0
+      olsMae > MAX_MAE_MINUTES ||
+      persistenceMae < 0 ||
+      persistenceMae > MAX_MAE_MINUTES
     ) {
       sendJson(res, 400, { ok: false, error: 'invalid_metrics' });
       return;
     }
 
+    const explicitCreatedAt = toNullableIso(body.created_at);
     const localTrainingRun = {
       dataset_rows: datasetRows,
       real_observations: realObservations,
@@ -331,7 +487,7 @@ module.exports = async function handler(req, res) {
       persistence_mae: persistenceMae,
       weights_hash: weightsHash,
       notes: toNullableText(body.notes, 500),
-      created_at: toNullableIso(body.created_at) || new Date().toISOString()
+      created_at: explicitCreatedAt || new Date().toISOString()
     };
 
     try {
@@ -350,24 +506,68 @@ module.exports = async function handler(req, res) {
         return;
       }
 
-      const rows = await sql`
-        INSERT INTO training_runs (
-          dataset_rows, real_observations, lines_covered,
-          stgcn_mae, ols_mae, persistence_mae,
-          weights_hash, notes, created_at
-        ) VALUES (
-          ${localTrainingRun.dataset_rows},
-          ${localTrainingRun.real_observations},
-          ${localTrainingRun.lines_covered},
-          ${localTrainingRun.stgcn_mae},
-          ${localTrainingRun.ols_mae},
-          ${localTrainingRun.persistence_mae},
-          ${localTrainingRun.weights_hash},
-          ${localTrainingRun.notes},
-          ${localTrainingRun.created_at}
-        )
-        RETURNING *
-      `;
+      const rows = explicitCreatedAt
+        ? await sql`
+            INSERT INTO training_runs (
+              dataset_rows, real_observations, lines_covered,
+              stgcn_mae, ols_mae, persistence_mae,
+              weights_hash, notes, created_at
+            ) VALUES (
+              ${localTrainingRun.dataset_rows},
+              ${localTrainingRun.real_observations},
+              ${localTrainingRun.lines_covered},
+              ${localTrainingRun.stgcn_mae},
+              ${localTrainingRun.ols_mae},
+              ${localTrainingRun.persistence_mae},
+              ${localTrainingRun.weights_hash},
+              ${localTrainingRun.notes},
+              ${localTrainingRun.created_at}
+            )
+            ON CONFLICT (weights_hash, created_at) DO NOTHING
+            RETURNING *
+          `
+        : await sql`
+            INSERT INTO training_runs (
+              dataset_rows, real_observations, lines_covered,
+              stgcn_mae, ols_mae, persistence_mae,
+              weights_hash, notes, created_at
+            ) VALUES (
+              ${localTrainingRun.dataset_rows},
+              ${localTrainingRun.real_observations},
+              ${localTrainingRun.lines_covered},
+              ${localTrainingRun.stgcn_mae},
+              ${localTrainingRun.ols_mae},
+              ${localTrainingRun.persistence_mae},
+              ${localTrainingRun.weights_hash},
+              ${localTrainingRun.notes},
+              ${localTrainingRun.created_at}
+            )
+            RETURNING *
+          `;
+
+      if (explicitCreatedAt && (!Array.isArray(rows) || !rows[0])) {
+        const existingRows = await sql`
+          SELECT * FROM training_runs
+          WHERE weights_hash = ${localTrainingRun.weights_hash}
+            AND created_at = ${explicitCreatedAt}
+          ORDER BY id DESC
+          LIMIT 1
+        `;
+        if (!Array.isArray(existingRows) || !existingRows[0]) {
+          throw new Error('training_run conflict without persisted record');
+        }
+        sendJson(res, 200, {
+          ok: true,
+          persisted: 'neon_postgres',
+          db_configured: true,
+          available: true,
+          storage: 'neon_postgres',
+          kind: 'training_run',
+          deduplicated: true,
+          training_run: existingRows[0]
+        });
+        return;
+      }
 
       sendJson(res, 201, {
         ok: true,
@@ -376,6 +576,7 @@ module.exports = async function handler(req, res) {
         available: true,
         storage: 'neon_postgres',
         kind: 'training_run',
+        deduplicated: false,
         training_run: rows[0] || localTrainingRun
       });
     } catch (err) {
@@ -394,8 +595,27 @@ module.exports = async function handler(req, res) {
     return;
   }
 
+  const originCheck = validateOrigin(req);
+  if (!originCheck.ok) {
+    sendJson(res, originCheck.status, {
+      ok: false,
+      error: originCheck.error,
+      message: originCheck.message
+    });
+    return;
+  }
+
+  const suppliedUserId = toNullableText(body.user_id, 80);
   const eventType = sanitizeText(body.event_type, 80);
   if (eventType) {
+    if (body.confidence !== undefined && body.confidence !== null && body.confidence !== '') {
+      const conf = toNullableNumber(body.confidence);
+      if (Number.isNaN(conf) || conf < 0 || conf > MAX_CONFIDENCE_VALUE) {
+        sendJson(res, 400, { ok: false, error: 'invalid_metrics' });
+        return;
+      }
+    }
+
     let payloadJson = null;
     if (typeof body.payload_json === 'string') {
       payloadJson = toNullableText(body.payload_json, 8000);
@@ -411,8 +631,8 @@ module.exports = async function handler(req, res) {
       payloadJson = buildEventPayloadJson(body, eventType);
     }
 
-    const localEvent = {
-      user_id: toNullableText(body.user_id, 80),
+    const baseEvent = {
+      user_id: null,
       event_type: eventType,
       route_code: toNullableText(body.route_code, 32),
       stop_id: toNullableText(body.stop_id, 64),
@@ -422,6 +642,17 @@ module.exports = async function handler(req, res) {
 
     try {
       const { sql, reason } = await getReadyDb();
+      const userCheck = await resolveTelemetryUserId(sql, req, suppliedUserId);
+      if (!userCheck.ok) {
+        sendJson(res, userCheck.status, {
+          ok: false,
+          error: userCheck.error,
+          message: userCheck.message
+        });
+        return;
+      }
+
+      const localEvent = { ...baseEvent, user_id: userCheck.userId };
       if (!sql) {
         sendJson(res, 202, {
           ok: true,
@@ -462,7 +693,7 @@ module.exports = async function handler(req, res) {
         available: false,
         storage: 'client_local',
         reason: 'db_query_error',
-        record: localEvent
+        record: baseEvent
       });
     }
     return;
@@ -489,9 +720,10 @@ module.exports = async function handler(req, res) {
     Number.isNaN(predictedWait) ||
     Number.isNaN(occupancyEst) ||
     Number.isNaN(delayMin) ||
-    (observedWait !== null && observedWait < 0) ||
-    (predictedWait !== null && predictedWait < 0) ||
-    (occupancyEst !== null && (occupancyEst < 0 || occupancyEst > 100))
+    (observedWait !== null && (observedWait < 0 || observedWait > MAX_WAIT_MINUTES)) ||
+    (predictedWait !== null && (predictedWait < 0 || predictedWait > MAX_WAIT_MINUTES)) ||
+    (occupancyEst !== null && (occupancyEst < 0 || occupancyEst > 100)) ||
+    (delayMin !== null && (delayMin < MIN_DELAY_MINUTES || delayMin > MAX_DELAY_MINUTES))
   ) {
     sendJson(res, 400, { ok: false, error: 'invalid_metrics' });
     return;
@@ -499,8 +731,8 @@ module.exports = async function handler(req, res) {
 
   const now = new Date().toISOString();
   const rawNotes = body.notes !== undefined && body.notes !== null ? body.notes : body.label;
-  const localRecord = {
-    user_id: toNullableText(body.user_id, 80),
+  const baseRecord = {
+    user_id: null,
     stop_id: toNullableText(body.stop_id, 64),
     route_code: routeCode,
     direction: toNullableText(body.direction, 24),
@@ -518,6 +750,17 @@ module.exports = async function handler(req, res) {
 
   try {
     const { sql, reason } = await getReadyDb();
+    const userCheck = await resolveTelemetryUserId(sql, req, suppliedUserId);
+    if (!userCheck.ok) {
+      sendJson(res, userCheck.status, {
+        ok: false,
+        error: userCheck.error,
+        message: userCheck.message
+      });
+      return;
+    }
+
+    const localRecord = { ...baseRecord, user_id: userCheck.userId };
     if (!sql) {
       sendJson(res, 202, {
         ok: true,
@@ -564,7 +807,7 @@ module.exports = async function handler(req, res) {
       available: false,
       storage: 'client_local',
       reason: 'db_query_error',
-      record: localRecord
+      record: baseRecord
     });
   }
 };

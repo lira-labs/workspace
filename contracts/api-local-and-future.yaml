@@ -1,0 +1,669 @@
+openapi: 3.0.3
+info:
+  title: GrafoParada Local Research & Planned APIs (Non-Production)
+  version: 2.2.0
+  description: >
+    Especificação separada para:
+    (1) As cinco rotas conceituais/planejadas `/api/v1/*` originalmente presentes na v2.2.0
+    (NÃO implementadas em produção nem em `code/grafoparada_web/api/*.js`); e
+    (2) Os onze endpoints locais `/api/live/*` servidos exclusivamente pelo servidor HTTP de
+    pesquisa `code/grafoparada_tec/servidor_tempo_real_pe60.py` (NÃO publicados na Vercel).
+    Endurecimento BE-02/BE-09 em `/api/live/*`: bind padrão exclusivo em `127.0.0.1`
+    (opt-in explícito apenas via `GRAFOPARADA_LIVE_HOST`, ignorando `HOST` genérico; qualquer
+    bind não-loopback como `0.0.0.0`, `::` ou IP de LAN expõe `/api/live/*` na rede sem
+    autenticação para clientes não-browser), allowlist estrita apenas para
+    `prototipo_grafoparada.html` (bloqueia listagem de diretório e leitura de `.py`/`.db`),
+    CORS local estrito sem fallback via `Host` (`localhost`/`127.0.0.1`/`::1` ou
+    `GRAFOPARADA_LIVE_ALLOWED_ORIGINS` + validação de `Host` em loopback + bloqueio
+    `Sec-Fetch-Site: cross-site`), cabeçalhos defensivos (`X-Content-Type-Options: nosniff`,
+    `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`,
+    `Vary: Origin`), validação estrita de parâmetros/parâmetros repetidos e anti-SSRF
+    (`400`/`403`/`405`/`408`/`413`/`415`/`503`).
+    O contrato exclusivo da API de produção Vercel está em `contracts/api-contract.yaml`.
+
+servers:
+  - url: http://127.0.0.1:8890
+    description: Servidor HTTP local de pesquisa (`code/grafoparada_tec/servidor_tempo_real_pe60.py`, bind padrão loopback)
+
+tags:
+  - name: Planned-v1
+    description: Especificação acadêmica/planejada preservada para referência (0 implementações em runtime)
+  - name: Local-Live
+    description: Endpoints locais ativos apenas em `servidor_tempo_real_pe60.py` (pesquisa offline/LAN)
+
+paths:
+  /api/v1/network/gtfs:
+    get:
+      tags: [Planned-v1]
+      deprecated: true
+      x-implementation-status: planned_not_implemented
+      summary: "[PLANEJADA / NÃO IMPLEMENTADA] Catálogo Metropolitano GTFS CTM"
+      description: >
+        Rota conceitual preservada da v2.2.0 (sem handler em `code/grafoparada_web/api/`).
+        Na arquitetura atual, o frontend lê diretamente `data/gtfs_real_network.json` e
+        `data/laya_route_knowledge.json`.
+      responses:
+        '200':
+          description: Malha metropolitana conforme modelo conceitual.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total_routes, routes]
+                properties:
+                  total_routes:
+                    type: integer
+                    example: 393
+                  routes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Route'
+
+  /api/v1/telemetry/line/{route_code}:
+    get:
+      tags: [Planned-v1]
+      deprecated: true
+      x-implementation-status: planned_not_implemented
+      summary: "[PLANEJADA / NÃO IMPLEMENTADA] Telemetria ao Vivo de Corredor"
+      description: >
+        Rota conceitual preservada da v2.2.0 (sem handler em produção; não confundir com
+        `GET /api/telemetry` do Neon Postgres em `contracts/api-contract.yaml`).
+      parameters:
+        - name: route_code
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "199"
+      responses:
+        '200':
+          description: Telemetria espacial conceitual do corredor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LineTelemetry'
+        '404':
+          description: Linha não encontrada.
+
+  /api/v1/predict/corridor:
+    post:
+      tags: [Planned-v1]
+      deprecated: true
+      x-implementation-status: planned_not_implemented
+      summary: "[PLANEJADA / NÃO IMPLEMENTADA] Predição Espaço-Temporal ST-GCN & Risco de Abandono"
+      description: >
+        Rota conceitual preservada da v2.2.0 (sem handler em produção). Inferência ST-GCN
+        local equivalente ocorre via `GET /api/live/stgcn-corridor` ou no cliente via
+        `data/stgcn_calibration_priors.json`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [route_code, corridor_id]
+              properties:
+                route_code:
+                  type: string
+                  example: "199"
+                corridor_id:
+                  type: string
+                  example: "pe60_camela_cabo"
+      responses:
+        '200':
+          description: Predições multi-horizonte conceituais.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [route_code, corridor_id, stops_prediction]
+                properties:
+                  route_code:
+                    type: string
+                  corridor_id:
+                    type: string
+                  stops_prediction:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PredictedStopInfo'
+
+  /api/v1/dispatch/emergency:
+    post:
+      tags: [Planned-v1]
+      deprecated: true
+      x-implementation-status: planned_not_implemented
+      summary: "[PLANEJADA / NÃO IMPLEMENTADA] Notificação de Despacho Operacional CTM"
+      description: >
+        Rota conceitual preservada da v2.2.0 (sem handler em produção nem tabela de despachos).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmergencyDispatchPayload'
+      responses:
+        '200':
+          description: Resposta conceitual de despacho operacional.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmergencyDispatchResult'
+
+  /api/v1/system/deck-status:
+    get:
+      tags: [Planned-v1]
+      deprecated: true
+      x-implementation-status: planned_not_implemented
+      summary: "[PLANEJADA / NÃO IMPLEMENTADA] Auditoria Física do Deck de Apresentação da Banca"
+      description: >
+        Rota conceitual preservada da v2.2.0. Em execução atual, a checagem ocorre
+        offline em `code/grafoparada_tec/pre_flight_check.py`.
+      responses:
+        '200':
+          description: Metadados conceituais do deck oficial.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PresentationDeckStatus'
+
+  /api/live/pc-diagnostics:
+    get:
+      tags: [Local-Live]
+      x-implementation-status: local_research_only
+      summary: "[LOCAL] Diagnóstico de IP e ausência de GNSS no servidor local"
+      responses:
+        '200':
+          description: JSON com IP público/ISP (via ipinfo ou fallback neutro) e recomendação de uso local.
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Origem/`Host` não autorizado ou requisição `cross-site`.
+
+  /api/live/geocode:
+    get:
+      tags: [Local-Live]
+      x-implementation-status: local_research_only
+      summary: "[LOCAL] Geocodificação direta de endereço/localidade via servidor local"
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        '200':
+          description: Lista de resultados geocodificados.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [query, results]
+                properties:
+                  query:
+                    type: string
+                  results:
+                    type: array
+                    items:
+                      type: object
+        '400':
+          description: Parâmetro `q` acima de 200 caracteres ou repetido (`invalid_parameters`).
+        '403':
+          description: Origem/`Host` não autorizado ou requisição `cross-site`.
+
+  /api/live/tts:
+    get:
+      tags: [Local-Live]
+      x-implementation-status: local_research_only
+      summary: "[LOCAL] Síntese neural PT-BR local via edge-tts"
+      parameters:
+        - name: text
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 600
+        - name: voice
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pt-BR-FranciscaNeural, pt-BR-AntonioNeural, pt-BR-ThalitaMultilingualNeural]
+            default: pt-BR-FranciscaNeural
+      responses:
+        '200':
+          description: 'Áudio MP3 sintetizado localmente (`Cache-Control: private, max-age=3600`, `Vary: Origin`).'
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Texto vazio/acima de 600 caracteres (`invalid_text`), voz inválida (`invalid_voice`) ou parâmetro repetido (`invalid_parameters`).
+        '403':
+          description: Origem/`Host` não autorizado ou requisição `cross-site`.
+        '503':
+          description: Motor `edge-tts` indisponível, ocupado, timeout ou áudio acima do limite (`tts_unavailable` / `tts_timeout` / `tts_busy` / `tts_audio_too_large` / `tts_synthesis_failed`).
+
+  /api/live/nearby-stops:
+    get:
+      tags: [Local-Live]
+      x-implementation-status: local_research_only
+      summary: "[LOCAL] Radar de paradas próximas a partir de lat/lon"
+      parameters:
+        - name: lat
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: -90
+            maximum: 90
+        - name: lon
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: -180
+            maximum: 180
+        - name: k
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 6
+      responses:
+        '200':
+          description: Paradas próximas ranqueadas pelo motor local.
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Coordenadas ou `k` inválidos/não finitos/fora de faixa/repetidos (`invalid_parameters`).
+        '403':
+          description: Origem/`Host` não autorizado ou requisição `cross-site`.
+
+  /api/live/safety-corridor:
+    get:
+      tags: [Local-Live]
+      x-implementation-status: local_research_only
+      summary: "[LOCAL] Visão geral de segurança comunitária no corredor"
+      responses:
+        '200':
+          description: Métricas locais de segurança do corredor.
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Origem/`Host` não autorizado ou requisição `cross-site`.
+
+  /api/live/safety-report:
+    post:
+      tags: [Local-Live]
+      x-implementation-status: local_research_only
+      summary: "[LOCAL] Registro colaborativo de ocorrência em parada via JSON"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                stop_id:
+                  type: string
+                  minLength: 1
+                category:
+                  type: string
+                  enum: [ROUBO_CELULAR, ILUMINACAO_PRECARIA, PARADA_SOLITARIA, LOCAL_SEGURO_GRUPO]
+                desc:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: Confirmação local do registro.
+        '400':
+          description: Corpo ausente/vazio (`{}`), chaves desconhecidas, framing inválido, JSON inválido ou campos (`stop_id`/`category`/`desc > 500`) inválidos.
+        '403':
+          description: Origem/`Host` não autorizado ou `cross-site`.
+        '405':
+          description: "Método HTTP diferente de POST/OPTIONS (`Allow: POST, OPTIONS`)."
+        '413':
+          description: Corpo JSON acima de 16 KB (`payload_too_large`).
+        '415':
+          description: '`Content-Type` diferente de `application/json`.'
+
+  /api/live/safety-presence:
+    post:
+      tags: [Local-Live]
+      x-implementation-status: local_research_only
+      summary: "[LOCAL] Atualização de contador local de presença na parada via JSON"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                stop_id:
+                  type: string
+                  minLength: 1
+                delta:
+                  type: integer
+                  minimum: -10
+                  maximum: 10
+      responses:
+        '200':
+          description: Estado atualizado de presença na parada.
+        '400':
+          description: Corpo ausente/vazio (`{}`), chaves desconhecidas, framing inválido, JSON inválido ou `delta`/`stop_id` inválidos.
+        '403':
+          description: Origem/`Host` não autorizado ou `cross-site`.
+        '405':
+          description: "Método HTTP diferente de POST/OPTIONS (`Allow: POST, OPTIONS`)."
+        '413':
+          description: Corpo JSON acima de 16 KB (`payload_too_large`).
+        '415':
+          description: '`Content-Type` diferente de `application/json`.'
+
+  /api/live/cittamobi-stop:
+    get:
+      tags: [Local-Live]
+      x-implementation-status: local_research_only
+      summary: "[LOCAL] Proxy local de auditoria Cittamobi para parada/serviço (validado anti-SSRF)"
+      parameters:
+        - name: stop_id
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[0-9]{1,20}$'
+        - name: service_id
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[0-9]{1,20}$'
+      responses:
+        '200':
+          description: Resposta sanitizada da consulta de parada e frota.
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: '`stop_id` ou `service_id` fora do padrão numérico `^[0-9]{1,20}$` ou parâmetro repetido.'
+        '403':
+          description: Origem/`Host` não autorizado ou `cross-site`.
+
+  /api/live/cittamobi-fleet:
+    get:
+      tags: [Local-Live]
+      x-implementation-status: local_research_only
+      summary: "[LOCAL] Auditoria Cittamobi de múltiplas linhas do corredor PE-60"
+      responses:
+        '200':
+          description: Status e veículos ativos retornados para os serviços auditados.
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          description: Origem/`Host` não autorizado ou `cross-site`.
+
+  /api/live/pytorch-infer:
+    get:
+      tags: [Local-Live]
+      x-implementation-status: local_research_only
+      summary: "[LOCAL] Inferência PyTorch ResSensorNetV2 + KinematicStopFSM_V3"
+      parameters:
+        - name: scenario
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [ALIGHTING, ABANDONMENT, BOARDING_SERVED, TRANSIT_BYPASS]
+            default: ALIGHTING
+      responses:
+        '200':
+          description: Resultado da inferência cinemática local.
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Cenário fora da whitelist permitida ou parâmetro repetido (`invalid_parameters`).
+        '403':
+          description: Origem/`Host` não autorizado ou `cross-site`.
+
+  /api/live/stgcn-corridor:
+    get:
+      tags: [Local-Live]
+      x-implementation-status: local_research_only
+      summary: "[LOCAL] Inferência PyTorch ST-GCN em grafo de 20 nós no servidor local"
+      parameters:
+        - name: seq
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 11
+        - name: wait
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: 0
+            maximum: 1440
+            default: 38.0
+        - name: abn
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 500
+            default: 14
+      responses:
+        '200':
+          description: Predição local ST-GCN do corredor.
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Parâmetros `seq`/`wait`/`abn` inválidos, não finitos, repetidos ou fora dos limites físicos.
+        '403':
+          description: Origem/`Host` não autorizado ou `cross-site`.
+
+components:
+  schemas:
+    Route:
+      type: object
+      required: [route_code, route_label, agency, corridor_id]
+      properties:
+        route_code:
+          type: string
+          example: "199"
+        route_label:
+          type: string
+          example: "199 - Camela / TI Cabo"
+        agency:
+          type: string
+          example: "São Judas Tadeu (SJT) · CTM Grande Recife"
+        direction:
+          type: string
+          enum: [IDA, VOLTA]
+        corridor_id:
+          type: string
+          example: "pe60_camela_cabo"
+        shape_id:
+          type: string
+        stops_count:
+          type: integer
+        active:
+          type: boolean
+
+    LineTelemetry:
+      type: object
+      required: [route_code, corridor_id, stops]
+      properties:
+        route_code:
+          type: string
+        corridor_id:
+          type: string
+        shape_id:
+          type: string
+        stops:
+          type: array
+          items:
+            $ref: '#/components/schemas/Stop'
+
+    Stop:
+      type: object
+      required: [stop_id, name, lat, lon, wait_gps_min]
+      properties:
+        stop_id:
+          type: string
+        name:
+          type: string
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        wait_gps_min:
+          type: number
+          format: float
+        stgcn_horizon_min:
+          type: array
+          items:
+            type: number
+        perceived_wait_min:
+          type: number
+          format: float
+        reneging_risk_pct:
+          type: number
+          format: float
+        crowd_level:
+          type: integer
+          minimum: 1
+          maximum: 4
+        crowd_status:
+          type: string
+        latent_demand_est:
+          type: number
+        latent_demand_ci:
+          type: array
+          items:
+            type: number
+        operational_state:
+          type: string
+          enum: [REGULAR, WARNING, CRITICAL]
+        emergency_lock:
+          type: boolean
+        discrepancy_delta:
+          type: number
+          format: float
+
+    PredictedStopInfo:
+      type: object
+      required:
+        - stop_id
+        - wait_gps_min
+        - stgcn_horizon_min
+        - perceived_wait_min
+        - reneging_risk_pct
+        - emergency_lock
+      properties:
+        stop_id:
+          type: string
+        wait_gps_min:
+          type: number
+        stgcn_horizon_min:
+          type: array
+          items:
+            type: number
+        perceived_wait_min:
+          type: number
+        reneging_risk_pct:
+          type: number
+        emergency_lock:
+          type: boolean
+        discrepancy_delta:
+          type: number
+        mitigation_action:
+          type: string
+          enum: [NONE, MONITOR, DEADHEADING_DISPATCH, EMERGENCY_LOCK_APPLIED]
+
+    EmergencyDispatchPayload:
+      type: object
+      required: [route_code, trigger_stop_id, reason, reneging_probability]
+      properties:
+        route_code:
+          type: string
+        trigger_stop_id:
+          type: string
+        reason:
+          type: string
+        reneging_probability:
+          type: number
+          format: float
+        perceived_wait_min:
+          type: number
+          format: float
+        discrepancy_delta:
+          type: number
+          format: float
+        action_type:
+          type: string
+          enum: [DEADHEADING_DISPATCH, EXTRA_BOARDING, TRAVA_DEFENSIVA_FALLBACK]
+
+    EmergencyDispatchResult:
+      type: object
+      required: [dispatch_id, status, message, diesel_saved_liters]
+      properties:
+        dispatch_id:
+          type: string
+        status:
+          type: string
+          enum: [EXECUTED, QUEUED, REJECTED]
+        message:
+          type: string
+        diesel_saved_liters:
+          type: number
+        timestamp:
+          type: string
+          format: date-time
+
+    PresentationDeckStatus:
+      type: object
+      required: [file_name, exists, size_bytes, is_valid_deck]
+      properties:
+        file_name:
+          type: string
+          example: "GrafoParada_Seminario2_CauaLira.pptx"
+        exists:
+          type: boolean
+        size_bytes:
+          type: integer
+        is_valid_deck:
+          type: boolean
+        aspect_ratio:
+          type: string
+          example: "16:9"
+        path:
+          type: string
+          example: "code/grafoparada_web/GrafoParada_Seminario2_CauaLira.pptx"

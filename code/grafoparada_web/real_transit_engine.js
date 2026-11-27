@@ -2799,40 +2799,15 @@
       }
     },
 
-    async recoverUserByContact(contactHint) {
-      const notFound = { found: false, user: null, routines: [] };
-      try {
-        const hint = String(contactHint == null ? '' : contactHint).trim();
-        if (hint.length < 3) return notFound;
-        if (!this._isHttpBrowserContext()) return notFound;
-
-        const resp = await fetch(`/api/register?contact_hint=${encodeURIComponent(hint)}`);
-        if (!resp || !resp.ok) return notFound;
-        const data = await resp.json();
-        if (!data || !data.user || !data.user.id) return notFound;
-
-        let routines = [];
-        try {
-          const rResp = await fetch(`/api/routine?user_id=${encodeURIComponent(String(data.user.id))}`);
-          if (rResp && rResp.ok) {
-            const routinesJson = await rResp.json();
-            if (routinesJson && Array.isArray(routinesJson.routines)) {
-              routines = routinesJson.routines;
-            }
-          }
-        } catch (_rErr) {
-          routines = [];
-        }
-
-        return {
-          found: true,
-          storage: data.storage || 'neon_postgres',
-          user: data.user,
-          routines
-        };
-      } catch (_err) {
-        return notFound;
-      }
+    async recoverUserByContact(_contactHint) {
+      return {
+        found: false,
+        disabled: true,
+        reason: 'contact_recovery_disabled',
+        message: 'Recuperação por contato desativada por segurança; cada sessão é vinculada ao navegador.',
+        user: null,
+        routines: []
+      };
     },
 
     _findPlaceMentionInQuery(rawText) {

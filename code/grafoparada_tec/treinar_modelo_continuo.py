@@ -37,6 +37,7 @@ try:
         get_training_dataset,
         init_db,
         log_training_run,
+        push_latest_training_run_to_cloud,
         sync_cloud_observations,
     )
 
@@ -67,6 +68,14 @@ except Exception as exc:  # pragma: no cover - fallback defensivo
             "reason": "no_api_base_or_offline",
             "observations_added": 0,
             "routines_added": 0,
+        }
+
+    def push_latest_training_run_to_cloud(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        return {
+            "pushed": False,
+            "reason": "no_cloud_url",
+            "http_status": None,
+            "attempts": 0,
         }
 
 
@@ -929,18 +938,51 @@ def run_continuous_training() -> dict[str, Any]:
     t0 = time.time()
     print("[1/5] Inicializando conexao com db_manager e carregando dados reais do banco...")
     db_connected = False
+    sync_report: dict[str, Any] = {
+        "synced": False,
+        "reason": "no_api_base_or_offline",
+        "partial": False,
+        "observations_added": 0,
+        "app_events_added": 0,
+        "routines_added": 0,
+    }
     if DB_MANAGER_AVAILABLE:
         init_db()
         try:
             sync_report = sync_cloud_observations()
+            sync_errors = sync_report.get("sync_errors") or {}
+            sync_err_total = sum(int(v or 0) for v in sync_errors.values()) if isinstance(sync_errors, dict) else 0
+            truncated = sync_report.get("truncated") or {}
+            truncated_cols = [k for k, v in truncated.items() if v] if isinstance(truncated, dict) else []
             if sync_report.get("synced"):
                 print(
                     "  -> Sync nuvem concluido: "
                     f"+{sync_report.get('observations_added', 0)} observacoes, "
+                    f"+{sync_report.get('app_events_added', 0)} eventos, "
                     f"+{sync_report.get('routines_added', 0)} rotinas"
                 )
+            elif sync_report.get("reason") != "no_api_base_or_offline":
+                print(
+                    "  [AVISO] Sync nuvem incompleto/falhou "
+                    f"(reason={sync_report.get('reason')}, partial={sync_report.get('partial')}, "
+                    f"telemetry_status={sync_report.get('telemetry_http_status')}, "
+                    f"routines_status={sync_report.get('routines_http_status')}, "
+                    f"+{sync_report.get('observations_added', 0)} obs, "
+                    f"+{sync_report.get('routines_added', 0)} rotinas); seguindo com SQLite local."
+                )
+            if sync_err_total > 0:
+                print(f"  [AVISO] Registros ignorados por falha de validacao no sync: {sync_errors}")
+            if truncated_cols:
+                print(f"  [AVISO] Colecoes nuvem atingiram limite maximo de pagina: {truncated_cols}")
         except Exception as exc:  # pragma: no cover - seguranca adicional
-            print(f"  [AVISO] Falha nao-bloqueante no sync nuvem ({exc}); seguindo com SQLite local.")
+            sync_report = {
+                **sync_report,
+                "reason": "unexpected_sync_exception",
+            }
+            print(
+                f"  [AVISO] Falha nao-bloqueante no sync nuvem ({type(exc).__name__}); "
+                "seguindo com SQLite local."
+            )
         db_data = get_training_dataset()
         db_connected = True
     else:
@@ -1037,12 +1079,16 @@ def run_continuous_training() -> dict[str, Any]:
         generated_at=trained_at_utc,
     )
 
-    print(f"[5/5] Gravando {STATUS_JSON}, {PRIORS_JSON} e registrando execucao em training_runs...")
-    with open(STATUS_JSON, "w", encoding="utf-8") as f:
-        json.dump(status_payload, f, ensure_ascii=False, indent=2)
+    print(f"[5/5] Gravando {PRIORS_JSON}, registrando training_runs e sincronizando M2M...")
     with open(PRIORS_JSON, "w", encoding="utf-8") as f:
         json.dump(priors_payload, f, ensure_ascii=False, separators=(",", ":"))
 
+    push_report: dict[str, Any] = {
+        "pushed": False,
+        "reason": "no_cloud_url" if DB_MANAGER_AVAILABLE else "db_manager_unavailable",
+        "http_status": None,
+        "attempts": 0,
+    }
     if DB_MANAGER_AVAILABLE:
         run_record = log_training_run(
             {
@@ -1062,6 +1108,38 @@ def run_continuous_training() -> dict[str, Any]:
             }
         )
         print(f"  -> training_runs ID={run_record.get('id')} registrado com sucesso.")
+        try:
+            push_report = push_latest_training_run_to_cloud()
+            if push_report.get("pushed"):
+                dedup_tag = " (deduplicado)" if push_report.get("deduplicated") else ""
+                print(
+                    f"  -> Push M2M training_run concluido{dedup_tag}: "
+                    f"status={push_report.get('http_status') or push_report.get('status')}"
+                )
+            elif push_report.get("reason") != "no_cloud_url":
+                print(
+                    "  [AVISO] Push M2M training_run falhou/nao persistiu na nuvem "
+                    f"(reason={push_report.get('reason')}, http_status={push_report.get('http_status')})."
+                )
+        except Exception as exc:  # pragma: no cover - seguranca adicional
+            push_report = {
+                **push_report,
+                "reason": "unexpected_push_exception",
+            }
+            print(f"  [AVISO] Falha nao-bloqueante no push M2M training_run ({type(exc).__name__}).")
+
+    status_payload["m2m_sync"] = {
+        "synced": bool(sync_report.get("synced")),
+        "partial": bool(sync_report.get("partial")),
+        "sync_reason": str(sync_report.get("reason") or "unknown"),
+        "telemetry_http_status": sync_report.get("telemetry_http_status"),
+        "routines_http_status": sync_report.get("routines_http_status"),
+        "pushed": bool(push_report.get("pushed")),
+        "push_reason": str(push_report.get("reason") or "unknown"),
+        "push_http_status": push_report.get("http_status"),
+    }
+    with open(STATUS_JSON, "w", encoding="utf-8") as f:
+        json.dump(status_payload, f, ensure_ascii=False, indent=2)
 
     print(f"\n[SUCESSO] Treino continuo concluido em {time.time() - t0:.2f}s:")
     print(f"  -> Cobertura: {status_payload['lines_covered']}/393 linhas | Horarios: {status_payload['schedules_indexed']}/393")

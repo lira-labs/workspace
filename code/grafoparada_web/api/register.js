@@ -10,20 +10,43 @@ const {
   getReadyDb,
   sendJson,
   handleOptions,
+  applyCorsHeaders,
+  validateOrigin,
+  validateJsonContentType,
+  getHeader,
+  hasExplicitSyncHeader,
+  resolveAuthenticatedSession,
+  createSession,
+  revokeSessionById,
+  appendSetCookie,
+  buildSessionCookieHeader,
+  buildClearSessionCookieHeader,
   readJsonBody,
   getQueryParam,
   sanitizeText,
   toNullableText,
+  toNullableIso,
   generateId
 } = require('./_db');
 
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') {
-    handleOptions(res, 'GET, POST, DELETE, OPTIONS');
+    handleOptions(res, 'GET, POST, DELETE, OPTIONS', req);
     return;
   }
 
+  applyCorsHeaders(req, res, 'GET, POST, DELETE, OPTIONS');
+
   if (req.method === 'GET') {
+    if (hasExplicitSyncHeader(req)) {
+      sendJson(res, 403, {
+        ok: false,
+        error: 'sync_token_forbidden',
+        message: 'Token de sincronização administrativa não pode autenticar sessão de passageiro.'
+      });
+      return;
+    }
+
     try {
       const { sql, reason } = await getReadyDb();
       if (!sql) {
@@ -33,74 +56,70 @@ module.exports = async function handler(req, res) {
           db_configured: false,
           reason,
           storage: 'client_local',
+          authenticated: false,
           user: null
         });
         return;
       }
 
-      const userId = getQueryParam(req, 'user_id');
-      if (userId) {
-        const rows = await sql`
-          SELECT id, name, contact_hint, consent_at, device_id, created_at, updated_at
-          FROM users
-          WHERE id = ${userId}
-          LIMIT 1
-        `;
-        sendJson(res, 200, {
-          ok: true,
+      const requestedContactHint = getQueryParam(req, 'contact_hint');
+      const requestedDeviceId = getQueryParam(req, 'device_id');
+      const requestedUserId = getQueryParam(req, 'user_id');
+      const isSessionCheck = getQueryParam(req, 'session_check') === '1';
+
+      const auth = await resolveAuthenticatedSession(sql, req);
+      if (!auth.authenticated) {
+        if (isSessionCheck && !requestedContactHint && !requestedDeviceId && !requestedUserId) {
+          sendJson(res, 200, {
+            ok: true,
+            available: true,
+            db_configured: true,
+            storage: 'neon_postgres',
+            authenticated: false,
+            session: null,
+            user: null
+          });
+          return;
+        }
+        sendJson(res, 401, {
+          ok: false,
           available: true,
           db_configured: true,
-          storage: 'neon_postgres',
-          user: rows[0] || null
+          error: 'unauthorized',
+          message: 'Sessão ausente, inválida, expirada ou revogada.'
         });
         return;
       }
 
-      const contactHint = getQueryParam(req, 'contact_hint');
-      if (contactHint.length >= 3) {
-        const rows = await sql`
-          SELECT id, name, contact_hint, consent_at, device_id, created_at, updated_at
-          FROM users
-          WHERE LOWER(TRIM(contact_hint)) = LOWER(TRIM(${contactHint}))
-          ORDER BY updated_at DESC
-          LIMIT 1
-        `;
-        sendJson(res, 200, {
-          ok: true,
-          available: true,
-          db_configured: true,
-          storage: 'neon_postgres',
-          user: rows[0] || null
+      if (requestedContactHint || requestedDeviceId) {
+        sendJson(res, 403, {
+          ok: false,
+          error: 'forbidden_identity_lookup',
+          message: 'Busca de perfil por contact_hint ou device_id está desabilitada.'
         });
         return;
       }
 
-      const deviceId = toNullableText(getQueryParam(req, 'device_id'), 120);
-      if (deviceId) {
-        const rows = await sql`
-          SELECT id, name, contact_hint, consent_at, device_id, created_at, updated_at
-          FROM users
-          WHERE device_id = ${deviceId}
-          ORDER BY updated_at DESC
-          LIMIT 1
-        `;
-        sendJson(res, 200, {
-          ok: true,
-          available: true,
-          db_configured: true,
-          storage: 'neon_postgres',
-          user: rows[0] || null
+      if (requestedUserId && requestedUserId !== auth.session.user_id) {
+        sendJson(res, 403, {
+          ok: false,
+          error: 'forbidden_cross_user',
+          message: 'Não é permitido consultar perfil de outro usuário.'
         });
         return;
       }
 
-      const countRows = await sql`SELECT COUNT(*)::int AS total FROM users`;
       sendJson(res, 200, {
         ok: true,
         available: true,
         db_configured: true,
         storage: 'neon_postgres',
-        users_count: Number(countRows[0] && countRows[0].total) || 0
+        authenticated: true,
+        session: {
+          persistent: auth.session.persistent,
+          expires_at: auth.session.expires_at
+        },
+        user: auth.user
       });
     } catch (err) {
       console.error('[api/register GET] error:', err && err.message ? err.message : err);
@@ -116,12 +135,35 @@ module.exports = async function handler(req, res) {
   }
 
   if (req.method === 'DELETE') {
-    const userId = getQueryParam(req, 'user_id');
-    if (!userId) {
-      sendJson(res, 400, {
+    const originCheck = validateOrigin(req);
+    if (!originCheck.ok) {
+      sendJson(res, originCheck.status, {
         ok: false,
-        error: 'missing_user_id',
-        message: 'Informe user_id para exclusão LGPD.'
+        error: originCheck.error,
+        message: originCheck.message
+      });
+      return;
+    }
+
+    const rawCt = getHeader(req, 'content-type').trim();
+    const rawLen = Number(getHeader(req, 'content-length') || 0);
+    if (rawCt || (Number.isFinite(rawLen) && rawLen > 0)) {
+      const ctCheck = validateJsonContentType(req);
+      if (!ctCheck.ok) {
+        sendJson(res, ctCheck.status, {
+          ok: false,
+          error: ctCheck.error,
+          message: ctCheck.message
+        });
+        return;
+      }
+    }
+
+    if (hasExplicitSyncHeader(req)) {
+      sendJson(res, 403, {
+        ok: false,
+        error: 'sync_token_forbidden',
+        message: 'Token de sincronização administrativa não pode autenticar exclusão de passageiro.'
       });
       return;
     }
@@ -135,28 +177,64 @@ module.exports = async function handler(req, res) {
           available: false,
           db_configured: false,
           reason,
-          storage: 'client_local',
-          user_id: userId
+          storage: 'client_local'
         });
         return;
       }
 
-      const deletedRoutines = await sql`
-        DELETE FROM routines WHERE user_id = ${userId} RETURNING id
-      `;
-      const deletedUsers = await sql`
-        DELETE FROM users WHERE id = ${userId} RETURNING id
-      `;
+      const auth = await resolveAuthenticatedSession(sql, req);
+      if (!auth.authenticated) {
+        sendJson(res, 401, {
+          ok: false,
+          available: true,
+          db_configured: true,
+          error: 'unauthorized',
+          message: 'Sessão ausente, inválida, expirada ou revogada.'
+        });
+        return;
+      }
 
+      const requestedUserId = getQueryParam(req, 'user_id');
+      if (requestedUserId && requestedUserId !== auth.session.user_id) {
+        sendJson(res, 403, {
+          ok: false,
+          error: 'forbidden_cross_user',
+          message: 'Não é permitido excluir conta de outro usuário.'
+        });
+        return;
+      }
+
+      const ownerUserId = auth.session.user_id;
+      if (typeof sql.transaction !== 'function') {
+        throw new Error('Transactional delete unavailable on SQL client');
+      }
+      const [
+        ,
+        deletedRoutines,
+        deletedObservations,
+        deletedAppEvents,
+        deletedUsers
+      ] = await sql.transaction((txn) => [
+        txn`DELETE FROM user_sessions WHERE user_id = ${ownerUserId}`,
+        txn`DELETE FROM routines WHERE user_id = ${ownerUserId} RETURNING id`,
+        txn`DELETE FROM demand_observations WHERE user_id = ${ownerUserId} RETURNING id`,
+        txn`DELETE FROM app_events WHERE user_id = ${ownerUserId} RETURNING id`,
+        txn`DELETE FROM users WHERE id = ${ownerUserId} RETURNING id`
+      ]);
+
+      appendSetCookie(res, buildClearSessionCookieHeader(req));
       sendJson(res, 200, {
         ok: true,
         available: true,
         db_configured: true,
         storage: 'neon_postgres',
         deleted: deletedUsers.length > 0,
-        user_id: userId,
+        user_id: ownerUserId,
         deleted_users: deletedUsers.length,
-        deleted_routines: deletedRoutines.length
+        deleted_routines: deletedRoutines.length,
+        deleted_observations: deletedObservations.length,
+        deleted_app_events: deletedAppEvents.length,
+        telemetry_retention_pending: false
       });
     } catch (err) {
       console.error('[api/register DELETE] error:', err && err.message ? err.message : err);
@@ -177,10 +255,47 @@ module.exports = async function handler(req, res) {
     return;
   }
 
+  const originCheck = validateOrigin(req);
+  if (!originCheck.ok) {
+    sendJson(res, originCheck.status, {
+      ok: false,
+      error: originCheck.error,
+      message: originCheck.message
+    });
+    return;
+  }
+
+  const ctCheck = validateJsonContentType(req);
+  if (!ctCheck.ok) {
+    sendJson(res, ctCheck.status, {
+      ok: false,
+      error: ctCheck.error,
+      message: ctCheck.message
+    });
+    return;
+  }
+
+  if (hasExplicitSyncHeader(req)) {
+    sendJson(res, 403, {
+      ok: false,
+      error: 'sync_token_forbidden',
+      message: 'Token de sincronização administrativa não pode criar ou alterar perfil de passageiro.'
+    });
+    return;
+  }
+
   let body;
   try {
     body = await readJsonBody(req);
-  } catch (_) {
+  } catch (err) {
+    if (err && err.code === 'payload_too_large') {
+      sendJson(res, 413, {
+        ok: false,
+        error: 'payload_too_large',
+        message: 'Corpo da requisição excede o limite permitido.'
+      });
+      return;
+    }
     sendJson(res, 400, { ok: false, error: 'invalid_json' });
     return;
   }
@@ -200,22 +315,45 @@ module.exports = async function handler(req, res) {
     return;
   }
 
+  const action = sanitizeText(body.action, 24).toLowerCase();
+  if (action && action !== 'create' && action !== 'update') {
+    sendJson(res, 400, { ok: false, error: 'invalid_action' });
+    return;
+  }
+
+  const suppliedUserId = toNullableText(body.user_id || body.id, 80);
+  if (suppliedUserId && action === 'create') {
+    sendJson(res, 400, {
+      ok: false,
+      error: 'invalid_action',
+      message: 'Não informe user_id ao criar um novo perfil.'
+    });
+    return;
+  }
+
   const contactHint = toNullableText(body.contact_hint, 120);
-  const hasExplicitDeviceId = Object.prototype.hasOwnProperty.call(body, 'device_id');
-  const deviceId = toNullableText(body.device_id, 120);
-  const explicitUserId = toNullableText(body.user_id || body.id, 80);
-  let userId = explicitUserId || generateId('usr');
+  const hasRememberPref =
+    Object.prototype.hasOwnProperty.call(body, 'remember_me') &&
+    body.remember_me !== undefined;
+  if (hasRememberPref && typeof body.remember_me !== 'boolean') {
+    sendJson(res, 400, {
+      ok: false,
+      error: 'invalid_remember_me',
+      message: 'Campo remember_me deve ser booleano.'
+    });
+    return;
+  }
+
   const now = new Date().toISOString();
   const consentAt =
-    toNullableText(body.consent_at, 64) ||
+    toNullableIso(body.consent_at) ||
     (body.consent === true || body.lgpd_consent === true ? now : null);
 
-  const localRecord = {
-    id: userId,
+  const fallbackLocalRecord = {
+    id: generateId('usr'),
     name,
     contact_hint: contactHint,
     consent_at: consentAt,
-    device_id: deviceId,
     created_at: now,
     updated_at: now
   };
@@ -223,54 +361,132 @@ module.exports = async function handler(req, res) {
   try {
     const { sql, reason } = await getReadyDb();
     if (!sql) {
+      if (suppliedUserId) {
+        sendJson(res, 403, {
+          ok: false,
+          error: 'forbidden_user_id_override',
+          message: 'Identificador de usuário enviado pelo cliente não pode ser usado para autenticar.'
+        });
+        return;
+      }
       sendJson(res, 202, {
         ok: true,
         persisted: 'client_local_pending_db',
         db_configured: false,
         available: false,
         storage: 'client_local',
+        authenticated: false,
+        session: {
+          persistent: hasRememberPref ? body.remember_me : true
+        },
         reason,
-        record: localRecord,
-        user: localRecord
+        record: fallbackLocalRecord,
+        user: fallbackLocalRecord
       });
       return;
     }
 
-    if (!explicitUserId && contactHint && contactHint.length >= 3) {
-      const existing = await sql`
-        SELECT id
-        FROM users
-        WHERE LOWER(TRIM(contact_hint)) = LOWER(TRIM(${contactHint}))
-        ORDER BY updated_at DESC
-        LIMIT 1
-      `;
-      if (existing[0] && existing[0].id) {
-        userId = existing[0].id;
+    const auth = await resolveAuthenticatedSession(sql, req);
+
+    if (suppliedUserId) {
+      if (!auth.authenticated) {
+        sendJson(res, 403, {
+          ok: false,
+          error: 'forbidden_user_id_override',
+          message: 'Identificador de usuário enviado pelo cliente não autentica nem sobrescreve conta existente.'
+        });
+        return;
+      }
+      if (suppliedUserId !== auth.session.user_id) {
+        sendJson(res, 403, {
+          ok: false,
+          error: 'forbidden_cross_user',
+          message: 'Não é permitido alterar o perfil de outro usuário.'
+        });
+        return;
       }
     }
 
-    const rows = await sql`
-      INSERT INTO users (id, name, contact_hint, consent_at, device_id, created_at, updated_at)
-      VALUES (${userId}, ${name}, ${contactHint}, ${consentAt}, ${deviceId}, ${now}, ${now})
-      ON CONFLICT (id) DO UPDATE SET
-        name = EXCLUDED.name,
-        contact_hint = EXCLUDED.contact_hint,
-        consent_at = COALESCE(EXCLUDED.consent_at, users.consent_at),
-        device_id = CASE
-          WHEN ${hasExplicitDeviceId} THEN EXCLUDED.device_id
-          ELSE COALESCE(EXCLUDED.device_id, users.device_id)
-        END,
-        updated_at = EXCLUDED.updated_at
-      RETURNING id, name, contact_hint, consent_at, device_id, created_at, updated_at
-    `;
+    const isUpdate = action === 'update' || Boolean(suppliedUserId);
+    if (isUpdate && !auth.authenticated) {
+      sendJson(res, 401, {
+        ok: false,
+        available: true,
+        db_configured: true,
+        error: 'unauthorized',
+        message: 'Sessão ausente, inválida, expirada ou revogada.'
+      });
+      return;
+    }
 
-    const saved = rows[0] || localRecord;
-    sendJson(res, 201, {
+    if (!isUpdate && auth.authenticated) {
+      sendJson(res, 409, {
+        ok: false,
+        available: true,
+        db_configured: true,
+        error: 'conflict_active_session',
+        message: 'Já existe uma sessão ativa neste navegador. Atualize o perfil atual ou encerre a sessão antes de criar um novo cadastro.'
+      });
+      return;
+    }
+
+    const persistent = hasRememberPref
+      ? body.remember_me
+      : (isUpdate ? auth.session.persistent !== false : true);
+
+    let saved;
+    let targetUserId;
+    let rotatedPrevious = false;
+
+    if (isUpdate) {
+      targetUserId = auth.session.user_id;
+      const rows = await sql`
+        UPDATE users
+        SET
+          name = ${name},
+          contact_hint = ${contactHint},
+          consent_at = COALESCE(${consentAt}, consent_at),
+          updated_at = ${now}
+        WHERE id = ${targetUserId}
+        RETURNING id, name, contact_hint, consent_at, created_at, updated_at
+      `;
+      saved = Array.isArray(rows) ? rows[0] : null;
+      if (!saved) {
+        sendJson(res, 401, {
+          ok: false,
+          error: 'unauthorized',
+          message: 'Sessão ausente, inválida, expirada ou revogada.'
+        });
+        return;
+      }
+      await revokeSessionById(sql, auth.session.session_id);
+      rotatedPrevious = true;
+    } else {
+      targetUserId = generateId('usr');
+      const rows = await sql`
+        INSERT INTO users (id, name, contact_hint, consent_at, device_id, created_at, updated_at)
+        VALUES (${targetUserId}, ${name}, ${contactHint}, ${consentAt}, ${null}, ${now}, ${now})
+        RETURNING id, name, contact_hint, consent_at, created_at, updated_at
+      `;
+      saved = (Array.isArray(rows) && rows[0]) || { ...fallbackLocalRecord, id: targetUserId };
+    }
+
+    const newSession = await createSession(sql, targetUserId, { persistent });
+    appendSetCookie(res, buildSessionCookieHeader(req, newSession.token, { persistent: newSession.persistent }));
+
+    sendJson(res, isUpdate ? 200 : 201, {
       ok: true,
+      action: isUpdate ? 'updated' : 'created',
       persisted: 'neon_postgres',
       db_configured: true,
       available: true,
       storage: 'neon_postgres',
+      authenticated: true,
+      session_rotated: rotatedPrevious,
+      session: {
+        persistent: newSession.persistent,
+        expires_at: newSession.expiresAt
+      },
       record: saved,
       user: saved
     });
@@ -282,8 +498,7 @@ module.exports = async function handler(req, res) {
       db_configured: true,
       available: false,
       storage: 'client_local',
-      reason: 'db_query_error',
-      record: localRecord
+      reason: 'db_query_error'
     });
   }
 };

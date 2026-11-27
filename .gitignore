@@ -2,9 +2,12 @@
 .venv/
 env/
 venv/
+.env
+.env.*
 *.env
-!segredos.example.env
 segredos.env
+!.env.example
+!segredos.example.env
 
 # Banco de Dados Local & Node.js
 *.db
@@ -63,3 +66,4 @@ code/prob-tech-fit-cp01/
 # Scratch temporário e estado de hooks
 scratch/
 .agents/hooks/*.flag
+va2/slides_preview_sem3/

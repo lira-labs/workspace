@@ -4136,17 +4136,17 @@
           </div>
 
           <div class="field-group">
-            <label for="inp-sync-contact" class="field-label">Contato para sincronizar (opcional)</label>
+            <label for="inp-sync-contact" class="field-label">Contato para referência local (opcional)</label>
             <input type="text" id="inp-sync-contact" class="field-input" placeholder="E-mail ou WhatsApp (opcional)" maxlength="120" autocomplete="email" />
-            <div style="font-size:11px; color:var(--text-secondary); margin-top:5px; display:flex; align-items:center; gap:5px;">
-              <svg class="gp-svg" style="width:13px; height:13px; flex-shrink:0;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              <span>Sem CPF. Dados usados apenas para sua rotina (LGPD). Se já tiver conta com este contato, seus dados e rotina são restaurados automaticamente.</span>
+            <div style="font-size:11px; color:var(--text-secondary); margin-top:5px; display:flex; align-items:flex-start; gap:5px; line-height:1.35;">
+              <svg class="gp-svg" style="width:13px; height:13px; flex-shrink:0; margin-top:2px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>Sem CPF. Sessão anônima vinculada apenas a este navegador: ao limpar dados/cookies do navegador ou trocar de aparelho, será preciso fazer um novo cadastro e suas rotinas anteriores podem não ser recuperadas.</span>
             </div>
           </div>
 
           <label class="gp-remember-row" for="chk-remember-device">
             <input type="checkbox" id="chk-remember-device" checked />
-            <span>Lembrar este dispositivo automaticamente</span>
+            <span>Manter sessão ativa neste navegador</span>
           </label>
 
           <div id="onb-register-error" class="gp-field-error" role="alert"></div>
@@ -5369,172 +5369,229 @@
     }
 
     function gpGetOrCreateDeviceId() {
-      let existingId = "";
-      try {
-        existingId = String(localStorage.getItem("gp_device_id") || "").trim();
-      } catch (e) {}
-      if (!existingId) {
-        existingId = String(gpReadCookie("gp_device_id") || "").trim();
-      }
-      if (!existingId) {
-        try {
-          const rawGp = localStorage.getItem("gp_user_profile") || localStorage.getItem("grafoparada_user_profile");
-          if (rawGp) {
-            const parsed = JSON.parse(rawGp);
-            if (parsed && parsed.device_id) {
-              existingId = String(parsed.device_id).trim();
-            }
-          }
-        } catch (e) {}
-      }
-      if (existingId && existingId.length >= 6) {
-        try { localStorage.setItem("gp_device_id", existingId); } catch (e) {}
-        return existingId;
-      }
-
-      let generated = "";
-      if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-        generated = "dev_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
-      } else {
-        generated = "dev_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-      }
-      try { localStorage.setItem("gp_device_id", generated); } catch (e) {}
-      return generated;
+      return "browser_session";
     }
 
-    async function gpPersistDeviceSession(profile) {
+    const GP_AUTH_STORAGE_KEYS = [
+      "gp_user_profile",
+      "grafoparada_user_profile",
+      "grafoparada_user_data",
+      "grafoparada_logged",
+      "grafoparada_custom_routine",
+      "grafoparada_guest_mode"
+    ];
+
+    function gpShouldPersistAuthSession() {
+      if (typeof window !== "undefined" && typeof window._gpRememberDevice === "boolean") {
+        return window._gpRememberDevice;
+      }
+      try {
+        if (typeof sessionStorage !== "undefined") {
+          if (
+            sessionStorage.getItem("grafoparada_logged") === "true" ||
+            sessionStorage.getItem("gp_user_profile") ||
+            sessionStorage.getItem("grafoparada_user_profile")
+          ) {
+            return false;
+          }
+        }
+      } catch (_e) {}
+      return true;
+    }
+
+    function gpGetAuthItem(key) {
+      const preferSession = gpShouldPersistAuthSession() === false;
+      try {
+        if (preferSession && typeof sessionStorage !== "undefined") {
+          const sv = sessionStorage.getItem(key);
+          if (sv !== null && sv !== undefined) return sv;
+        }
+      } catch (_e) {}
+      try {
+        if (typeof localStorage !== "undefined") {
+          const lv = localStorage.getItem(key);
+          if (lv !== null && lv !== undefined) return lv;
+        }
+      } catch (_e) {}
+      try {
+        if (typeof sessionStorage !== "undefined") {
+          const sv2 = sessionStorage.getItem(key);
+          if (sv2 !== null && sv2 !== undefined) return sv2;
+        }
+      } catch (_e) {}
+      return null;
+    }
+
+    function gpSetAuthItem(key, value, persistentOverride) {
+      const persistent = typeof persistentOverride === "boolean"
+        ? persistentOverride
+        : gpShouldPersistAuthSession();
+      if (persistent) {
+        try { if (typeof localStorage !== "undefined") localStorage.setItem(key, value); } catch (_e) {}
+        try { if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(key); } catch (_e) {}
+      } else {
+        try { if (typeof sessionStorage !== "undefined") sessionStorage.setItem(key, value); } catch (_e) {}
+        try { if (typeof localStorage !== "undefined") localStorage.removeItem(key); } catch (_e) {}
+      }
+    }
+
+    function gpRemoveAuthItem(key) {
+      try { if (typeof localStorage !== "undefined") localStorage.removeItem(key); } catch (_e) {}
+      try { if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(key); } catch (_e) {}
+    }
+
+    async function gpPersistDeviceSession(profile, options) {
+      const opts = (options && typeof options === "object") ? options : {};
       const p = (profile && typeof profile === "object") ? profile : {};
-      const deviceId = String(p.device_id || gpGetOrCreateDeviceId()).trim();
+      const persistent = typeof opts.persistent === "boolean"
+        ? opts.persistent
+        : (typeof p.persistent === "boolean" ? p.persistent : gpShouldPersistAuthSession());
+      window._gpRememberDevice = persistent;
+
       const userId = String(p.user_id || p.id || "").trim();
       const name = String(p.name || "").trim();
       const contactHint = p.contact_hint ? String(p.contact_hint).trim() : null;
       const onboardingDone = typeof p.onboarding_done === "boolean"
         ? p.onboarding_done
-        : (localStorage.getItem("grafoparada_logged") === "true");
+        : (gpGetAuthItem("grafoparada_logged") === "true");
 
+      // Apenas metadados locais não-sensíveis de UX; token de sessão fica exclusivamente em cookie HttpOnly.
       const sessionObj = {
-        device_id: deviceId,
         user_id: userId,
         name: name,
         contact_hint: contactHint,
         onboarding_done: onboardingDone,
+        persistent: persistent,
         updated_at: new Date().toISOString()
       };
 
-      // 1) localStorage (preservando chaves existentes)
       try {
-        localStorage.setItem("gp_device_id", deviceId);
-        localStorage.setItem("gp_user_profile", JSON.stringify(sessionObj));
+        if (typeof localStorage !== "undefined") localStorage.removeItem("gp_device_id");
+        if (typeof sessionStorage !== "undefined") sessionStorage.removeItem("gp_device_id");
+        gpSetAuthItem("gp_user_profile", JSON.stringify(sessionObj), persistent);
         if (userId && name.length >= 2) {
           let prevProfile = {};
           try {
-            const rawPrev = localStorage.getItem("grafoparada_user_profile");
+            const rawPrev = gpGetAuthItem("grafoparada_user_profile");
             if (rawPrev) prevProfile = JSON.parse(rawPrev) || {};
           } catch (_e) {}
           const mergedProfile = Object.assign({}, prevProfile, {
             id: userId,
-            device_id: deviceId,
             name: name,
             contact_hint: contactHint,
             onboarding_done: onboardingDone,
+            persistent: persistent,
             updated_at: sessionObj.updated_at
           });
-          localStorage.setItem("grafoparada_user_profile", JSON.stringify(mergedProfile));
-          localStorage.setItem("grafoparada_user_data", JSON.stringify({
+          delete mergedProfile.device_id;
+          gpSetAuthItem("grafoparada_user_profile", JSON.stringify(mergedProfile), persistent);
+          gpSetAuthItem("grafoparada_user_data", JSON.stringify({
             id: userId,
             name: name,
             contact_hint: contactHint
-          }));
+          }), persistent);
         }
         if (onboardingDone) {
-          localStorage.setItem("grafoparada_logged", "true");
+          gpSetAuthItem("grafoparada_logged", "true", persistent);
+        }
+        if (!persistent) {
+          // Migra eventual rotina temporária para sessionStorage para não persistir após fechar o navegador.
+          try {
+            const lsRoutine = typeof localStorage !== "undefined" ? localStorage.getItem("grafoparada_custom_routine") : null;
+            if (lsRoutine && typeof sessionStorage !== "undefined" && !sessionStorage.getItem("grafoparada_custom_routine")) {
+              sessionStorage.setItem("grafoparada_custom_routine", lsRoutine);
+            }
+          } catch (_e) {}
+          GP_AUTH_STORAGE_KEYS.forEach(function(k) {
+            try { if (typeof localStorage !== "undefined") localStorage.removeItem(k); } catch (_e) {}
+          });
         }
       } catch (e) {}
 
-      // 2) Cookie first-party (1 ano = 31536000s)
-      gpSetCookie("gp_device_id", deviceId, GP_COOKIE_MAX_AGE);
-      if (userId) {
-        gpSetCookie("gp_user_id", userId, GP_COOKIE_MAX_AGE);
-      }
+      // Remove quaisquer cookies legados legíveis via JS
+      gpDeleteCookie("gp_device_id");
+      gpDeleteCookie("gp_user_id");
 
-      // 3) IndexedDB backup resiliente
-      await gpIdbWriteSession(sessionObj);
+      if (persistent) {
+        await gpIdbWriteSession(sessionObj);
+      } else {
+        await gpIdbClearSession();
+      }
       return sessionObj;
     }
 
     async function gpReadDeviceSession() {
-      let lsDeviceId = "";
-      let lsProfile = null;
-      let lsLogged = false;
+      let storeProfile = null;
+      let storeLogged = false;
+      let detectedPersistent = true;
       try {
-        lsDeviceId = String(localStorage.getItem("gp_device_id") || "").trim();
-        lsLogged = localStorage.getItem("grafoparada_logged") === "true";
-        const rawNew = localStorage.getItem("gp_user_profile");
-        const rawOld = localStorage.getItem("grafoparada_user_profile");
+        const ssLogged = typeof sessionStorage !== "undefined" && sessionStorage.getItem("grafoparada_logged") === "true";
+        const ssNew = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("gp_user_profile") : null;
+        const ssOld = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("grafoparada_user_profile") : null;
+        const lsLogged = typeof localStorage !== "undefined" && localStorage.getItem("grafoparada_logged") === "true";
+        const lsNew = typeof localStorage !== "undefined" ? localStorage.getItem("gp_user_profile") : null;
+        const lsOld = typeof localStorage !== "undefined" ? localStorage.getItem("grafoparada_user_profile") : null;
+
+        storeLogged = ssLogged || lsLogged;
+        const rawNew = ssNew || lsNew;
+        const rawOld = ssOld || lsOld;
+        if ((ssNew || ssOld || ssLogged) && !(lsNew || lsOld || lsLogged)) {
+          detectedPersistent = false;
+        }
         const parsedNew = rawNew ? JSON.parse(rawNew) : null;
         const parsedOld = rawOld ? JSON.parse(rawOld) : null;
         if (parsedNew || parsedOld) {
-          lsProfile = Object.assign({}, parsedOld || {}, parsedNew || {});
+          storeProfile = Object.assign({}, parsedOld || {}, parsedNew || {});
+          if (typeof storeProfile.persistent === "boolean") {
+            detectedPersistent = storeProfile.persistent;
+          }
         }
       } catch (e) {}
 
-      const cookieDeviceId = String(gpReadCookie("gp_device_id") || "").trim();
-      const cookieUserId = String(gpReadCookie("gp_user_id") || "").trim();
-      const idbSession = await gpIdbReadSession();
+      const idbSession = detectedPersistent ? await gpIdbReadSession() : null;
 
-      const deviceId = (lsProfile && lsProfile.device_id)
-        || lsDeviceId
-        || cookieDeviceId
-        || (idbSession && idbSession.device_id)
-        || "";
-      const userId = (lsProfile && (lsProfile.user_id || lsProfile.id))
-        || cookieUserId
+      const userId = (storeProfile && (storeProfile.user_id || storeProfile.id))
         || (idbSession && (idbSession.user_id || idbSession.id))
         || "";
       const name = String(
-        (lsProfile && lsProfile.name)
+        (storeProfile && storeProfile.name)
         || (idbSession && idbSession.name)
         || ""
       ).trim();
-      const contactHint = (lsProfile && lsProfile.contact_hint !== undefined && lsProfile.contact_hint !== null)
-        ? lsProfile.contact_hint
+      const contactHint = (storeProfile && storeProfile.contact_hint !== undefined && storeProfile.contact_hint !== null)
+        ? storeProfile.contact_hint
         : ((idbSession && idbSession.contact_hint) || null);
       const onboardingDone = Boolean(
-        lsLogged
-        || (lsProfile && lsProfile.onboarding_done === true)
+        storeLogged
+        || (storeProfile && storeProfile.onboarding_done === true)
         || (idbSession && idbSession.onboarding_done === true)
       );
 
-      if (!deviceId && !userId && !name) {
+      if (!userId && !name) {
         return null;
       }
 
       return {
-        device_id: deviceId,
         user_id: userId,
         name: name,
         contact_hint: contactHint,
-        onboarding_done: onboardingDone
+        onboarding_done: onboardingDone,
+        persistent: detectedPersistent
       };
     }
 
     async function gpClearDeviceSession() {
-      // 1) Limpa localStorage
       try {
-        localStorage.removeItem("gp_device_id");
-        localStorage.removeItem("gp_user_profile");
-        localStorage.removeItem("grafoparada_logged");
-        localStorage.removeItem("grafoparada_guest_mode");
-        localStorage.removeItem("grafoparada_user_profile");
-        localStorage.removeItem("grafoparada_user_data");
-        localStorage.removeItem("grafoparada_custom_routine");
-      } catch (e) {}
+        if (typeof localStorage !== "undefined") localStorage.removeItem("gp_device_id");
+        if (typeof sessionStorage !== "undefined") sessionStorage.removeItem("gp_device_id");
+      } catch (_e) {}
+      GP_AUTH_STORAGE_KEYS.forEach(function(k) {
+        gpRemoveAuthItem(k);
+      });
 
-      // 2) Limpa cookies first-party
       gpDeleteCookie("gp_device_id");
       gpDeleteCookie("gp_user_id");
 
-      // 3) Limpa IndexedDB
       await gpIdbClearSession();
       return true;
     }
@@ -5590,9 +5647,7 @@
         saia: win.saia,
         bus: win.bus
       };
-      try {
-        localStorage.setItem("grafoparada_custom_routine", JSON.stringify(restoredRoutine));
-      } catch (_rErr) {}
+      gpSetAuthItem("grafoparada_custom_routine", JSON.stringify(restoredRoutine));
 
       if (window._gpCascadeFlows && window._gpCascadeFlows.rtn && typeof window._gpCascadeFlows.rtn.hydrateFromRoutine === "function") {
         window._gpCascadeFlows.rtn.hydrateFromRoutine(restoredRoutine);
@@ -5618,121 +5673,60 @@
       const startEpoch = window._gpAuthSessionEpoch || 0;
       const isHttp = typeof window !== "undefined" && String(window.location.protocol || "").startsWith("http");
 
-      const existingLogged = localStorage.getItem("grafoparada_logged") === "true";
+      const existingLogged = gpGetAuthItem("grafoparada_logged") === "true";
       const existingProfile = getStoredUserProfile();
-      if (existingLogged && existingProfile && existingProfile.name) {
-        try {
-          const hasDeviceBackup = Boolean(localStorage.getItem("gp_device_id") || gpReadCookie("gp_device_id"));
-          if (hasDeviceBackup) {
-            gpPersistDeviceSession({
-              device_id: existingProfile.device_id || gpGetOrCreateDeviceId(),
-              user_id: existingProfile.id || existingProfile.user_id || "",
-              name: existingProfile.name,
-              contact_hint: existingProfile.contact_hint || null,
-              onboarding_done: true
-            });
+      const persisted = (existingLogged && existingProfile && existingProfile.name)
+        ? {
+            user_id: existingProfile.id || existingProfile.user_id || "",
+            name: existingProfile.name,
+            contact_hint: existingProfile.contact_hint || null,
+            onboarding_done: true,
+            persistent: gpShouldPersistAuthSession()
           }
-          if (!localStorage.getItem("grafoparada_custom_routine") && existingProfile.id && isHttp) {
-            const rCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-            const rTimer = rCtrl ? setTimeout(function() { rCtrl.abort(); }, 8500) : null;
-            const rResp = await fetch("/api/routine?user_id=" + encodeURIComponent(existingProfile.id), {
-              method: "GET",
-              signal: rCtrl ? rCtrl.signal : undefined
-            }).catch(function() { return null; });
-            if (rTimer) clearTimeout(rTimer);
-            if (rResp && rResp.ok && (window._gpAuthSessionEpoch || 0) === startEpoch) {
-              const rData = await rResp.json().catch(function() { return null; });
-              const firstR = rData && Array.isArray(rData.routines) && rData.routines.length > 0 ? rData.routines[0] : null;
-              if (firstR) {
-                gpApplyRestoredRoutine(firstR, existingProfile.id);
-                loadUserData();
-                if (typeof updateHomeGreeting === "function") updateHomeGreeting();
-              }
-            }
-          }
-        } catch (e) {}
-        return { restored: false, alreadyLogged: true };
-      }
+        : await gpReadDeviceSession();
 
-      // localStorage sem sessão ativa: tenta recuperar do Cookie / IndexedDB
-      const persisted = await gpReadDeviceSession();
-      if (!persisted || (!persisted.device_id && !persisted.user_id && !persisted.name)) {
+      if (!isHttp && (!persisted || (!persisted.user_id && !persisted.name))) {
         return { restored: false, cleanContext: true };
       }
       if ((window._gpAuthSessionEpoch || 0) !== startEpoch) {
         return { restored: false, aborted: true };
       }
 
-      const persistedName = String(persisted.name || "").trim();
-      const hasOptimisticSession = Boolean(
-        persisted.onboarding_done === true &&
-        persisted.user_id &&
-        persistedName.length >= 2
-      );
-      if (hasOptimisticSession) {
-        const optNowIso = new Date().toISOString();
-        const optProfile = {
-          id: persisted.user_id,
-          device_id: persisted.device_id || gpGetOrCreateDeviceId(),
-          name: persistedName,
-          contact_hint: persisted.contact_hint || null,
-          created_at: optNowIso,
-          updated_at: optNowIso,
-          onboarding_done: true,
-          sync_status: "restored_local"
-        };
-        try {
-          localStorage.setItem("grafoparada_user_profile", JSON.stringify(optProfile));
-          localStorage.setItem("grafoparada_user_data", JSON.stringify({
-            id: optProfile.id,
-            name: optProfile.name,
-            contact_hint: optProfile.contact_hint
-          }));
-          localStorage.setItem("grafoparada_logged", "true");
-          localStorage.removeItem("grafoparada_guest_mode");
-        } catch (e) {}
-        loadUserData();
-        if (typeof updateHomeGreeting === "function") updateHomeGreeting();
-        const optOnbModal = document.getElementById("modal-onboarding");
-        if (optOnbModal) optOnbModal.style.display = "none";
-        if (typeof leafletMap !== "undefined" && leafletMap) {
-          setTimeout(function() { leafletMap.invalidateSize(); }, 180);
-        }
-      }
-
+      const persistedName = String((persisted && persisted.name) || "").trim();
       let serverUser = null;
-      if (isHttp) {
-        const fetchUserByQuery = async function(queryStr) {
-          let timer = null;
-          try {
-            const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-            timer = ctrl ? setTimeout(function() { ctrl.abort(); }, 8500) : null;
-            const resp = await fetch("/api/register?" + queryStr, {
-              method: "GET",
-              signal: ctrl ? ctrl.signal : undefined
-            });
-            if (timer) clearTimeout(timer);
-            if (resp && resp.ok) {
-              const data = await resp.json().catch(function() { return null; });
-              const foundUser = (data && data.user && data.user.id && data.user.name) ? data.user : null;
-              return { ok: true, user: foundUser };
-            }
-            return { ok: false, user: null };
-          } catch (e) {
-            if (timer) clearTimeout(timer);
-            return { ok: false, user: null };
-          }
-        };
+      let serverPersistent = persisted && typeof persisted.persistent === "boolean" ? persisted.persistent : true;
+      let dbOffline = false;
+      let sessionRejected = false;
+      let serverConfirmedNoSession = false;
 
-        let deviceLookupOk = true;
-        if (persisted.device_id) {
-          const devRes = await fetchUserByQuery("device_id=" + encodeURIComponent(persisted.device_id));
-          deviceLookupOk = devRes.ok;
-          serverUser = devRes.user;
-        }
-        if (!serverUser && deviceLookupOk && persisted.user_id) {
-          const uidRes = await fetchUserByQuery("user_id=" + encodeURIComponent(persisted.user_id));
-          serverUser = uidRes.user;
+      if (isHttp) {
+        let timer = null;
+        try {
+          const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+          timer = ctrl ? setTimeout(function() { ctrl.abort(); }, 8500) : null;
+          const resp = await fetch("/api/register?session_check=1", {
+            method: "GET",
+            credentials: "same-origin",
+            signal: ctrl ? ctrl.signal : undefined
+          });
+          if (timer) clearTimeout(timer);
+          if (resp && resp.status === 401) {
+            sessionRejected = true;
+          } else if (resp && resp.ok) {
+            const data = await resp.json().catch(function() { return null; });
+            if (data && data.db_configured === false) {
+              dbOffline = true;
+            } else if (data && data.authenticated === true && data.user && data.user.id && data.user.name) {
+              serverUser = data.user;
+              if (data.session && typeof data.session.persistent === "boolean") {
+                serverPersistent = data.session.persistent;
+              }
+            } else if (data && data.authenticated === false) {
+              serverConfirmedNoSession = true;
+            }
+          }
+        } catch (e) {
+          if (timer) clearTimeout(timer);
         }
       }
 
@@ -5740,17 +5734,37 @@
         return { restored: false, aborted: true };
       }
 
-      const resolvedId = (serverUser && serverUser.id) || persisted.user_id || "";
-      const resolvedName = String((serverUser && serverUser.name) || persisted.name || "").trim();
+      if (sessionRejected || (serverConfirmedNoSession && persisted && (persisted.user_id || persisted.onboarding_done))) {
+        await gpClearDeviceSession();
+        loadUserData();
+        const modal = document.getElementById("modal-onboarding");
+        if (modal) modal.style.display = "flex";
+        if (typeof showOnboardingStep1 === "function") showOnboardingStep1();
+        const noticeEl = document.getElementById("onb-register-notice");
+        if (noticeEl) {
+          noticeEl.textContent = "Sessão encerrada ou expirada neste navegador. Informe seu nome para iniciar uma nova sessão.";
+          noticeEl.style.display = "block";
+        }
+        return { restored: false, sessionExpired: true };
+      }
+
+      if (!serverUser && (!persisted || (!persisted.user_id && !persisted.name))) {
+        return { restored: false, cleanContext: true };
+      }
+
+      const resolvedId = (serverUser && serverUser.id) || (dbOffline ? persisted.user_id : "") || (existingLogged && !isHttp ? persisted.user_id : "");
+      const resolvedName = String((serverUser && serverUser.name) || persistedName || "").trim();
       const resolvedContact = (serverUser && serverUser.contact_hint !== undefined)
         ? serverUser.contact_hint
-        : (persisted.contact_hint || null);
-      const resolvedDeviceId = (serverUser && serverUser.device_id) || persisted.device_id || gpGetOrCreateDeviceId();
+        : ((persisted && persisted.contact_hint) || null);
+      const effectivePersistent = serverUser
+        ? serverPersistent
+        : (persisted && typeof persisted.persistent === "boolean" ? persisted.persistent : true);
 
       const canAutoLogin = Boolean(
         resolvedId &&
         resolvedName.length >= 2 &&
-        (serverUser || persisted.onboarding_done === true)
+        (serverUser || ((dbOffline || !isHttp) && persisted && persisted.onboarding_done === true))
       );
 
       if (!canAutoLogin) {
@@ -5765,36 +5779,39 @@
         return { restored: false, incomplete: true };
       }
 
+      window._gpRememberDevice = effectivePersistent;
+      const rememberEl = document.getElementById("chk-remember-device");
+      if (rememberEl) rememberEl.checked = effectivePersistent;
+
       const nowIso = new Date().toISOString();
       const restoredProfile = {
         id: resolvedId,
-        device_id: resolvedDeviceId,
         name: resolvedName,
         contact_hint: resolvedContact,
-        created_at: (serverUser && serverUser.created_at) || nowIso,
+        created_at: (serverUser && serverUser.created_at) || (existingProfile && existingProfile.created_at) || nowIso,
         updated_at: (serverUser && serverUser.updated_at) || nowIso,
         onboarding_done: true,
+        persistent: effectivePersistent,
         sync_status: serverUser ? "synced" : "restored_local"
       };
 
-      try {
-        localStorage.setItem("grafoparada_user_profile", JSON.stringify(restoredProfile));
-        localStorage.setItem("grafoparada_user_data", JSON.stringify({
-          id: restoredProfile.id,
-          name: restoredProfile.name,
-          contact_hint: restoredProfile.contact_hint
-        }));
-        localStorage.setItem("grafoparada_logged", "true");
-        localStorage.removeItem("grafoparada_guest_mode");
-      } catch (e) {}
+      gpSetAuthItem("grafoparada_user_profile", JSON.stringify(restoredProfile), effectivePersistent);
+      gpSetAuthItem("grafoparada_user_data", JSON.stringify({
+        id: restoredProfile.id,
+        name: restoredProfile.name,
+        contact_hint: restoredProfile.contact_hint
+      }), effectivePersistent);
+      gpSetAuthItem("grafoparada_logged", "true", effectivePersistent);
+      gpRemoveAuthItem("grafoparada_guest_mode");
 
       let restoredRoutine = null;
-      if (isHttp && resolvedId) {
+      if (isHttp && serverUser && !gpGetAuthItem("grafoparada_custom_routine")) {
         try {
           const rCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
           const rTimer = rCtrl ? setTimeout(function() { rCtrl.abort(); }, 8500) : null;
-          const rResp = await fetch("/api/routine?user_id=" + encodeURIComponent(resolvedId), {
+          const rResp = await fetch("/api/routine", {
             method: "GET",
+            credentials: "same-origin",
             signal: rCtrl ? rCtrl.signal : undefined
           });
           if (rTimer) clearTimeout(rTimer);
@@ -5813,12 +5830,12 @@
       }
 
       await gpPersistDeviceSession({
-        device_id: resolvedDeviceId,
         user_id: resolvedId,
         name: resolvedName,
         contact_hint: resolvedContact,
-        onboarding_done: true
-      });
+        onboarding_done: true,
+        persistent: effectivePersistent
+      }, { persistent: effectivePersistent });
 
       loadUserData();
       if (typeof updateHomeGreeting === "function") updateHomeGreeting();
@@ -5827,12 +5844,12 @@
       if (typeof leafletMap !== "undefined" && leafletMap) {
         setTimeout(function() { leafletMap.invalidateSize(); }, 180);
       }
-      if (typeof showHomeRecoveryBanner === "function") {
+      if (!existingLogged && typeof showHomeRecoveryBanner === "function") {
         const firstName = resolvedName.split(/\s+/)[0];
         showHomeRecoveryBanner(
           restoredRoutine
             ? ("Bem-vindo de volta, " + firstName + "! Rotina restaurada: " + restoredRoutine.origin_stop_name + " → " + restoredRoutine.dest_stop_name + ".")
-            : ("Bem-vindo de volta, " + firstName + "! Sessão restaurada automaticamente neste dispositivo.")
+            : ("Bem-vindo de volta, " + firstName + "! Sessão restaurada automaticamente neste navegador.")
         );
       }
       if (typeof refreshCloudTelemetryUI === "function") refreshCloudTelemetryUI();
@@ -5858,7 +5875,7 @@
 
     function getStoredUserProfile() {
       try {
-        const raw = localStorage.getItem("grafoparada_user_profile") || localStorage.getItem("gp_user_profile");
+        const raw = gpGetAuthItem("grafoparada_user_profile") || gpGetAuthItem("gp_user_profile");
         if (!raw) return null;
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object" && String(parsed.name || "").trim().length >= 2) {
@@ -5870,9 +5887,7 @@
     }
 
     function enterGuestExploreMode() {
-      try {
-        localStorage.setItem("grafoparada_guest_mode", "true");
-      } catch (e) {}
+      gpSetAuthItem("grafoparada_guest_mode", "true");
       const modal = document.getElementById("modal-onboarding");
       if (modal) modal.style.display = "none";
       if (typeof loadUserData === "function") loadUserData();
@@ -5890,8 +5905,8 @@
       loadUserData();
       const modal = document.getElementById("modal-onboarding");
       const appMode = (document.body && document.body.dataset.appMode) || "passenger";
-      const isLogged = localStorage.getItem("grafoparada_logged") === "true";
-      const isGuest = localStorage.getItem("grafoparada_guest_mode") === "true";
+      const isLogged = gpGetAuthItem("grafoparada_logged") === "true";
+      const isGuest = gpGetAuthItem("grafoparada_guest_mode") === "true";
       const profile = getStoredUserProfile();
       const isRegistered = Boolean(isLogged && profile && profile.name);
 
@@ -6319,7 +6334,9 @@
         }
       } catch(e) {}
 
-      const savedRoutine = localStorage.getItem("grafoparada_custom_routine");
+      const savedRoutine = (typeof gpGetAuthItem === "function")
+        ? gpGetAuthItem("grafoparada_custom_routine")
+        : localStorage.getItem("grafoparada_custom_routine");
       if (savedRoutine && defaultLat === -8.0631) {
         try {
           const r = JSON.parse(savedRoutine);
@@ -7533,11 +7550,11 @@
 
     function openProfileModal() {
       const profile = (typeof getStoredUserProfile === "function" ? getStoredUserProfile() : null) || getUserData();
-      const isLogged = localStorage.getItem("grafoparada_logged") === "true";
-      const isGuest = localStorage.getItem("grafoparada_guest_mode") === "true";
+      const isLogged = gpGetAuthItem("grafoparada_logged") === "true";
+      const isGuest = gpGetAuthItem("grafoparada_guest_mode") === "true";
       let routine = null;
       try {
-        const rawR = localStorage.getItem("grafoparada_custom_routine");
+        const rawR = gpGetAuthItem("grafoparada_custom_routine");
         if (rawR) routine = JSON.parse(rawR);
       } catch (e) {}
 
@@ -7648,88 +7665,6 @@
       const rememberChk = document.getElementById("chk-remember-device");
       const shouldRemember = rememberChk ? Boolean(rememberChk.checked) : true;
       window._gpRememberDevice = shouldRemember;
-      const deviceId = gpGetOrCreateDeviceId();
-
-      if (contactHint.length >= 3 && window.RealTransit && typeof window.RealTransit.recoverUserByContact === "function") {
-        if (submitBtn) submitBtn.disabled = true;
-        try {
-          const recovered = await window.RealTransit.recoverUserByContact(contactHint);
-          if (recovered && recovered.found && recovered.user && recovered.user.id) {
-            const u = recovered.user;
-            const nowRecIso = new Date().toISOString();
-            const recoveredProfile = {
-              id: u.id,
-              device_id: deviceId,
-              name: u.name || name || "Passageiro",
-              contact_hint: u.contact_hint || contactHint,
-              created_at: u.created_at || nowRecIso,
-              updated_at: u.updated_at || nowRecIso,
-              onboarding_done: true,
-              sync_status: "synced"
-            };
-            try {
-              localStorage.setItem("grafoparada_user_profile", JSON.stringify(recoveredProfile));
-              localStorage.setItem("grafoparada_user_data", JSON.stringify({
-                id: recoveredProfile.id,
-                name: recoveredProfile.name,
-                contact_hint: recoveredProfile.contact_hint
-              }));
-              localStorage.setItem("grafoparada_logged", "true");
-              localStorage.removeItem("grafoparada_guest_mode");
-            } catch (_storageErr) {}
-
-            if (shouldRemember) {
-              await gpPersistDeviceSession({
-                device_id: deviceId,
-                user_id: recoveredProfile.id,
-                name: recoveredProfile.name,
-                contact_hint: recoveredProfile.contact_hint,
-                onboarding_done: true
-              });
-              try {
-                fetch("/api/register", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    user_id: recoveredProfile.id,
-                    device_id: deviceId,
-                    name: recoveredProfile.name,
-                    contact_hint: recoveredProfile.contact_hint || undefined
-                  })
-                }).catch(function() {});
-              } catch (_bindErr) {}
-            } else {
-              gpDeleteCookie("gp_device_id");
-              gpDeleteCookie("gp_user_id");
-              gpIdbClearSession();
-            }
-
-            const firstRoutine = Array.isArray(recovered.routines) && recovered.routines.length > 0 ? recovered.routines[0] : null;
-            const restoredRoutine = firstRoutine ? gpApplyRestoredRoutine(firstRoutine, recoveredProfile.id) : null;
-
-            loadUserData();
-            if (typeof updateHomeGreeting === "function") updateHomeGreeting();
-
-            const onbModal = document.getElementById("modal-onboarding");
-            if (onbModal) onbModal.style.display = "none";
-            if (typeof leafletMap !== "undefined" && leafletMap) {
-              setTimeout(function() { leafletMap.invalidateSize(); }, 180);
-            }
-            const firstRecName = String(recoveredProfile.name).trim().split(/\s+/)[0];
-            showHomeRecoveryBanner(
-              restoredRoutine
-                ? ("Conta e rotina restauradas para " + firstRecName + ": " + restoredRoutine.origin_stop_name + " → " + restoredRoutine.dest_stop_name + ".")
-                : ("Conta restaurada para " + firstRecName + ". Defina sua rotina diária quando quiser.")
-            );
-            if (typeof refreshCloudTelemetryUI === "function") refreshCloudTelemetryUI();
-            return;
-          }
-        } catch (_recErr) {
-          // Segue fluxo normal de cadastro
-        } finally {
-          if (submitBtn) submitBtn.disabled = false;
-        }
-      }
 
       if (name.length < 2) {
         if (errBox) {
@@ -7745,17 +7680,18 @@
       }
 
       const existing = (typeof getStoredUserProfile === "function") ? getStoredUserProfile() : null;
-      const fallbackId = (existing && existing.id) ? existing.id : generateClientUserId();
       const nowIso = new Date().toISOString();
 
+      let effectivePersistent = shouldRemember;
       let profile = {
-        id: fallbackId,
-        device_id: deviceId,
+        id: (existing && existing.id) ? existing.id : generateClientUserId(),
         name: name,
         contact_hint: contactHint || null,
+        consent_at: nowIso,
         created_at: (existing && existing.created_at) ? existing.created_at : nowIso,
         updated_at: nowIso,
         onboarding_done: false,
+        persistent: effectivePersistent,
         sync_status: "pending_local"
       };
 
@@ -7767,59 +7703,75 @@
         const timerId = controller ? setTimeout(function() { controller.abort(); }, 4500) : null;
         const resp = await fetch("/api/register", {
           method: "POST",
+          credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            user_id: fallbackId,
-            device_id: deviceId,
             name: name,
-            contact_hint: contactHint || undefined
+            contact_hint: contactHint || undefined,
+            consent_at: nowIso,
+            remember_me: shouldRemember,
+            action: "create"
           }),
           signal: controller ? controller.signal : undefined
         });
         if (timerId) clearTimeout(timerId);
+        if (resp && resp.status === 409) {
+          const conflictData = await resp.json().catch(function() { return null; });
+          const restored = await gpRestorePersistedSessionOnBoot();
+          if (restored && restored.restored) {
+            if (typeof showHomeRecoveryBanner === "function") {
+              showHomeRecoveryBanner("Já existe uma sessão ativa neste navegador. Use 'Perfil → Sair / Trocar conta' para iniciar outro cadastro.");
+            }
+            return;
+          }
+          if (noticeBox) {
+            noticeBox.textContent = (conflictData && conflictData.message) || "Já existe uma sessão ativa neste navegador. Encerre a sessão atual antes de criar um novo cadastro.";
+            noticeBox.style.display = "block";
+          }
+          return;
+        }
         if (resp && resp.ok) {
           const data = await resp.json().catch(function() { return null; });
+          if (data && data.session && typeof data.session.persistent === "boolean") {
+            effectivePersistent = data.session.persistent;
+          }
+          window._gpRememberDevice = effectivePersistent;
           const srvRec = data && (data.record || data.user);
           if (srvRec && srvRec.id) {
             profile = Object.assign({}, profile, srvRec, {
-              device_id: srvRec.device_id || deviceId,
+              persistent: effectivePersistent,
               sync_status: data.persisted === "neon_postgres" ? "synced" : "pending_local"
             });
+            delete profile.device_id;
           }
           if (data && data.persisted === "client_local_pending_db") {
-            serverNote = "Perfil salvo neste dispositivo. Sincronização na nuvem pendente.";
+            serverNote = "Perfil salvo neste navegador. Sincronização na nuvem pendente.";
           }
         } else {
-          serverNote = "Perfil salvo neste dispositivo (servidor indisponível no momento).";
+          serverNote = "Perfil salvo neste navegador (servidor indisponível no momento).";
         }
       } catch (err) {
-        serverNote = "Sem conexão no momento. Perfil salvo localmente neste dispositivo.";
+        serverNote = "Sem conexão no momento. Perfil salvo localmente neste navegador.";
       } finally {
         if (submitBtn) submitBtn.disabled = false;
       }
 
-      try {
-        localStorage.setItem("grafoparada_user_profile", JSON.stringify(profile));
-        localStorage.setItem("grafoparada_user_data", JSON.stringify({
-          id: profile.id,
-          name: profile.name,
-          contact_hint: profile.contact_hint
-        }));
-      } catch (err) {}
+      window._gpRememberDevice = effectivePersistent;
+      profile.persistent = effectivePersistent;
+      gpSetAuthItem("grafoparada_user_profile", JSON.stringify(profile), effectivePersistent);
+      gpSetAuthItem("grafoparada_user_data", JSON.stringify({
+        id: profile.id,
+        name: profile.name,
+        contact_hint: profile.contact_hint
+      }), effectivePersistent);
 
-      if (shouldRemember) {
-        await gpPersistDeviceSession({
-          device_id: profile.device_id || deviceId,
-          user_id: profile.id,
-          name: profile.name,
-          contact_hint: profile.contact_hint,
-          onboarding_done: false
-        });
-      } else {
-        gpDeleteCookie("gp_device_id");
-        gpDeleteCookie("gp_user_id");
-        gpIdbClearSession();
-      }
+      await gpPersistDeviceSession({
+        user_id: profile.id,
+        name: profile.name,
+        contact_hint: profile.contact_hint,
+        onboarding_done: false,
+        persistent: effectivePersistent
+      }, { persistent: effectivePersistent });
 
       const routineNotice = document.getElementById("onb-routine-notice");
       if (routineNotice) {
@@ -7856,7 +7808,7 @@
 
       let r = null;
       try {
-        const savedRoutine = localStorage.getItem("grafoparada_custom_routine");
+        const savedRoutine = gpGetAuthItem("grafoparada_custom_routine");
         if (savedRoutine) r = JSON.parse(savedRoutine);
       } catch (e) {}
 
@@ -7911,16 +7863,26 @@
       const profile = (typeof getStoredUserProfile === "function") ? getStoredUserProfile() : null;
       if (profile) return profile;
       try {
-        return JSON.parse(localStorage.getItem("grafoparada_user_data") || "{}");
+        return JSON.parse(gpGetAuthItem("grafoparada_user_data") || "{}");
       } catch (e) {
         return {};
       }
     }
 
-    function logoutAndRestart() {
+    async function logoutAndRestart() {
       window._gpAuthSessionEpoch = (window._gpAuthSessionEpoch || 0) + 1;
-      try { localStorage.removeItem("grafoparada_guest_mode"); } catch (e) {}
-      gpClearDeviceSession();
+      try {
+        if (typeof window !== "undefined" && String(window.location.protocol || "").startsWith("http")) {
+          await fetch("/api/logout", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: "{}"
+          }).catch(function() { return null; });
+        }
+      } catch (e) {}
+      gpRemoveAuthItem("grafoparada_guest_mode");
+      await gpClearDeviceSession();
       closeProfileModal();
 
       const nameEl = document.getElementById("inp-name");
@@ -9504,7 +9466,6 @@
       const win = computeDepartureWindow(departureTime);
 
       const routinePayload = {
-        user_id: userId,
         origin_city: s.originStop.city || (s.originPlace && s.originPlace.city) || "Região Metropolitana",
         origin_neighborhood: s.originStop.neighborhood || (s.originPlace && s.originPlace.neighborhood) || "",
         origin_stop_id: s.originStop.stop_id || "",
@@ -9530,7 +9491,7 @@
         ? s.destPlace.label
         : gpCleanPlaceFallback(s.destStop.neighborhood, s.destStop.city, s.destStop.name);
 
-      const storedRoutine = Object.assign({}, routinePayload, {
+      const storedRoutine = Object.assign({ user_id: userId }, routinePayload, {
         origin_place_label: originPlaceLabel,
         dest_place_label: destPlaceLabel,
         origin: s.originStop.name,
@@ -9554,6 +9515,7 @@
         const tId = ctrl ? setTimeout(function() { ctrl.abort(); }, 4500) : null;
         const resp = await fetch("/api/routine", {
           method: "POST",
+          credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(routinePayload),
           signal: ctrl ? ctrl.signal : undefined
@@ -9563,10 +9525,15 @@
           const data = await resp.json().catch(function() { return null; });
           if (data && data.record && data.record.id) {
             storedRoutine.id = data.record.id;
+            if (data.record.user_id) {
+              storedRoutine.user_id = data.record.user_id;
+            }
           }
           if (data && data.persisted === "client_local_pending_db") {
-            noticeMsg = "Rotina salva neste aparelho (sincronização pendente).";
+            noticeMsg = "Rotina salva neste navegador (sincronização pendente).";
           }
+        } else if (resp && resp.status === 401) {
+          noticeMsg = "Sessão expirada neste navegador. Rotina salva apenas localmente.";
         }
       } catch (e) {
         noticeMsg = "Sem conexão no momento. Rotina salva localmente.";
@@ -9574,22 +9541,26 @@
         if (saveBtn) saveBtn.disabled = false;
       }
 
-      try {
-        localStorage.setItem("grafoparada_custom_routine", JSON.stringify(storedRoutine));
-        localStorage.setItem("grafoparada_logged", "true");
-        localStorage.removeItem("grafoparada_guest_mode");
-      } catch (e) {}
-
       const rememberChkSave = document.getElementById("chk-remember-device");
-      const keepRemember = (window._gpRememberDevice !== false) && (!rememberChkSave || rememberChkSave.checked);
-      if (keepRemember && profile && profile.name) {
-        gpPersistDeviceSession({
-          device_id: profile.device_id || gpGetOrCreateDeviceId(),
-          user_id: userId,
-          name: profile.name,
-          contact_hint: profile.contact_hint || null,
-          onboarding_done: true
-        });
+      const keepRemember = (typeof gpShouldPersistAuthSession === "function" && window._gpRememberDevice !== undefined)
+        ? Boolean(window._gpRememberDevice)
+        : (!rememberChkSave || Boolean(rememberChkSave.checked));
+      window._gpRememberDevice = keepRemember;
+
+      gpSetAuthItem("grafoparada_custom_routine", JSON.stringify(storedRoutine), keepRemember);
+      gpSetAuthItem("grafoparada_logged", "true", keepRemember);
+      gpRemoveAuthItem("grafoparada_guest_mode");
+
+      if (profile && profile.name) {
+        try {
+          await gpPersistDeviceSession({
+            user_id: storedRoutine.user_id || userId,
+            name: profile.name,
+            contact_hint: profile.contact_hint || null,
+            onboarding_done: true,
+            persistent: keepRemember
+          }, { persistent: keepRemember });
+        } catch (_persistErr) {}
       }
 
       if (window.RealTransit && typeof window.RealTransit.recordTelemetryEvent === "function") {
@@ -9666,7 +9637,7 @@
       initCascadeFlows();
       let saved = null;
       try {
-        const raw = localStorage.getItem("grafoparada_custom_routine");
+        const raw = gpGetAuthItem("grafoparada_custom_routine");
         if (raw) saved = JSON.parse(raw);
       } catch (e) {}
       if (window._gpCascadeFlows.rtn) {
@@ -9932,7 +9903,7 @@
     function updateHomeGreeting() {
       updateRestingGtfsScheduleMeta();
       const profile = (typeof getStoredUserProfile === "function") ? getStoredUserProfile() : null;
-      const isLogged = localStorage.getItem("grafoparada_logged") === "true";
+      const isLogged = gpGetAuthItem("grafoparada_logged") === "true";
       const firstName = (isLogged && profile && profile.name) ? String(profile.name).trim().split(/\s+/)[0] : "";
       const greetEl = document.getElementById("home-dynamic-greeting");
       if (greetEl) {
@@ -9959,7 +9930,7 @@
       if (routineBriefEl) {
         let savedRoutineObj = null;
         try {
-          const rawRoutine = localStorage.getItem("grafoparada_custom_routine");
+          const rawRoutine = gpGetAuthItem("grafoparada_custom_routine");
           if (rawRoutine) savedRoutineObj = JSON.parse(rawRoutine);
         } catch (e) {}
 
@@ -11480,7 +11451,7 @@
       const rt = window.RealTransit || null;
       let routine = null;
       try {
-        const rawR = localStorage.getItem("grafoparada_custom_routine");
+        const rawR = gpGetAuthItem("grafoparada_custom_routine");
         if (rawR) routine = JSON.parse(rawR);
       } catch (_e) {}
       const profile = (typeof getStoredUserProfile === "function") ? getStoredUserProfile() : null;

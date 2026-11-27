@@ -9,9 +9,12 @@ Banco padrão: `code/grafoparada_tec/data/grafoparada.db` (jamais versionado no 
 from __future__ import annotations
 
 import json
+import math
 import os
 import sqlite3
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from contextlib import contextmanager
@@ -122,6 +125,17 @@ _SCHEMA_STATEMENTS = (
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS user_sessions (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        token_hash TEXT NOT NULL,
+        persistent INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        revoked_at TEXT
+    )
+    """,
+    """
     CREATE TABLE IF NOT EXISTS app_events (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id TEXT,
@@ -138,6 +152,10 @@ _MIGRATION_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
     "users": (
         ("consent_at", "TEXT"),
         ("device_id", "TEXT"),
+    ),
+    "user_sessions": (
+        ("persistent", "INTEGER NOT NULL DEFAULT 1"),
+        ("revoked_at", "TEXT"),
     ),
     "routines": (
         ("legs_json", "TEXT"),
@@ -157,11 +175,14 @@ _MIGRATION_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
 _INDEX_STATEMENTS = (
     "CREATE INDEX IF NOT EXISTS idx_users_contact_hint_lower ON users (contact_hint)",
     "CREATE INDEX IF NOT EXISTS idx_users_device_id ON users (device_id)",
+    "CREATE INDEX IF NOT EXISTS idx_user_sessions_token_hash ON user_sessions (token_hash)",
+    "CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions (user_id)",
     "CREATE INDEX IF NOT EXISTS idx_routines_user_id ON routines (user_id)",
     "CREATE INDEX IF NOT EXISTS idx_routines_created_at ON routines (created_at)",
     "CREATE INDEX IF NOT EXISTS idx_obs_route_code ON demand_observations (route_code)",
     "CREATE INDEX IF NOT EXISTS idx_obs_created_at ON demand_observations (created_at)",
     "CREATE INDEX IF NOT EXISTS idx_obs_stop_created ON demand_observations (stop_id, created_at)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_training_runs_weights_created_uidx ON training_runs (weights_hash, created_at)",
     "CREATE INDEX IF NOT EXISTS idx_app_events_type_created ON app_events (event_type, created_at)",
 )
 
@@ -217,8 +238,19 @@ def _optional_float(value: Any, field_name: str, min_value: float | None = None)
     if value is None or value == "":
         return None
     num = float(value)
+    if not math.isfinite(num):
+        raise ValueError(f"Campo '{field_name}' deve ser um número finito.")
     if min_value is not None and num < min_value:
         raise ValueError(f"Campo '{field_name}' deve ser >= {min_value}.")
+    return num
+
+
+def _optional_coord(value: Any, field_name: str, min_value: float, max_value: float) -> float | None:
+    num = _optional_float(value, field_name)
+    if num is not None and (num < min_value or num > max_value):
+        raise ValueError(
+            f"Campo '{field_name}' fora da faixa WGS84 permitida ([{min_value}, {max_value}])."
+        )
     return num
 
 
@@ -263,6 +295,17 @@ def init_db(db_path: str | Path | None = None) -> Path:
             for col_name, col_type in cols:
                 if col_name not in existing_cols:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_type}")
+        # Garante ausência de duplicatas legadas antes de aplicar o índice único em training_runs
+        conn.execute(
+            """
+            DELETE FROM training_runs
+            WHERE id NOT IN (
+                SELECT MIN(id)
+                FROM training_runs
+                GROUP BY weights_hash, created_at
+            )
+            """
+        )
         for idx_stmt in _INDEX_STATEMENTS:
             conn.execute(idx_stmt)
     return resolved
@@ -365,14 +408,14 @@ def save_routine(
         _optional_str(routine_dict.get("origin_neighborhood"), 120),
         _optional_str(routine_dict.get("origin_stop_id"), 64),
         origin_stop_name,
-        _optional_float(routine_dict.get("origin_lat"), "origin_lat"),
-        _optional_float(routine_dict.get("origin_lon"), "origin_lon"),
+        _optional_coord(routine_dict.get("origin_lat"), "origin_lat", -90.0, 90.0),
+        _optional_coord(routine_dict.get("origin_lon"), "origin_lon", -180.0, 180.0),
         dest_city,
         _optional_str(routine_dict.get("dest_neighborhood"), 120),
         _optional_str(routine_dict.get("dest_stop_id"), 64),
         dest_stop_name,
-        _optional_float(routine_dict.get("dest_lat"), "dest_lat"),
-        _optional_float(routine_dict.get("dest_lon"), "dest_lon"),
+        _optional_coord(routine_dict.get("dest_lat"), "dest_lat", -90.0, 90.0),
+        _optional_coord(routine_dict.get("dest_lon"), "dest_lon", -180.0, 180.0),
         _optional_str(routine_dict.get("departure_time"), 16),
         _optional_str(routine_dict.get("return_time"), 16),
         _optional_str(routine_dict.get("preferred_line"), 32),
@@ -386,7 +429,16 @@ def save_routine(
 
     resolved = init_db(db_path)
     with _connect(resolved) as conn:
-        conn.execute(
+        existing_owner = conn.execute(
+            "SELECT user_id FROM routines WHERE id = ? LIMIT 1",
+            (routine_id,),
+        ).fetchone()
+        if existing_owner is not None and str(existing_owner["user_id"]) != user_id:
+            raise PermissionError(
+                f"Conflito de propriedade: rotina '{routine_id}' pertence a outro usuário."
+            )
+
+        cursor = conn.execute(
             """
             INSERT INTO routines (
                 id, user_id, origin_city, origin_neighborhood, origin_stop_id,
@@ -397,7 +449,6 @@ def save_routine(
                 updated_at, created_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
-                user_id = excluded.user_id,
                 origin_city = excluded.origin_city,
                 origin_neighborhood = excluded.origin_neighborhood,
                 origin_stop_id = excluded.origin_stop_id,
@@ -418,9 +469,14 @@ def save_routine(
                 transfer_hub_name = excluded.transfer_hub_name,
                 return_origin_name = excluded.return_origin_name,
                 updated_at = excluded.updated_at
+            WHERE routines.user_id = excluded.user_id
             """,
             payload,
         )
+        if cursor.rowcount == 0:
+            raise PermissionError(
+                f"Conflito de propriedade: rotina '{routine_id}' pertence a outro usuário."
+            )
         row = conn.execute("SELECT * FROM routines WHERE id = ?", (routine_id,)).fetchone()
     return dict(row)
 
@@ -549,13 +605,14 @@ def log_training_run(
 
     resolved = init_db(db_path)
     with _connect(resolved) as conn:
-        cursor = conn.execute(
+        conn.execute(
             """
             INSERT INTO training_runs (
                 dataset_rows, real_observations, lines_covered,
                 stgcn_mae, ols_mae, persistence_mae,
                 weights_hash, notes, created_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(weights_hash, created_at) DO NOTHING
             """,
             (
                 dataset_rows,
@@ -570,8 +627,13 @@ def log_training_run(
             ),
         )
         row = conn.execute(
-            "SELECT * FROM training_runs WHERE id = ?",
-            (cursor.lastrowid,),
+            """
+            SELECT * FROM training_runs
+            WHERE weights_hash = ? AND created_at = ?
+            ORDER BY id DESC
+            LIMIT 1
+            """,
+            (weights_hash, now),
         ).fetchone()
     return dict(row)
 
@@ -797,62 +859,325 @@ def get_db_summary(db_path: str | Path | None = None) -> dict[str, Any]:
     }
 
 
-def _fetch_json(url: str, timeout: float) -> dict[str, Any]:
+def _resolve_cloud_base_url(
+    explicit_url: str | None,
+    primary_env: str,
+    fallback_env: str,
+) -> str:
+    if explicit_url is not None:
+        return str(explicit_url or "").strip().rstrip("/")
+    primary = str(os.environ.get(primary_env, "") or "").strip()
+    if primary:
+        return primary.rstrip("/")
+    return str(os.environ.get(fallback_env, "") or "").strip().rstrip("/")
+
+
+def _parse_http_error_detail(exc: urllib.error.HTTPError) -> str | None:
+    try:
+        raw_bytes = exc.read(4096) if hasattr(exc, "read") else b""
+        if not raw_bytes:
+            return None
+        parsed = json.loads(raw_bytes.decode("utf-8", errors="replace"))
+        if not isinstance(parsed, dict):
+            return None
+        detail = parsed.get("error") or parsed.get("reason")
+        if detail is None:
+            return None
+        cleaned = str(detail).strip()[:80]
+        return cleaned or None
+    except Exception:
+        return None
+
+
+def _classify_fetch_error(exc: Exception) -> tuple[str, int | None]:
+    if isinstance(exc, urllib.error.HTTPError):
+        code = int(getattr(exc, "code", 0) or 0) or None
+        if code in (401, 403):
+            return ("auth_error", code)
+        if code == 503:
+            return ("not_configured_or_unavailable", code)
+        return (f"http_{code}" if code else "http_error", code)
+    if isinstance(exc, TimeoutError):
+        return ("timeout", None)
+    if isinstance(exc, urllib.error.URLError):
+        if isinstance(getattr(exc, "reason", None), TimeoutError):
+            return ("timeout", None)
+        return ("network_error", None)
+    if isinstance(exc, (json.JSONDecodeError, UnicodeDecodeError)):
+        return ("invalid_json", None)
+    if isinstance(exc, ValueError):
+        return ("invalid_payload", None)
+    return ("request_error", None)
+
+
+def _is_transient_http_or_network_error(
+    exc: Exception,
+    http_detail: str | None = None,
+) -> bool:
+    if isinstance(exc, urllib.error.HTTPError):
+        code = int(getattr(exc, "code", 0) or 0)
+        if code in (429, 500, 502, 504):
+            return True
+        if code == 503 and http_detail == "db_query_error":
+            return True
+        return False
+    if isinstance(exc, (TimeoutError, urllib.error.URLError)):
+        return True
+    return False
+
+
+def _fetch_json(
+    url: str,
+    timeout: float,
+    headers: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    req_headers = {"Accept": "application/json", "User-Agent": "GrafoParada-Trainer/3.1"}
+    if headers:
+        req_headers.update(headers)
     req = urllib.request.Request(
         url,
-        headers={"Accept": "application/json", "User-Agent": "GrafoParada-Trainer/3.1"},
+        headers=req_headers,
         method="GET",
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         raw = resp.read().decode("utf-8")
     parsed = json.loads(raw)
-    return parsed if isinstance(parsed, dict) else {}
+    if not isinstance(parsed, dict):
+        raise ValueError("Resposta JSON esperada em formato de objeto.")
+    return parsed
+
+
+def _request_json_with_retry(
+    url: str,
+    timeout: float,
+    headers: dict[str, str] | None = None,
+    method: str = "GET",
+    data: bytes | None = None,
+    max_retries: int = 2,
+    retry_backoff_s: float = 0.15,
+) -> tuple[dict[str, Any], int, int]:
+    req_headers = {"Accept": "application/json", "User-Agent": "GrafoParada-Trainer/3.1"}
+    if headers:
+        req_headers.update(headers)
+    retries = max(0, int(max_retries))
+    backoff = max(0.0, float(retry_backoff_s))
+
+    attempts = 0
+    while True:
+        attempts += 1
+        req = urllib.request.Request(
+            url,
+            data=data,
+            headers=req_headers,
+            method=method,
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                status = int(getattr(resp, "status", 200) or 200)
+                raw = resp.read().decode("utf-8")
+            parsed = json.loads(raw) if raw.strip() else {}
+            if not isinstance(parsed, dict):
+                raise ValueError("Resposta JSON esperada em formato de objeto.")
+            return parsed, status, attempts
+        except Exception as exc:
+            http_detail = (
+                _parse_http_error_detail(exc)
+                if isinstance(exc, urllib.error.HTTPError)
+                else None
+            )
+            if attempts <= retries and _is_transient_http_or_network_error(exc, http_detail=http_detail):
+                if backoff > 0:
+                    time.sleep(backoff * attempts)
+                continue
+            if isinstance(exc, urllib.error.HTTPError) and http_detail is not None:
+                setattr(exc, "_gp_error_detail", http_detail)
+            setattr(exc, "_gp_attempts", attempts)
+            raise
+
+
+def _obs_dedup_key(row: dict[str, Any]) -> tuple[str, ...]:
+    obs_wait = row.get("observed_wait_min")
+    occ = row.get("occupancy_est")
+    notes_val = row.get("notes") if row.get("notes") is not None else row.get("label")
+    return (
+        str(row.get("route_code") or "").strip(),
+        str(row.get("stop_id") or "").strip(),
+        str(row.get("source") or "").strip(),
+        str(row.get("created_at") or "").strip(),
+        str(row.get("user_id") or "").strip(),
+        str(row.get("direction") or "").strip(),
+        "" if obs_wait is None or obs_wait == "" else f"{float(obs_wait):.4f}",
+        "" if occ is None or occ == "" else str(int(occ)),
+        str(notes_val or "").strip()[:500],
+    )
+
+
+def _serialize_event_payload_for_key(ev: dict[str, Any], ev_type: str) -> str:
+    raw_payload = ev.get("payload_json")
+    if isinstance(raw_payload, (dict, list)):
+        return json.dumps(raw_payload, ensure_ascii=False)[:8000].strip()
+    if isinstance(ev.get("payload"), (dict, list)):
+        return json.dumps(ev["payload"], ensure_ascii=False)[:8000].strip()
+    if raw_payload is not None and str(raw_payload).strip():
+        return str(raw_payload).strip()[:8000]
+    if ev_type == LAYA_FEEDBACK_EVENT_TYPE:
+        laya_payload = {
+            key: ev[key].strip()[:1000] if isinstance(ev[key], str) else ev[key]
+            for key in _LAYA_FEEDBACK_FIELDS
+            if key in ev and ev[key] is not None and ev[key] != ""
+        }
+        if laya_payload:
+            return json.dumps(laya_payload, ensure_ascii=False)[:8000].strip()
+    return ""
+
+
+def _resolve_both_failed_reason(
+    telemetry_error: str | None,
+    routines_error: str | None,
+) -> str:
+    errors = (telemetry_error, routines_error)
+    if "auth_error" in errors:
+        return "auth_required_or_forbidden"
+    if "not_configured_or_unavailable" in errors:
+        return "sync_not_configured_or_unavailable"
+    for label, err in (("telemetry", telemetry_error), ("routines", routines_error)):
+        if err in ("timeout", "invalid_json", "invalid_payload"):
+            return f"{label}_{err}"
+    return "network_error_or_offline"
 
 
 def sync_cloud_observations(
     api_base: str | None = None,
     timeout: float = 5.0,
     db_path: str | Path | None = None,
+    sync_token: str | None = None,
+    since: str | None = None,
+    max_retries: int = 2,
+    retry_backoff_s: float = 0.15,
 ) -> dict[str, Any]:
     """
     Sincroniza de forma segura rotinas e observações reais da API Vercel/Neon para o SQLite local.
-    Nunca lança exceção quando `GRAFOPARADA_API_BASE` não está configurado ou a rede está offline.
+    Envia `x-sync-token` e `?detail=raw` em `GET /api/telemetry` quando `GRAFOPARADA_SYNC_TOKEN` ou
+    `sync_token` estiver definido, com retry limitado apenas para falhas transitórias.
+
+    Semântica de retorno:
+    - `synced=True, reason="ok"`: apenas quando telemetria e rotinas foram obtidas com sucesso.
+    - `synced=False, partial=True`: falha em apenas um dos endpoints (ex.: `telemetry` 401/503/timeout/JSON
+      inválido enquanto `/api/routine` respondeu `200`). Os dados do endpoint bem-sucedido continuam
+      persistidos localmente e `telemetry_synced`/`routines_synced` informam o resultado separado.
+    - `synced=False, partial=False`: ambos falharam ou `api_base` ausente; diferencia falhas de
+      autenticação/configuração/timeout/JSON inválido de `no_api_base_or_offline`.
     """
-    raw_base = api_base if api_base is not None else os.environ.get("GRAFOPARADA_API_BASE", "")
-    base_url = str(raw_base or "").strip().rstrip("/")
+    base_url = _resolve_cloud_base_url(api_base, "GRAFOPARADA_API_BASE", "GRAFOPARADA_CLOUD_URL")
     if not base_url:
         return {
             "synced": False,
             "reason": "no_api_base_or_offline",
+            "partial": False,
+            "telemetry_synced": False,
+            "routines_synced": False,
+            "telemetry_error": "no_api_base",
+            "telemetry_http_status": None,
+            "routines_error": "no_api_base",
+            "routines_http_status": None,
             "observations_added": 0,
+            "app_events_added": 0,
             "routines_added": 0,
+            "sync_errors": {"routines": 0, "app_events": 0, "observations": 0},
+            "truncated": {"observations": False, "app_events": False, "routines": False},
+            "telemetry_attempts": 0,
+            "routines_attempts": 0,
+            "cloud_db_available": False,
         }
+
+    raw_token = sync_token if sync_token is not None else os.environ.get("GRAFOPARADA_SYNC_TOKEN", "")
+    token = str(raw_token or "").strip()
+    sync_headers = {"x-sync-token": token} if token else None
+    since_clean = str(since or "").strip()[:64] or None
+
+    telemetry_params: dict[str, Any] = {"detail": "raw", "limit": 500}
+    routine_params: dict[str, Any] = {"scope": "sync", "limit": 200}
+    if since_clean:
+        telemetry_params["since"] = since_clean
+        routine_params["since"] = since_clean
+
+    telemetry_url = f"{base_url}/api/telemetry?{urllib.parse.urlencode(telemetry_params)}"
+    routine_url = f"{base_url}/api/routine?{urllib.parse.urlencode(routine_params)}"
 
     telemetry_payload: dict[str, Any] | None = None
     routine_payload: dict[str, Any] | None = None
+    telemetry_error: str | None = None
+    telemetry_http_status: int | None = None
+    routines_error: str | None = None
+    routines_http_status: int | None = None
+    telemetry_attempts = 0
+    routines_attempts = 0
 
     try:
-        telemetry_payload = _fetch_json(f"{base_url}/api/telemetry?limit=500", timeout=timeout)
-    except Exception:
+        telemetry_payload, telemetry_http_status, telemetry_attempts = _request_json_with_retry(
+            telemetry_url,
+            timeout=timeout,
+            headers=sync_headers,
+            method="GET",
+            max_retries=max_retries,
+            retry_backoff_s=retry_backoff_s,
+        )
+    except Exception as exc:
+        telemetry_error, telemetry_http_status = _classify_fetch_error(exc)
+        telemetry_attempts = int(getattr(exc, "_gp_attempts", 1) or 1)
         telemetry_payload = None
 
     try:
-        routine_payload = _fetch_json(f"{base_url}/api/routine?limit=200", timeout=timeout)
-    except Exception:
+        routine_payload, routines_http_status, routines_attempts = _request_json_with_retry(
+            routine_url,
+            timeout=timeout,
+            headers=sync_headers,
+            method="GET",
+            max_retries=max_retries,
+            retry_backoff_s=retry_backoff_s,
+        )
+    except Exception as exc:
+        routines_error, routines_http_status = _classify_fetch_error(exc)
+        routines_attempts = int(getattr(exc, "_gp_attempts", 1) or 1)
         routine_payload = None
 
-    if telemetry_payload is None and routine_payload is None:
+    telemetry_ok = isinstance(telemetry_payload, dict)
+    if telemetry_ok and str(telemetry_payload.get("detail_scope") or "").strip().lower() == "public_summary":
+        telemetry_ok = False
+        telemetry_error = "public_summary_fallback"
+        telemetry_http_status = 200
+        telemetry_payload = None
+    routines_ok = isinstance(routine_payload, dict)
+
+    if not telemetry_ok and not routines_ok:
+        fail_reason = _resolve_both_failed_reason(telemetry_error, routines_error)
         return {
             "synced": False,
-            "reason": "no_api_base_or_offline",
+            "reason": fail_reason,
+            "partial": False,
+            "telemetry_synced": False,
+            "routines_synced": False,
+            "telemetry_error": telemetry_error,
+            "telemetry_http_status": telemetry_http_status,
+            "routines_error": routines_error,
+            "routines_http_status": routines_http_status,
             "observations_added": 0,
+            "app_events_added": 0,
             "routines_added": 0,
+            "sync_errors": {"routines": 0, "app_events": 0, "observations": 0},
+            "truncated": {"observations": False, "app_events": False, "routines": False},
+            "telemetry_attempts": telemetry_attempts,
+            "routines_attempts": routines_attempts,
+            "cloud_db_available": False,
         }
 
     resolved = init_db(db_path)
     routines_added = 0
     observations_added = 0
     app_events_added = 0
+    routines_errors = 0
+    app_events_errors = 0
+    observations_errors = 0
 
     with _connect(resolved) as conn:
         existing_event_keys = {
@@ -872,51 +1197,56 @@ def sync_cloud_observations(
             str(r[0]) for r in conn.execute("SELECT id FROM routines").fetchall() if r[0]
         }
         existing_obs_keys = {
-            (
-                str(r[0] or ""),
-                str(r[1] or ""),
-                str(r[2] or ""),
-                str(r[3] or ""),
-            )
+            _obs_dedup_key(dict(r))
             for r in conn.execute(
-                "SELECT route_code, stop_id, source, created_at FROM demand_observations"
+                """
+                SELECT route_code, stop_id, source, created_at, user_id, direction,
+                       observed_wait_min, occupancy_est, notes
+                FROM demand_observations
+                """
             ).fetchall()
         }
 
-    if isinstance(routine_payload, dict):
-        for rtn in routine_payload.get("routines") or []:
-            if not isinstance(rtn, dict):
-                continue
-            try:
-                rtn_id = str(rtn.get("id") or "").strip()
-                saved = save_routine(rtn, db_path=resolved)
-                saved_id = str(saved.get("id") or rtn_id)
-                if saved_id and saved_id not in existing_routine_ids:
-                    existing_routine_ids.add(saved_id)
-                    routines_added += 1
-            except Exception:
-                continue
+    cloud_routines_list = (
+        (routine_payload.get("routines") or [])
+        if (routines_ok and isinstance(routine_payload, dict))
+        else []
+    )
+    for rtn in cloud_routines_list:
+        if not isinstance(rtn, dict):
+            routines_errors += 1
+            continue
+        try:
+            rtn_id = str(rtn.get("id") or "").strip()
+            saved = save_routine(rtn, db_path=resolved)
+            saved_id = str(saved.get("id") or rtn_id)
+            if saved_id and saved_id not in existing_routine_ids:
+                existing_routine_ids.add(saved_id)
+                routines_added += 1
+        except Exception:
+            routines_errors += 1
 
-    if isinstance(telemetry_payload, dict):
-        for ev in [
-            *(telemetry_payload.get("recent_app_events") or []),
-            *(telemetry_payload.get("laya_query_feedback") or []),
-        ]:
+    cloud_obs_list: list[Any] = []
+    cloud_ev_list: list[Any] = []
+    cloud_laya_list: list[Any] = []
+    if telemetry_ok and isinstance(telemetry_payload, dict):
+        cloud_ev_list = telemetry_payload.get("recent_app_events") or []
+        cloud_laya_list = telemetry_payload.get("laya_query_feedback") or []
+        for ev in [*cloud_ev_list, *cloud_laya_list]:
             if not isinstance(ev, dict):
+                app_events_errors += 1
                 continue
             ev_type = str(ev.get("event_type") or "").strip()
             if not ev_type:
+                app_events_errors += 1
                 continue
-            raw_payload = ev.get("payload_json")
-            if raw_payload is None and isinstance(ev.get("payload"), (dict, list)):
-                raw_payload = json.dumps(ev["payload"], ensure_ascii=False)[:8000]
             key = (
                 ev_type,
                 str(ev.get("user_id") or "").strip(),
                 str(ev.get("route_code") or "").strip(),
                 str(ev.get("stop_id") or "").strip(),
                 str(ev.get("created_at") or "").strip(),
-                str(raw_payload or "").strip(),
+                _serialize_event_payload_for_key(ev, ev_type),
             )
             if key in existing_event_keys:
                 continue
@@ -925,16 +1255,18 @@ def sync_cloud_observations(
                 existing_event_keys.add(key)
                 app_events_added += 1
             except Exception:
-                continue
-        for obs in telemetry_payload.get("recent_observations") or []:
+                app_events_errors += 1
+
+        cloud_obs_list = telemetry_payload.get("recent_observations") or []
+        for obs in cloud_obs_list:
             if not isinstance(obs, dict):
+                observations_errors += 1
                 continue
-            key = (
-                str(obs.get("route_code") or "").strip(),
-                str(obs.get("stop_id") or "").strip(),
-                str(obs.get("source") or "").strip(),
-                str(obs.get("created_at") or "").strip(),
-            )
+            try:
+                key = _obs_dedup_key(obs)
+            except (TypeError, ValueError):
+                observations_errors += 1
+                continue
             if key in existing_obs_keys:
                 continue
             try:
@@ -942,14 +1274,68 @@ def sync_cloud_observations(
                 existing_obs_keys.add(key)
                 observations_added += 1
             except Exception:
-                continue
+                observations_errors += 1
+
+    cloud_db_available = True
+    for pld in (telemetry_payload, routine_payload):
+        if isinstance(pld, dict) and (pld.get("available") is False or pld.get("db_configured") is False):
+            cloud_db_available = False
+
+    truncated = {
+        "observations": len(cloud_obs_list) >= 500,
+        "app_events": len(cloud_ev_list) >= 500 or len(cloud_laya_list) >= 500,
+        "routines": len(cloud_routines_list) >= 200,
+    }
+    sync_errors = {
+        "routines": routines_errors,
+        "app_events": app_events_errors,
+        "observations": observations_errors,
+    }
+
+    if telemetry_ok and routines_ok:
+        return {
+            "synced": True,
+            "reason": "ok",
+            "partial": False,
+            "telemetry_synced": True,
+            "routines_synced": True,
+            "telemetry_error": None,
+            "telemetry_http_status": telemetry_http_status or 200,
+            "routines_error": None,
+            "routines_http_status": routines_http_status or 200,
+            "observations_added": observations_added,
+            "app_events_added": app_events_added,
+            "routines_added": routines_added,
+            "sync_errors": sync_errors,
+            "truncated": truncated,
+            "telemetry_attempts": telemetry_attempts,
+            "routines_attempts": routines_attempts,
+            "cloud_db_available": cloud_db_available,
+        }
+
+    if not telemetry_ok:
+        partial_reason = f"partial_sync_telemetry_{telemetry_error or 'error'}"
+    else:
+        partial_reason = f"partial_sync_routines_{routines_error or 'error'}"
 
     return {
-        "synced": True,
-        "reason": "ok",
+        "synced": False,
+        "reason": partial_reason,
+        "partial": True,
+        "telemetry_synced": telemetry_ok,
+        "routines_synced": routines_ok,
+        "telemetry_error": telemetry_error,
+        "telemetry_http_status": telemetry_http_status if not telemetry_ok else (telemetry_http_status or 200),
+        "routines_error": routines_error,
+        "routines_http_status": routines_http_status if not routines_ok else (routines_http_status or 200),
         "observations_added": observations_added,
         "app_events_added": app_events_added,
         "routines_added": routines_added,
+        "sync_errors": sync_errors,
+        "truncated": truncated,
+        "telemetry_attempts": telemetry_attempts,
+        "routines_attempts": routines_attempts,
+        "cloud_db_available": cloud_db_available,
     }
 
 
@@ -958,16 +1344,19 @@ def push_latest_training_run_to_cloud(
     timeout: float = 5.0,
     db_path: str | Path | None = None,
     sync_token: str | None = None,
+    max_retries: int = 2,
+    retry_backoff_s: float = 0.15,
 ) -> dict[str, Any]:
     """
     Envia o último registro local de `training_runs` para `POST /api/telemetry`
-    (`kind="training_run"`) quando `cloud_url` ou `GRAFOPARADA_CLOUD_URL` estiver definido.
-    Falha silenciosamente com retorno estruturado quando offline ou sem URL configurada.
+    (`kind="training_run"`) quando `cloud_url`, `GRAFOPARADA_CLOUD_URL` ou
+    `GRAFOPARADA_API_BASE` estiver definido.
+    Implementa retry limitado para falhas transitórias e diferencia falhas de
+    autenticação/configuração M2M (`401`/`503 sync_not_configured`/`202`) de rede offline.
     """
-    raw_url = cloud_url if cloud_url is not None else os.environ.get("GRAFOPARADA_CLOUD_URL", "")
-    base_url = str(raw_url or "").strip().rstrip("/")
+    base_url = _resolve_cloud_base_url(cloud_url, "GRAFOPARADA_CLOUD_URL", "GRAFOPARADA_API_BASE")
     if not base_url:
-        return {"pushed": False, "reason": "no_cloud_url"}
+        return {"pushed": False, "reason": "no_cloud_url", "http_status": None, "attempts": 0}
 
     try:
         resolved = init_db(db_path)
@@ -976,12 +1365,21 @@ def push_latest_training_run_to_cloud(
                 "SELECT * FROM training_runs ORDER BY id DESC LIMIT 1"
             ).fetchone()
     except Exception:
-        return {"pushed": False, "reason": "local_db_error"}
+        return {"pushed": False, "reason": "local_db_error", "http_status": None, "attempts": 0}
 
     if not latest_row:
-        return {"pushed": False, "reason": "no_training_run"}
+        return {"pushed": False, "reason": "no_training_run", "http_status": None, "attempts": 0}
 
     run = dict(latest_row)
+    stable_created_at = _optional_str(run.get("created_at"), max_len=64)
+    if stable_created_at:
+        try:
+            datetime.fromisoformat(stable_created_at.replace("Z", "+00:00"))
+        except ValueError:
+            stable_created_at = None
+    if not stable_created_at:
+        stable_created_at = _utc_now_iso()
+
     endpoint = base_url if base_url.endswith("/api/telemetry") else f"{base_url}/api/telemetry"
     payload = {
         "kind": "training_run",
@@ -993,36 +1391,203 @@ def push_latest_training_run_to_cloud(
         "persistence_mae": run.get("persistence_mae"),
         "weights_hash": run.get("weights_hash"),
         "notes": run.get("notes"),
-        "created_at": run.get("created_at"),
+        "created_at": stable_created_at,
     }
 
     raw_token = sync_token if sync_token is not None else os.environ.get("GRAFOPARADA_SYNC_TOKEN", "")
     token = str(raw_token or "").strip()
-    headers = {
-        "Accept": "application/json",
-        "Content-Type": "application/json",
-        "User-Agent": "GrafoParada-Trainer/3.1",
-    }
+    headers = {"Content-Type": "application/json"}
     if token:
         headers["x-sync-token"] = token
 
-    req = urllib.request.Request(
-        endpoint,
-        data=json.dumps(payload).encode("utf-8"),
-        headers=headers,
-        method="POST",
-    )
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            status = int(getattr(resp, "status", 200))
-            raw_body = resp.read().decode("utf-8")
-        parsed = json.loads(raw_body) if raw_body.strip() else {}
+        parsed, status, attempts = _request_json_with_retry(
+            endpoint,
+            timeout=timeout,
+            headers=headers,
+            method="POST",
+            data=json.dumps(payload).encode("utf-8"),
+            max_retries=max_retries,
+            retry_backoff_s=retry_backoff_s,
+        )
+        persisted = str(parsed.get("persisted") or "").strip()
+        if status == 202 or persisted == "client_local_pending_db":
+            return {
+                "pushed": False,
+                "reason": str(parsed.get("reason") or "cloud_db_not_configured"),
+                "status": status,
+                "http_status": status,
+                "persisted": persisted or "client_local_pending_db",
+                "attempts": attempts,
+                "weights_hash": run.get("weights_hash"),
+                "response": parsed,
+            }
         return {
             "pushed": True,
             "reason": "ok",
             "status": status,
+            "http_status": status,
+            "persisted": persisted or "neon_postgres",
+            "deduplicated": bool(parsed.get("deduplicated")),
+            "attempts": attempts,
             "weights_hash": run.get("weights_hash"),
-            "response": parsed if isinstance(parsed, dict) else {},
+            "response": parsed,
         }
-    except Exception:
-        return {"pushed": False, "reason": "offline_or_error"}
+    except Exception as exc:
+        err_kind, http_status = _classify_fetch_error(exc)
+        error_detail = getattr(exc, "_gp_error_detail", None)
+        attempts = int(getattr(exc, "_gp_attempts", 1) or 1)
+        if err_kind == "auth_error":
+            reason = "auth_required_or_forbidden"
+        elif err_kind == "not_configured_or_unavailable":
+            reason = "sync_not_configured" if error_detail == "sync_not_configured" else "sync_not_configured_or_unavailable"
+        elif err_kind == "timeout":
+            reason = "timeout"
+        elif err_kind == "network_error":
+            reason = "network_error_or_offline"
+        elif err_kind == "invalid_json":
+            reason = "invalid_json"
+        elif http_status in (400, 413, 415):
+            reason = error_detail or err_kind
+        else:
+            reason = error_detail or err_kind
+        return {
+            "pushed": False,
+            "reason": reason,
+            "error": err_kind,
+            "error_detail": error_detail,
+            "http_status": http_status,
+            "attempts": attempts,
+            "weights_hash": run.get("weights_hash"),
+        }
+
+
+def check_cloud_m2m_readiness(
+    api_base: str | None = None,
+    sync_token: str | None = None,
+    timeout: float = 5.0,
+    probe_cloud: bool = False,
+) -> dict[str, Any]:
+    """
+    Diagnostica prontidão do fluxo M2M (`GRAFOPARADA_API_BASE` / `GRAFOPARADA_CLOUD_URL` e
+    `GRAFOPARADA_SYNC_TOKEN`) sem expor tokens ou segredos. Quando `probe_cloud=True`, valida
+    os endpoints `GET /api/telemetry?detail=raw&limit=1` e `GET /api/routine?scope=sync&limit=1`.
+    """
+    base_url = _resolve_cloud_base_url(api_base, "GRAFOPARADA_API_BASE", "GRAFOPARADA_CLOUD_URL")
+    raw_token = sync_token if sync_token is not None else os.environ.get("GRAFOPARADA_SYNC_TOKEN", "")
+    token = str(raw_token or "").strip()
+
+    if not base_url:
+        return {
+            "ready": False,
+            "reason": "no_api_base",
+            "api_base_configured": False,
+            "sync_token_configured": bool(token),
+            "probed": False,
+            "telemetry_http_status": None,
+            "routines_http_status": None,
+            "cloud_db_available": False,
+        }
+    if not token:
+        return {
+            "ready": False,
+            "reason": "missing_sync_token",
+            "api_base_configured": True,
+            "sync_token_configured": False,
+            "probed": False,
+            "telemetry_http_status": None,
+            "routines_http_status": None,
+            "cloud_db_available": False,
+        }
+    if not probe_cloud:
+        return {
+            "ready": True,
+            "reason": "env_configured_not_probed",
+            "api_base_configured": True,
+            "sync_token_configured": True,
+            "probed": False,
+            "telemetry_http_status": None,
+            "routines_http_status": None,
+            "cloud_db_available": None,
+        }
+
+    headers = {"x-sync-token": token}
+    tel_status: int | None = None
+    tel_detail: str | None = None
+    tel_payload: dict[str, Any] | None = None
+    tel_err: str | None = None
+    rtn_status: int | None = None
+    rtn_detail: str | None = None
+    rtn_payload: dict[str, Any] | None = None
+    rtn_err: str | None = None
+
+    try:
+        tel_payload, tel_status, _ = _request_json_with_retry(
+            f"{base_url}/api/telemetry?detail=raw&limit=1",
+            timeout=timeout,
+            headers=headers,
+            method="GET",
+            max_retries=1,
+            retry_backoff_s=0.1,
+        )
+    except Exception as exc:
+        tel_err, tel_status = _classify_fetch_error(exc)
+        tel_detail = getattr(exc, "_gp_error_detail", None)
+
+    try:
+        rtn_payload, rtn_status, _ = _request_json_with_retry(
+            f"{base_url}/api/routine?scope=sync&limit=1",
+            timeout=timeout,
+            headers=headers,
+            method="GET",
+            max_retries=1,
+            retry_backoff_s=0.1,
+        )
+    except Exception as exc:
+        rtn_err, rtn_status = _classify_fetch_error(exc)
+        rtn_detail = getattr(exc, "_gp_error_detail", None)
+
+    tel_raw_ok = isinstance(tel_payload, dict) and str(tel_payload.get("detail_scope") or "").lower() == "raw"
+    rtn_sync_ok = isinstance(rtn_payload, dict) and str(rtn_payload.get("scope") or "").lower() == "sync"
+    db_available = bool(
+        isinstance(tel_payload, dict)
+        and isinstance(rtn_payload, dict)
+        and tel_payload.get("db_configured") is not False
+        and rtn_payload.get("db_configured") is not False
+        and tel_payload.get("available") is not False
+        and rtn_payload.get("available") is not False
+    )
+
+    if tel_raw_ok and rtn_sync_ok and db_available:
+        reason = "ok"
+        ready = True
+    elif "sync_not_configured" in (tel_detail, rtn_detail):
+        reason = "sync_not_configured"
+        ready = False
+    elif "auth_error" in (tel_err, rtn_err):
+        reason = "auth_required_or_forbidden"
+        ready = False
+    elif "not_configured_or_unavailable" in (tel_err, rtn_err):
+        reason = "sync_not_configured_or_unavailable"
+        ready = False
+    elif tel_raw_ok and rtn_sync_ok and not db_available:
+        reason = "cloud_db_not_configured"
+        ready = False
+    else:
+        reason = _resolve_both_failed_reason(tel_err, rtn_err) if (not tel_raw_ok and not rtn_sync_ok) else (
+            tel_err or rtn_err or "unexpected_m2m_response"
+        )
+        ready = False
+
+    return {
+        "ready": ready,
+        "reason": reason,
+        "api_base_configured": True,
+        "sync_token_configured": True,
+        "probed": True,
+        "telemetry_http_status": tel_status,
+        "routines_http_status": rtn_status,
+        "telemetry_detail_scope": tel_payload.get("detail_scope") if isinstance(tel_payload, dict) else None,
+        "routines_scope": rtn_payload.get("scope") if isinstance(rtn_payload, dict) else None,
+        "cloud_db_available": db_available,
+    }

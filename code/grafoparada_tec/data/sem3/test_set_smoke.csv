@@ -1,0 +1,7 @@
+scenario_id,seed,group,shock_node,true_delay_min,gps_obs_min,is_grave
+SCN-001,2000,grave,4,44.25,41.64,True
+SCN-002,2001,grave,15,41.64,39.85,True
+SCN-003,2060,intermediario,5,21.44,19.59,False
+SCN-004,2061,intermediario,17,26.01,25.83,False
+SCN-005,2120,normal,8,7.51,8.33,False
+SCN-006,2121,normal,9,8.26,8.0,False

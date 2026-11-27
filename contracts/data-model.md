@@ -102,15 +102,24 @@ Banco local de desenvolvimento e treino: `code/grafoparada_tec/data/grafoparada.
 #### 1. `users`
 - `id` (`TEXT PRIMARY KEY`): Identificador pseudonimizado do passageiro (ex.: `usr_a1b2c3d4e5f6`).
 - `name` (`TEXT NOT NULL`): Nome ou apelido de tratamento informado voluntariamente pelo usuário.
-- `contact_hint` (`TEXT`): Dica opcional de contato (sem CPF nem documentos sensíveis). Indexado por `idx_users_contact_hint_lower`.
+- `contact_hint` (`TEXT`): Dica opcional de contato (apenas metadado descritivo, sem CPF e **nunca** usada para autenticação ou recuperação entre dispositivos).
 - `consent_at` (`TEXT`): Carimbo ISO-8601 UTC de aceite do termo LGPD (opcional).
-- `device_id` (`TEXT`): Identificador pseudonimizado opcional do dispositivo para suporte a "Lembrar este dispositivo" / auto-login silencioso (máx. 120 caracteres). Indexado por `idx_users_device_id`.
+- `device_id` (`TEXT`): Coluna legada mantida apenas por compatibilidade de esquema SQL (`NULL` em novos registros; não usada como mecanismo de identificação ou autenticação).
 - `created_at` (`TEXT NOT NULL`): Carimbo ISO-8601 UTC de criação.
 - `updated_at` (`TEXT NOT NULL`): Carimbo ISO-8601 UTC da última atualização.
 
+#### 1b. `user_sessions` (Sessão Anônima Vinculada ao Navegador · `SEC-01B`)
+- `id` (`TEXT PRIMARY KEY`): Identificador interno da sessão (`ses_...`).
+- `user_id` (`TEXT NOT NULL`): Referência lógica ao titular em `users.id` (indexada por `idx_user_sessions_user_id`).
+- `token_hash` (`TEXT NOT NULL`): Resumo criptográfico SHA-256 (hex) do token opaco aleatório armazenado exclusivamente no cookie `gp_session` (`HttpOnly`, `SameSite=Lax`, `Path=/api`, `Secure` em HTTPS/Vercel; com `Max-Age=2592000` quando `persistent=true`, ou cookie de sessão sem `Max-Age`/`Expires` quando `persistent=false`). Indexado por `idx_user_sessions_token_hash`.
+- `persistent` (`BOOLEAN NOT NULL DEFAULT TRUE` no Postgres / `INTEGER NOT NULL DEFAULT 1` no SQLite): Preferência `"Manter sessão ativa neste navegador"` (`remember_me`); quando `false`, o frontend usa apenas `sessionStorage` para dados de UX enquanto o navegador estiver aberto.
+- `created_at` (`TEXT NOT NULL`): Carimbo ISO-8601 UTC de emissão da sessão.
+- `expires_at` (`TEXT NOT NULL`): Carimbo ISO-8601 UTC de expiração no servidor (30 dias para sessão persistente; 24h de limite máximo para sessão efêmera). Sessões expiradas ou revogadas há mais de 7 dias são podadas oportunisticamente por `user_id` na criação/rotação de sessão e no logout (`pruneStaleUserSessions`).
+- `revoked_at` (`TEXT`): Carimbo ISO-8601 UTC preenchido no `POST /api/logout`, na rotação da sessão apresentada ou exclusão de perfil.
+
 #### 2. `routines`
 - `id` (`TEXT PRIMARY KEY`): Identificador único da rotina (ex.: `rtn_a1b2c3d4e5f6`).
-- `user_id` (`TEXT NOT NULL`): Referência ao identificador em `users.id`.
+- `user_id` (`TEXT NOT NULL`): Referência ao identificador em `users.id` (resolvida exclusivamente a partir da sessão `gp_session` em operações de passageiro).
 - `origin_city` (`TEXT NOT NULL`), `origin_neighborhood` (`TEXT`), `origin_stop_id` (`TEXT`), `origin_stop_name` (`TEXT NOT NULL`), `origin_lat` (`REAL / DOUBLE PRECISION`), `origin_lon` (`REAL / DOUBLE PRECISION`).
 - `dest_city` (`TEXT NOT NULL`), `dest_neighborhood` (`TEXT`), `dest_stop_id` (`TEXT`), `dest_stop_name` (`TEXT NOT NULL`), `dest_lat` (`REAL / DOUBLE PRECISION`), `dest_lon` (`REAL / DOUBLE PRECISION`).
 - `departure_time` (`TEXT`), `return_time` (`TEXT`), `preferred_line` (`TEXT`), `frequency` (`TEXT`).
@@ -122,7 +131,7 @@ Banco local de desenvolvimento e treino: `code/grafoparada_tec/data/grafoparada.
 
 #### 3. `demand_observations`
 - `id` (`INTEGER PRIMARY KEY AUTOINCREMENT` / `SERIAL PRIMARY KEY`): Identificador sequencial da observação.
-- `user_id` (`TEXT`): Identificador pseudonimizado opcional do passageiro colaborador.
+- `user_id` (`TEXT`): Identificador pseudonimizado opcional do passageiro colaborador (`null` para envios anônimos). Em `DELETE /api/register`, todos os registros vinculados ao `user_id` excluído são apagados atomicamente na mesma transação que remove `user_sessions`, `routines`, `app_events` e `users`.
 - `stop_id` (`TEXT`): Código físico da parada observada (indexado em conjunto com `created_at` por `idx_obs_stop_created`).
 - `route_code` (`TEXT NOT NULL`): Código da linha observada.
 - `direction` (`TEXT`): Sentido operacional (`IDA` / `VOLTA`).
@@ -147,11 +156,11 @@ Banco local de desenvolvimento e treino: `code/grafoparada_tec/data/grafoparada.
 - `persistence_mae` (`REAL / DOUBLE PRECISION NOT NULL`): Erro Médio Absoluto (min) da baseline de Persistência.
 - `weights_hash` (`TEXT NOT NULL`): Hash SHA-256 ou identificador de versão dos pesos avaliados.
 - `notes` (`TEXT`): Notas técnicas da execução e calibração da Trava Híbrida.
-- `created_at` (`TEXT NOT NULL`): Carimbo ISO-8601 UTC do registro.
+- `created_at` (`TEXT NOT NULL`): Carimbo ISO-8601 UTC do registro. Índice único `idx_training_runs_weights_created_uidx` em `(weights_hash, created_at)` garante idempotência atômica (`ON CONFLICT (weights_hash, created_at) DO NOTHING`) em inserções/retries concorrentes no `POST /api/telemetry` e no `log_training_run` local.
 
 #### 5. `app_events`
 - `id` (`INTEGER PRIMARY KEY AUTOINCREMENT` / `SERIAL PRIMARY KEY`): Identificador sequencial do evento.
-- `user_id` (`TEXT`): Identificador pseudonimizado opcional do usuário.
+- `user_id` (`TEXT`): Identificador pseudonimizado opcional do usuário (`null` para envios anônimos). Em `DELETE /api/register`, todos os eventos vinculados ao `user_id` excluído são apagados atomicamente na mesma transação.
 - `event_type` (`TEXT NOT NULL`): Tipo do evento de aplicação (ex.: `routine_configured`, `laya_voice_query`, `ti_transfer_check`), indexado em conjunto com `created_at` por `idx_app_events_type_created`.
 - `route_code` (`TEXT`): Código opcional da linha associada ao evento.
 - `stop_id` (`TEXT`): Código opcional da parada associada ao evento.

@@ -8,6 +8,17 @@
  * - Zero dependências npm externas (Node.js 18+/20+ CommonJS).
  */
 
+const {
+  applyCorsHeaders,
+  applySecurityHeaders,
+  handleOptions,
+  validateOrigin,
+  validateJsonContentType,
+  sendJson,
+  readJsonBody,
+  TTS_MAX_JSON_BODY_BYTES
+} = require('./_db');
+
 const MAX_TEXT_LENGTH = 600;
 const UPSTREAM_TIMEOUT_MS = 6000;
 const DEFAULT_PCM_SAMPLE_RATE = 24000;
@@ -57,33 +68,11 @@ const TONE_DIRECTIONS = Object.freeze({
 });
 
 function sendJsonFallback(res, statusCode, reason, extra = {}) {
-  res.statusCode = statusCode;
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-store');
-  res.end(
-    JSON.stringify({
-      fallback: 'web_speech',
-      reason,
-      ...extra
-    })
-  );
-}
-
-async function readJsonBody(req) {
-  if (req.body !== undefined && req.body !== null) {
-    if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
-      return req.body;
-    }
-    const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : String(req.body);
-    return raw.trim() ? JSON.parse(raw) : {};
-  }
-
-  const chunks = [];
-  for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-  }
-  const raw = Buffer.concat(chunks).toString('utf8').trim();
-  return raw ? JSON.parse(raw) : {};
+  sendJson(res, statusCode, {
+    fallback: 'web_speech',
+    reason,
+    ...extra
+  });
 }
 
 function isWavBuffer(buf) {
@@ -160,31 +149,38 @@ function extractInlineAudio(upstreamBody) {
 
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') {
-    res.statusCode = 204;
-    res.setHeader('Allow', 'GET, POST, OPTIONS');
-    res.end();
+    handleOptions(res, 'GET, POST, OPTIONS', req);
     return;
   }
 
+  applyCorsHeaders(req, res, 'GET, POST, OPTIONS');
+
   if (req.method === 'GET') {
     const hasKey = Boolean(typeof process.env.GEMINI_API_KEY === 'string' && process.env.GEMINI_API_KEY.trim());
-    res.statusCode = 200;
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-store');
-    res.end(
-      JSON.stringify({
-        available: hasKey,
-        fallback: 'web_speech',
-        reason: hasKey ? 'ready' : 'missing_api_key',
-        presets: Object.keys(VOICE_PRESETS)
-      })
-    );
+    sendJson(res, 200, {
+      available: hasKey,
+      fallback: 'web_speech',
+      reason: hasKey ? 'ready' : 'missing_api_key',
+      presets: Object.keys(VOICE_PRESETS)
+    });
     return;
   }
 
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'GET, POST, OPTIONS');
     sendJsonFallback(res, 405, 'method_not_allowed');
+    return;
+  }
+
+  const originCheck = validateOrigin(req);
+  if (!originCheck.ok) {
+    sendJsonFallback(res, originCheck.status, originCheck.error);
+    return;
+  }
+
+  const ctCheck = validateJsonContentType(req);
+  if (!ctCheck.ok) {
+    sendJsonFallback(res, ctCheck.status, ctCheck.error);
     return;
   }
 
@@ -198,8 +194,12 @@ module.exports = async function handler(req, res) {
 
   let body;
   try {
-    body = await readJsonBody(req);
-  } catch (_) {
+    body = await readJsonBody(req, { maxBytes: TTS_MAX_JSON_BODY_BYTES });
+  } catch (err) {
+    if (err && err.code === 'payload_too_large') {
+      sendJsonFallback(res, 413, 'payload_too_large');
+      return;
+    }
     sendJsonFallback(res, 400, 'invalid_json');
     return;
   }
@@ -296,6 +296,7 @@ module.exports = async function handler(req, res) {
     res.setHeader('Content-Type', 'audio/wav');
     res.setHeader('Content-Length', String(wavBuffer.length));
     res.setHeader('Cache-Control', 'no-store');
+    applySecurityHeaders(res);
     res.setHeader('X-Laya-TTS-Provider', preset.model);
     res.setHeader('X-Laya-TTS-Voice', preset.voice);
     res.end(wavBuffer);
