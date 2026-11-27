@@ -7,7 +7,9 @@
 - **PROTOCOLO AUTOMÁTICO DE CONTINUIDADE (AUTO-HANDOFF)**:
   - *No Início de Sessão*: O agente DEVE executar `git pull` e ler `HANDOFF.md` imediatamente para carregar o contexto da última máquina e reportar o status e próximos passos ao usuário.
   - *Na Conclusão de Tarefa / Fim de Sessão*: O agente DEVE atualizar `HANDOFF.md` com os metadados (data/hora), progresso alcançado e pendências, e realizar o commit e push para o GitHub automaticamente.
-- **SEGREDOS FORA DO GIT**: Senhas, tokens, chaves de API e credenciais ficam em `.env` ou `segredos.env` (sempre no `.gitignore`).
+- **AUTONOMIA LOCAL DO AGENTE & SEGREDOS FORA DO GITHUB**:
+  - *Acesso e Autonomia Local*: Por autorização explícita do proprietário neste equipamento, o agente pode operar livremente com os arquivos locais, ferramentas, CLIs autenticadas (ex.: Vercel CLI) e ambientes de desenvolvimento/Preview para executar inspeções, configurações de teste e verificações sem travas desnecessárias (preservando sempre as travas de `main`/Production e confirmações explícitas quando solicitadas na tarefa).
+  - *Bloqueio Absoluto no GitHub*: Senhas, tokens, chaves de API, *connection strings*, cookies/segredos de sessão, dados pessoais sensíveis e códigos de acesso NUNCA podem ser commitados nem enviados (`push`) para o GitHub, devendo permanecer fora do controle de versão (em `.env`, `segredos.env` no `.gitignore`, ou gerenciados diretamente nos cofres de secrets da plataforma).
 - **NÃO ASSUMA, PERGUNTE**: Em caso de ambiguidade sobre o desenho experimental, requisitos ou estrutura do artigo, entreviste o usuário.
 - **EDITAR > CRIAR**: Prefira refatorar, modularizar e aprimorar arquivos existentes a criar novos arquivos dispersos.
 - **DIVISÃO RÍGIDA DE DOMÍNIOS**:

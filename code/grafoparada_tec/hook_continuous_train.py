@@ -81,6 +81,11 @@ def main() -> int:
     parser.add_argument("--quick", action="store_true", help="Apenas valida DB, GTFS e status de treino (<1s).")
     parser.add_argument("--retrain", action="store_true", help="Executa o treino contínuo ST-GCN completo.")
     parser.add_argument(
+        "--check-m2m",
+        action="store_true",
+        help="Diagnostica prontidão do sync/push M2M (env + sonda opcional dos endpoints protegidos).",
+    )
+    parser.add_argument(
         "--max-age-hours",
         type=float,
         default=12.0,
@@ -89,6 +94,14 @@ def main() -> int:
     args = parser.parse_args()
 
     t0 = time.time()
+    if args.check_m2m:
+        from db_manager import check_cloud_m2m_readiness
+
+        m2m_status = check_cloud_m2m_readiness(probe_cloud=True)
+        m2m_status["elapsed_ms"] = round((time.time() - t0) * 1000, 1)
+        print(json.dumps(m2m_status, ensure_ascii=False))
+        return 0 if m2m_status.get("ready") else 1
+
     try:
         info = verify_artifacts_and_db()
     except Exception as exc:
@@ -114,6 +127,7 @@ def main() -> int:
         info["stgcn_mae"] = result.get("stgcn_mae")
         info["trained_at_utc"] = result.get("trained_at_utc")
         info["validation_393_passed"] = result.get("validation_393_passed")
+        info["m2m_sync"] = result.get("m2m_sync")
         flag_file = BASE_DIR.parent.parent / ".agents" / "hooks" / "retrain_recommended.flag"
         flag_file.unlink(missing_ok=True)
     else:

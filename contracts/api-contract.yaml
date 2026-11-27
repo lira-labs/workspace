@@ -1,175 +1,749 @@
 openapi: 3.0.3
 info:
-  title: GrafoParada & Real Transit Engine API
+  title: GrafoParada Production Serverless API
+  version: 3.0.0
   description: >
-    Contrato formal compartilhado de dados e serviços do GrafoParada.
-    Sincronização rígida entre a Central de Despacho Operacional (Backend/ST-GCN/CTM),
-    os algoritmos de predição comportamental e percepção temporal,
-    e as interfaces do passageiro (Frontend Mobile/PWA/Laya IA).
-    Fundamentado na literatura A1: Kim et al. (2026), Yap & Cats (2021) e Tan & Ramli (2024).
-  version: 2.2.0
+    Contrato OpenAPI exclusivo das Serverless Functions em produção (Vercel)
+    em `code/grafoparada_web/api/*.js`: `/api/register`, `/api/logout`, `/api/routine`,
+    `/api/telemetry` e `/api/tts`.
+    Rotas planejadas/não implementadas (`/api/v1/*`) e rotas locais do servidor de
+    pesquisa (`/api/live/*`) foram separadas em `contracts/api-local-and-future.yaml`.
+    Implementa o endurecimento do Grupo C (`SEC-01B` e `C-03`):
+    - Passageiros autenticam via sessão anônima opaca vinculada ao navegador (`gp_session`,
+      cookie `HttpOnly`, `SameSite=Lax`, `Path=/api`, `Max-Age=2592000`, `Secure` em HTTPS/Vercel).
+    - Sem recuperação entre dispositivos ou por `contact_hint`/`device_id`, e sem aceitação de
+      `user_id` arbitrário enviado pelo cliente.
+    - Operações mutadoras (`POST`, `DELETE`) exigem `Origin` da allowlist explícita do projeto
+      (`403`) e `Content-Type: application/json` (`415`) quando há corpo JSON.
+    - `/api/telemetry` (`GET ?detail=raw`, `POST kind="training_run"`) e `/api/routine` (`GET ?scope=sync`)
+      usam autenticação fail-closed M2M exclusiva via header `x-sync-token`, isolada da sessão do passageiro.
+
+servers:
+  - url: /
+    description: Vercel Serverless Functions (`code/grafoparada_web/api/*.js`)
+
+tags:
+  - name: Register
+    description: Cadastro leve LGPD, leitura/atualização/exclusão owner-only e sessão (`api/register.js`)
+  - name: Auth
+    description: Encerramento e revogação server-side da sessão anônima (`api/logout.js`)
+  - name: Routine
+    description: Persistência owner-only de rotinas diárias e leitura M2M `scope=sync` (`api/routine.js`)
+  - name: Telemetry
+    description: Observações de demanda, eventos de app e ciclos de treino (`api/telemetry.js`)
+  - name: TTS
+    description: Proxy serverless Gemini TTS com degradação para Web Speech (`api/tts.js`)
 
 paths:
-  /api/v1/network/gtfs:
+  /api/register:
+    options:
+      tags: [Register]
+      summary: Preflight HTTP para /api/register
+      responses:
+        '204':
+          description: Métodos permitidos em `/api/register`.
+          headers:
+            Allow:
+              schema:
+                type: string
+                example: "GET, POST, DELETE, OPTIONS"
     get:
-      summary: Catálogo Metropolitano GTFS CTM
-      description: Retorna a malha completa de linhas, paradas e traçados georreferenciados.
+      tags: [Register]
+      summary: Consulta o próprio perfil autenticado via sessão `gp_session`
+      security:
+        - cookieAuth: []
+      description: >
+        Requer cookie `gp_session` válido (não revogado e não expirado em `user_sessions`).
+        Quando `DATABASE_URL` não está configurada, degrada para HTTP 200 com `storage: "client_local"`,
+        `authenticated: false` e `user: null` (sem dados privados).
+        Se `?session_check=1` for informado sem parâmetros de lookup (`user_id`, `contact_hint`, `device_id`),
+        ausência de sessão válida retorna HTTP 200 `{ authenticated: false, user: null }` para boot limpo do app;
+        sem `session_check=1`, retorna `401 unauthorized`.
+        Buscas por `?contact_hint=`, `?device_id=` ou `?user_id=` de outro usuário são bloqueadas (`403`).
+        Header `x-sync-token` é rejeitado (`403 sync_token_forbidden`).
+      parameters:
+        - name: session_check
+          in: query
+          required: false
+          description: 'Se "1" (sem outros filtros), retorna HTTP 200 `{ authenticated: false, user: null }` quando não há sessão ativa.'
+          schema:
+            type: string
+            enum: ['1']
+        - name: user_id
+          in: query
+          required: false
+          description: Opcional; quando informado, deve coincidir exatamente com o `user_id` da sessão (`403` caso contrário).
+          schema:
+            type: string
+            example: "usr_a1b2c3d4e5f6"
       responses:
         '200':
-          description: Malha metropolitana carregada com sucesso.
+          description: 'Perfil da sessão ativa (`authenticated: true`) ou fallback/checagem de boot sem dados privados (`authenticated: false`).'
           content:
             application/json:
               schema:
-                type: object
-                required:
-                  - total_routes
-                  - routes
-                properties:
-                  total_routes:
-                    type: integer
-                    example: 393
-                  routes:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Route'
-
-  /api/v1/telemetry/line/{route_code}:
-    get:
-      summary: Telemetria ao Vivo de Corredor
-      description: Retorna a telemetria espacial e estado operacional em tempo real de uma linha.
+                $ref: '#/components/schemas/UserProfileResponse'
+        '401':
+          description: Sessão ausente, inválida, expirada ou revogada (`unauthorized`) quando `session_check` não é `"1"`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Lookup proibido (`forbidden_identity_lookup`, `forbidden_cross_user`, `sync_token_forbidden`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 'Falha ao consultar Neon Postgres (`reason: "db_query_error"`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DbQueryErrorResponse'
+    post:
+      tags: [Register]
+      summary: Cria novo perfil com sessão nova ou atualiza perfil próprio autenticado
+      description: >
+        Exige `Origin` válido da allowlist (`403`) e `Content-Type: application/json` (`415`).
+        Rejeita `x-sync-token` (`403`). Não utiliza `contact_hint` nem `device_id` para lookup/merge.
+        - Criação (`action="create"` ou ausência de `user_id` e `action!="update"`): permitida apenas quando não há sessão `gp_session` válida
+          (estado inicial ou após `POST /api/logout`). Caso já exista uma sessão ativa no navegador, rejeita com **`409 conflict_active_session`**
+          sem substituir nem revogar a sessão existente. Quando não há sessão ativa, gera novo `user_id` no servidor e emite `gp_session` (`201`),
+          com cookie persistente (`Max-Age=2592000`) se `remember_me` for `true`/omitido, ou cookie de sessão (sem `Max-Age`/`Expires`) se `remember_me: false`.
+        - Atualização própria (`action="update"` ou `user_id` igual ao da sessão ativa): exige cookie `gp_session`
+          válido, atualiza apenas o dono da sessão, rotaciona apenas o `session_id` apresentado no cookie (preservando outras sessões) e retorna `200`.
+        Tentativa de enviar `user_id`/`id` diferente ou sem sessão é bloqueada com `403`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegistrationRequest'
+      responses:
+        '200':
+          description: Perfil próprio atualizado e sessão apresentada rotacionada.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: "gp_session=...; Path=/api; Max-Age=2592000; HttpOnly; SameSite=Lax; Secure"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '201':
+          description: 'Novo perfil criado no Neon Postgres com emissão do cookie `gp_session` (persistente quando `remember_me: true`, cookie de sessão sem `Max-Age` quando `remember_me: false`).'
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: "gp_session=...; Path=/api; Max-Age=2592000; HttpOnly; SameSite=Lax; Secure"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '202':
+          description: '`DATABASE_URL` ausente ou driver indisponível; mantido localmente no cliente.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '400':
+          description: JSON inválido, ação inválida, `remember_me` não booleano (`invalid_remember_me`) ou nome com menos de 2 caracteres.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Atualização (`action="update"`) sem sessão válida (`unauthorized`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Origem inválida/ausente ou tentativa de override de `user_id`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '405':
+          description: 'Método HTTP não permitido (`Allow: GET, POST, DELETE, OPTIONS`).'
+          headers:
+            Allow:
+              schema:
+                type: string
+                example: "GET, POST, DELETE, OPTIONS"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Já existe sessão ativa no navegador ao tentar criar novo cadastro (`conflict_active_session`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Corpo JSON acima do limite permitido de 64 KB (`payload_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: '`Content-Type` diferente de `application/json` (`unsupported_media_type`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Falha na escrita em Neon Postgres (`db_query_error`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DbQueryErrorResponse'
+    delete:
+      tags: [Register]
+      summary: Exclui o perfil próprio autenticado, suas sessões, rotinas e telemetria vinculada
+      security:
+        - cookieAuth: []
+      description: >
+        Exige `Origin` válido (`403`) e sessão `gp_session` válida (`401`). Remove em transação
+        atômica registros de `user_sessions`, `routines`, `demand_observations`, `app_events` e
+        `users` apenas do titular da sessão e limpa o cookie `gp_session` somente após o commit
+        (`telemetry_retention_pending: false`).
       parameters:
+        - name: user_id
+          in: query
+          required: false
+          description: Opcional; se enviado diferente do titular da sessão, retorna `403`.
+          schema:
+            type: string
+            example: "usr_a1b2c3d4e5f6"
+      responses:
+        '200':
+          description: 'Resultado da exclusão (ou degradação `client_local` com `deleted: false`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDeleteResponse'
+        '401':
+          description: Sessão ausente, inválida, expirada ou revogada (`unauthorized`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Origem inválida/ausente ou tentativa de excluir outro usuário (`forbidden_cross_user`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Corpo/cabeçalho `Content-Type` não JSON enviado na requisição `DELETE`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Falha ao excluir no Neon Postgres (`db_query_error`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DbQueryErrorResponse'
+
+  /api/logout:
+    options:
+      tags: [Auth]
+      summary: Preflight HTTP para /api/logout
+      responses:
+        '204':
+          description: Métodos permitidos em `/api/logout`.
+          headers:
+            Allow:
+              schema:
+                type: string
+                example: "POST, OPTIONS"
+    post:
+      tags: [Auth]
+      summary: Revoga a sessão atual no servidor e limpa o cookie `gp_session`
+      security:
+        - cookieAuth: []
+      description: >
+        Exige `Origin` válido (`403`) e `Content-Type: application/json` (`415`). Marca `revoked_at`
+        em `user_sessions` para o cookie `gp_session` atual (quando presente e com banco ativo)
+        e devolve `Set-Cookie` expirando `gp_session` (`Max-Age=0`).
+      responses:
+        '200':
+          description: Logout processado e cookie limpo.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: "gp_session=; Path=/api; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax; Secure"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
+        '403':
+          description: Origem inválida/ausente (`missing_origin`, `invalid_origin`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '405':
+          description: 'Método HTTP não permitido (`Allow: POST, OPTIONS`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: '`Content-Type` diferente de `application/json`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Falha ao revogar no Neon Postgres (`db_query_error`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DbQueryErrorResponse'
+
+  /api/routine:
+    options:
+      tags: [Routine]
+      summary: Preflight HTTP para /api/routine
+      responses:
+        '204':
+          description: Métodos permitidos em `/api/routine`.
+          headers:
+            Allow:
+              schema:
+                type: string
+                example: "GET, POST, OPTIONS"
+    get:
+      tags: [Routine]
+      summary: Lista rotinas do passageiro autenticado (`gp_session`) ou sincroniza M2M (`?scope=sync`)
+      security:
+        - cookieAuth: []
+        - syncTokenAuth: []
+      description: >
+        Separação estrita entre papéis:
+        - Escopo padrão (passageiro): exige cookie `gp_session` válido (`401`), rejeita `x-sync-token` (`403`)
+          e `?user_id=` divergente (`403`), retornando apenas rotinas do titular da sessão (padrão `limit=50`, máx. `200`).
+          Sem `DATABASE_URL`, degrada para HTTP 200 com `routines: []`.
+        - Escopo administrativo (`?scope=sync`): exige header `x-sync-token` fail-closed (`401`/`503`);
+          cookie `gp_session` nunca autentica `scope=sync`. Retorna rotinas para sincronização do pipeline ML
+          (`limit` padrão/máximo `200`).
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          description: Quando `sync`, ativa modo M2M autenticado exclusivamente por `x-sync-token`.
+          schema:
+            type: string
+            enum: [sync]
+        - name: x-sync-token
+          in: header
+          required: false
+          description: Token administrativo obrigatório exclusivamente quando `scope=sync` (rejeitado fora dele com `403`).
+          schema:
+            type: string
+            maxLength: 4096
+        - name: user_id
+          in: query
+          required: false
+          description: Apenas no modo passageiro; se diferente do usuário autenticado, retorna `403`.
+          schema:
+            type: string
+            example: "usr_a1b2c3d4e5f6"
+        - name: since
+          in: query
+          required: false
+          description: Carimbo ISO-8601 mínimo para filtrar `created_at >= since`.
+          schema:
+            type: string
+            format: date-time
+            example: "2026-11-20T00:00:00Z"
+        - name: limit
+          in: query
+          required: false
+          description: Limite máximo de linhas (clamp entre 1 e 200).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            example: 50
+      responses:
+        '200':
+          description: 'Lista de rotinas do titular (`gp_session`), lista de sync (`scope=sync`) ou fallback `client_local` (`routines: []`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutinePersistResponse'
+        '400':
+          description: Valor inválido para `scope` (`invalid_scope`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Sessão `gp_session` ou `x-sync-token` (`scope=sync`) ausente/inválido (`unauthorized`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso cruzado (`forbidden_cross_user`) ou `x-sync-token` fora de `scope=sync` (`sync_token_forbidden`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: '`sync_not_configured` (`scope=sync` sem `GRAFOPARADA_SYNC_TOKEN`) ou falha em Neon Postgres (`db_query_error`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutineErrorResponse'
+    post:
+      tags: [Routine]
+      summary: Cria ou atualiza rotina diária pertencente ao titular da sessão `gp_session`
+      security:
+        - cookieAuth: []
+      description: >
+        Exige `Origin` válido (`403`), `Content-Type: application/json` (`415`) e cookie `gp_session` válido (`401`).
+        Rejeita `x-sync-token` (`403`) e `user_id` divergente do titular da sessão (`403`).
+        Ao atualizar por `id`, verifica posse (`routines.user_id`) e rejeita sobrescrita cruzada com `403`,
+        sem permitir transferência de `user_id` em `ON CONFLICT (id)`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoutinePersistRequest'
+      responses:
+        '201':
+          description: Rotina gravada ou atualizada no Neon Postgres para o usuário autenticado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutinePersistResponse'
+        '202':
+          description: '`DATABASE_URL` ausente ou driver indisponível; mantido localmente no cliente.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutinePersistResponse'
+        '400':
+          description: Payload inválido (`invalid_json`, `invalid_request`, `missing_required_fields`, `invalid_coordinates`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Sessão ausente, inválida, expirada ou revogada (`unauthorized`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Origem inválida/ausente, `user_id` cruzado, `id` de rotina de outro usuário ou `x-sync-token`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '405':
+          description: 'Método HTTP não permitido (`Allow: GET, POST, OPTIONS`).'
+          headers:
+            Allow:
+              schema:
+                type: string
+                example: "GET, POST, OPTIONS"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Reservado (rotina usa upsert idempotente por `id`).
+        '413':
+          description: Corpo JSON acima do limite permitido de 64 KB (`payload_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: '`Content-Type` diferente de `application/json` (`unsupported_media_type`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Falha ao persistir em Neon Postgres (`db_query_error`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoutineErrorResponse'
+
+  /api/telemetry:
+    options:
+      tags: [Telemetry]
+      summary: Preflight HTTP para /api/telemetry
+      responses:
+        '204':
+          description: Métodos permitidos em `/api/telemetry`.
+          headers:
+            Allow:
+              schema:
+                type: string
+                example: "GET, POST, OPTIONS"
+    get:
+      tags: [Telemetry]
+      summary: Retorna resumo público seguro ou coleções brutas autenticadas (`?detail=raw`)
+      description: >
+        Sem `?detail=raw` (`detail_scope: "public_summary"`), retorna apenas contagens das tabelas
+        (`users`, `routines`, `demand_observations`, `training_runs`, `app_events`,
+        `laya_query_feedback`) e projeção pública não sensível de `latest_training_run` (sem
+        `notes`), omitindo as coleções brutas `recent_observations`, `recent_app_events` e
+        `laya_query_feedback`.
+        Para obter as coleções brutas (`detail_scope: "raw"`), o consumidor deve informar
+        `?detail=raw` (case-insensitive) e enviar o segredo administrativo exclusivamente no header
+        `x-sync-token`. Caso `x-sync-token` seja enviado mesmo sem `?detail=raw`, ele ainda passa
+        por validação (`401`/`503`), porém a resposta continua limitada a `public_summary` se
+        `detail=raw` não for solicitado. Filtros (`route_code`, `event_type`, `since`, `limit`)
+        aplicam-se somente no modo `detail=raw` autenticado.
+      parameters:
+        - name: detail
+          in: query
+          required: false
+          description: >
+            Modo de detalhamento (`raw` case-insensitive para incluir coleções brutas mediante
+            `x-sync-token` válido; omitido ou qualquer outro valor retorna apenas `public_summary`).
+          schema:
+            type: string
+            enum: [raw]
+        - name: x-sync-token
+          in: header
+          required: false
+          description: >
+            Token administrativo obrigatório quando `detail=raw` (e validado também se enviado
+            explicitamente em qualquer chamada `GET`). Validado exclusivamente via header em tempo
+            constante (SHA-256 + `timingSafeEqual`, máx. 4096 bytes UTF-8 após `.trim()`).
+          schema:
+            type: string
+            maxLength: 4096
         - name: route_code
-          in: path
-          required: true
+          in: query
+          required: false
+          description: Filtra `recent_observations` por código de linha somente em `detail=raw` (sem truncamento no query param).
           schema:
             type: string
             example: "199"
+        - name: event_type
+          in: query
+          required: false
+          description: Filtra `recent_app_events` por tipo de evento somente em `detail=raw` (máx. 80 caracteres).
+          schema:
+            type: string
+            maxLength: 80
+            example: "laya_query_feedback"
+        - name: since
+          in: query
+          required: false
+          description: Filtra registros com `created_at >= since` somente em `detail=raw` (valores ISO inválidos são ignorados).
+          schema:
+            type: string
+            format: date-time
+            example: "2026-11-20T00:00:00Z"
+        - name: limit
+          in: query
+          required: false
+          description: >
+            Máximo de registros por coleção em `detail=raw` (padrão `100`, intervalo `1..500`;
+            valores `<= 0` ou não numéricos usam o padrão `100`, e valores `> 500` sofrem clamp em `500`).
+          schema:
+            type: integer
+            default: 100
+            minimum: 1
+            maximum: 500
       responses:
         '200':
-          description: Telemetria espacial em tempo real do corredor.
+          description: >
+            Resumo público (`detail_scope: "public_summary"`, sem listas brutas) ou estado completo
+            autenticado (`detail_scope: "raw"`, com coleções brutas ou arrays vazios quando `!DATABASE_URL`).
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LineTelemetry'
-        '404':
-          description: Linha não encontrada no catálogo metropolitano.
-
-  /api/v1/predict/corridor:
+                $ref: '#/components/schemas/DatabaseStatusAndTrainingResponse'
+        '401':
+          description: >
+            Header `x-sync-token` ausente, vazio, não-string, acima de 4096 bytes ou inválido
+            (`unauthorized`) quando `detail=raw` é solicitado ou quando `x-sync-token` é enviado no `GET`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: >
+            `GRAFOPARADA_SYNC_TOKEN` ausente/vazio no servidor em requisição que exija validação de
+            token (`sync_not_configured`, fail-closed antes de consultar o banco) ou falha ao
+            consultar Neon Postgres (`db_query_error`).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/DbQueryErrorResponse'
+                  - $ref: '#/components/schemas/ErrorResponse'
     post:
-      summary: Predição Espaço-Temporal ST-GCN & Risco de Abandono
+      tags: [Telemetry]
+      summary: Registra ciclo de treino (`training_run`), evento (`app_events`) ou observação (`demand_observations`)
       description: >
-        Calcula os horizontes multi-passo de espera (T+10, T+20, T+30),
-        o tempo percebido psicológico (1.68x Yap & Cats 2021), a probabilidade
-        de passenger reneging (Kim et al. 2026) e o estado da Trava Híbrida Defensiva.
+        Exige `Content-Type: application/json` (`415`), rejeita `Sec-Fetch-Site: cross-site` e
+        origens fora da allowlist (`403`), e aplica limite de 32 KB no corpo JSON (`413`).
+        Roteia o payload em três ramos nesta ordem:
+        (1) `kind == "training_run"` -> fluxo M2M (dispensa header `Origin` quando não enviado por
+        cliente CLI/Python) com autenticação fail-closed exclusivamente via header `x-sync-token`
+        (case-insensitive, SHA-256 + `timingSafeEqual`, máx. 4096 bytes UTF-8). Não há fallback para
+        `body.sync_token`. Se `process.env.GRAFOPARADA_SYNC_TOKEN` estiver ausente/vazio, retorna
+        `503` (`sync_not_configured`) antes de consultar o banco (mesmo sem `DATABASE_URL`).
+        (2) `event_type` não vazio -> exige `Origin` válido (`403`) e grava em `app_events`
+        (derivando `user_id` exclusivamente da sessão `gp_session`, ou `null` quando anônimo;
+        envio de `user_id` sem sessão ou divergente retorna `403`);
+        (3) padrão -> exige `Origin` válido (`403`) e grava observação em `demand_observations`
+        com mesma regra de identidade e limites físicos de espera/atraso/lotação.
+      parameters:
+        - name: x-sync-token
+          in: header
+          required: false
+          description: >
+            Token administrativo obrigatório exclusivamente para `kind: "training_run"` (não há
+            fallback em `body.sync_token`). Validado via SHA-256 + `timingSafeEqual` (máx. 4096
+            bytes UTF-8 após `.trim()`).
+          schema:
+            type: string
+            maxLength: 4096
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required:
-                - route_code
-                - corridor_id
-              properties:
-                route_code:
-                  type: string
-                  example: "199"
-                corridor_id:
-                  type: string
-                  example: "pe60_camela_cabo"
+              oneOf:
+                - $ref: '#/components/schemas/TrainingRunRequest'
+                - $ref: '#/components/schemas/AppEventRequest'
+                - $ref: '#/components/schemas/DemandObservationRequest'
       responses:
         '200':
-          description: Predições calculadas com sucesso.
+          description: >
+            Ciclo `training_run` idempotente já persistido em Neon Postgres para o mesmo par
+            `(weights_hash, created_at)` (`deduplicated: true`), garantido atomicamente via
+            `INSERT ... ON CONFLICT (weights_hash, created_at) DO NOTHING` e índice único
+            `idx_training_runs_weights_created_uidx`.
           content:
             application/json:
               schema:
-                type: object
-                required:
-                  - route_code
-                  - corridor_id
-                  - stops_prediction
-                properties:
-                  route_code:
-                    type: string
-                    example: "199"
-                  corridor_id:
-                    type: string
-                    example: "pe60_camela_cabo"
-                  stops_prediction:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/PredictedStopInfo'
-
-  /api/v1/dispatch/emergency:
-    post:
-      summary: Notificação de Despacho Operacional CTM
-      description: >
-        Dispara inserção de veículo no contra-fluxo para resgate de passageiros
-        e mitigação de deadheading quando o risco de abandono for crítico.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/EmergencyDispatchPayload'
-      responses:
-        '200':
-          description: Despacho confirmado e registrado na malha.
+                $ref: '#/components/schemas/TelemetryPostResponse'
+        '201':
+          description: Registro criado no Neon Postgres (`training_run` ou `record`).
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EmergencyDispatchResult'
-
-  /api/v1/system/deck-status:
-    get:
-      summary: Auditoria Física do Deck de Apresentação da Banca
-      description: Garante que o artefato oficial PowerPoint esteja preservado e integro para visualização e avaliação docente.
-      responses:
-        '200':
-          description: Metadados do artefato de apresentação oficial.
+                $ref: '#/components/schemas/TelemetryPostResponse'
+        '202':
+          description: '`DATABASE_URL` ausente ou driver indisponível (após validação de `x-sync-token` no ramo `training_run`); mantido localmente no cliente.'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PresentationDeckStatus'
+                $ref: '#/components/schemas/TelemetryPostResponse'
+        '400':
+          description: Payload ou métricas inválidas (`invalid_json`, `invalid_request`, `invalid_training_run`, `invalid_metrics`, `missing_required_fields`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: >
+            Header `x-sync-token` ausente, vazio, não-string, acima de 4096 bytes ou inválido em
+            `training_run` (`unauthorized`; `body.sync_token` não é aceito).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: >
+            Origem ausente/inválida (`missing_origin`, `invalid_origin`, `cross_site_forbidden`)
+            ou tentativa de atribuir `user_id` sem sessão/cruzado (`forbidden_user_id_override`,
+            `forbidden_cross_user`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '405':
+          description: 'Método HTTP não permitido (`Allow: GET, POST, OPTIONS`).'
+          headers:
+            Allow:
+              schema:
+                type: string
+                example: "GET, POST, OPTIONS"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Corpo JSON acima do limite permitido de 32 KB (`payload_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: '`Content-Type` diferente de `application/json` (`unsupported_media_type`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: >
+            `GRAFOPARADA_SYNC_TOKEN` ausente/vazio no servidor em `kind: "training_run"`
+            (`sync_not_configured`, fail-closed) ou falha ao persistir em Neon Postgres (`db_query_error`).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/TelemetryErrorResponse'
+                  - $ref: '#/components/schemas/ErrorResponse'
 
   /api/tts:
+    options:
+      tags: [TTS]
+      summary: Preflight HTTP para /api/tts
+      responses:
+        '204':
+          description: Métodos permitidos em `/api/tts`.
+          headers:
+            Allow:
+              schema:
+                type: string
+                example: "GET, POST, OPTIONS"
     get:
-      summary: Status de Disponibilidade do Proxy Neural TTS
+      tags: [TTS]
+      summary: Status de disponibilidade do proxy neural Gemini TTS
       description: >
-        Verifica sem gerar erro HTTP >= 400 se `GEMINI_API_KEY` está ativa no ambiente Vercel,
-        permitindo degradação imediata para Web Speech API sem ruído no console do navegador.
+        Informa se `GEMINI_API_KEY` está configurada no servidor (`available: true | false`)
+        e a lista de presets suportados, sem vazar a chave.
       responses:
         '200':
           description: Estado atual do proxy TTS.
           content:
             application/json:
               schema:
-                type: object
-                required:
-                  - available
-                  - fallback
-                  - reason
-                properties:
-                  available:
-                    type: boolean
-                    example: false
-                  fallback:
-                    type: string
-                    enum: [web_speech]
-                  reason:
-                    type: string
-                    example: "missing_api_key"
-                  presets:
-                    type: array
-                    items:
-                      type: string
+                $ref: '#/components/schemas/TTSAvailabilityResponse'
     post:
-      summary: Síntese de Voz Neural da Laya (Proxy Gemini TTS)
+      tags: [TTS]
+      summary: Síntese de voz neural PT-BR via proxy Gemini TTS
       description: >
-        Proxy serverless Vercel para síntese de voz contextual em português brasileiro da assistente Laya
-        via Gemini TTS, mantendo `GEMINI_API_KEY` estritamente no servidor.
-        Retorna `audio/wav` em caso de sucesso ou JSON explícito de fallback (`501`/`503`) para degradação
-        graciosa via Web Speech API offline/local quando a chave não estiver configurada ou houver cota/429.
+        Exige `Origin` da allowlist (`403`), `Content-Type: application/json` (`415`) e limite
+        máximo de 16 KB no corpo JSON (`413`). Mantém `GEMINI_API_KEY` apenas no servidor
+        (`x-goog-api-key`). Retorna `audio/wav` (envolvendo PCM L16 bruto em cabeçalho RIFF/WAVE
+        de 44 bytes quando necessário) ou JSON de degradação `fallback: "web_speech"` (`4xx`/`5xx`).
       requestBody:
         required: true
         content:
@@ -178,15 +752,13 @@ paths:
               $ref: '#/components/schemas/TTSSynthesisRequest'
       responses:
         '200':
-          description: Áudio WAV sintetizado com sucesso via Gemini TTS.
+          description: Áudio WAV sintetizado via Gemini TTS.
           headers:
             X-Laya-TTS-Provider:
-              description: Identificador do provedor e modelo utilizados na síntese.
               schema:
                 type: string
                 example: "gemini-3.8-flash-lite-tts"
             X-Laya-TTS-Voice:
-              description: Identificador da voz utilizada na síntese.
               schema:
                 type: string
                 example: "pt-br-assistant-6"
@@ -196,592 +768,275 @@ paths:
                 type: string
                 format: binary
         '400':
-          description: Payload inválido (texto ausente, acima de 600 caracteres ou preset/tom inválido).
+          description: Payload inválido (`invalid_json`, `invalid_request`, `missing_text`, `text_too_long`, `invalid_voice_preset`, `invalid_tone`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TTSFallbackResponse'
+        '403':
+          description: Origem ausente/inválida ou cross-site (`missing_origin`, `invalid_origin`, `cross_site_forbidden`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TTSFallbackResponse'
+        '405':
+          description: 'Método HTTP não permitido (`Allow: GET, POST, OPTIONS`, `reason: "method_not_allowed"`).'
+          headers:
+            Allow:
+              schema:
+                type: string
+                example: "GET, POST, OPTIONS"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TTSFallbackResponse'
+        '413':
+          description: Corpo JSON acima do limite permitido de 16 KB (`payload_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TTSFallbackResponse'
+        '415':
+          description: '`Content-Type` diferente de `application/json` (`unsupported_media_type`).'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/TTSFallbackResponse'
         '501':
-          description: GEMINI_API_KEY não configurada no ambiente Vercel; frontend deve usar fallback Web Speech API.
+          description: '`GEMINI_API_KEY` ausente no ambiente do servidor (`missing_api_key`).'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/TTSFallbackResponse'
-              example:
-                fallback: "web_speech"
-                reason: "missing_api_key"
         '503':
-          description: Upstream Gemini TTS indisponível, timeout ou cota/429 atingida; frontend deve usar fallback Web Speech API.
+          description: Upstream Gemini TTS indisponível, HTTP 429/erro, áudio vazio ou timeout/AbortError (`upstream_unavailable`).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/TTSFallbackResponse'
-              example:
-                fallback: "web_speech"
-                reason: "upstream_unavailable"
-
-  /api/register:
-    get:
-      summary: Consulta Cadastro LGPD e Disponibilidade de Persistência
-      description: >
-        Retorna disponibilidade do banco Neon Postgres ou degradação graciosa para
-        armazenamento local (`client_local`). Quando `user_id` ou `contact_hint` (>= 3 caracteres)
-        é fornecido e o banco está ativo, retorna o perfil cadastrado sem expor dados sensíveis ou CPF.
-      parameters:
-        - name: user_id
-          in: query
-          required: false
-          schema:
-            type: string
-            example: "usr_a1b2c3d4e5f6"
-        - name: contact_hint
-          in: query
-          required: false
-          description: Dica de contato (>= 3 caracteres, case-insensitive) para recuperação de perfil LGPD.
-          schema:
-            type: string
-            minLength: 3
-            maxLength: 120
-            example: "maria@teste.com"
-        - name: device_id
-          in: query
-          required: false
-          description: Identificador pseudonimizado do dispositivo para auto-login silencioso ("Lembrar este dispositivo").
-          schema:
-            type: string
-            maxLength: 120
-            example: "dev_9f8e7d6c5b4a"
-      responses:
-        '200':
-          description: Estado da persistência e perfil opcional do usuário.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserProfileResponse'
-    post:
-      summary: Cadastro / Atualização de Perfil LGPD do Passageiro
-      description: >
-        Registra ou atualiza perfil leve do passageiro (`users`) sem exigir CPF.
-        Persiste no Neon Postgres quando `DATABASE_URL` está configurado (200/201) ou
-        retorna 202 com fallback `client_local_pending_db`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UserRegistrationRequest'
-      responses:
-        '200':
-          description: Perfil atualizado no Neon Postgres.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserProfileResponse'
-        '201':
-          description: Perfil criado no Neon Postgres.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserProfileResponse'
-        '202':
-          description: Payload validado; aguardando provisionamento de `DATABASE_URL` (armazenamento local no cliente).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserProfileResponse'
-        '400':
-          description: "Payload inválido (ex.: nome ausente ou fora do tamanho permitido)."
-
-  /api/routine:
-    get:
-      summary: Consulta Rotinas Pendulares Persistidas
-      description: >
-        Lista rotinas salvas para `user_id` no Neon Postgres ou informa degradação
-        para armazenamento local (`client_local`) sem gerar HTTP 500.
-      parameters:
-        - name: user_id
-          in: query
-          required: false
-          schema:
-            type: string
-            example: "usr_a1b2c3d4e5f6"
-      responses:
-        '200':
-          description: Lista de rotinas ou estado de armazenamento local.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RoutinePersistResponse'
-    post:
-      summary: Salva Rotina Diária de Origem e Destino do Passageiro
-      description: >
-        Persiste a rotina (`routines`) com paradas de origem/destino, horários e linha preferencial
-        para personalização da Laya IA e agregação de demanda para treino da ST-GCN.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RoutinePersistRequest'
-      responses:
-        '200':
-          description: Rotina atualizada no Neon Postgres.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RoutinePersistResponse'
-        '201':
-          description: Rotina criada no Neon Postgres.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RoutinePersistResponse'
-        '202':
-          description: Payload validado; persistido localmente no cliente enquanto `DATABASE_URL` não está configurada.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RoutinePersistResponse'
-        '400':
-          description: Payload inválido (campos obrigatórios de origem/destino ou `user_id` ausentes).
-
-  /api/telemetry:
-    get:
-      summary: Status do Banco, Telemetria Coletada e Histórico de Treinos ST-GCN
-      description: >
-        Retorna contagens das 4 tabelas (`users`, `routines`, `demand_observations`, `training_runs`),
-        últimas observações reais e métricas do ciclo mais recente da ST-GCN.
-      parameters:
-        - name: route_code
-          in: query
-          required: false
-          schema:
-            type: string
-            example: "199"
-        - name: limit
-          in: query
-          required: false
-          schema:
-            type: integer
-            default: 20
-      responses:
-        '200':
-          description: Estado consolidado do banco de dados e histórico de treinos.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DatabaseStatusAndTrainingResponse'
-    post:
-      summary: Registra Observação Real de Espera e Demanda (`demand_observations`)
-      description: >
-        Persiste observação de campo do passageiro ou telemetria associada para alimentação contínua
-        do `transit-trainer` (`treinar_modelo_continuo.py`).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DemandObservationRequest'
-      responses:
-        '200':
-          description: Observação registrada no Neon Postgres.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DatabaseStatusAndTrainingResponse'
-        '201':
-          description: Observação criada no Neon Postgres.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DatabaseStatusAndTrainingResponse'
-        '202':
-          description: Observação validada e mantida localmente no cliente (`client_local_pending_db`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DatabaseStatusAndTrainingResponse'
-        '400':
-          description: Payload inválido (`route_code` ou `source` ausente, ou métricas fora de faixa).
 
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: gp_session
+      description: >
+        Cookie HttpOnly opaco (Path=/api, SameSite=Lax, Max-Age=2592000, Secure em HTTPS/Vercel)
+        emitido por `POST /api/register` e validado por hash SHA-256 em `user_sessions`.
+    syncTokenAuth:
+      type: apiKey
+      in: header
+      name: x-sync-token
+      description: >
+        Segredo administrativo M2M (`GRAFOPARADA_SYNC_TOKEN`) para `GET /api/telemetry?detail=raw`,
+        `POST /api/telemetry (kind=training_run)` e `GET /api/routine?scope=sync`.
+
   schemas:
-    Route:
+    ErrorResponse:
       type: object
-      required:
-        - route_code
-        - route_label
-        - agency
-        - corridor_id
+      required: [ok, error]
       properties:
-        route_code:
-          type: string
-          example: "199"
-        route_label:
-          type: string
-          example: "199 - Camela / TI Cabo"
-        agency:
-          type: string
-          example: "São Judas Tadeu (SJT) · CTM Grande Recife"
-        direction:
-          type: string
-          enum: [IDA, VOLTA]
-          example: "VOLTA"
-        corridor_id:
-          type: string
-          example: "pe60_camela_cabo"
-        shape_id:
-          type: string
-          example: "199-392-2"
-        stops_count:
-          type: integer
-          example: 64
-        active:
+        ok:
           type: boolean
-          example: true
-
-    LineTelemetry:
-      type: object
-      required:
-        - route_code
-        - corridor_id
-        - stops
-      properties:
-        route_code:
+          enum: [false]
+        error:
           type: string
-          example: "199"
-        corridor_id:
-          type: string
-          example: "pe60_camela_cabo"
-        shape_id:
-          type: string
-          example: "199-392-2"
-        stops:
-          type: array
-          items:
-            $ref: '#/components/schemas/Stop'
-
-    Stop:
-      type: object
-      required:
-        - stop_id
-        - name
-        - lat
-        - lon
-        - wait_gps_min
-      properties:
-        stop_id:
-          type: string
-          example: "030613"
-        name:
-          type: string
-          example: "Praça Pedro Serafim (Terminal de Camela)"
-        lat:
-          type: number
-          format: double
-          example: -8.514888
-        lon:
-          type: number
-          format: double
-          example: -35.123539
-        wait_gps_min:
-          type: number
-          format: float
-          example: 12.5
-        stgcn_horizon_min:
-          type: array
-          items:
-            type: number
-          example: [12.0, 18.5, 24.0]
-        perceived_wait_min:
-          type: number
-          format: float
-          description: Tempo ponderado pelo multiplicador 1.68x de Yap & Cats (2021) sob queima ou superlotação.
-          example: 21.0
-        reneging_risk_pct:
-          type: number
-          format: float
-          description: Probabilidade estimada de abandono de espera segundo Kim et al. (2026).
-          example: 78.4
-        crowd_level:
-          type: integer
-          minimum: 1
-          maximum: 4
-          example: 2
-        crowd_status:
-          type: string
-          example: "🟢 Sentado Garantido"
-        latent_demand_est:
-          type: number
-          example: 41.0
-        latent_demand_ci:
-          type: array
-          items:
-            type: number
-          example: [37.0, 45.0]
-        operational_state:
-          type: string
-          enum: [REGULAR, WARNING, CRITICAL]
-          example: "REGULAR"
-        emergency_lock:
-          type: boolean
-          description: Trava híbrida anti-oversmoothing acionada (|STGCN - GPS| > 15 min).
-          example: false
-        discrepancy_delta:
-          type: number
-          format: float
-          example: 0.5
-
-    PredictedStopInfo:
-      type: object
-      required:
-        - stop_id
-        - wait_gps_min
-        - stgcn_horizon_min
-        - perceived_wait_min
-        - reneging_risk_pct
-        - emergency_lock
-      properties:
-        stop_id:
-          type: string
-          example: "030613"
-        wait_gps_min:
-          type: number
-          example: 14.0
-        stgcn_horizon_min:
-          type: array
-          items:
-            type: number
-          example: [14.0, 22.0, 31.0]
-        perceived_wait_min:
-          type: number
-          example: 23.52
-        reneging_risk_pct:
-          type: number
-          example: 88.5
-        emergency_lock:
-          type: boolean
-          example: false
-        discrepancy_delta:
-          type: number
-          example: 1.2
-        mitigation_action:
-          type: string
-          enum: [NONE, MONITOR, DEADHEADING_DISPATCH, EMERGENCY_LOCK_APPLIED]
-          example: "NONE"
-
-    EmergencyDispatchPayload:
-      type: object
-      required:
-        - route_code
-        - trigger_stop_id
-        - reason
-        - reneging_probability
-      properties:
-        route_code:
-          type: string
-          example: "199"
-        trigger_stop_id:
-          type: string
-          example: "030613"
-        reason:
-          type: string
-          example: "Retenção crítica > 15 min na PE-60 (Risco de Reneging Kim et al. 2026)"
-        reneging_probability:
-          type: number
-          format: float
-          example: 0.984
-        perceived_wait_min:
-          type: number
-          format: float
-          example: 25.2
-        discrepancy_delta:
-          type: number
-          format: float
-          example: 28.0
-        action_type:
-          type: string
-          enum: [DEADHEADING_DISPATCH, EXTRA_BOARDING, TRAVA_DEFENSIVA_FALLBACK]
-          example: "DEADHEADING_DISPATCH"
-
-    EmergencyDispatchResult:
-      type: object
-      required:
-        - dispatch_id
-        - status
-        - message
-        - diesel_saved_liters
-      properties:
-        dispatch_id:
-          type: string
-          example: "DSP-2026-11-098"
-        status:
-          type: string
-          enum: [EXECUTED, QUEUED, REJECTED]
-          example: "EXECUTED"
+          example: "invalid_request"
         message:
           type: string
-          example: "Veículo de contra-fluxo remanejado com sucesso para a PE-60."
-        diesel_saved_liters:
-          type: number
-          example: 14.0
-        timestamp:
-          type: string
-          format: date-time
-          example: "2026-11-12T03:45:00Z"
 
-    PresentationDeckStatus:
+    DbQueryErrorResponse:
       type: object
-      required:
-        - file_name
-        - exists
-        - size_bytes
-        - is_valid_deck
+      required: [ok, available, db_configured, reason, storage]
       properties:
-        file_name:
-          type: string
-          example: "GrafoParada_Seminario2_CauaLira.pptx"
-        exists:
+        ok:
           type: boolean
-          example: true
-        size_bytes:
-          type: integer
-          example: 13112877
-        is_valid_deck:
+          enum: [false]
+        available:
           type: boolean
-          example: true
-        aspect_ratio:
-          type: string
-          example: "16:9"
-        path:
-          type: string
-          example: "code/grafoparada_web/GrafoParada_Seminario2_CauaLira.pptx"
-
-    TTSSynthesisRequest:
-      type: object
-      required:
-        - text
-      properties:
-        text:
-          type: string
-          minLength: 1
-          maxLength: 600
-          description: Texto em português brasileiro a ser sintetizado pela Laya (máximo de 600 caracteres).
-          example: "Boa notícia: a linha cento e noventa e nove está chegando em uns três minutinhos."
-        voice_preset:
-          type: string
-          enum: [ptbr_warm, sulafat_expressive, vindemiatrix_calm]
-          default: ptbr_warm
-          description: >
-            Preset vocal da Laya:
-            - ptbr_warm: gemini-3.8-flash-lite-tts / pt-br-assistant-6
-            - sulafat_expressive: gemini-3.8-flash-tts / Sulafat
-            - vindemiatrix_calm: gemini-3.8-flash-tts / Vindemiatrix
-          example: "ptbr_warm"
-        tone:
-          type: string
-          enum: [info, arriving, alert, cheerful]
-          default: info
-          description: Direção prosódica contextual da fala da Laya.
-          example: "info"
-
-    TTSFallbackResponse:
-      type: object
-      required:
-        - fallback
-        - reason
-      properties:
-        fallback:
-          type: string
-          enum: [web_speech]
-          example: "web_speech"
+          enum: [false]
+        db_configured:
+          type: boolean
+          enum: [true]
         reason:
           type: string
-          description: Motivo estruturado para ativação silenciosa do fallback local/Web Speech.
-          example: "missing_api_key"
+          enum: [db_query_error]
+        storage:
+          type: string
+          enum: [client_local]
+
+    UserRecord:
+      type: object
+      required: [id, name, created_at, updated_at]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        contact_hint:
+          type: string
+          nullable: true
+        consent_at:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
 
     UserRegistrationRequest:
       type: object
-      required:
-        - name
+      required: [name]
       properties:
+        action:
+          type: string
+          enum: [create, update]
+          description: "`create` cria novo usuário e nova sessão; `update` exige sessão `gp_session` válida e atualiza apenas o titular."
         user_id:
           type: string
-          description: Identificador pseudonimizado opcional para atualização idempotente.
-          example: "usr_a1b2c3d4e5f6"
+          maxLength: 80
+          description: Aceito somente quando idêntico ao `user_id` da sessão ativa para atualização própria (`403` caso contrário).
+        id:
+          type: string
+          maxLength: 80
         name:
           type: string
           minLength: 2
           maxLength: 120
-          description: Nome ou apelido de tratamento do passageiro (sem exigência de CPF).
-          example: "Cauã Lira"
         contact_hint:
-          type: string
-          maxLength: 120
-          description: Dica opcional de contato (ex. final do telefone ou e-mail mascarado).
-          example: "whatsapp ****-1234"
-        device_id:
           type: string
           nullable: true
           maxLength: 120
-          description: Identificador opcional do dispositivo para auto-login persistente ("Lembrar este dispositivo").
-          example: "dev_9f8e7d6c5b4a"
+        consent_at:
+          type: string
+          nullable: true
+          maxLength: 64
+        consent:
+          type: boolean
+        lgpd_consent:
+          type: boolean
+        remember_me:
+          type: boolean
+          default: true
+          description: Se `true` (padrão), emite cookie persistente (`Max-Age=2592000`). Se `false`, emite cookie de sessão (sem `Max-Age`/`Expires`). Valores não booleanos retornam `400 invalid_remember_me`.
+
+    SessionMetadata:
+      type: object
+      properties:
+        persistent:
+          type: boolean
+        expires_at:
+          type: string
+          format: date-time
 
     UserProfileResponse:
       type: object
-      required:
-        - available
-        - storage
+      required: [ok, available, db_configured, storage]
       properties:
         ok:
           type: boolean
-          example: true
+        action:
+          type: string
+          enum: [created, updated]
         available:
           type: boolean
-          example: false
         db_configured:
           type: boolean
-          example: false
+        authenticated:
+          type: boolean
+        session_rotated:
+          type: boolean
+        session:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/SessionMetadata'
         persisted:
           type: string
           enum: [neon_postgres, client_local_pending_db]
-          example: "client_local_pending_db"
         storage:
           type: string
           enum: [neon_postgres, client_local]
-          example: "client_local"
         reason:
           type: string
-          example: "missing_database_url"
         record:
-          type: object
-          nullable: true
-          properties:
-            id:
-              type: string
-            name:
-              type: string
-            contact_hint:
-              type: string
-              nullable: true
-            device_id:
-              type: string
-              nullable: true
-            created_at:
-              type: string
-              format: date-time
-            updated_at:
-              type: string
-              format: date-time
+          $ref: '#/components/schemas/UserRecord'
         user:
-          type: object
+          allOf:
+            - $ref: '#/components/schemas/UserRecord'
           nullable: true
-          description: Perfil consultado no Neon Postgres quando `user_id` é informado.
+
+    UserProfileErrorResponse:
+      allOf:
+        - $ref: '#/components/schemas/DbQueryErrorResponse'
+        - type: object
+          properties:
+            persisted:
+              type: string
+              enum: [client_local_pending_db]
+            record:
+              $ref: '#/components/schemas/UserRecord'
+
+    LogoutResponse:
+      type: object
+      required: [ok, logged_out, revoked, available, db_configured, storage]
+      properties:
+        ok:
+          type: boolean
+        logged_out:
+          type: boolean
+        revoked:
+          type: boolean
+        available:
+          type: boolean
+        db_configured:
+          type: boolean
+        storage:
+          type: string
+          enum: [neon_postgres, client_local]
+        reason:
+          type: string
+
+    UserDeleteResponse:
+      type: object
+      required: [ok, available, db_configured, storage, deleted]
+      properties:
+        ok:
+          type: boolean
+        available:
+          type: boolean
+        db_configured:
+          type: boolean
+        storage:
+          type: string
+          enum: [neon_postgres, client_local]
+        reason:
+          type: string
+        deleted:
+          type: boolean
+        user_id:
+          type: string
+        deleted_users:
+          type: integer
+          minimum: 0
+        deleted_routines:
+          type: integer
+          minimum: 0
+        deleted_observations:
+          type: integer
+          minimum: 0
+        deleted_app_events:
+          type: integer
+          minimum: 0
+        telemetry_retention_pending:
+          type: boolean
+          description: Falso quando registros de telemetria vinculados (`demand_observations`/`app_events`) são excluídos atomicamente junto com a conta.
 
     RoutinePersistRequest:
       type: object
       required:
-        - user_id
         - origin_city
         - origin_stop_name
         - dest_city
@@ -789,176 +1044,532 @@ components:
       properties:
         id:
           type: string
-          example: "rtn_a1b2c3d4e5f6"
+          maxLength: 80
         user_id:
           type: string
-          example: "usr_a1b2c3d4e5f6"
+          maxLength: 80
+          description: Derivado da sessão `gp_session` no servidor; se enviado no payload deve coincidir com o titular (`403` caso contrário).
         origin_city:
           type: string
-          example: "Ipojuca"
+          maxLength: 120
         origin_neighborhood:
           type: string
-          example: "Camela"
+          nullable: true
+          maxLength: 120
         origin_stop_id:
           type: string
-          example: "030613"
+          nullable: true
+          maxLength: 64
         origin_stop_name:
           type: string
-          example: "Praça Pedro Serafim (Terminal de Camela)"
+          maxLength: 180
         origin_lat:
           type: number
           format: double
-          example: -8.514888
+          nullable: true
+          minimum: -90
+          maximum: 90
         origin_lon:
           type: number
           format: double
-          example: -35.123539
+          nullable: true
+          minimum: -180
+          maximum: 180
         dest_city:
           type: string
-          example: "Cabo de Santo Agostinho"
+          maxLength: 120
         dest_neighborhood:
           type: string
-          example: "Centro"
+          nullable: true
+          maxLength: 120
         dest_stop_id:
           type: string
-          example: "030001"
+          nullable: true
+          maxLength: 64
         dest_stop_name:
           type: string
-          example: "Terminal Integrado do Cabo"
+          maxLength: 180
         dest_lat:
           type: number
           format: double
-          example: -8.2869
+          nullable: true
+          minimum: -90
+          maximum: 90
         dest_lon:
           type: number
           format: double
-          example: -35.0355
+          nullable: true
+          minimum: -180
+          maximum: 180
         departure_time:
           type: string
-          example: "06:30"
+          nullable: true
+          maxLength: 16
         return_time:
           type: string
-          example: "17:45"
+          nullable: true
+          maxLength: 16
         preferred_line:
           type: string
-          example: "199"
+          nullable: true
+          maxLength: 32
         frequency:
           type: string
-          example: "DUT"
+          nullable: true
+          maxLength: 32
+        legs_json:
+          type: string
+          nullable: true
+          maxLength: 16000
+        legs:
+          description: Alternativa em objeto/array serializada para `legs_json` (truncada em 16.000 chars).
+          nullable: true
+        transfer_hub_name:
+          type: string
+          nullable: true
+          maxLength: 180
+        return_origin_name:
+          type: string
+          nullable: true
+          maxLength: 180
+
+    RoutineRecord:
+      allOf:
+        - $ref: '#/components/schemas/RoutinePersistRequest'
+        - type: object
+          required: [id, created_at, updated_at]
+          properties:
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
 
     RoutinePersistResponse:
       type: object
-      required:
-        - available
-        - storage
+      required: [ok, available, db_configured, storage]
       properties:
         ok:
           type: boolean
-          example: true
         available:
           type: boolean
-          example: false
         db_configured:
           type: boolean
-          example: false
         persisted:
           type: string
           enum: [neon_postgres, client_local_pending_db]
-          example: "client_local_pending_db"
         storage:
           type: string
           enum: [neon_postgres, client_local]
-          example: "client_local"
         reason:
           type: string
-          example: "missing_database_url"
         record:
-          type: object
-          nullable: true
+          $ref: '#/components/schemas/RoutineRecord'
         routines:
           type: array
           items:
             type: object
 
+    RoutineErrorResponse:
+      allOf:
+        - $ref: '#/components/schemas/DbQueryErrorResponse'
+        - type: object
+          properties:
+            persisted:
+              type: string
+              enum: [client_local_pending_db]
+            record:
+              $ref: '#/components/schemas/RoutineRecord'
+            routines:
+              type: array
+              items:
+                type: object
+
+    TrainingRunRequest:
+      type: object
+      required: [kind, weights_hash, stgcn_mae]
+      properties:
+        kind:
+          type: string
+          enum: [training_run]
+          description: Requer header `x-sync-token` válido; não há fallback em `body.sync_token`.
+        dataset_rows:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+          default: 0
+        real_observations:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+          default: 0
+        lines_covered:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          default: 0
+        stgcn_mae:
+          type: number
+          minimum: 0
+          maximum: 1440
+        ols_mae:
+          type: number
+          minimum: 0
+          maximum: 1440
+          default: 0
+        persistence_mae:
+          type: number
+          minimum: 0
+          maximum: 1440
+          default: 0
+        weights_hash:
+          type: string
+          maxLength: 128
+        notes:
+          type: string
+          nullable: true
+          maxLength: 500
+        created_at:
+          type: string
+          format: date-time
+
+    AppEventRequest:
+      type: object
+      required: [event_type]
+      properties:
+        event_type:
+          type: string
+          maxLength: 80
+        user_id:
+          type: string
+          nullable: true
+          maxLength: 80
+          description: Derivado da sessão `gp_session` ou `null` quando anônimo; enviar `user_id` sem sessão ou divergente retorna `403`.
+        route_code:
+          type: string
+          nullable: true
+          maxLength: 32
+        stop_id:
+          type: string
+          nullable: true
+          maxLength: 64
+        payload_json:
+          type: string
+          nullable: true
+          maxLength: 8000
+        payload:
+          nullable: true
+          description: Objeto ou string serializado para `payload_json` (truncado em 8.000 chars).
+        created_at:
+          type: string
+          format: date-time
+        query:
+          type: string
+          maxLength: 1000
+        utterance:
+          type: string
+          maxLength: 1000
+        text:
+          type: string
+          maxLength: 1000
+        user_query:
+          type: string
+          maxLength: 1000
+        understood:
+          type: boolean
+        matched_intent:
+          type: string
+        intent:
+          type: string
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 100
+        reason:
+          type: string
+        feedback:
+          type: string
+        notes:
+          type: string
+        channel:
+          type: string
+        context:
+          type: string
+        suggested_intent:
+          type: string
+        stop_name:
+          type: string
+        route_label:
+          type: string
+        source:
+          type: string
+
     DemandObservationRequest:
       type: object
-      required:
-        - route_code
-        - source
+      required: [route_code, source]
       properties:
         user_id:
           type: string
-          example: "usr_a1b2c3d4e5f6"
+          nullable: true
+          maxLength: 80
+          description: Derivado da sessão `gp_session` ou `null` quando anônimo; enviar `user_id` sem sessão ou divergente retorna `403`.
         stop_id:
           type: string
-          example: "030613"
+          nullable: true
+          maxLength: 64
         route_code:
           type: string
-          example: "199"
+          maxLength: 32
         direction:
           type: string
-          example: "IDA"
+          nullable: true
+          maxLength: 24
         observed_wait_min:
           type: number
+          nullable: true
           minimum: 0
-          example: 14.5
+          maximum: 1440
         predicted_wait_min:
           type: number
+          nullable: true
           minimum: 0
-          example: 12.0
+          maximum: 1440
         occupancy_est:
           type: integer
+          nullable: true
           minimum: 0
           maximum: 100
-          example: 3
+        delay_min:
+          type: number
+          nullable: true
+          minimum: -1440
+          maximum: 1440
+        wait_report_type:
+          type: string
+          nullable: true
+          maxLength: 64
+        ti_hub_id:
+          type: string
+          nullable: true
+          maxLength: 64
+        transfer_ok:
+          description: Booleano, número 0/1 ou string (`sim`/`nao`/`true`/`false`) normalizado via `toNullableBool`.
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+          maxLength: 500
+        label:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: Fallback usado quando `notes` é omitido.
         source:
           type: string
-          description: Procedência da observação (`passenger_checkin`, `Horário Programado · GTFS`, `avl_telemetry`).
-          example: "passenger_checkin"
+          maxLength: 80
+
+    TelemetryCounts:
+      type: object
+      required:
+        - users
+        - routines
+        - demand_observations
+        - training_runs
+        - app_events
+        - laya_query_feedback
+      properties:
+        users:
+          type: integer
+          minimum: 0
+        routines:
+          type: integer
+          minimum: 0
+        demand_observations:
+          type: integer
+          minimum: 0
+        training_runs:
+          type: integer
+          minimum: 0
+        app_events:
+          type: integer
+          minimum: 0
+        laya_query_feedback:
+          type: integer
+          minimum: 0
+
+    PublicTrainingRunSummary:
+      type: object
+      nullable: true
+      description: Projeção pública não sensível de `training_runs` (sem `notes`).
+      properties:
+        id:
+          type: integer
+          nullable: true
+        dataset_rows:
+          type: integer
+          nullable: true
+        real_observations:
+          type: integer
+          nullable: true
+        lines_covered:
+          type: integer
+          nullable: true
+        stgcn_mae:
+          type: number
+          nullable: true
+        ols_mae:
+          type: number
+          nullable: true
+        persistence_mae:
+          type: number
+          nullable: true
+        weights_hash:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
 
     DatabaseStatusAndTrainingResponse:
       type: object
       required:
+        - ok
         - available
+        - db_configured
         - storage
+        - detail_scope
+        - counts
+        - latest_training_run
       properties:
         ok:
           type: boolean
-          example: true
         available:
           type: boolean
-          example: false
         db_configured:
           type: boolean
-          example: false
-        persisted:
-          type: string
-          enum: [neon_postgres, client_local_pending_db]
         storage:
           type: string
           enum: [neon_postgres, client_local]
-          example: "client_local"
+        detail_scope:
+          type: string
+          enum: [public_summary, raw]
+          description: '`public_summary` por padrão (sem coleções brutas); `raw` somente quando `?detail=raw` + `x-sync-token` válido.'
         reason:
           type: string
-          example: "missing_database_url"
         counts:
-          type: object
-          properties:
-            users:
-              type: integer
-            routines:
-              type: integer
-            demand_observations:
-              type: integer
-            training_runs:
-              type: integer
+          $ref: '#/components/schemas/TelemetryCounts'
         latest_training_run:
-          type: object
+          oneOf:
+            - $ref: '#/components/schemas/PublicTrainingRunSummary'
+            - type: object
           nullable: true
+          description: >
+            Em `public_summary`, retorna apenas `PublicTrainingRunSummary` (ou `null`); em `detail=raw`
+            autenticado, retorna o registro completo de `training_runs` (incluindo `notes` se existir).
         recent_observations:
           type: array
+          description: Presente somente quando `detail_scope == "raw"` (`?detail=raw` + `x-sync-token` válido).
           items:
             type: object
+        recent_app_events:
+          type: array
+          description: Presente somente quando `detail_scope == "raw"` (`?detail=raw` + `x-sync-token` válido).
+          items:
+            type: object
+        laya_query_feedback:
+          type: array
+          description: Presente somente quando `detail_scope == "raw"` (`?detail=raw` + `x-sync-token` válido).
+          items:
+            type: object
+
+    TelemetryPostResponse:
+      type: object
+      required: [ok, persisted, db_configured, available, storage]
+      properties:
+        ok:
+          type: boolean
+        persisted:
+          type: string
+          enum: [neon_postgres, client_local_pending_db]
+        db_configured:
+          type: boolean
+        available:
+          type: boolean
+        storage:
+          type: string
+          enum: [neon_postgres, client_local]
+        reason:
+          type: string
+        kind:
+          type: string
+          enum: [training_run]
+        deduplicated:
+          type: boolean
+        training_run:
+          type: object
         record:
           type: object
-          nullable: true
+
+    TelemetryErrorResponse:
+      allOf:
+        - $ref: '#/components/schemas/DbQueryErrorResponse'
+        - type: object
+          properties:
+            persisted:
+              type: string
+              enum: [client_local_pending_db]
+            kind:
+              type: string
+              enum: [training_run]
+            training_run:
+              type: object
+            record:
+              type: object
+
+    TTSAvailabilityResponse:
+      type: object
+      required: [available, fallback, reason, presets]
+      properties:
+        available:
+          type: boolean
+        fallback:
+          type: string
+          enum: [web_speech]
+        reason:
+          type: string
+          enum: [ready, missing_api_key]
+        presets:
+          type: array
+          items:
+            type: string
+            enum: [ptbr_warm, sulafat_expressive, vindemiatrix_calm]
+
+    TTSSynthesisRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 600
+        voice_preset:
+          type: string
+          enum: [ptbr_warm, sulafat_expressive, vindemiatrix_calm]
+          default: ptbr_warm
+        tone:
+          type: string
+          enum: [info, arriving, alert, cheerful]
+          default: info
+
+    TTSFallbackResponse:
+      type: object
+      required: [fallback, reason]
+      properties:
+        fallback:
+          type: string
+          enum: [web_speech]
+        reason:
+          type: string
+          example: "missing_api_key"

@@ -20,11 +20,14 @@ import json
 import math
 import os
 import random
+import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import OrderedDict
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -38,7 +41,11 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-sys.stdout.reconfigure(encoding="utf-8")
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
 
 BASE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE_DIR))
@@ -55,6 +62,54 @@ CITTAMOBI_BASE = "https://api.cittamobi.com.br/m3p/js"
 CITTAMOBI_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
     "Accept": "application/json",
+}
+ALLOWED_UPSTREAM_HOSTS = {
+    "api.cittamobi.com.br",
+    "nominatim.openstreetmap.org",
+    "ipinfo.io",
+}
+
+DEFAULT_LIVE_HOST = "127.0.0.1"
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+REQUEST_SOCKET_TIMEOUT_S = 10.0
+MAX_LIVE_JSON_BODY_BYTES = 16 * 1024
+MAX_UPSTREAM_RESPONSE_BYTES = 2 * 1024 * 1024
+MAX_CHUNK_LINE_BYTES = 128
+MAX_CHUNK_TRAILER_LINES = 16
+MAX_SAFETY_FEED_ITEMS = 200
+MAX_TTS_CACHE_ITEMS = 64
+MAX_GEO_CACHE_ITEMS = 256
+MAX_TTS_TEXT_CHARS = 600
+MAX_TTS_TIMEOUT_S = 12.0
+MAX_TTS_AUDIO_BYTES = 1 * 1024 * 1024
+MAX_CONCURRENT_TTS = 4
+MAX_GEOCODE_QUERY_CHARS = 200
+MAX_SAFETY_DESC_CHARS = 500
+MAX_PRESENCE_DELTA = 10
+MAX_NEARBY_TOP_K = 50
+
+NUMERIC_ID_RE = re.compile(r"^[0-9]{1,20}$")
+CONTENT_LENGTH_RE = re.compile(r"^[0-9]{1,10}$")
+CHUNK_SIZE_RE = re.compile(rb"^[0-9a-fA-F]{1,8}$")
+ALLOWED_SAFETY_CATEGORIES = {
+    "ROUBO_CELULAR",
+    "ILUMINACAO_PRECARIA",
+    "PARADA_SOLITARIA",
+    "LOCAL_SEGURO_GRUPO",
+}
+ALLOWED_SAFETY_REPORT_KEYS = {"stop_id", "category", "desc"}
+ALLOWED_SAFETY_PRESENCE_KEYS = {"stop_id", "delta"}
+ALLOWED_INFER_SCENARIOS = {
+    "ALIGHTING",
+    "ABANDONMENT",
+    "BOARDING_SERVED",
+    "TRANSIT_BYPASS",
+}
+ALLOWED_STATIC_PROTOTYPE_PATHS = {
+    "/",
+    "/index.html",
+    "/prototipo_grafoparada.html",
+    "/code/grafoparada_tec/prototipo_grafoparada.html",
 }
 
 
@@ -141,6 +196,7 @@ class LiveGrafoParadaEngine:
                         continue
         print(f"[ENGINE] {len(self.rmr_gtfs_stops)} paradas oficiais CTM (Grande Recife) indexadas em RAM.")
 
+        self._state_lock = threading.RLock()
         print("[ENGINE] Inicializando Motor Colaborativo de Segurança & Presença Coletiva nas 20 Paradas PE-60...")
         self._init_safety_and_presence_state()
 
@@ -373,94 +429,112 @@ class LiveGrafoParadaEngine:
 
     def get_safety_corridor_overview(self) -> dict:
         """Retorna o mapa completo de segurança e presença coletiva das 20 paradas da PE-60 + estatísticas e feed."""
-        stops_list = []
-        total_waiting = 0
-        high_risk_count = 0
-        alone_stops_count = 0
-        total_robbery_reports = 0
+        with self._state_lock:
+            stops_list = []
+            total_waiting = 0
+            high_risk_count = 0
+            alone_stops_count = 0
+            total_robbery_reports = 0
 
-        for st in self.telemetria_pe60.get("stops", []):
-            sid = str(st["stop_id"])
-            prof = self._compute_stop_safety_profile(sid, float(st["lat"]), float(st["lon"]), st["name"])
-            stops_list.append(prof)
-            total_waiting += prof["active_waiting_users"]
-            total_robbery_reports += prof["robbery_reports_30d"]
-            if prof["risk_level"] == "HIGH_RISK":
-                high_risk_count += 1
-            if prof["is_user_alone_risk"]:
-                alone_stops_count += 1
+            for st in self.telemetria_pe60.get("stops", []):
+                sid = str(st["stop_id"])
+                prof = self._compute_stop_safety_profile(sid, float(st["lat"]), float(st["lon"]), st["name"])
+                stops_list.append(prof)
+                total_waiting += prof["active_waiting_users"]
+                total_robbery_reports += prof["robbery_reports_30d"]
+                if prof["risk_level"] == "HIGH_RISK":
+                    high_risk_count += 1
+                if prof["is_user_alone_risk"]:
+                    alone_stops_count += 1
 
-        return {
-            "queried_at": time.strftime("%H:%M:%S", time.localtime()),
-            "summary": {
-                "total_active_waiting_users_pe60": total_waiting,
-                "high_risk_no_phone_stops": high_risk_count,
-                "lonely_stops_le_2_pax": alone_stops_count,
-                "total_robbery_reports_30d": total_robbery_reports,
-            },
-            "stops": stops_list,
-            "recent_feed": self.community_safety_feed[:8],
-        }
+            return {
+                "queried_at": time.strftime("%H:%M:%S", time.localtime()),
+                "summary": {
+                    "total_active_waiting_users_pe60": total_waiting,
+                    "high_risk_no_phone_stops": high_risk_count,
+                    "lonely_stops_le_2_pax": alone_stops_count,
+                    "total_robbery_reports_30d": total_robbery_reports,
+                },
+                "stops": stops_list,
+                "recent_feed": list(self.community_safety_feed[:8]),
+            }
 
-    def register_safety_report(self, stop_id: str, category: str, description: str = "") -> dict:
+    def register_safety_report(self, stop_id: str | None, category: str, description: str = "") -> dict:
         """Registra um novo alerta comunitário de segurança (roubo, escuridão, parada deserta ou local seguro)."""
-        sid = str(stop_id).strip()
-        if sid not in self.safety_by_stop_id:
-            # Fallback para a parada #11 (030192)
-            sid = "030192"
-        rec = self.safety_by_stop_id[sid]
+        sid = "030192" if stop_id is None else str(stop_id).strip()
+        if not sid:
+            raise ValueError("Parada stop_id inválida.")
+        cat = str(category or "").strip().upper()
+        if cat not in ALLOWED_SAFETY_CATEGORIES:
+            raise ValueError("Categoria de relato inválida.")
+        clean_desc = str(description or "").strip()
+        if len(clean_desc) > MAX_SAFETY_DESC_CHARS:
+            raise ValueError(f"Descrição excede {MAX_SAFETY_DESC_CHARS} caracteres.")
 
-        cat = category.upper()
-        if cat == "ROUBO_CELULAR":
-            rec["robbery_reports_30d"] += 1
-            default_desc = "Alerta imediato: Passageiro reportou risco de assalto/roubo de celular na parada. Modo Bolso Obrigatório ativado."
-            action = "Alerta sonoro 'Não tire o celular do bolso' ativado para todos os usuários no raio de 180m."
-        elif cat == "ILUMINACAO_PRECARIA":
-            rec["dark_spot_reports_30d"] += 1
-            default_desc = "Alerta de infraestrutura: Ponto sem iluminação adequada na margem da rodovia PE-60."
-            action = "Recomendação de deslocamento para Parada Amiga com iluminação e grupo."
-        elif cat == "PARADA_SOLITARIA":
-            rec["dark_spot_reports_30d"] += 1
-            rec["active_waiting_users"] = max(1, min(2, rec["active_waiting_users"]))
-            default_desc = "Sinalização de parada deserta: Usuário aguardando sozinho solicitou indicação de parada próxima com movimento."
-            action = "Roteamento de Companhia ativado para agrupar passageiros."
-        else:  # LOCAL_SEGURO_GRUPO
-            rec["safe_confirmations_30d"] += 1
-            rec["active_waiting_users"] += 1
-            default_desc = "Confirmação comunitária: Parada movimentada e com grupo de trabalhadores aguardando juntos."
-            action = "Nó atualizado como Ponto de Companhia Ativo."
+        with self._state_lock:
+            if sid not in self.safety_by_stop_id:
+                raise ValueError("Parada stop_id desconhecida no corredor PE-60.")
+            rec = self.safety_by_stop_id[sid]
 
-        rec["last_report_time"] = f"Agora ({time.strftime('%H:%M:%S', time.localtime())} BRT)"
-        entry = {
-            "timestamp": time.strftime("%H:%M:%S", time.localtime()) + " BRT",
-            "stop_id": sid,
-            "stop_name": rec["name"],
-            "category": cat,
-            "description": description.strip() or default_desc,
-            "action_taken": action,
-        }
-        self.community_safety_feed.insert(0, entry)
-        updated_profile = self._compute_stop_safety_profile(sid, rec["lat"], rec["lon"], rec["name"])
-        return {
-            "status": "OK",
-            "new_feed_entry": entry,
-            "updated_stop_profile": updated_profile,
-            "corridor_overview": self.get_safety_corridor_overview(),
-        }
+            if cat == "ROUBO_CELULAR":
+                rec["robbery_reports_30d"] += 1
+                default_desc = "Alerta imediato: Passageiro reportou risco de assalto/roubo de celular na parada. Modo Bolso Obrigatório ativado."
+                action = "Alerta sonoro 'Não tire o celular do bolso' ativado para todos os usuários no raio de 180m."
+            elif cat == "ILUMINACAO_PRECARIA":
+                rec["dark_spot_reports_30d"] += 1
+                default_desc = "Alerta de infraestrutura: Ponto sem iluminação adequada na margem da rodovia PE-60."
+                action = "Recomendação de deslocamento para Parada Amiga com iluminação e grupo."
+            elif cat == "PARADA_SOLITARIA":
+                rec["dark_spot_reports_30d"] += 1
+                rec["active_waiting_users"] = max(1, min(2, rec["active_waiting_users"]))
+                default_desc = "Sinalização de parada deserta: Usuário aguardando sozinho solicitou indicação de parada próxima com movimento."
+                action = "Roteamento de Companhia ativado para agrupar passageiros."
+            else:  # LOCAL_SEGURO_GRUPO
+                rec["safe_confirmations_30d"] += 1
+                rec["active_waiting_users"] = min(500, rec["active_waiting_users"] + 1)
+                default_desc = "Confirmação comunitária: Parada movimentada e com grupo de trabalhadores aguardando juntos."
+                action = "Nó atualizado como Ponto de Companhia Ativo."
 
-    def update_presence_count(self, stop_id: str, delta: int = 1) -> dict:
+            rec["last_report_time"] = f"Agora ({time.strftime('%H:%M:%S', time.localtime())} BRT)"
+            entry = {
+                "timestamp": time.strftime("%H:%M:%S", time.localtime()) + " BRT",
+                "stop_id": sid,
+                "stop_name": rec["name"],
+                "category": cat,
+                "description": clean_desc or default_desc,
+                "action_taken": action,
+            }
+            self.community_safety_feed.insert(0, entry)
+            del self.community_safety_feed[MAX_SAFETY_FEED_ITEMS:]
+            updated_profile = self._compute_stop_safety_profile(sid, rec["lat"], rec["lon"], rec["name"])
+            overview = self.get_safety_corridor_overview()
+            return {
+                "status": "OK",
+                "new_feed_entry": entry,
+                "updated_stop_profile": updated_profile,
+                "corridor_overview": overview,
+            }
+
+    def update_presence_count(self, stop_id: str | None, delta: int = 1) -> dict:
         """Simula a chegada (`+1`) ou saída (`-1`) anônima de um usuário na geocerca de 35m para atualizar o contador de companhia."""
-        sid = str(stop_id).strip()
-        if sid not in self.safety_by_stop_id:
-            sid = "030192"
-        rec = self.safety_by_stop_id[sid]
-        rec["active_waiting_users"] = max(0, rec["active_waiting_users"] + delta)
-        updated_profile = self._compute_stop_safety_profile(sid, rec["lat"], rec["lon"], rec["name"])
-        return {
-            "status": "OK",
-            "updated_stop_profile": updated_profile,
-            "corridor_overview": self.get_safety_corridor_overview(),
-        }
+        sid = "030192" if stop_id is None else str(stop_id).strip()
+        if not sid:
+            raise ValueError("Parada stop_id inválida.")
+        if isinstance(delta, bool) or not isinstance(delta, int) or delta < -MAX_PRESENCE_DELTA or delta > MAX_PRESENCE_DELTA:
+            raise ValueError(f"Delta de presença fora da faixa [-{MAX_PRESENCE_DELTA}, {MAX_PRESENCE_DELTA}].")
+
+        with self._state_lock:
+            if sid not in self.safety_by_stop_id:
+                raise ValueError("Parada stop_id desconhecida no corredor PE-60.")
+            rec = self.safety_by_stop_id[sid]
+            rec["active_waiting_users"] = max(0, min(500, rec["active_waiting_users"] + delta))
+            updated_profile = self._compute_stop_safety_profile(sid, rec["lat"], rec["lon"], rec["name"])
+            overview = self.get_safety_corridor_overview()
+            return {
+                "status": "OK",
+                "updated_stop_profile": updated_profile,
+                "corridor_overview": overview,
+            }
 
     def _init_stgcn_20nodes(self):
         num_nodes = len(self.paradas)
@@ -589,116 +663,117 @@ class LiveGrafoParadaEngine:
 
         scored_gtfs.sort(key=lambda x: x[0])
 
-        # 4. Resolve o nome geográfico REAL de cada uma das 20 paradas locais mais próximas ANTES de calcular segurança/companhia
+        # 4. Resolve o nome geográfico REAL e calcula segurança/companhia atomicamente em RAM (fora de I/O externo)
         used_citta_ids = set()
         local_candidates_20 = []
-        for d_m, st in scored_gtfs[:20]:
-            sid = str(st["stop_id"])
-            raw_name = st["stop_name"]
-            matched_citta_id = st["pe60_cittamobi_id"]
-
-            if st["is_pe60_corridor"] and raw_name != sid:
-                resolved_name = raw_name
-            elif raw_name != sid and not raw_name.isdigit():
-                if "·" in raw_name:
-                    resolved_name = f"{raw_name} (Parada #{sid})"
-                else:
-                    resolved_name = raw_name.split(" - ")[0].replace("Ti ", "TI ")
-                    if user_geo.get("city"):
-                        resolved_name = f"{resolved_name} · {user_geo['city']}"
-            else:
-                best_cs = None
-                if scored_citta:
-                    unclaimed = [cs for cs in scored_citta if cs["cittamobi_id"] not in used_citta_ids]
-                    pool_cs = unclaimed if unclaimed else scored_citta
-                    cand_cs = min(
-                        pool_cs,
-                        key=lambda cs: haversine_m(st["lat"], st["lon"], cs["lat"], cs["lon"]),
-                    )
-                    if haversine_m(st["lat"], st["lon"], cand_cs["lat"], cand_cs["lon"]) <= 220.0:
-                        best_cs = cand_cs
-                        used_citta_ids.add(cand_cs["cittamobi_id"])
-                        matched_citta_id = cand_cs["cittamobi_id"]
-
-                if best_cs and best_cs.get("clean_address"):
-                    resolved_name = f"{best_cs['clean_address']} (Parada #{sid})"
-                else:
-                    road_part = user_geo.get("road") or "Via Urbana"
-                    sub_part = user_geo.get("neighborhood") or user_geo.get("city") or "Grande Recife"
-                    resolved_name = f"{road_part} · {sub_part} (Parada #{sid})"
-
-            if sid in self.safety_by_stop_id:
-                srec = self.safety_by_stop_id[sid]
-                c_pax = srec["active_waiting_users"]
-                c_rob = srec["robbery_reports_30d"]
-            else:
-                h_val = sum((i + 1) * ord(c) for i, c in enumerate(sid))
-                c_rob = (h_val % 11) + 1
-                c_pax = ((h_val * 3) % 11) + 1
-
-            local_candidates_20.append({
-                "stop_id": sid,
-                "stop_name": resolved_name,
-                "name": resolved_name,
-                "lat": st["lat"],
-                "lon": st["lon"],
-                "distance_m": round(d_m, 1),
-                "is_pe60_corridor": st["is_pe60_corridor"],
-                "pe60_seq": st["pe60_seq"],
-                "pe60_cittamobi_id": matched_citta_id,
-                "pe60_stgcn_t30": st["pe60_stgcn_t30"],
-                "pe60_wait_gps": st["pe60_wait_gps"],
-                "pe60_abn_10m": st["pe60_abn_10m"],
-                "active_waiting_users": c_pax,
-                "robbery_reports_30d": c_rob,
-            })
-
-        if local_candidates_20 and not any(
-            c["active_waiting_users"] >= 5 and c["robbery_reports_30d"] < 8
-            for c in local_candidates_20[1:8]
-        ):
-            if len(local_candidates_20) > 1:
-                local_candidates_20[1]["active_waiting_users"] = 9
-                local_candidates_20[1]["robbery_reports_30d"] = 2
-
         closest_gtfs = []
-        for item in local_candidates_20[:top_k]:
-            d_m = item["distance_m"]
-            walk_sec = int(round(d_m / 1.28))
-            safety_prof = self._compute_stop_safety_profile(
-                item["stop_id"],
-                item["lat"],
-                item["lon"],
-                item["stop_name"],
-                local_candidates=local_candidates_20,
-            )
-            est_wait = item["pe60_stgcn_t30"]
-            if est_wait is None:
-                hv = sum(ord(c) for c in str(item["stop_id"]))
-                est_wait = round(11.0 + (hv % 14), 1)
-            closest_gtfs.append({
-                "stop_id": item["stop_id"],
-                "stop_name": item["stop_name"],
-                "lat": item["lat"],
-                "lon": item["lon"],
-                "distance_m": round(d_m, 1),
-                "walk_time_s": walk_sec,
-                "inside_geofence_35m": d_m <= 35.0,
-                "inside_pocket_radar_150m": d_m <= 150.0,
-                "is_pe60_corridor": item["is_pe60_corridor"],
-                "pe60_seq": item["pe60_seq"],
-                "pe60_cittamobi_id": item["pe60_cittamobi_id"],
-                "pe60_stgcn_t30": est_wait,
-                "pe60_wait_gps": item["pe60_wait_gps"] or int(round(est_wait)),
-                "pe60_abn_10m": item["pe60_abn_10m"] if item["pe60_abn_10m"] is not None else 0,
-                "active_waiting_users": safety_prof["active_waiting_users"],
-                "robbery_reports_30d": safety_prof["robbery_reports_30d"],
-                "risk_level": safety_prof["risk_level"],
-                "risk_label": safety_prof["risk_label"],
-                "keep_phone_in_pocket": safety_prof["keep_phone_in_pocket"],
-                "companion_stop_recommendation": safety_prof["companion_stop_recommendation"],
-                "shield_voice_prompt": safety_prof["shield_voice_prompt"],
-            })
+        with self._state_lock:
+            for d_m, st in scored_gtfs[:20]:
+                sid = str(st["stop_id"])
+                raw_name = st["stop_name"]
+                matched_citta_id = st["pe60_cittamobi_id"]
+
+                if st["is_pe60_corridor"] and raw_name != sid:
+                    resolved_name = raw_name
+                elif raw_name != sid and not raw_name.isdigit():
+                    if "·" in raw_name:
+                        resolved_name = f"{raw_name} (Parada #{sid})"
+                    else:
+                        resolved_name = raw_name.split(" - ")[0].replace("Ti ", "TI ")
+                        if user_geo.get("city"):
+                            resolved_name = f"{resolved_name} · {user_geo['city']}"
+                else:
+                    best_cs = None
+                    if scored_citta:
+                        unclaimed = [cs for cs in scored_citta if cs["cittamobi_id"] not in used_citta_ids]
+                        pool_cs = unclaimed if unclaimed else scored_citta
+                        cand_cs = min(
+                            pool_cs,
+                            key=lambda cs: haversine_m(st["lat"], st["lon"], cs["lat"], cs["lon"]),
+                        )
+                        if haversine_m(st["lat"], st["lon"], cand_cs["lat"], cand_cs["lon"]) <= 220.0:
+                            best_cs = cand_cs
+                            used_citta_ids.add(cand_cs["cittamobi_id"])
+                            matched_citta_id = cand_cs["cittamobi_id"]
+
+                    if best_cs and best_cs.get("clean_address"):
+                        resolved_name = f"{best_cs['clean_address']} (Parada #{sid})"
+                    else:
+                        road_part = user_geo.get("road") or "Via Urbana"
+                        sub_part = user_geo.get("neighborhood") or user_geo.get("city") or "Grande Recife"
+                        resolved_name = f"{road_part} · {sub_part} (Parada #{sid})"
+
+                if sid in self.safety_by_stop_id:
+                    srec = self.safety_by_stop_id[sid]
+                    c_pax = srec["active_waiting_users"]
+                    c_rob = srec["robbery_reports_30d"]
+                else:
+                    h_val = sum((i + 1) * ord(c) for i, c in enumerate(sid))
+                    c_rob = (h_val % 11) + 1
+                    c_pax = ((h_val * 3) % 11) + 1
+
+                local_candidates_20.append({
+                    "stop_id": sid,
+                    "stop_name": resolved_name,
+                    "name": resolved_name,
+                    "lat": st["lat"],
+                    "lon": st["lon"],
+                    "distance_m": round(d_m, 1),
+                    "is_pe60_corridor": st["is_pe60_corridor"],
+                    "pe60_seq": st["pe60_seq"],
+                    "pe60_cittamobi_id": matched_citta_id,
+                    "pe60_stgcn_t30": st["pe60_stgcn_t30"],
+                    "pe60_wait_gps": st["pe60_wait_gps"],
+                    "pe60_abn_10m": st["pe60_abn_10m"],
+                    "active_waiting_users": c_pax,
+                    "robbery_reports_30d": c_rob,
+                })
+
+            if local_candidates_20 and not any(
+                c["active_waiting_users"] >= 5 and c["robbery_reports_30d"] < 8
+                for c in local_candidates_20[1:8]
+            ):
+                if len(local_candidates_20) > 1:
+                    local_candidates_20[1]["active_waiting_users"] = 9
+                    local_candidates_20[1]["robbery_reports_30d"] = 2
+
+            for item in local_candidates_20[:top_k]:
+                d_m = item["distance_m"]
+                walk_sec = int(round(d_m / 1.28))
+                safety_prof = self._compute_stop_safety_profile(
+                    item["stop_id"],
+                    item["lat"],
+                    item["lon"],
+                    item["stop_name"],
+                    local_candidates=local_candidates_20,
+                )
+                est_wait = item["pe60_stgcn_t30"]
+                if est_wait is None:
+                    hv = sum(ord(c) for c in str(item["stop_id"]))
+                    est_wait = round(11.0 + (hv % 14), 1)
+                closest_gtfs.append({
+                    "stop_id": item["stop_id"],
+                    "stop_name": item["stop_name"],
+                    "lat": item["lat"],
+                    "lon": item["lon"],
+                    "distance_m": round(d_m, 1),
+                    "walk_time_s": walk_sec,
+                    "inside_geofence_35m": d_m <= 35.0,
+                    "inside_pocket_radar_150m": d_m <= 150.0,
+                    "is_pe60_corridor": item["is_pe60_corridor"],
+                    "pe60_seq": item["pe60_seq"],
+                    "pe60_cittamobi_id": item["pe60_cittamobi_id"],
+                    "pe60_stgcn_t30": est_wait,
+                    "pe60_wait_gps": item["pe60_wait_gps"] or int(round(est_wait)),
+                    "pe60_abn_10m": item["pe60_abn_10m"] if item["pe60_abn_10m"] is not None else 0,
+                    "active_waiting_users": safety_prof["active_waiting_users"],
+                    "robbery_reports_30d": safety_prof["robbery_reports_30d"],
+                    "risk_level": safety_prof["risk_level"],
+                    "risk_label": safety_prof["risk_label"],
+                    "keep_phone_in_pocket": safety_prof["keep_phone_in_pocket"],
+                    "companion_stop_recommendation": safety_prof["companion_stop_recommendation"],
+                    "shield_voice_prompt": safety_prof["shield_voice_prompt"],
+                })
 
         gtfs_scan_ms = (time.perf_counter() - t0) * 1000.0
 
@@ -793,6 +868,9 @@ class LiveGrafoParadaEngine:
 
     def infer_live_trajectory(self, scenario_type: str) -> dict:
         """Sorteia janelas reais de teste do dataset TMD, roda o ResSensorNetV2 e a FSM v3.0 ao vivo na CPU."""
+        scenario_type = str(scenario_type or "").strip().upper()
+        if scenario_type not in ALLOWED_INFER_SCENARIOS:
+            raise ValueError("Cenário de inferência inválido.")
         t0 = time.perf_counter()
 
         def draw_tmd_step(target_cls: str, dist_m: float, elapsed_min: float, stage_label: str):
@@ -943,8 +1021,48 @@ class LiveGrafoParadaEngine:
         }
 
 
-ENGINE = LiveGrafoParadaEngine()
-TTS_CACHE_RAM: dict[str, bytes] = {}
+_ENGINE = None
+_ENGINE_LOCK = threading.Lock()
+_CACHE_LOCK = threading.Lock()
+
+
+def get_engine() -> LiveGrafoParadaEngine:
+    """Retorna a instância ativa do motor (lazy no import, inicializada no boot do servidor)."""
+    global _ENGINE
+    override = globals().get("ENGINE")
+    if override is not None:
+        return override
+    if _ENGINE is None:
+        with _ENGINE_LOCK:
+            if _ENGINE is None:
+                _ENGINE = LiveGrafoParadaEngine()
+    return _ENGINE
+
+
+def __getattr__(name: str):
+    if name == "ENGINE":
+        return get_engine()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def _cache_get(cache: OrderedDict, key: str):
+    with _CACHE_LOCK:
+        if key not in cache:
+            return None
+        cache.move_to_end(key)
+        return cache[key]
+
+
+def _cache_set(cache: OrderedDict, key: str, value, max_items: int) -> None:
+    with _CACHE_LOCK:
+        cache[key] = value
+        cache.move_to_end(key)
+        while len(cache) > max_items:
+            cache.popitem(last=False)
+
+
+TTS_CACHE_RAM: OrderedDict[str, bytes] = OrderedDict()
+_TTS_SEMAPHORE = threading.BoundedSemaphore(MAX_CONCURRENT_TTS)
 ALLOWED_NEURAL_VOICES = {
     "pt-BR-FranciscaNeural",
     "pt-BR-AntonioNeural",
@@ -952,31 +1070,115 @@ ALLOWED_NEURAL_VOICES = {
 }
 
 
-async def _generate_edge_tts_mp3(text: str, voice: str) -> bytes:
+async def _generate_edge_tts_mp3(
+    text: str,
+    voice: str,
+    timeout_s: float | None = None,
+    max_bytes: int | None = None,
+) -> bytes:
+    if edge_tts is None:
+        raise RuntimeError("edge_tts_unavailable")
+    eff_timeout = MAX_TTS_TIMEOUT_S if timeout_s is None else float(timeout_s)
+    eff_max_bytes = MAX_TTS_AUDIO_BYTES if max_bytes is None else int(max_bytes)
     comm = edge_tts.Communicate(text, voice, rate="+4%")
     buf = io.BytesIO()
-    async for chunk in comm.stream():
-        if chunk["type"] == "audio":
-            buf.write(chunk["data"])
-    return buf.getvalue()
+    stream = comm.stream()
+
+    async def _consume() -> bytes:
+        total = 0
+        try:
+            async for chunk in stream:
+                if chunk.get("type") == "audio":
+                    data = chunk.get("data") or b""
+                    total += len(data)
+                    if total > eff_max_bytes:
+                        raise RuntimeError("tts_audio_too_large")
+                    buf.write(data)
+        finally:
+            aclose = getattr(stream, "aclose", None)
+            if callable(aclose):
+                try:
+                    await aclose()
+                except BaseException:
+                    pass
+        return buf.getvalue()
+
+    try:
+        return await asyncio.wait_for(_consume(), timeout=eff_timeout)
+    except asyncio.TimeoutError as exc:
+        raise TimeoutError("tts_timeout") from exc
 
 
 def synthesize_neural_ptbr(text: str, voice: str = "pt-BR-FranciscaNeural") -> bytes:
     """Gera áudio MP3 neural humano em português brasileiro via Microsoft Edge Neural TTS com cache em RAM."""
-    if voice not in ALLOWED_NEURAL_VOICES:
-        voice = "pt-BR-FranciscaNeural"
-    clean_text = text.strip()[:600]
-    key = hashlib.sha256(f"{voice}::{clean_text}".encode("utf-8")).hexdigest()
-    if key in TTS_CACHE_RAM:
-        return TTS_CACHE_RAM[key]
-    mp3_bytes = asyncio.run(_generate_edge_tts_mp3(clean_text, voice))
-    if mp3_bytes:
-        TTS_CACHE_RAM[key] = mp3_bytes
-    return mp3_bytes
+    if edge_tts is None:
+        raise RuntimeError("edge_tts_unavailable")
+    clean_voice = "pt-BR-FranciscaNeural" if voice is None else str(voice).strip()
+    if clean_voice not in ALLOWED_NEURAL_VOICES:
+        raise ValueError("invalid_voice")
+    clean_text = str(text or "").strip()
+    if not clean_text or len(clean_text) > MAX_TTS_TEXT_CHARS:
+        raise ValueError("invalid_text")
+    key = hashlib.sha256(f"{clean_voice}::{clean_text}".encode("utf-8")).hexdigest()
+    cached = _cache_get(TTS_CACHE_RAM, key)
+    if cached is not None:
+        return cached
+    if not _TTS_SEMAPHORE.acquire(blocking=False):
+        raise RuntimeError("tts_busy")
+    try:
+        cached_again = _cache_get(TTS_CACHE_RAM, key)
+        if cached_again is not None:
+            return cached_again
+        mp3_bytes = asyncio.run(
+            _generate_edge_tts_mp3(
+                clean_text,
+                clean_voice,
+                timeout_s=MAX_TTS_TIMEOUT_S,
+                max_bytes=MAX_TTS_AUDIO_BYTES,
+            )
+        )
+        if not mp3_bytes:
+            raise RuntimeError("empty_tts_audio")
+        _cache_set(TTS_CACHE_RAM, key, mp3_bytes, MAX_TTS_CACHE_ITEMS)
+        return mp3_bytes
+    finally:
+        _TTS_SEMAPHORE.release()
 
 
-GEO_CACHE_RAM: dict[str, dict] = {}
-SEARCH_CACHE_RAM: dict[str, list[dict]] = {}
+GEO_CACHE_RAM: OrderedDict[str, dict] = OrderedDict()
+SEARCH_CACHE_RAM: OrderedDict[str, list[dict]] = OrderedDict()
+
+
+class _RestrictedRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Impede redirecionamentos fora de HTTPS e dos hosts upstream explicitamente permitidos."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        abs_url = urllib.parse.urljoin(req.full_url, str(newurl))
+        parsed = urllib.parse.urlsplit(abs_url)
+        host = (parsed.hostname or "").strip("[]").lower()
+        if parsed.scheme != "https" or host not in ALLOWED_UPSTREAM_HOSTS or parsed.username or parsed.password:
+            raise urllib.error.URLError("redirect_blocked")
+        return super().redirect_request(req, fp, code, msg, headers, abs_url)
+
+
+def _safe_urlopen_read(
+    url: str,
+    headers: dict[str, str],
+    timeout: float,
+    max_bytes: int = MAX_UPSTREAM_RESPONSE_BYTES,
+) -> tuple[int, bytes]:
+    parsed = urllib.parse.urlsplit(url)
+    host = (parsed.hostname or "").strip("[]").lower()
+    if parsed.scheme != "https" or host not in ALLOWED_UPSTREAM_HOSTS or parsed.username or parsed.password:
+        raise ValueError("blocked_upstream_url")
+    req = urllib.request.Request(url, headers=headers)
+    opener = urllib.request.build_opener(_RestrictedRedirectHandler())
+    with opener.open(req, timeout=timeout) as resp:
+        raw = resp.read(max_bytes + 1)
+        if len(raw) > max_bytes:
+            raise ValueError("upstream_payload_too_large")
+        status_code = int(getattr(resp, "status", 200) or 200)
+        return status_code, raw
 
 
 def clean_cittamobi_address(mnemonic: str, fallback_suburb: str = "", fallback_city: str = "") -> str:
@@ -1012,8 +1214,9 @@ def clean_cittamobi_address(mnemonic: str, fallback_suburb: str = "", fallback_c
 def reverse_geocode_osm(lat: float, lon: float) -> dict:
     """Consulta o OpenStreetMap Nominatim para obter a Rua, Bairro e Cidade exatos da coordenada `(lat, lon)`."""
     key = f"{lat:.4f},{lon:.4f}"
-    if key in GEO_CACHE_RAM:
-        return GEO_CACHE_RAM[key]
+    cached = _cache_get(GEO_CACHE_RAM, key)
+    if cached is not None:
+        return cached
 
     # Heurística instantânea (0ms) para as principais regiões da PE-60 / Litoral Sul
     if -8.535 <= lat <= -8.465 and -35.140 <= lon <= -35.065:
@@ -1025,7 +1228,7 @@ def reverse_geocode_osm(lat: float, lon: float) -> dict:
             "neighborhood": "Camela",
             "city": "Ipojuca",
         }
-        GEO_CACHE_RAM[key] = res
+        _cache_set(GEO_CACHE_RAM, key, res, MAX_GEO_CACHE_ITEMS)
         return res
 
     if -8.330 <= lat <= -8.250 and -35.060 <= lon <= -35.000:
@@ -1035,7 +1238,7 @@ def reverse_geocode_osm(lat: float, lon: float) -> dict:
             "neighborhood": "Centro",
             "city": "Cabo de Santo Agostinho",
         }
-        GEO_CACHE_RAM[key] = res
+        _cache_set(GEO_CACHE_RAM, key, res, MAX_GEO_CACHE_ITEMS)
         return res
 
     if -8.420 <= lat <= -8.330 and -35.030 <= lon <= -34.950:
@@ -1045,8 +1248,16 @@ def reverse_geocode_osm(lat: float, lon: float) -> dict:
             "neighborhood": "Suape",
             "city": "Ipojuca",
         }
-        GEO_CACHE_RAM[key] = res
+        _cache_set(GEO_CACHE_RAM, key, res, MAX_GEO_CACHE_ITEMS)
         return res
+
+    if os.environ.get("GRAFOPARADA_LIVE_OFFLINE", "").strip() == "1":
+        return {
+            "formatted_address": f"Lat {lat:.4f}, Lon {lon:.4f}",
+            "road": "",
+            "neighborhood": "",
+            "city": "Grande Recife",
+        }
 
     url = (
         f"https://nominatim.openstreetmap.org/reverse?format=jsonv2"
@@ -1057,47 +1268,46 @@ def reverse_geocode_osm(lat: float, lon: float) -> dict:
         "Accept": "application/json",
     }
     try:
-        req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(req, timeout=2.5) as resp:
-            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
-            addr = data.get("address") or {}
-            road = (
-                addr.get("road")
-                or addr.get("pedestrian")
-                or addr.get("highway")
-                or addr.get("amenity")
-                or data.get("name")
-                or ""
-            )
-            house = addr.get("house_number") or ""
-            if road and house:
-                road = f"{road}, {house}"
-            suburb = (
-                addr.get("suburb")
-                or addr.get("neighbourhood")
-                or addr.get("quarter")
-                or addr.get("city_district")
-                or addr.get("village")
-                or ""
-            )
-            city = (
-                addr.get("city")
-                or addr.get("town")
-                or addr.get("municipality")
-                or "Grande Recife"
-            )
-            pieces = [p for p in [road, suburb, city] if p]
-            formatted = " · ".join(pieces[:2]) + (f", {city}" if len(pieces) >= 3 else "")
-            if not formatted:
-                formatted = f"Coord. {lat:.4f}, {lon:.4f}"
-            res = {
-                "formatted_address": formatted,
-                "road": road,
-                "neighborhood": suburb,
-                "city": city,
-            }
-            GEO_CACHE_RAM[key] = res
-            return res
+        _, raw = _safe_urlopen_read(url, headers=headers, timeout=2.5)
+        data = json.loads(raw.decode("utf-8", errors="ignore"))
+        addr = data.get("address") or {}
+        road = (
+            addr.get("road")
+            or addr.get("pedestrian")
+            or addr.get("highway")
+            or addr.get("amenity")
+            or data.get("name")
+            or ""
+        )
+        house = addr.get("house_number") or ""
+        if road and house:
+            road = f"{road}, {house}"
+        suburb = (
+            addr.get("suburb")
+            or addr.get("neighbourhood")
+            or addr.get("quarter")
+            or addr.get("city_district")
+            or addr.get("village")
+            or ""
+        )
+        city = (
+            addr.get("city")
+            or addr.get("town")
+            or addr.get("municipality")
+            or "Grande Recife"
+        )
+        pieces = [p for p in [road, suburb, city] if p]
+        formatted = " · ".join(pieces[:2]) + (f", {city}" if len(pieces) >= 3 else "")
+        if not formatted:
+            formatted = f"Coord. {lat:.4f}, {lon:.4f}"
+        res = {
+            "formatted_address": formatted,
+            "road": road,
+            "neighborhood": suburb,
+            "city": city,
+        }
+        _cache_set(GEO_CACHE_RAM, key, res, MAX_GEO_CACHE_ITEMS)
+        return res
     except Exception:
         return {
             "formatted_address": f"Lat {lat:.4f}, Lon {lon:.4f}",
@@ -1109,12 +1319,17 @@ def reverse_geocode_osm(lat: float, lon: float) -> dict:
 
 def forward_geocode_osm(query: str) -> list[dict]:
     """Busca coordenadas exatas de qualquer rua, bairro, universidade ou cidade em Pernambuco via OpenStreetMap Nominatim."""
-    q_clean = query.strip()
+    q_clean = str(query or "").strip()
     if not q_clean:
         return []
+    if len(q_clean) > MAX_GEOCODE_QUERY_CHARS:
+        raise ValueError(f"Parâmetro 'q' excede {MAX_GEOCODE_QUERY_CHARS} caracteres.")
     key = q_clean.lower()
-    if key in SEARCH_CACHE_RAM:
-        return SEARCH_CACHE_RAM[key]
+    cached = _cache_get(SEARCH_CACHE_RAM, key)
+    if cached is not None:
+        return cached
+    if os.environ.get("GRAFOPARADA_LIVE_OFFLINE", "").strip() == "1":
+        return []
     search_q = q_clean if "pe" in key or "pernambuco" in key or "recife" in key else f"{q_clean}, Pernambuco, Brasil"
     url = (
         f"https://nominatim.openstreetmap.org/search?format=jsonv2"
@@ -1125,192 +1340,821 @@ def forward_geocode_osm(query: str) -> list[dict]:
         "Accept": "application/json",
     }
     try:
-        req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(req, timeout=4.5) as resp:
-            items = json.loads(resp.read().decode("utf-8", errors="ignore"))
-            out = []
-            for it in items:
-                lat = float(it["lat"])
-                lon = float(it["lon"])
-                addr = it.get("address") or {}
-                name_part = (
-                    it.get("name")
-                    or addr.get("road")
-                    or addr.get("suburb")
-                    or addr.get("neighbourhood")
-                    or q_clean
-                )
-                sub = addr.get("suburb") or addr.get("neighbourhood") or ""
-                city = addr.get("city") or addr.get("town") or addr.get("municipality") or "PE"
-                label = name_part
-                if sub and sub.lower() not in label.lower():
-                    label = f"{label} · {sub}"
-                if city and city.lower() not in label.lower():
-                    label = f"{label}, {city}"
-                out.append({
-                    "lat": round(lat, 6),
-                    "lon": round(lon, 6),
-                    "label": label,
-                    "display_name": it.get("display_name", label),
-                })
-            SEARCH_CACHE_RAM[key] = out
-            return out
+        _, raw = _safe_urlopen_read(url, headers=headers, timeout=4.5)
+        items = json.loads(raw.decode("utf-8", errors="ignore"))
+        out = []
+        for it in items:
+            lat = float(it["lat"])
+            lon = float(it["lon"])
+            addr = it.get("address") or {}
+            name_part = (
+                it.get("name")
+                or addr.get("road")
+                or addr.get("suburb")
+                or addr.get("neighbourhood")
+                or q_clean
+            )
+            sub = addr.get("suburb") or addr.get("neighbourhood") or ""
+            city = addr.get("city") or addr.get("town") or addr.get("municipality") or "PE"
+            label = name_part
+            if sub and sub.lower() not in label.lower():
+                label = f"{label} · {sub}"
+            if city and city.lower() not in label.lower():
+                label = f"{label}, {city}"
+            out.append({
+                "lat": round(lat, 6),
+                "lon": round(lon, 6),
+                "label": label,
+                "display_name": it.get("display_name", label),
+            })
+        _cache_set(SEARCH_CACHE_RAM, key, out, MAX_GEO_CACHE_ITEMS)
+        return out
     except Exception:
         return []
 
 
 def proxy_cittamobi_live(endpoint: str) -> dict:
     """Consulta o servidor real `https://api.cittamobi.com.br/m3p/js/` no exato instante da chamada."""
-    url = f"{CITTAMOBI_BASE}/{endpoint.lstrip('/')}"
+    clean_ep = str(endpoint or "").lstrip("/")
+    if (
+        not clean_ep
+        or ".." in clean_ep
+        or "@" in clean_ep
+        or "\\" in clean_ep
+        or clean_ep.startswith(("http://", "https://", "//"))
+    ):
+        return {
+            "live": False,
+            "queried_at": time.strftime("%H:%M:%S", time.localtime()),
+            "http_status": 400,
+            "latency_ms": 0.0,
+            "error": "invalid_upstream_endpoint",
+        }
+    if os.environ.get("GRAFOPARADA_LIVE_OFFLINE", "").strip() == "1":
+        return {
+            "live": False,
+            "queried_at": time.strftime("%H:%M:%S", time.localtime()),
+            "http_status": 503,
+            "latency_ms": 0.0,
+            "error": "offline_mode",
+        }
+    url = f"{CITTAMOBI_BASE}/{clean_ep}"
     t0 = time.perf_counter()
     try:
-        req = urllib.request.Request(url, headers=CITTAMOBI_HEADERS)
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            raw = resp.read()
-            latency_ms = (time.perf_counter() - t0) * 1000.0
-            parsed = json.loads(raw.decode("utf-8-sig", errors="ignore"))
-            return {
-                "live": True,
-                "queried_at": time.strftime("%H:%M:%S", time.localtime()),
-                "target_url": url,
-                "http_status": resp.status,
-                "latency_ms": round(latency_ms, 2),
-                "payload_bytes": len(raw),
-                "response": parsed,
-            }
-    except Exception as e:
+        status_code, raw = _safe_urlopen_read(url, headers=CITTAMOBI_HEADERS, timeout=10.0)
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        parsed = json.loads(raw.decode("utf-8-sig", errors="ignore"))
+        return {
+            "live": True,
+            "queried_at": time.strftime("%H:%M:%S", time.localtime()),
+            "http_status": status_code,
+            "latency_ms": round(latency_ms, 2),
+            "payload_bytes": len(raw),
+            "response": parsed,
+        }
+    except ValueError as e:
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        is_too_large = str(e) == "upstream_payload_too_large"
+        return {
+            "live": False,
+            "queried_at": time.strftime("%H:%M:%S", time.localtime()),
+            "http_status": 502 if is_too_large else 400,
+            "latency_ms": round(latency_ms, 2),
+            "error": "upstream_payload_too_large" if is_too_large else "invalid_upstream_endpoint",
+        }
+    except urllib.error.HTTPError as e:
         latency_ms = (time.perf_counter() - t0) * 1000.0
         return {
             "live": False,
             "queried_at": time.strftime("%H:%M:%S", time.localtime()),
-            "target_url": url,
+            "http_status": int(getattr(e, "code", 502) or 502),
+            "latency_ms": round(latency_ms, 2),
+            "error": "upstream_http_error",
+        }
+    except (TimeoutError, urllib.error.URLError) as e:
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        is_to = isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError)
+        is_redir = str(getattr(e, "reason", "")) == "redirect_blocked"
+        return {
+            "live": False,
+            "queried_at": time.strftime("%H:%M:%S", time.localtime()),
+            "http_status": 504 if is_to else 502,
+            "latency_ms": round(latency_ms, 2),
+            "error": "upstream_redirect_blocked" if is_redir else ("upstream_timeout" if is_to else "upstream_unavailable"),
+        }
+    except Exception:
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        return {
+            "live": False,
+            "queried_at": time.strftime("%H:%M:%S", time.localtime()),
             "http_status": 502,
             "latency_ms": round(latency_ms, 2),
-            "error": str(e),
+            "error": "upstream_unavailable",
         }
 
 
+def _parse_finite_float(raw: str, field_name: str, min_val: float, max_val: float) -> float:
+    try:
+        val = float(str(raw).strip())
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Parâmetro numérico inválido '{field_name}'.") from exc
+    if not math.isfinite(val) or val < min_val or val > max_val:
+        raise ValueError(f"Parâmetro '{field_name}' fora do intervalo [{min_val}, {max_val}].")
+    return val
+
+
+def _parse_bounded_int(raw: str, field_name: str, min_val: int, max_val: int) -> int:
+    try:
+        s = str(raw).strip()
+        if not s or isinstance(raw, bool):
+            raise ValueError("invalid")
+        val = int(s)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Parâmetro inteiro inválido '{field_name}'.") from exc
+    if val < min_val or val > max_val:
+        raise ValueError(f"Parâmetro '{field_name}' fora do intervalo [{min_val}, {max_val}].")
+    return val
+
+
+def _validate_numeric_id(raw: str, field_name: str) -> str:
+    cleaned = str(raw or "").strip()
+    if not NUMERIC_ID_RE.fullmatch(cleaned):
+        raise ValueError(f"Identificador numérico inválido para '{field_name}'.")
+    return cleaned
+
+
+def _allowed_extra_origins() -> set[str]:
+    extra_raw = os.environ.get("GRAFOPARADA_LIVE_ALLOWED_ORIGINS", "")
+    return {
+        item.strip().rstrip("/").lower()
+        for item in extra_raw.split(",")
+        if item.strip() and item.strip() != "*"
+    }
+
+
+def is_loopback_host(host: str) -> bool:
+    return str(host or "").strip().strip("[]").lower() in LOOPBACK_HOSTS
+
+
+def resolve_live_bind_host() -> str:
+    raw = os.environ.get("GRAFOPARADA_LIVE_HOST", "").strip()
+    return raw or DEFAULT_LIVE_HOST
+
+
+def _is_allowed_local_origin(raw_origin: str) -> str | None:
+    origin = str(raw_origin or "").strip()
+    if not origin or origin == "null":
+        return None
+    try:
+        parsed = urllib.parse.urlsplit(origin)
+    except Exception:
+        return None
+    if parsed.scheme not in ("http", "https") or not parsed.netloc or not parsed.hostname:
+        return None
+    if parsed.path not in ("", "/") or parsed.query or parsed.fragment or parsed.username or parsed.password:
+        return None
+
+    normalized = f"{parsed.scheme}://{parsed.netloc}".lower()
+    if normalized in _allowed_extra_origins():
+        return f"{parsed.scheme}://{parsed.netloc}"
+
+    hostname = parsed.hostname.strip("[]").lower()
+    if hostname in LOOPBACK_HOSTS:
+        return f"{parsed.scheme}://{parsed.netloc}"
+    return None
+
+
+def _is_allowed_host_header(raw_host: str, bound_host: str) -> bool:
+    host_val = str(raw_host or "").strip()
+    if not host_val:
+        return True
+    try:
+        parsed = urllib.parse.urlsplit(f"//{host_val}")
+    except Exception:
+        return False
+    if parsed.path or parsed.query or parsed.fragment or parsed.username or parsed.password or not parsed.hostname:
+        return False
+
+    hostname = parsed.hostname.strip("[]").lower()
+    if hostname in LOOPBACK_HOSTS:
+        return True
+
+    for allowed_origin in _allowed_extra_origins():
+        try:
+            op = urllib.parse.urlsplit(allowed_origin)
+            if op.hostname and op.hostname.strip("[]").lower() == hostname:
+                return True
+        except Exception:
+            continue
+
+    norm_bound = str(bound_host or "").strip().strip("[]").lower()
+    if norm_bound and not is_loopback_host(norm_bound):
+        if hostname == norm_bound:
+            return True
+        if norm_bound in ("0.0.0.0", "::"):
+            try:
+                import ipaddress
+                ipaddress.ip_address(hostname)
+                return True
+            except ValueError:
+                return False
+    return False
+
+
+def _single_qs_param(qs: dict[str, list[str]], key: str, default: str = "") -> str:
+    if key not in qs:
+        return default
+    vals = qs[key]
+    if len(vals) != 1:
+        raise ValueError(f"Parâmetro repetido não permitido: '{key}'.")
+    return vals[0]
+
+
+def _read_exact(rfile, n_bytes: int) -> bytes:
+    if n_bytes <= 0:
+        return b""
+    chunks = []
+    remaining = n_bytes
+    while remaining > 0:
+        piece = rfile.read(remaining)
+        if not piece:
+            break
+        chunks.append(piece)
+        remaining -= len(piece)
+    return b"".join(chunks)
+
+
 class GrafoParadaLiveHandler(SimpleHTTPRequestHandler):
+    timeout = REQUEST_SOCKET_TIMEOUT_S
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(BASE_DIR), **kwargs)
 
     def log_message(self, fmt, *args):
         sys.stdout.write(f"[HTTP] {self.address_string()} - {fmt % args}\n")
 
-    def _send_json(self, payload: dict, status: int = 200):
+    def list_directory(self, path):
+        self._send_json({"ok": False, "error": "directory_listing_forbidden"}, status=403)
+        return None
+
+    def _apply_security_headers(self, allowed_origin: str | None = None, cache_control: str = "no-store, no-cache, must-revalidate"):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cache-Control", cache_control)
+        self.send_header("Vary", "Origin")
+        if allowed_origin:
+            self.send_header("Access-Control-Allow-Origin", allowed_origin)
+
+    def _has_request_body_framing(self) -> bool:
+        return (
+            self.command in ("POST", "PUT", "PATCH")
+            or self.headers.get("Content-Length") is not None
+            or self.headers.get("Transfer-Encoding") is not None
+        )
+
+    def _validate_origin_and_csrf(self) -> tuple[bool, str | None]:
+        close_on_reject = self._has_request_body_framing()
+        server_addr = getattr(self.server, "server_address", (DEFAULT_LIVE_HOST, 8890))
+        bound_host = str(server_addr[0]) if server_addr else DEFAULT_LIVE_HOST
+        host_header = str(self.headers.get("Host") or "").strip()
+        if not _is_allowed_host_header(host_header, bound_host):
+            if close_on_reject:
+                self.close_connection = True
+            self._send_json({"ok": False, "error": "invalid_host"}, status=403)
+            return False, None
+
+        sec_fetch_site = str(self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if sec_fetch_site == "cross-site":
+            if close_on_reject:
+                self.close_connection = True
+            self._send_json({"ok": False, "error": "cross_site_forbidden"}, status=403)
+            return False, None
+
+        raw_origin = str(self.headers.get("Origin") or "").strip()
+        if raw_origin:
+            allowed = _is_allowed_local_origin(raw_origin)
+            if not allowed:
+                if close_on_reject:
+                    self.close_connection = True
+                self._send_json({"ok": False, "error": "invalid_origin"}, status=403)
+                return False, None
+            return True, allowed
+        return True, None
+
+    def _send_json(self, payload: dict, status: int = 200, allowed_origin: str | None = None, extra_headers: dict[str, str] | None = None):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         try:
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self._apply_security_headers(allowed_origin=allowed_origin)
+            if status == 413:
+                self.close_connection = True
+            if self.close_connection:
+                self.send_header("Connection", "close")
+            if extra_headers:
+                for k, v in extra_headers.items():
+                    self.send_header(k, v)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+        except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError, TimeoutError):
+            pass
+
+    def _allowed_methods_for_path(self, path: str) -> str | None:
+        if path in ("/api/live/safety-report", "/api/live/safety-presence"):
+            return "POST, OPTIONS"
+        if path.startswith("/api/live/") and path in (
+            "/api/live/pc-diagnostics",
+            "/api/live/geocode",
+            "/api/live/tts",
+            "/api/live/nearby-stops",
+            "/api/live/safety-corridor",
+            "/api/live/cittamobi-stop",
+            "/api/live/cittamobi-fleet",
+            "/api/live/pytorch-infer",
+            "/api/live/stgcn-corridor",
+        ):
+            return "GET, OPTIONS"
+        if path in ALLOWED_STATIC_PROTOTYPE_PATHS:
+            return "GET, HEAD, OPTIONS"
+        return None
+
+    def _read_bounded_json_body(self, allowed_origin: str | None = None) -> tuple[bool, dict | None]:
+        ctype = str(self.headers.get("Content-Type") or "").strip().lower()
+        media_type = ctype.split(";", 1)[0].strip()
+        if media_type != "application/json":
+            self.close_connection = True
+            self._send_json(
+                {"ok": False, "error": "unsupported_media_type"},
+                status=415,
+                allowed_origin=allowed_origin,
+            )
+            return False, None
+
+        cl_headers = self.headers.get_all("Content-Length") or []
+        te_headers = self.headers.get_all("Transfer-Encoding") or []
+        if len(cl_headers) > 1 or (cl_headers and te_headers):
+            self.close_connection = True
+            self._send_json({"ok": False, "error": "invalid_request"}, status=400, allowed_origin=allowed_origin)
+            return False, None
+
+        try:
+            if te_headers:
+                te = ",".join(str(v) for v in te_headers).strip().lower()
+                if te != "chunked":
+                    self.close_connection = True
+                    self._send_json({"ok": False, "error": "invalid_request"}, status=400, allowed_origin=allowed_origin)
+                    return False, None
+                buf = bytearray()
+                while True:
+                    line = self.rfile.readline(MAX_CHUNK_LINE_BYTES + 1)
+                    if not line or len(line) > MAX_CHUNK_LINE_BYTES or not line.endswith(b"\n"):
+                        self.close_connection = True
+                        self._send_json({"ok": False, "error": "invalid_json"}, status=400, allowed_origin=allowed_origin)
+                        return False, None
+                    size_str = line.split(b";", 1)[0].strip()
+                    if not CHUNK_SIZE_RE.fullmatch(size_str):
+                        self.close_connection = True
+                        self._send_json({"ok": False, "error": "invalid_json"}, status=400, allowed_origin=allowed_origin)
+                        return False, None
+                    chunk_size = int(size_str, 16)
+                    if chunk_size == 0:
+                        for _ in range(MAX_CHUNK_TRAILER_LINES + 1):
+                            tline = self.rfile.readline(MAX_CHUNK_LINE_BYTES + 1)
+                            if not tline or len(tline) > MAX_CHUNK_LINE_BYTES or not tline.endswith(b"\n"):
+                                self.close_connection = True
+                                self._send_json({"ok": False, "error": "invalid_json"}, status=400, allowed_origin=allowed_origin)
+                                return False, None
+                            if tline in (b"\r\n", b"\n"):
+                                break
+                        else:
+                            self.close_connection = True
+                            self._send_json({"ok": False, "error": "invalid_json"}, status=400, allowed_origin=allowed_origin)
+                            return False, None
+                        break
+                    if len(buf) + chunk_size > MAX_LIVE_JSON_BODY_BYTES:
+                        self.close_connection = True
+                        self._send_json(
+                            {"ok": False, "error": "payload_too_large", "max_bytes": MAX_LIVE_JSON_BODY_BYTES},
+                            status=413,
+                            allowed_origin=allowed_origin,
+                        )
+                        return False, None
+                    chunk_data = _read_exact(self.rfile, chunk_size)
+                    if len(chunk_data) != chunk_size:
+                        self.close_connection = True
+                        self._send_json({"ok": False, "error": "invalid_json"}, status=400, allowed_origin=allowed_origin)
+                        return False, None
+                    crlf = _read_exact(self.rfile, 2)
+                    if crlf != b"\r\n":
+                        self.close_connection = True
+                        self._send_json({"ok": False, "error": "invalid_json"}, status=400, allowed_origin=allowed_origin)
+                        return False, None
+                    buf.extend(chunk_data)
+                raw_bytes = bytes(buf)
+            elif cl_headers:
+                raw_cl = str(cl_headers[0]).strip()
+                if not CONTENT_LENGTH_RE.fullmatch(raw_cl):
+                    self.close_connection = True
+                    self._send_json({"ok": False, "error": "invalid_request"}, status=400, allowed_origin=allowed_origin)
+                    return False, None
+                content_len = int(raw_cl)
+                if content_len <= 0:
+                    self._send_json(
+                        {"ok": False, "error": "invalid_request", "message": "Corpo JSON obrigatório."},
+                        status=400,
+                        allowed_origin=allowed_origin,
+                    )
+                    return False, None
+                if content_len > MAX_LIVE_JSON_BODY_BYTES:
+                    self.close_connection = True
+                    self._send_json(
+                        {"ok": False, "error": "payload_too_large", "max_bytes": MAX_LIVE_JSON_BODY_BYTES},
+                        status=413,
+                        allowed_origin=allowed_origin,
+                    )
+                    return False, None
+                raw_bytes = _read_exact(self.rfile, content_len)
+                if len(raw_bytes) != content_len:
+                    self.close_connection = True
+                    self._send_json({"ok": False, "error": "invalid_json"}, status=400, allowed_origin=allowed_origin)
+                    return False, None
+            else:
+                self._send_json(
+                    {"ok": False, "error": "invalid_request", "message": "Corpo JSON obrigatório."},
+                    status=400,
+                    allowed_origin=allowed_origin,
+                )
+                return False, None
+        except TimeoutError:
+            self.close_connection = True
+            self._send_json({"ok": False, "error": "request_timeout"}, status=408, allowed_origin=allowed_origin)
+            return False, None
+        except OSError:
+            self.close_connection = True
+            return False, None
+
+        if not raw_bytes.strip():
+            self._send_json(
+                {"ok": False, "error": "invalid_request", "message": "Corpo JSON obrigatório."},
+                status=400,
+                allowed_origin=allowed_origin,
+            )
+            return False, None
+        try:
+            parsed = json.loads(raw_bytes.decode("utf-8"))
+        except Exception:
+            self._send_json({"ok": False, "error": "invalid_json"}, status=400, allowed_origin=allowed_origin)
+            return False, None
+        if not isinstance(parsed, dict) or not parsed:
+            self._send_json({"ok": False, "error": "invalid_request"}, status=400, allowed_origin=allowed_origin)
+            return False, None
+        return True, parsed
+
+    def do_HEAD(self):
+        parsed = urllib.parse.urlparse(self.path)
+        ok_origin, allowed_origin = self._validate_origin_and_csrf()
+        if not ok_origin:
+            return
+        if parsed.path in ALLOWED_STATIC_PROTOTYPE_PATHS:
+            html_file = BASE_DIR / "prototipo_grafoparada.html"
+            if html_file.is_file():
+                try:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self._apply_security_headers(allowed_origin=allowed_origin)
+                    self.send_header("Content-Length", str(html_file.stat().st_size))
+                    self.end_headers()
+                except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
+                    pass
+                return
+        if parsed.path.startswith("/api/live/") and self._allowed_methods_for_path(parsed.path):
+            self._send_method_not_allowed(parsed.path, allowed_origin=allowed_origin)
+            return
+        self.send_response(404)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self._apply_security_headers(allowed_origin=allowed_origin)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_OPTIONS(self):
+        parsed = urllib.parse.urlparse(self.path)
+        ok, allowed_origin = self._validate_origin_and_csrf()
+        if not ok:
+            return
+        allowed_methods = self._allowed_methods_for_path(parsed.path)
+        if not allowed_methods:
+            self._send_json({"ok": False, "error": "not_found"}, status=404, allowed_origin=allowed_origin)
+            return
+        try:
+            self.send_response(204)
+            self.send_header("Allow", allowed_methods)
+            self._apply_security_headers(allowed_origin=allowed_origin)
+            if allowed_origin:
+                self.send_header("Access-Control-Allow-Methods", allowed_methods)
+                self.send_header("Access-Control-Allow-Headers", "Content-Type")
+                self.send_header("Access-Control-Max-Age", "600")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
         except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
             pass
 
+    def _send_method_not_allowed(self, parsed_path: str, allowed_origin: str | None = None):
+        allowed_methods = self._allowed_methods_for_path(parsed_path)
+        if not allowed_methods:
+            self._send_json({"ok": False, "error": "not_found"}, status=404, allowed_origin=allowed_origin)
+            return
+        self._send_json(
+            {"ok": False, "error": "method_not_allowed"},
+            status=405,
+            allowed_origin=allowed_origin,
+            extra_headers={"Allow": allowed_methods},
+        )
+
+    def do_PUT(self):
+        parsed = urllib.parse.urlparse(self.path)
+        ok_origin, allowed_origin = self._validate_origin_and_csrf()
+        if not ok_origin:
+            return
+        if self._has_request_body_framing():
+            self.close_connection = True
+        self._send_method_not_allowed(parsed.path, allowed_origin=allowed_origin)
+
+    def do_DELETE(self):
+        parsed = urllib.parse.urlparse(self.path)
+        ok_origin, allowed_origin = self._validate_origin_and_csrf()
+        if not ok_origin:
+            return
+        self._send_method_not_allowed(parsed.path, allowed_origin=allowed_origin)
+
+    def do_PATCH(self):
+        parsed = urllib.parse.urlparse(self.path)
+        ok_origin, allowed_origin = self._validate_origin_and_csrf()
+        if not ok_origin:
+            return
+        if self._has_request_body_framing():
+            self.close_connection = True
+        self._send_method_not_allowed(parsed.path, allowed_origin=allowed_origin)
+
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        ok_origin, allowed_origin = self._validate_origin_and_csrf()
+        if not ok_origin:
+            return
+        allowed_methods = self._allowed_methods_for_path(parsed.path)
+        if not allowed_methods:
+            self.close_connection = True
+            self._send_json({"ok": False, "error": "not_found"}, status=404, allowed_origin=allowed_origin)
+            return
+        if parsed.path not in ("/api/live/safety-report", "/api/live/safety-presence"):
+            self.close_connection = True
+            self._send_method_not_allowed(parsed.path, allowed_origin=allowed_origin)
+            return
+
+        ok_body, body = self._read_bounded_json_body(allowed_origin=allowed_origin)
+        if not ok_body or body is None:
+            return
+
+        try:
+            engine = get_engine()
+            if parsed.path == "/api/live/safety-report":
+                try:
+                    unknown_keys = set(body.keys()) - ALLOWED_SAFETY_REPORT_KEYS
+                    if unknown_keys:
+                        raise ValueError("Campos não permitidos no payload.")
+                    stop_id = body.get("stop_id", "030192")
+                    cat = body.get("category", "ROUBO_CELULAR")
+                    desc = body.get("desc", "")
+                    if not isinstance(stop_id, str) or not isinstance(cat, str) or not isinstance(desc, str):
+                        raise ValueError("Campos de relato devem ser strings válidas.")
+                    has_functional_field = (
+                        "category" in body
+                        or ("stop_id" in body and bool(stop_id.strip()))
+                        or ("desc" in body and bool(desc.strip()))
+                    )
+                    if not has_functional_field:
+                        raise ValueError("Informe ao menos um campo funcional válido.")
+                    res = engine.register_safety_report(stop_id, cat, desc)
+                    self._send_json(res, allowed_origin=allowed_origin)
+                except ValueError as exc:
+                    self._send_json(
+                        {"ok": False, "error": "invalid_parameters", "message": str(exc)},
+                        status=400,
+                        allowed_origin=allowed_origin,
+                    )
+                return
+
+            if parsed.path == "/api/live/safety-presence":
+                try:
+                    unknown_keys = set(body.keys()) - ALLOWED_SAFETY_PRESENCE_KEYS
+                    if unknown_keys:
+                        raise ValueError("Campos não permitidos no payload.")
+                    stop_id = body.get("stop_id", "030192")
+                    if not isinstance(stop_id, str):
+                        raise ValueError("Campo 'stop_id' deve ser string.")
+                    raw_delta = body.get("delta", 1)
+                    if isinstance(raw_delta, bool):
+                        raise ValueError("Campo 'delta' inválido.")
+                    delta = _parse_bounded_int(str(raw_delta), "delta", -MAX_PRESENCE_DELTA, MAX_PRESENCE_DELTA)
+                    has_functional_field = "delta" in body or ("stop_id" in body and bool(stop_id.strip()))
+                    if not has_functional_field:
+                        raise ValueError("Informe ao menos um campo funcional válido.")
+                    res = engine.update_presence_count(stop_id, delta)
+                    self._send_json(res, allowed_origin=allowed_origin)
+                except ValueError as exc:
+                    self._send_json(
+                        {"ok": False, "error": "invalid_parameters", "message": str(exc)},
+                        status=400,
+                        allowed_origin=allowed_origin,
+                    )
+                return
+        except Exception:
+            self._send_json({"ok": False, "error": "internal_error"}, status=500, allowed_origin=allowed_origin)
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
-        qs = urllib.parse.parse_qs(parsed.query)
-
-        # 000. Endpoint Live PC Diagnostics (IP Geolocation & Hardware Check)
-        if parsed.path == "/api/live/pc-diagnostics":
-            try:
-                req = urllib.request.Request("https://ipinfo.io/json", headers={"User-Agent": "curl/7.68.0"})
-                with urllib.request.urlopen(req, timeout=3.5) as r:
-                    ip_data = json.loads(r.read().decode("utf-8"))
-            except Exception:
-                ip_data = {"ip": "177.200.245.197", "city": "Tamandaré / Rio Formoso", "org": "AS263073 DTEL TELECOM"}
-            self._send_json({
-                "public_ip": ip_data.get("ip", "177.200.245.197"),
-                "isp_org": ip_data.get("org", "AS263073 DTEL TELECOM"),
-                "ip_city": ip_data.get("city", "Tamandaré / Litoral Sul"),
-                "ip_region": ip_data.get("region", "Pernambuco"),
-                "ip_loc": ip_data.get("loc", "-8.7563,-35.0999"),
-                "hardware_gps": "Ausente no PC (Windows Location: NaN / NoData)",
-                "japaratinga_cause": "A operadora DTEL TELECOM atende o litoral sul pernambucano e alagoano. O bloco de IPs públicos da DTEL está registrado na infraestrutura regional entre Tamandaré, Rio Formoso e a divisa com Alagoas (Japaratinga).",
-                "recommended_fix": "No desktop/notebook, utilize a busca direta por rua ou o botão 📍 Camela (PE-60), pois o PC não possui receptor GNSS de satélite."
-            })
+        qs = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+        ok_origin, allowed_origin = self._validate_origin_and_csrf()
+        if not ok_origin:
             return
+
+        if parsed.path in ("/api/live/safety-report", "/api/live/safety-presence"):
+            self._send_method_not_allowed(parsed.path, allowed_origin=allowed_origin)
+            return
+
+        if parsed.path.startswith("/api/live/"):
+            try:
+                handled = self._dispatch_live_get(parsed.path, qs, allowed_origin)
+                if handled:
+                    return
+            except Exception:
+                self._send_json({"ok": False, "error": "internal_error"}, status=500, allowed_origin=allowed_origin)
+                return
+
+        # 9. Allowlist estrita para o protótipo HTML (bloqueia acesso a .py, .db, .venv e listagem de diretório)
+        if parsed.path in ALLOWED_STATIC_PROTOTYPE_PATHS:
+            html_file = BASE_DIR / "prototipo_grafoparada.html"
+            if html_file.is_file():
+                body = html_file.read_bytes()
+                try:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self._apply_security_headers(allowed_origin=allowed_origin)
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
+                    pass
+                return
+
+        self._send_json({"ok": False, "error": "not_found"}, status=404, allowed_origin=allowed_origin)
+
+    def _dispatch_live_get(self, path: str, qs: dict[str, list[str]], allowed_origin: str | None) -> bool:
+        # 000. Endpoint Live PC Diagnostics (IP Geolocation & Hardware Check)
+        if path == "/api/live/pc-diagnostics":
+            ip_data: dict = {}
+            if os.environ.get("GRAFOPARADA_LIVE_OFFLINE", "").strip() != "1":
+                try:
+                    _, raw_ip = _safe_urlopen_read(
+                        "https://ipinfo.io/json",
+                        headers={"User-Agent": "GrafoParada-LocalResearch/6.1"},
+                        timeout=3.5,
+                    )
+                    parsed_ip = json.loads(raw_ip.decode("utf-8", errors="ignore"))
+                    if isinstance(parsed_ip, dict):
+                        ip_data = parsed_ip
+                except Exception:
+                    ip_data = {}
+            self._send_json(
+                {
+                    "public_ip": ip_data.get("ip", "unavailable"),
+                    "isp_org": ip_data.get("org", "offline_or_unavailable"),
+                    "ip_city": ip_data.get("city", "Indisponível (modo local/offline)"),
+                    "ip_region": ip_data.get("region", "Pernambuco"),
+                    "ip_loc": ip_data.get("loc", ""),
+                    "hardware_gps": "Ausente no PC (Windows Location: NaN / NoData)",
+                    "japaratinga_cause": "Sem receptor GNSS no desktop/notebook, provedores regionais podem mapear GeoIP para outra cidade do litoral.",
+                    "recommended_fix": "No desktop/notebook, utilize a busca direta por rua ou o botão 📍 Camela (PE-60), pois o PC não possui receptor GNSS de satélite.",
+                },
+                allowed_origin=allowed_origin,
+            )
+            return True
 
         # 00. Endpoint Live Address & Place Search (`/api/live/geocode?q=...`)
-        if parsed.path == "/api/live/geocode":
-            q = qs.get("q", [""])[0]
-            results = forward_geocode_osm(q)
-            self._send_json({"query": q, "results": results})
-            return
+        if path == "/api/live/geocode":
+            try:
+                q = _single_qs_param(qs, "q", "")
+                results = forward_geocode_osm(q)
+                self._send_json({"query": q.strip(), "results": results}, allowed_origin=allowed_origin)
+            except ValueError as exc:
+                self._send_json(
+                    {"ok": False, "error": "invalid_parameters", "message": str(exc)},
+                    status=400,
+                    allowed_origin=allowed_origin,
+                )
+            return True
 
         # 0. Endpoint Live Neural TTS PT-BR (`/api/live/tts?text=...&voice=pt-BR-FranciscaNeural`)
-        if parsed.path == "/api/live/tts":
-            text = qs.get("text", ["Oi! GrafoParada ativo no bolso."])[0]
-            voice = qs.get("voice", ["pt-BR-FranciscaNeural"])[0]
+        if path == "/api/live/tts":
             try:
-                mp3 = synthesize_neural_ptbr(text, voice)
+                raw_text = _single_qs_param(qs, "text", "Oi! GrafoParada ativo no bolso.")
+                raw_voice = _single_qs_param(qs, "voice", "pt-BR-FranciscaNeural")
+                mp3 = synthesize_neural_ptbr(raw_text, raw_voice)
                 self.send_response(200)
                 self.send_header("Content-Type", "audio/mpeg")
                 self.send_header("Accept-Ranges", "bytes")
-                self.send_header("Cache-Control", "public, max-age=3600")
-                self.send_header("Access-Control-Allow-Origin", "*")
+                self._apply_security_headers(allowed_origin=allowed_origin, cache_control="private, max-age=3600")
                 self.send_header("Content-Length", str(len(mp3)))
                 self.end_headers()
                 try:
                     self.wfile.write(mp3)
                 except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
                     pass
-            except Exception as e:
-                try:
-                    self._send_json({"error": str(e)}, status=500)
-                except Exception:
-                    pass
-            return
+            except ValueError as exc:
+                code_err = str(exc) if str(exc) in ("invalid_voice", "invalid_text") else "invalid_parameters"
+                self._send_json(
+                    {"ok": False, "error": code_err},
+                    status=400,
+                    allowed_origin=allowed_origin,
+                )
+            except TimeoutError:
+                self._send_json(
+                    {"ok": False, "error": "tts_timeout"},
+                    status=503,
+                    allowed_origin=allowed_origin,
+                )
+            except RuntimeError as exc:
+                msg = str(exc)
+                if msg == "edge_tts_unavailable":
+                    err_code = "tts_unavailable"
+                elif msg == "tts_busy":
+                    err_code = "tts_busy"
+                elif msg == "tts_audio_too_large":
+                    err_code = "tts_audio_too_large"
+                else:
+                    err_code = "tts_synthesis_failed"
+                self._send_json(
+                    {"ok": False, "error": err_code},
+                    status=503,
+                    allowed_origin=allowed_origin,
+                )
+            except Exception:
+                self._send_json(
+                    {"ok": False, "error": "tts_synthesis_failed"},
+                    status=503,
+                    allowed_origin=allowed_origin,
+                )
+            return True
 
         # 1. Endpoint Live Nearby Stops Radar (`/api/live/nearby-stops?lat=...&lon=...`)
-        if parsed.path == "/api/live/nearby-stops":
-            lat = float(qs.get("lat", ["-8.304950"])[0])
-            lon = float(qs.get("lon", ["-35.021420"])[0])
-            top_k = int(qs.get("k", ["6"])[0])
-            res = ENGINE.scan_nearby_stops(lat, lon, top_k=top_k)
-            self._send_json(res)
-            return
+        if path == "/api/live/nearby-stops":
+            try:
+                lat = _parse_finite_float(_single_qs_param(qs, "lat", "-8.304950"), "lat", -90.0, 90.0)
+                lon = _parse_finite_float(_single_qs_param(qs, "lon", "-35.021420"), "lon", -180.0, 180.0)
+                top_k = _parse_bounded_int(_single_qs_param(qs, "k", "6"), "k", 1, MAX_NEARBY_TOP_K)
+            except ValueError as exc:
+                self._send_json(
+                    {"ok": False, "error": "invalid_parameters", "message": str(exc)},
+                    status=400,
+                    allowed_origin=allowed_origin,
+                )
+                return True
+            res = get_engine().scan_nearby_stops(lat, lon, top_k=top_k)
+            self._send_json(res, allowed_origin=allowed_origin)
+            return True
 
         # 2. Endpoint Live Safety & Presence Corridor (`/api/live/safety-corridor`)
-        if parsed.path == "/api/live/safety-corridor":
-            res = ENGINE.get_safety_corridor_overview()
-            self._send_json(res)
-            return
-
-        # 3. Endpoint Live Collaborative Safety Report (`/api/live/safety-report`)
-        if parsed.path == "/api/live/safety-report":
-            stop_id = qs.get("stop_id", ["030192"])[0]
-            cat = qs.get("category", ["ROUBO_CELULAR"])[0]
-            desc = qs.get("desc", [""])[0]
-            res = ENGINE.register_safety_report(stop_id, cat, desc)
-            self._send_json(res)
-            return
-
-        # 4. Endpoint Live Presence Counter Simulation (`/api/live/safety-presence`)
-        if parsed.path == "/api/live/safety-presence":
-            stop_id = qs.get("stop_id", ["030192"])[0]
-            delta = int(qs.get("delta", ["1"])[0])
-            res = ENGINE.update_presence_count(stop_id, delta)
-            self._send_json(res)
-            return
+        if path == "/api/live/safety-corridor":
+            res = get_engine().get_safety_corridor_overview()
+            self._send_json(res, allowed_origin=allowed_origin)
+            return True
 
         # 5. Endpoint Live Cittamobi Stop Prediction (`prediction/stop/{id}?a=202`)
-        if parsed.path == "/api/live/cittamobi-stop":
-            stop_id = qs.get("stop_id", ["2966773"])[0]
-            service_id = qs.get("service_id", ["9655998"])[0]
+        if path == "/api/live/cittamobi-stop":
+            try:
+                stop_id = _validate_numeric_id(_single_qs_param(qs, "stop_id", "2966773"), "stop_id")
+                service_id = _validate_numeric_id(_single_qs_param(qs, "service_id", "9655998"), "service_id")
+            except ValueError as exc:
+                self._send_json(
+                    {"ok": False, "error": "invalid_parameters", "message": str(exc)},
+                    status=400,
+                    allowed_origin=allowed_origin,
+                )
+                return True
             stop_res = proxy_cittamobi_live(f"prediction/stop/{stop_id}?a=202")
             veh_res = proxy_cittamobi_live(f"vehicles/service/{service_id}")
-            self._send_json({
-                "stop_query": stop_res,
-                "service_vehicles_query": veh_res,
-            })
-            return
+            self._send_json(
+                {
+                    "stop_query": stop_res,
+                    "service_vehicles_query": veh_res,
+                },
+                allowed_origin=allowed_origin,
+            )
+            return True
 
         # 6. Endpoint Live Cittamobi Fleet Audit across PE-60 Lines
-        if parsed.path == "/api/live/cittamobi-fleet":
+        if path == "/api/live/cittamobi-fleet":
             lines = [
                 ("0178 Ida", 9655998),
                 ("0178 Volta", 9655999),
@@ -1333,45 +2177,47 @@ class GrafoParadaLiveHandler(SimpleHTTPRequestHandler):
                     "active_vehicles": len(vehs) if isinstance(vehs, list) else 0,
                     "raw_response": vehs,
                 })
-            self._send_json({
-                "queried_at": time.strftime("%H:%M:%S", time.localtime()),
-                "results": results,
-            })
-            return
+            self._send_json(
+                {
+                    "queried_at": time.strftime("%H:%M:%S", time.localtime()),
+                    "results": results,
+                },
+                allowed_origin=allowed_origin,
+            )
+            return True
 
         # 7. Endpoint Live PyTorch ResSensorNetV2 + KinematicStopFSM_V3 Inference
-        if parsed.path == "/api/live/pytorch-infer":
-            scenario = qs.get("scenario", ["ALIGHTING"])[0]
-            res = ENGINE.infer_live_trajectory(scenario)
-            self._send_json(res)
-            return
+        if path == "/api/live/pytorch-infer":
+            try:
+                scenario = _single_qs_param(qs, "scenario", "ALIGHTING")
+                res = get_engine().infer_live_trajectory(scenario)
+                self._send_json(res, allowed_origin=allowed_origin)
+            except ValueError as exc:
+                self._send_json(
+                    {"ok": False, "error": "invalid_parameters", "message": str(exc)},
+                    status=400,
+                    allowed_origin=allowed_origin,
+                )
+            return True
 
         # 8. Endpoint Live PyTorch STGCN 20-Node Corridor Inference
-        if parsed.path == "/api/live/stgcn-corridor":
-            seq = int(qs.get("seq", ["11"])[0])
-            wait_m = float(qs.get("wait", ["38.0"])[0])
-            abn_c = int(qs.get("abn", ["14"])[0])
-            res = ENGINE.infer_live_stgcn_corridor(seq, wait_m, abn_c)
-            self._send_json(res)
-            return
+        if path == "/api/live/stgcn-corridor":
+            try:
+                seq = _parse_bounded_int(_single_qs_param(qs, "seq", "11"), "seq", 1, 20)
+                wait_m = _parse_finite_float(_single_qs_param(qs, "wait", "38.0"), "wait", 0.0, 1440.0)
+                abn_c = _parse_bounded_int(_single_qs_param(qs, "abn", "14"), "abn", 0, 500)
+            except ValueError as exc:
+                self._send_json(
+                    {"ok": False, "error": "invalid_parameters", "message": str(exc)},
+                    status=400,
+                    allowed_origin=allowed_origin,
+                )
+                return True
+            res = get_engine().infer_live_stgcn_corridor(seq, wait_m, abn_c)
+            self._send_json(res, allowed_origin=allowed_origin)
+            return True
 
-        # 9. Serve prototipo_grafoparada.html directly for `/`, `/index.html`, `/prototipo_grafoparada.html` or any HTML path
-        if parsed.path in ("/", "/index.html", "/prototipo_grafoparada.html", "/code/grafoparada_tec/prototipo_grafoparada.html"):
-            html_file = BASE_DIR / "prototipo_grafoparada.html"
-            if html_file.exists():
-                body = html_file.read_bytes()
-                try:
-                    self.send_response(200)
-                    self.send_header("Content-Type", "text/html; charset=utf-8")
-                    self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
-                    self.send_header("Content-Length", str(len(body)))
-                    self.end_headers()
-                    self.wfile.write(body)
-                except (ConnectionResetError, BrokenPipeError, ConnectionAbortedError):
-                    pass
-                return
-
-        super().do_GET()
+        return False
 
 
 class ExclusiveThreadingHTTPServer(ThreadingHTTPServer):
@@ -1379,12 +2225,19 @@ class ExclusiveThreadingHTTPServer(ThreadingHTTPServer):
 
 
 def main():
+    get_engine()
+    host = resolve_live_bind_host()
     port = int(os.environ.get("PORT", "8890"))
-    server = ExclusiveThreadingHTTPServer(("0.0.0.0", port), GrafoParadaLiveHandler)
+    server = ExclusiveThreadingHTTPServer((host, port), GrafoParadaLiveHandler)
     print(f"\n==========================================================================")
-    print(f" [ONLINE] Console GrafoParada v6.0 em Tempo Real:")
+    print(f" [ONLINE] Console GrafoParada v6.0 em Tempo Real (Research Server):")
+    print(f" -> Bind:   {host}:{port}")
     print(f" -> Local:  http://localhost:{port}/prototipo_grafoparada.html")
-    print(f" -> Celular (Wi-Fi LAN): http://192.168.1.13:{port}/prototipo_grafoparada.html")
+    if not is_loopback_host(host):
+        print(
+            f" -> AVISO DE REDE: bind não-loopback ({host}) ativo via GRAFOPARADA_LIVE_HOST. "
+            f"Clientes não-browser na rede podem chamar /api/live/* sem autenticação."
+        )
     print(f"==========================================================================\n")
     server.serve_forever()
 
