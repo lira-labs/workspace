@@ -38,23 +38,26 @@ Estado verificado em `27/11/2026` (`98/98` testes Python aprovados, `47/47` test
 
 ---
 
-### Fase 2 — Previsão Real (`t + 30 min`), Saída do `INCONCLUSIVO` e Loop Contínuo da Laya
-**Objetivo:** Transformar a IA de um detector apenas do instante atual (`t = -1`) com feedback passivo em um sistema que prevê adiante (`t + 15` / `t + 30 min`) e aprende de verdade com erros reais da Laya e observações do app.
+### Fase 2 — Previsão Real (`t + 30 min`), Benchmark Aberto `GTFS-RT` & Loop Contínuo da Laya
+**Objetivo:** Transformar a IA de um detector apenas do instante atual (`t = -1`) com feedback passivo em um sistema que prevê adiante (`t + 15` / `t + 30 min`), é testado em **telemetria contínua real aberta (`GTFS-Realtime`) contra competidores reprodutíveis** e aprende com erros reais da Laya.
 
-1. **Evoluir de `t = -1` para previsão futura (`t + 15` / `t + 30 min`):**
-   - Estender o avaliador científico para prever atraso/fila em horizonte futuro (`t + 30 min`), preservando separação estrita treino/teste (`z-score` congelado e zero vazamento de futuro).
-2. **Resolver o `INCONCLUSIVO` estatístico sem ajustar limiar pós-hoc:**
+1. **Benchmark externo em telemetria contínua real (`MobilityData` / `GTFS-Realtime`) — sem depender de servidor fechado do CTM:**
+   - Consumir feeds públicos reais (`VehiclePositions.pb` e `TripUpdates.pb`) via catálogo [MobilityData/mobility-database-catalogs](https://github.com/MobilityData/mobility-database-catalogs) e decodificadores [MobilityData/gtfs-realtime-bindings](https://github.com/MobilityData/gtfs-realtime-bindings) (mantendo separação geográfica explícita entre RMR/PE-60 e benchmark externo).
+   - Usar [`kevinwinsper/rt2gtfs`](https://github.com/kevinwinsper/rt2gtfs) para reconstruir os horários reais observados (*ground truth* de chegada por parada) a partir de snapshots de `VehiclePositions.pb`.
+2. **Competidores científicos abertos e reproduzíveis para previsão `t + 15` / `t + 30 min`:**
+   - Comparar o GrafoParada (`ST-GCN + Trava Híbrida`) lado a lado com o baseline aberto não-neural de 3 camadas [`Garridoparrayeray/bide-eta`](https://github.com/Garridoparrayeray/bide-eta) ([Zenodo `10.5281/zenodo.24286302`](https://doi.org/10.5281/zenodo.24286302)) e *baselines* multi-resolução sobre os mesmos feeds `GTFS + GTFS-RT` (preservando separação estrita treino/teste e zero vazamento de futuro).
+3. **Resolver o `INCONCLUSIVO` estatístico sem ajustar limiar pós-hoc:**
    - Congelar novo protocolo com **amostra maior de choques graves** para estreitar o IC 95% de Clopper–Pearson e investigar o comportamento na fronteira `38–42 min` (onde `3/60` casos falharam por ruído GPS `±1,5 min`).
-3. **Fechar o loop de aprendizado real (`db_manager.py` $\rightarrow$ `treinar_modelo_continuo.py` $\rightarrow$ `real_transit_engine.js`):**
+4. **Fechar o loop de aprendizado real (`db_manager.py` $\rightarrow$ `treinar_modelo_continuo.py` $\rightarrow$ `real_transit_engine.js`):**
    - Criar rotina determinística que consolide os registros de `laya_query_feedback` (perguntas reais mal interpretadas pela Laya) e gere candidatos revisáveis de aliases/regras + casos de regressão em `test_e2e_e_motor.py`.
    - Alimentar o retreino contínuo com séries acumuladas de `demand_observations` reais (com rotulagem explícita de proveniência separando dado real de sintético).
 
-**Critério de pronto da Fase 2:** protocolo congelado para `t + 30 min` executado com relatório JSON/CSV + pipeline automatizado de triagem de `laya_query_feedback` coberto por testes.
+**Critério de pronto da Fase 2:** protocolo congelado para `t + 30 min` com dados reais `GTFS-RT` + competidor aberto (`bide-eta`) executado com relatório JSON/CSV + pipeline automatizado de triagem de `laya_query_feedback` coberto por testes.
 
 ---
 
 ### Fase 3 — Motor de Realocação de Frota `v2` (Superar o `CAIU` da `v1.0`)
-**Objetivo:** Corrigir as causas reais que derrubaram a política `P1` na `v1.0` antes de expor qualquer recomendação operacional de frota na Central CTM.
+**Objetivo:** Corrigir as causas reais que derrubaram a política `P1` na `v1.0` e comparar o controle defensivo do GrafoParada contra algoritmos abertos da literatura antes de expor recomendações na Central CTM.
 
 1. **Proteção preditiva na linha doadora (`139`):**
    - Na `v1.0`, `P1` olhava apenas a média recente de ocupação da `139` e ainda realocou `20/25` vezes em `demanda_elevada_doadora`, causando `+1,6556` abandonos extras (acima do teto `1,0`).
@@ -62,9 +65,9 @@ Estado verificado em `27/11/2026` (`98/98` testes Python aprovados, `47/47` test
 2. **Medir omissões incrementais na volta vs. `B0`:**
    - As `5` omissões na volta (`SCN-112, 117, 118, 119, 121`) já ocorriam no baseline `B0` sem realocação.
    - No protocolo `v2`, separar explicitamente `volta_trips_missed_delta_vs_B0 == 0` para não punir a política por falha exógena já presente na operação base.
-3. **Definir o papel real de `C4` (ou simplificar por parcimônia):**
-   - Na `v1.0`, `P1` e `P1_sem_C4` tiveram diferença `0,0000` em todas as métricas porque a espera/fila já disparava no mesmo passo.
-   - Na `v2`, testar se `C4` antecipa corretamente choques nascentes antes do estouro de fila; se o ganho incremental continuar nulo, aplicar parcimônia e remover complexidade desnecessária.
+3. **Definir o papel real de `C4` e comparar contra competidores abertos de controle/frota:**
+   - Na `v1.0`, `P1` e `P1_sem_C4` tiveram diferença `0,0000` em todas as métricas porque a espera/fila já disparava no mesmo passo. Na `v2`, testar se `C4` antecipa choques nascentes ou aplicar parcimônia.
+   - Usar como referência comparativa aberta de simulação/controle os repositórios [`erzhu419/Categorical-Feature-SAC-in-bus-simulation`](https://github.com/erzhu419/Categorical-Feature-SAC-in-bus-simulation) e [`Minyu-Shen/OGMAC`](https://github.com/Minyu-Shen/OGMAC).
 4. **Exposição segura na Central CTM (`code/grafoparada_web/`):**
    - Só integrar sugestões de realocação na interface da Central CTM quando o protocolo `v2` congelado obtiver veredito `PASSOU` e com selo explícito separando simulação de telemetria real.
 

@@ -4,9 +4,9 @@
 ---
 
 ## 📌 Metadados da Última Sessão
-- **Última Atualização:** 27/11/2026 15:15
+- **Última Atualização:** 27/11/2026 19:55
 - **Data da Apresentação:** Seminário Iteração 3 (`sem3`: *Como vai ser o teste*) / Tópicos Avançados em IA (AI4Good) / UFRPE
-- **Branch Ativo:** `main` (unificada com `chore/mission-02-v3.9-audit`, experimentos oficiais `sem3` e realocação de frota v1.0 + 3 sensibilidades, roteiro `va2/sem3.md` com as 4 frases do aluno e deck Canva `.pptx` · `https://grafoparadaweb.vercel.app`)
+- **Branch Ativo:** `main` (SEM3 + realocação v1.0 + roteiro de código `docs/ROADMAP_CONCLUSAO_CODIGO.md` + Rodada 1 `vercel.json` C-04 headers validada no Chrome Headless · `https://grafoparadaweb.vercel.app`)
 - **Repositórios GitHub:** [lira-labs/workspace](https://github.com/lira-labs/workspace.git)
 - **Harness Principal:** Google Antigravity (Turbo Mode)
 - **Harness de Contingência:** OpenCode (`core/harness/FAILOVER.md`)
@@ -46,6 +46,11 @@
 - **Roteiro & Deck Oficial SEM3 (`va2/sem3.md`, `va2/gerar_pptx_sem3.py`, `GrafoParada_Sem3_CauaLira.pptx`):**
   - As **4 frases sem IA** foram escritas literalmente pelo aluno em `va2/sem3.md`.
   - Deck 16:9 de 6 slides reconstruído seguindo a estética dos modelos Canva do autor (fotos reais JC Imagem em P&B com crédito + gráficos SVG via Chrome dos JSONs oficiais), exportado em `va2/`, `code/grafoparada_web/` e Google Drive.
+- **Rodada 1 do Roadmap de Código (`docs/ROADMAP_CONCLUSAO_CODIGO.md`, 27/11/2026 19:55):**
+  - Adicionados cabeçalhos HTTP defensivos (`C-04`) em `code/grafoparada_web/vercel.json` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), payment=(), usb=(), geolocation=(self), microphone=(self)`).
+  - Auditoria Chrome CDP (`390×844` / `1280×800`, 16 capturas): **APROVADO** (`0` overflowX, `0` consoleErrors, `0` jsExceptions).
+  - Atualizado `docs/ROADMAP_CONCLUSAO_CODIGO.md` com benchmark externo aberto `GTFS-RT` (`MobilityData`) + repositórios competidores verificados (`kevinwinsper/rt2gtfs`, `Garridoparrayeray/bide-eta`, `erzhu419/Categorical-Feature-SAC-in-bus-simulation`, `Minyu-Shen/OGMAC`).
+  - Pendência identificada no painel Vercel: `GRAFOPARADA_SYNC_TOKEN` configurada apenas em `Preview` (pendente espelhar em `Production`).
 - **Pendências Humanas Restantes para o SEM3:**
   - Cronometrar 2 passadas em voz alta (`5 a 7 min`) em `va2/sem3.md` e executar o ensaio cético em conversa nova.
 
