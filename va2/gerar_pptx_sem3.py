@@ -531,20 +531,31 @@ def build_deck():
     _add_textbox(
         s1,
         7.35,
+        4.55,
         4.65,
-        4.65,
-        1.85,
+        2.25,
         [
             {
                 "runs": [(
-                    "Por que a ST-GCN pura suavizou um choque de 45 min para 14,3 min no sem2 — e como testamos C1–C4 sem shock_node em 180 cenários pareados.",
+                    "Competidor: C3 (ST-GCN pura), que suavizou um choque de 45 min para 14,3 min no sem2. Baselines: C1 (t-1) e C2 (tabular).",
                     FONT_BODY,
-                    15,
+                    14.5,
                     False,
                     RGBColor(0xE5, 0xE7, 0xEB),
                 )],
-                "line_spacing": 1.32,
-                "space_after": 10,
+                "line_spacing": 1.28,
+                "space_after": 9,
+            },
+            {
+                "runs": [(
+                    "Cittamobi e Moovit são fechados e não permitem rodar os 180 cenários. Base acadêmica: Wang et al. (2022).",
+                    FONT_BODY,
+                    13.5,
+                    False,
+                    RGBColor(0xCB, 0xD5, 0xE1),
+                )],
+                "line_spacing": 1.25,
+                "space_after": 12,
             },
             {
                 "runs": [("Seminário 3 · Cauã da Cunha Lira", FONT_BODY, 13, True, WHITE)],
@@ -665,7 +676,7 @@ def build_deck():
         [
             {
                 "runs": [
-                    ("Comparação principal C4 vs C3 (t = -1): ", FONT_BODY, 15, True, CHARCOAL_DARK),
+                    ("C4 vs C3 (competidor principal): ", FONT_BODY, 15, True, CHARCOAL_DARK),
                     (f"TCGNS cai de 100,0% para 5,0% ({c4['fn']}/60) e MAE cai de {c3_mae} para {c4_mae} min ({c4_g} min nos graves).", FONT_BODY, 15, False, BODY_GRAY),
                 ],
                 "line_spacing": 1.32,
@@ -680,7 +691,7 @@ def build_deck():
                 "space_after": 12,
             },
             {
-                "runs": [("Baselines C1 e C2 entram apenas no mesmo corredor, sem alegar MAE superior em outros regimes.", FONT_BODY, 12.5, False, MUTED_GRAY)],
+                "runs": [("Baselines abertos C1 e C2 entram apenas no mesmo corredor (Cittamobi/Moovit fechados não rodam cenário controlado).", FONT_BODY, 12.5, False, MUTED_GRAY)],
                 "line_spacing": 1.25,
                 "space_after": 0,
             },
