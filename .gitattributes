@@ -1,0 +1,8 @@
+# Preserva exatamente os bytes congelados dos artefatos com rastreabilidade SHA-256
+# independentemente do `core.autocrlf` do sistema operacional (Windows/Linux).
+code/grafoparada_tec/simulador_realocacao_frota.py -text
+code/grafoparada_tec/protocolo_realocacao_congelado.py -text
+code/grafoparada_tec/experimento_sem3_choques.py -text
+code/grafoparada_web/data/gtfs_schedules.json -text
+code/grafoparada_tec/data/realocacao_frota/test_set_fleet_official.csv -text
+code/grafoparada_tec/modelo_predicao_e_abandono.py -text
