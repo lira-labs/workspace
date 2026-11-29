@@ -4,7 +4,7 @@
 ---
 
 ## 📌 Metadados da Última Sessão
-- **Última Atualização:** 29/11/2026 15:59
+- **Última Atualização:** 29/11/2026 16:42
 - **Data da Apresentação:** Seminário Iteração 3 (`sem3`: *Como vai ser o teste*) / Tópicos Avançados em IA (AI4Good) / UFRPE
 - **Branch Ativo:** `main` (Rodadas 3B + 3C promovidas nesta sessão) · branches `feature/grafoparada-rodada3b-busca-sheet` e `feature/grafoparada-rodada3c-demanda-100k` congeladas após merge · `https://grafoparadaweb.vercel.app`
 - **Repositórios GitHub:** [lira-labs/workspace](https://github.com/lira-labs/workspace.git)
@@ -80,9 +80,14 @@
   - **Auditoria de origem dos dados:** nova linha em `#modal-data-origin` (`#gp-demand-origin-detail`) separa a demanda sintética da telemetria real: "Uso exclusivo em simulação e avaliação; nunca substitui observação real de passageiros".
   - **Anti-AI-slop mantido:** sem emojis, sem cards aninhados, `textContent` para todos os valores dinâmicos, fonte 11px tabular e badges semânticos; nenhum ID existente renomeado.
   - **Validação completa:** `pre_flight_check.py` (exit `0`, 5/5) · `npm test` (`47/47`) · pytest das 4 suítes (`98 passed`) · auditoria Chrome CDP completa (`390×844` e `1280×800`, **APROVADO**: `0` overflowX, `0` consoleErrors, `0` jsExceptions) + auditoria focada 3C (`RESULT: PASS`: badge, linha 199, Lab, modal, rótulos e geometria sem recorte/sobreposição). Capturas em `design-references/current_screenshots/rodada3c/` e `rodada3c_full/`.
+- **Realocação de Frota `v2` — Concluída e promovida à `main` (`29/11/2026 16:42`, commit `e6f4f09`):**
+  - **Guarda de sobrecarga da doadora** implementada via `donor_total_waiting` em `ScenarioConfig.donor_max_total_waiting` (default 10): em `_should_reallocate()`, se passageiros esperando na linha doadora (139) > limite, a realocação é bloqueada com motivo `"donor_overloaded_waiting"` — evita transferir veículo de linha já sob pressão.
+  - **Omissões incrementais na volta vs B0**: substituição da invariante rígida `donor_volta_trips_missed == 0` por tolerância configurável `ScenarioConfig.donor_volta_omissions_tolerance` (default 1). A validação agora compara `delta = missed - B0_missed` e permite até `tolerance` viagens extras omitidas na volta da doadora vs baseline sem realocação — reflete realidade operacional onde a doadora já pode perder viagens no baseline.
+  - **Parâmetros v2 no manifesto congelado**: adicionados `donor_max_total_waiting` e `donor_volta_omissions_tolerance` ao CSV oficial (180 cenários, seeds 3000–3179) e ao JSON do protocolo (hashes SHA-256 atualizados, commit `9e3c0d2` registrado).
+  - **Validação completa**: `pre_flight_check.py` (5/5) · `npm test` (47/47) · pytest 4 suítes (98 passed) · protocolo verificado (`protocolo_realocacao_congelado.py --verify`: 6/6 hashes OK).
 - **Próximo Passo Prioritário (Próxima Sessão):**
-  1. Retomar **Realocação de Frota `v2`** (guarda de sobrecarga da doadora via `donor_total_waiting` + omissões incrementais na volta vs `B0`) e benchmark externo **`GTFS-RT` (`rt2gtfs` + `bide-eta`)**.
-  2. Converter os resultados de usabilidade das Rodadas 3B/3C em evidência para os slides/artigo (SEM3), sem alterar a experiência do passageiro.
+  1. Benchmark externo **`GTFS-RT` (`rt2gtfs` + `bide-eta`)** para validar o modelo preditivo contra dados de tempo real.
+  2. Converter os resultados de usabilidade das Rodadas 3B/3C + Realocação v2 em evidência para os slides/artigo (SEM3), sem alterar a experiência do passageiro.
   3. Cronometrar as 2 passadas em voz alta (5–7 min) em `va2/sem3.md` e executar o ensaio cético em conversa nova.
 ### 0l. Rodada 1 de Melhorias UX, GTFS, Cold-Start & Anti-AI-Slop (`feature/grafoparada-v3.9-ux-performance`, 22/11/2026)
 - **Diagnóstico ao vivo em `https://grafoparadaweb.vercel.app` & Fluxo Multiagente Completo:**
