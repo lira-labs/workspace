@@ -4,9 +4,9 @@
 ---
 
 ## 📌 Metadados da Última Sessão
-- **Última Atualização:** 29/11/2026 14:46
+- **Última Atualização:** 29/11/2026 15:23
 - **Data da Apresentação:** Seminário Iteração 3 (`sem3`: *Como vai ser o teste*) / Tópicos Avançados em IA (AI4Good) / UFRPE
-- **Branch Ativo:** `main` (SEM3 + realocação v1.0 + Rodada 1 `vercel.json` C-04 + Rodada 2 Base `100k` RMR + Rodada 3A Usabilidade · `https://grafoparadaweb.vercel.app`)
+- **Branch Ativo:** `main` (`70626ea`, estável em produção com SEM3 + Realocação v1.0 + Rodadas 1, 2 e 3A) · WIP em `feature/grafoparada-rodada3b-busca-sheet` (Rodada 3B parcial pré-E2E) · `https://grafoparadaweb.vercel.app`
 - **Repositórios GitHub:** [lira-labs/workspace](https://github.com/lira-labs/workspace.git)
 - **Harness Principal:** Google Antigravity (Turbo Mode)
 - **Harness de Contingência:** OpenCode (`core/harness/FAILOVER.md`)
@@ -65,9 +65,18 @@
     - Passo 2 e `#modal-routine`: botão `#onb-use-current-btn`/`#rtn-use-current-btn` ("Usar parada atual"), chips rápidos RMR (Origem/Destino), botão **"Inverter Ida ↔ Volta"** (`swapRoutineOriginDest`), pílula opcional `"Usar próximo horário GTFS"` sem sobrescrever digitação manual, e autocomplete no `#inp-custom-return-origin` (`#rtn-return-origin-list`).
     - Home: botão de 1 toque **`#home-routine-go-btn` ("Ir agora")** quando há rotina salva (`launchSavedRoutineNow()`).
     - Favoritos: substituído `window.prompt()` por `#gp-fav-popover` inline com chips `Casa`/`Trabalho`/`Faculdade`/`Terminal`.
-  - Validado por `qa-gatekeeper` (`pre_flight_check.py`: exit `0`; `npm test`: `47/47`; `pytest` 3 suítes incl. Chrome E2E: `58 passed`, `0` falhas) e `visual-design-critic` (**APROVADO** em `390×844` e `1280×800`, `0` overflowX, `0` consoleErrors, `0` jsExceptions).
-- **Próximo Passo Prioritário (Reunião com o Professor):**
-  - **Rodada 3B — Busca Instantânea, Bottom Sheet Descobrível, Locate com Autocomplete & Laya Contextual** (incluindo ajuste não-bloqueante de `padding-right: 8px` em `.gp-onb-scroll-body`), seguida pela **Rodada 3C** (integração visual de `rmr_synthetic_demand_100k.json` com `.gp-badge-sim`).
+  - Validado por `qa-gatekeeper` (`pre_flight_check.py`: exit `0`; `npm test`: `47/47`; `pytest` 3 suítes incl. Chrome E2E: `58 passed`, `0` falhas) e `visual-design-critic` (**APROVADO** em `390×844` e `1280×800`, `0` overflowX, `0` consoleErrors, `0` jsExceptions). Promovido para `main` (`70626ea`).
+- **Rodada 3B — Em Andamento no Branch `feature/grafoparada-rodada3b-busca-sheet` (`29/11/2026 15:23`, NÃO promovido à `main`):**
+  - **Já implementado em `code/grafoparada_web/index.html` e `code/grafoparada_web/real_transit_engine.js`:**
+    - Ajuste de folga lateral em `.gp-onb-scroll-body` (`padding-right: 8px`).
+    - Autocomplete RMR no campo de destino do Locate (`#locate-dest-input` + `#locate-dest-suggest`).
+    - Faixa de descoberta `#sheet-discover-strip` no Bottom Sheet recolhido (`syncSheetExpansionUI`, `updateSheetDiscoverSummary`).
+    - Busca vazia contextual em `RealTransit.handleSearch("")` com cabeçalhos `.search-section-label` (`Perto de você`, `Terminais SEI`, `Linhas populares`).
+  - **Validação parcial na branch 3B:** `pre_flight_check.py` (exit `0`, 5/5 etapas) e `npm --prefix code/grafoparada_web test --offline` (`47/47` pass). **Ainda pendente nesta branch** (interrompido por `429` dos subagentes antes de fechar a rodada): revisar/concluir eventual pendência de emojis no fallback de `handleQuickSearch()` e prompts contextuais da Laya em `openLayaModal()`, rodar `pytest` (`test_e2e_e_motor.py`) + auditoria Chrome CDP (`390×844` / `1280×800`) e só então promover à `main`.
+- **Próximo Passo Prioritário (Próxima Sessão):**
+  1. Fazer checkout em `feature/grafoparada-rodada3b-busca-sheet`, revisar os itens finais da **Rodada 3B** (Laya contextual + checagem do fallback de busca), rodar `pytest` completo + `visual-design-critic` e promover para `main`.
+  2. Executar **Rodada 3C**: integração visual explícita de `code/grafoparada_web/data/rmr_synthetic_demand_100k.json` (`.gp-badge-sim` / `DEMANDA_SINTETICA_100K`) nos modos `ctm`, `lab` e detalhe opcional em `passenger`.
+  3. Retomar **Realocação de Frota `v2`** (guarda de sobrecarga da doadora via `donor_total_waiting` + omissões incrementais na volta vs `B0`) e benchmark externo **`GTFS-RT` (`rt2gtfs` + `bide-eta`)**.
 - **Pendências Humanas Restantes para o SEM3:**
   - Cronometrar 2 passadas em voz alta (`5 a 7 min`) em `va2/sem3.md` e executar o ensaio cético em conversa nova.
 
