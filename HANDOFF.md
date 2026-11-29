@@ -4,9 +4,9 @@
 ---
 
 ## 📌 Metadados da Última Sessão
-- **Última Atualização:** 29/11/2026 15:49
+- **Última Atualização:** 29/11/2026 15:59
 - **Data da Apresentação:** Seminário Iteração 3 (`sem3`: *Como vai ser o teste*) / Tópicos Avançados em IA (AI4Good) / UFRPE
-- **Branch Ativo:** `feature/grafoparada-rodada3b-busca-sheet` (Rodada 3B concluída e validada, pronta para promover) · `main` (`4ec0239`, estável em produção com SEM3 + Realocação v1.0 + Rodadas 1, 2 e 3A) · `https://grafoparadaweb.vercel.app`
+- **Branch Ativo:** `main` (Rodadas 3B + 3C promovidas nesta sessão) · branches `feature/grafoparada-rodada3b-busca-sheet` e `feature/grafoparada-rodada3c-demanda-100k` congeladas após merge · `https://grafoparadaweb.vercel.app`
 - **Repositórios GitHub:** [lira-labs/workspace](https://github.com/lira-labs/workspace.git)
 - **Harness Principal:** Google Antigravity (Turbo Mode)
 - **Harness de Contingência:** OpenCode (`core/harness/FAILOVER.md`)
@@ -66,17 +66,24 @@
     - Home: botão de 1 toque **`#home-routine-go-btn` ("Ir agora")** quando há rotina salva (`launchSavedRoutineNow()`).
     - Favoritos: substituído `window.prompt()` por `#gp-fav-popover` inline com chips `Casa`/`Trabalho`/`Faculdade`/`Terminal`.
   - Validado por `qa-gatekeeper` (`pre_flight_check.py`: exit `0`; `npm test`: `47/47`; `pytest` 3 suítes incl. Chrome E2E: `58 passed`, `0` falhas) e `visual-design-critic` (**APROVADO** em `390×844` e `1280×800`, `0` overflowX, `0` consoleErrors, `0` jsExceptions). Promovido para `main` (`70626ea`).
-- **Rodada 3B — Concluída na Branch `feature/grafoparada-rodada3b-busca-sheet` (`29/11/2026 15:49`, NÃO promovida à `main`):**
+- **Rodada 3B — Concluída e promovida à `main` (`29/11/2026 15:59`, branch `feature/grafoparada-rodada3b-busca-sheet`):**
   - **Recado do professor na última reunião (registrado nesta sessão):** foco em usabilidade — "vai ter que ser gostoso de usar" —, base sintética a partir de **100.000 usuários** e "usabilidade dar show". Isso confirma 3B + 3C como frente principal.
   - **Busca vazia contextual:** `RealTransit.handleSearch("")` agora monta `Perto de você` (linhas reais num raio de 1,2 km da parada/GPS), `Terminais SEI` e catálogo completo, com ícones `.gp-svg`, badges e escaping; scroll com snap para não cortar linhas.
   - **Bottom Sheet descobrível:** `#sheet-discover-strip` fixado no rodapé da gaveta recolhida via `position: sticky` (altura compacta 34 px; cobre só a linha GTFS secundária, preservando `Previsão IA`), `syncSheetExpansionUI` + `MutationObserver` mantêm seta/`aria-expanded` sincronizados em todos os caminhos de expandir/recolher, e a faixa some durante anomalia PE-60 para o banner caber.
   - **Locate com autocomplete real:** `#locate-dest-input` + `#locate-dest-suggest` usam `searchRmrPlaces()` da RMR (dedupe `TI PE 15`/`TI PE-15`, 4 sugestões, teclado ↑↓/Enter/Esc, clique fora fecha), com `textContent` para strings dinâmicas.
   - **Laya contextual + anti-AI-slop:** `renderLayaContextPrompts()` deriva chips de linha/parada ativa e rotina salva, preservando os fluxos SEM3 (`Trânsito na PE-60 agora`, `Estou perdido`, `Parada Segura 22h`); corrigido `</div>` órfão no modal que colapsava o card para 58 px; fallback de `handleQuickSearch()` trocou 🏛️/🚏/🚌 por `.gp-svg` e passou a escapar a query.
   - **Validação completa na branch:** `pre_flight_check.py` (exit `0`, 5/5) · `npm test` (`47/47`) · pytest das 4 suítes (`98 passed`) · auditoria Chrome CDP (`390×844` e `1280×800`, **APROVADO**: `0` overflowX, `0` consoleErrors, `0` jsExceptions) + auditoria focada da Rodada 3B (`RESULT: PASS`). Capturas em `design-references/current_screenshots/rodada3b/` e `rodada3b_full/`.
+- **Rodada 3C — Concluída e promovida à `main` (`29/11/2026 15:59`, branch `feature/grafoparada-rodada3c-demanda-100k`):**
+  - **Base sintética exigida pelo professor agora é visível:** `code/grafoparada_web/data/rmr_synthetic_demand_100k.json` (`DEMANDA_SINTETICA_100K`, `synthetic: true`, seed `20261127`) é carregada sob demanda com validação de proveniência em `loadSyntheticDemand100k()` — `fetch` relativo no mesmo padrão do GTFS, `Promise` memoizada e degradação graceful se falhar.
+  - **CTM:** linha `.gp-synthetic-demand-line` sob `#ctm-neon-sync-line` com badge `.gp-badge-sim` (`DEMANDA_SINTETICA_100K` no modo técnico / `Base sintética 100k` no passageiro) e `#ctm-synthetic-demand-detail`. `applyDesktopCtmScenario()` troca o agregado (100.000 usuários · 393 linhas · 14 cidades) pelo detalhe do corredor (ex.: linha 199 → 149 usuários, pico manhã 39, transferência 55,0%, espera 32,4 min, risco de abandono 88,1%).
+  - **Lab:** `#lab-synthetic-demand-detail` exibe o agregado com seed e a ressalva explícita "gerada do GTFS oficial, sem telemetria real".
+  - **Auditoria de origem dos dados:** nova linha em `#modal-data-origin` (`#gp-demand-origin-detail`) separa a demanda sintética da telemetria real: "Uso exclusivo em simulação e avaliação; nunca substitui observação real de passageiros".
+  - **Anti-AI-slop mantido:** sem emojis, sem cards aninhados, `textContent` para todos os valores dinâmicos, fonte 11px tabular e badges semânticos; nenhum ID existente renomeado.
+  - **Validação completa:** `pre_flight_check.py` (exit `0`, 5/5) · `npm test` (`47/47`) · pytest das 4 suítes (`98 passed`) · auditoria Chrome CDP completa (`390×844` e `1280×800`, **APROVADO**: `0` overflowX, `0` consoleErrors, `0` jsExceptions) + auditoria focada 3C (`RESULT: PASS`: badge, linha 199, Lab, modal, rótulos e geometria sem recorte/sobreposição). Capturas em `design-references/current_screenshots/rodada3c/` e `rodada3c_full/`.
 - **Próximo Passo Prioritário (Próxima Sessão):**
-  1. Promover a Rodada 3B de `feature/grafoparada-rodada3b-busca-sheet` para `main` (gatekeeper já verde) e atualizar o branch ativo neste handoff.
-  2. Executar **Rodada 3C** — integração visual explícita de `code/grafoparada_web/data/rmr_synthetic_demand_100k.json` (`.gp-badge-sim` / `DEMANDA_SINTETICA_100K`) nos modos `ctm`, `lab` e detalhe opcional em `passenger`, respondendo diretamente ao pedido do professor pela base de 100 mil usuários.
-  3. Retomar **Realocação de Frota `v2`** (guarda de sobrecarga da doadora via `donor_total_waiting` + omissões incrementais na volta vs `B0`) e benchmark externo **`GTFS-RT` (`rt2gtfs` + `bide-eta`)**.
+  1. Retomar **Realocação de Frota `v2`** (guarda de sobrecarga da doadora via `donor_total_waiting` + omissões incrementais na volta vs `B0`) e benchmark externo **`GTFS-RT` (`rt2gtfs` + `bide-eta`)**.
+  2. Converter os resultados de usabilidade das Rodadas 3B/3C em evidência para os slides/artigo (SEM3), sem alterar a experiência do passageiro.
+  3. Cronometrar as 2 passadas em voz alta (5–7 min) em `va2/sem3.md` e executar o ensaio cético em conversa nova.
 - **Pendências Humanas Restantes para o SEM3:**
   - Cronometrar 2 passadas em voz alta (`5 a 7 min`) em `va2/sem3.md` e executar o ensaio cético em conversa nova.
 

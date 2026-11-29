@@ -2178,6 +2178,22 @@
       margin-top: 2px;
       font-family: 'JetBrains Mono', monospace;
     }
+    /* Proveniência explícita da base sintética de 100k usuários (não é telemetria real). */
+    .gp-synthetic-demand-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #92400e;
+    }
+    .gp-synthetic-demand-detail {
+      color: #475569;
+      font-weight: 600;
+      min-width: 0;
+    }
     .gp-ctm-refresh-btn {
       background: #ffffff;
       color: #065f46;
@@ -3893,6 +3909,10 @@
             <strong>Monitoramento em Tempo Real:</strong> 393 linhas sincronizadas · Selecione um corredor abaixo para aplicar reforço operacional sem sair do painel.
           </div>
           <div class="gp-ctm-sync-sub" id="ctm-neon-sync-line">Neon Postgres: verificando contagem · ST-GCN MAE 1,285 min</div>
+          <div class="gp-synthetic-demand-line">
+            <span class="gp-badge gp-badge-sim" data-passenger-label="Base sintética 100k" data-tech-label="DEMANDA_SINTETICA_100K">DEMANDA_SINTETICA_100K</span>
+            <span class="gp-synthetic-demand-detail" id="ctm-synthetic-demand-detail">Carregando base sintética de 100.000 usuários…</span>
+          </div>
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
@@ -3968,6 +3988,10 @@
         <h2 style="font-size:22px; font-weight:800; color:#0f172a; margin:0;">Laboratório Científico &amp; Material da Banca</h2>
         <p style="font-size:13px; color:#475569; margin-top:4px;">Arquitetura ST-GCN, auditoria metodológica de dados reais vs. sintéticos, slides e roteiro isolados da experiência do passageiro.</p>
         <div id="lab-neon-live-status" class="gp-lab-live-line">Telemetria Neon Postgres: verificando... | ST-GCN MAE 1,285 min (393 linhas)</div>
+        <div class="gp-synthetic-demand-line">
+          <span class="gp-badge gp-badge-sim" data-passenger-label="Base sintética 100k" data-tech-label="DEMANDA_SINTETICA_100K">DEMANDA_SINTETICA_100K</span>
+          <span class="gp-synthetic-demand-detail" id="lab-synthetic-demand-detail">Carregando base sintética de 100.000 usuários…</span>
+        </div>
       </div>
       <button type="button" class="btn-secondary" style="width:auto; padding:8px 14px;" onclick="setAppMode('passenger')">Voltar ao App Passageiro</button>
     </div>
@@ -5007,6 +5031,13 @@
             <tr style="border-bottom:1px solid #e2e8f0;">
               <td style="padding:8px; font-weight:700; color:#334155;">Atrasos e retenções</td>
               <td style="padding:8px; color:#d97706; font-weight:700;"><span style="display:inline-flex; align-items:flex-start; gap:5px;"><svg class="gp-svg" style="width:14px; height:14px; flex-shrink:0; margin-top:1px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Dados sintéticos (difusão espaço-temporal via matriz Laplaciana)</span></span></td>
+            </tr>
+            <tr style="border-bottom:1px solid #e2e8f0;">
+              <td style="padding:8px; font-weight:700; color:#334155;">Base de demanda (100 mil passageiros)</td>
+              <td style="padding:8px; color:#92400e; font-weight:700;">
+                <span class="gp-badge gp-badge-sim" data-passenger-label="Base sintética 100k" data-tech-label="DEMANDA_SINTETICA_100K">DEMANDA_SINTETICA_100K</span>
+                <span id="gp-demand-origin-detail" style="display:block; margin-top:4px; font-size:11px; font-weight:500; color:#475569;">Carregando resumo da base sintética…</span>
+              </td>
             </tr>
             <tr style="border-bottom:1px solid #e2e8f0;">
               <td style="padding:8px; font-weight:700; color:#334155;">Demanda latente do exemplo</td>
@@ -8743,6 +8774,12 @@
 
     function applyDesktopCtmScenario(lineCode, titleText, detailText) {
       const activeCode = String(lineCode || "199");
+      window.gpSyntheticDemandLine = activeCode;
+      if (window.gpSyntheticDemand && typeof renderSyntheticDemandUI === "function") {
+        renderSyntheticDemandUI(window.gpSyntheticDemand);
+      } else if (typeof loadSyntheticDemand100k === "function") {
+        loadSyntheticDemand100k();
+      }
       executeFleetReallocation();
       if (activeCode && window.RealTransit && typeof window.RealTransit.loadRoute === "function") {
         window.RealTransit.loadRoute(activeCode);
@@ -12856,6 +12893,78 @@
       return _gpTelemetryPromise;
     }
 
+    // Base sintética da RMR (DEMANDA_SINTETICA_100K): carregada sob demanda e sempre rotulada
+    // como simulação. Nunca entra no mesmo rótulo de proveniência da telemetria GTFS real.
+    let gpSyntheticDemandPromise = null;
+    window.gpSyntheticDemand = null;
+    window.gpSyntheticDemandLine = "";
+
+    function gpFmtDemand0(v) {
+      return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(Number(v) || 0);
+    }
+    function gpFmtDemand1(v) {
+      return new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(v) || 0);
+    }
+
+    function renderSyntheticDemandUI(data) {
+      const d = data || window.gpSyntheticDemand;
+      const setText = function(id, txt) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+      if (!d) {
+        const msg = "Base sintética não carregada nesta sessão.";
+        setText("ctm-synthetic-demand-detail", msg);
+        setText("lab-synthetic-demand-detail", msg);
+        setText("gp-demand-origin-detail", msg);
+        return;
+      }
+      const aggregate = gpFmtDemand0(d.total_users) + " usuários sintéticos · " +
+        gpFmtDemand0(d.lines_covered) + " linhas · " + gpFmtDemand0(d.cities_covered) +
+        " cidades · seed " + d.seed;
+      setText("lab-synthetic-demand-detail", aggregate + " · gerada do GTFS oficial, sem telemetria real.");
+      setText("gp-demand-origin-detail", aggregate + ". Uso exclusivo em simulação e avaliação; nunca substitui observação real de passageiros.");
+
+      const code = String(window.gpSyntheticDemandLine || "");
+      const line = d.by_line && code ? d.by_line[code] : null;
+      setText("ctm-synthetic-demand-detail", line
+        ? code + " · " + gpFmtDemand0(line.users) + " usuários sintéticos · pico manhã " +
+          gpFmtDemand0(line.peak_morning_users) + " · transferência " + gpFmtDemand1(line.transfer_pct) + "% · " +
+          "espera percebida " + gpFmtDemand1(line.avg_perceived_wait_min) + " min · risco de abandono " +
+          gpFmtDemand1(line.abandonment_risk_pct) + "%"
+        : aggregate + " · selecione um corredor para ver a demanda da linha.");
+    }
+    window.renderSyntheticDemandUI = renderSyntheticDemandUI;
+
+    function loadSyntheticDemand100k() {
+      if (window.gpSyntheticDemand) {
+        renderSyntheticDemandUI(window.gpSyntheticDemand);
+        return Promise.resolve(window.gpSyntheticDemand);
+      }
+      if (!gpSyntheticDemandPromise) {
+        gpSyntheticDemandPromise = fetch("data/rmr_synthetic_demand_100k.json")
+          .then(function(resp) {
+            if (!resp.ok) throw new Error("HTTP " + resp.status);
+            return resp.json();
+          })
+          .then(function(data) {
+            if (!data || data.provenance !== "DEMANDA_SINTETICA_100K" || data.synthetic !== true) {
+              throw new Error("Proveniência inesperada na base sintética");
+            }
+            window.gpSyntheticDemand = data;
+            renderSyntheticDemandUI(data);
+            return data;
+          })
+          .catch(function() {
+            gpSyntheticDemandPromise = null;
+            renderSyntheticDemandUI(null);
+            return null;
+          });
+      }
+      return gpSyntheticDemandPromise;
+    }
+    window.loadSyntheticDemand100k = loadSyntheticDemand100k;
+
     function syncAppModeLabels(mode) {
       const isPassenger = mode === "passenger";
       document.querySelectorAll("[data-passenger-label][data-tech-label]").forEach(function(el) {
@@ -12870,6 +12979,11 @@
         document.body.dataset.appMode = target;
       }
       syncAppModeLabels(target);
+      if (target !== "passenger" && typeof loadSyntheticDemand100k === "function") {
+        loadSyntheticDemand100k();
+      } else if (typeof renderSyntheticDemandUI === "function") {
+        renderSyntheticDemandUI(window.gpSyntheticDemand);
+      }
       ["passenger", "ctm", "lab"].forEach(function(m) {
         const btn = document.getElementById("mode-btn-" + m);
         if (btn) btn.classList.toggle("active", m === target);
