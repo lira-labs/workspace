@@ -4,9 +4,9 @@
 ---
 
 ## 📌 Metadados da Última Sessão
-- **Última Atualização:** 27/11/2026 20:18
+- **Última Atualização:** 29/11/2026 14:46
 - **Data da Apresentação:** Seminário Iteração 3 (`sem3`: *Como vai ser o teste*) / Tópicos Avançados em IA (AI4Good) / UFRPE
-- **Branch Ativo:** `main` (SEM3 + realocação v1.0 + Rodada 1 `vercel.json` C-04 + Rodada 2 Base Sintética `100.000` Usuários RMR · `https://grafoparadaweb.vercel.app`)
+- **Branch Ativo:** `main` (SEM3 + realocação v1.0 + Rodada 1 `vercel.json` C-04 + Rodada 2 Base `100k` RMR + Rodada 3A Usabilidade · `https://grafoparadaweb.vercel.app`)
 - **Repositórios GitHub:** [lira-labs/workspace](https://github.com/lira-labs/workspace.git)
 - **Harness Principal:** Google Antigravity (Turbo Mode)
 - **Harness de Contingência:** OpenCode (`core/harness/FAILOVER.md`)
@@ -59,8 +59,15 @@
     - `code/grafoparada_web/data/rmr_synthetic_demand_100k.json` (`102,230` bytes / `99.83 KB`, pronto para consumo rápido no frontend)
     - Cópia expandida no Drive: `G:\Meu Drive\IA_Projetos\datasets\grafoparada_synthetic_100k_users.csv` (`21,679,467` bytes / `20.68 MB`)
   - Suíte dedicada `code/grafoparada_tec/test_base_sintetica_100k.py` criada e validada; zero alterações nos artefatos congelados `sem3` ou `realocacao_frota` v1.0.
+- **Rodada 3A — Usabilidade ("Abrir e Ir em 1 Toque", `29/11/2026 14:46`):**
+  - Diagnóstico completo de fricção via `ux-spec-planner` (F1–F6) e execução isolada via `frontend-layout-ui` em `code/grafoparada_web/index.html`:
+    - Onboarding Passo 1 compacto acima da dobra em `390×844` com `#btn-onb-guest-step1` nítido (`44px+`, sem scroll forçado).
+    - Passo 2 e `#modal-routine`: botão `#onb-use-current-btn`/`#rtn-use-current-btn` ("Usar parada atual"), chips rápidos RMR (Origem/Destino), botão **"Inverter Ida ↔ Volta"** (`swapRoutineOriginDest`), pílula opcional `"Usar próximo horário GTFS"` sem sobrescrever digitação manual, e autocomplete no `#inp-custom-return-origin` (`#rtn-return-origin-list`).
+    - Home: botão de 1 toque **`#home-routine-go-btn` ("Ir agora")** quando há rotina salva (`launchSavedRoutineNow()`).
+    - Favoritos: substituído `window.prompt()` por `#gp-fav-popover` inline com chips `Casa`/`Trabalho`/`Faculdade`/`Terminal`.
+  - Validado por `qa-gatekeeper` (`pre_flight_check.py`: exit `0`; `npm test`: `47/47`; `pytest` 3 suítes incl. Chrome E2E: `58 passed`, `0` falhas) e `visual-design-critic` (**APROVADO** em `390×844` e `1280×800`, `0` overflowX, `0` consoleErrors, `0` jsExceptions).
 - **Próximo Passo Prioritário (Reunião com o Professor):**
-  - **Rodada 3 — Redesign de Usabilidade ("gostoso de usar")**: diagnóstico completo de fricção em Home, Mapa, Onboarding, Rotina e Laya IA via `ux-spec-planner` + referências Mobbin + execução multiagente e auditoria visual Chrome CDP (`390×844` e `1280×800`).
+  - **Rodada 3B — Busca Instantânea, Bottom Sheet Descobrível, Locate com Autocomplete & Laya Contextual** (incluindo ajuste não-bloqueante de `padding-right: 8px` em `.gp-onb-scroll-body`), seguida pela **Rodada 3C** (integração visual de `rmr_synthetic_demand_100k.json` com `.gp-badge-sim`).
 - **Pendências Humanas Restantes para o SEM3:**
   - Cronometrar 2 passadas em voz alta (`5 a 7 min`) em `va2/sem3.md` e executar o ensaio cético em conversa nova.
 
