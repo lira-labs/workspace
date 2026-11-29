@@ -2434,6 +2434,12 @@
       color: #475569;
       font-weight: 600;
     }
+    .home-routine-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
     .home-row-action-btn {
       background: #f8fafc;
       color: #0f172a;
@@ -2446,9 +2452,25 @@
       font-family: inherit;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: background 0.15s ease;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
     .home-row-action-btn:hover { background: #f1f5f9; }
+    .home-row-action-btn.is-primary {
+      background: #0f766e;
+      color: #ffffff;
+      border-color: #0f766e;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .home-row-action-btn.is-primary:hover {
+      background: #115e59;
+      border-color: #115e59;
+    }
+    .home-row-action-btn.is-primary .gp-svg {
+      width: 13px;
+      height: 13px;
+    }
     .home-row-icon {
       width: 36px;
       height: 36px;
@@ -3028,6 +3050,32 @@
 
     #onboarding-step-register {
       overflow-y: auto;
+      padding: 15px 16px 14px;
+    }
+    #onboarding-step-register .gp-onb-step-head {
+      margin-bottom: 8px;
+      gap: 10px;
+    }
+    #onboarding-step-register .gp-onb-icon-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+    }
+    #onboarding-step-register .field-group {
+      margin-bottom: 8px;
+    }
+    #onboarding-step-register .field-label {
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+    #onboarding-step-register .field-input {
+      min-height: 42px;
+      padding: 8px 11px;
+      font-size: 13.5px;
+    }
+    #onboarding-step-register .gp-remember-row {
+      margin: 2px 0 8px;
+      padding: 7px 10px;
     }
     .gp-onb-card {
       max-width: 410px;
@@ -3054,12 +3102,12 @@
     }
     .gp-btn-ghost {
       width: 100%;
-      min-height: 36px;
-      margin-top: 6px;
-      padding: 6px 10px;
-      background: transparent;
-      color: var(--text-secondary);
-      border: 1px solid transparent;
+      min-height: 44px;
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: #f8fafc;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
       border-radius: 12px;
       font-family: inherit;
       font-size: 12.5px;
@@ -3075,7 +3123,7 @@
     .gp-btn-ghost:focus-visible {
       background: #f1f5f9;
       color: var(--text-main);
-      border-color: var(--border-color);
+      border-color: #94a3b8;
     }
     .gp-onb-step-head {
       display: flex;
@@ -3434,6 +3482,209 @@
       color: var(--text-secondary);
       line-height: 1.38;
       padding: 6px 2px;
+    }
+    .gp-cascade-head-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .gp-use-current-btn {
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      border-radius: 8px;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 4px 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      font-family: inherit;
+      flex-shrink: 0;
+    }
+    .gp-use-current-btn:hover {
+      background: #d1fae5;
+    }
+    .gp-quick-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .gp-quick-chip {
+      background: #f8fafc;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      line-height: 1.25;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .gp-quick-chip:hover,
+    .gp-quick-chip:focus-visible {
+      background: #ecfdf5;
+      border-color: #10b981;
+      color: #065f46;
+      outline: none;
+    }
+    .gp-swap-row {
+      display: flex;
+      justify-content: center;
+      padding: 6px 0 2px;
+      border-top: 1px solid var(--border-color);
+    }
+    .gp-swap-btn {
+      background: #f8fafc;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .gp-swap-btn:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+    .gp-gtfs-time-suggest {
+      display: none;
+      margin-bottom: 8px;
+    }
+    .gp-gtfs-time-pill {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .gp-gtfs-time-pill:hover {
+      background: #d1fae5;
+    }
+    .mobile-bottom-sheet.is-fav-popover-open {
+      max-height: calc(100% - 135px);
+    }
+    .gp-fav-popover {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    }
+    .gp-fav-popover-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .gp-fav-popover-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .gp-fav-popover-title .gp-svg {
+      width: 14px;
+      height: 14px;
+      color: #0f766e;
+    }
+    .gp-fav-stop-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: #475569;
+      margin-top: 2px;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .gp-fav-close-btn {
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+      border-radius: 8px;
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .gp-fav-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .gp-fav-chip {
+      background: #f8fafc;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .gp-fav-chip.is-active {
+      background: #ecfdf5;
+      color: #065f46;
+      border-color: #059669;
+    }
+    .gp-fav-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .gp-fav-cancel-btn {
+      background: #f8fafc;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .gp-fav-save-btn {
+      background: #0f766e;
+      color: #ffffff;
+      border: 1px solid #0f766e;
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .gp-fav-save-btn:hover {
+      background: #115e59;
     }
 
   </style>
@@ -3808,6 +4059,35 @@
       </div>
 
       <div class="sheet-body">
+        <!-- POPOVER INLINE: FAVORITAR PARADA SEM window.prompt() -->
+        <div id="gp-fav-popover" class="gp-fav-popover" role="dialog" aria-label="Salvar parada favorita" style="display:none;">
+          <div class="gp-fav-popover-head">
+            <div style="min-width:0;">
+              <div class="gp-fav-popover-title">
+                <svg class="gp-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span>Salvar parada favorita</span>
+              </div>
+              <div id="gp-fav-stop-name" class="gp-fav-stop-name"></div>
+            </div>
+            <button type="button" class="gp-fav-close-btn" onclick="closeFavPopover()" aria-label="Fechar painel de favorito">
+              <svg class="gp-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div class="gp-fav-chips-row" role="group" aria-label="Atalhos de apelido">
+            <button type="button" class="gp-fav-chip" onclick="selectFavPresetLabel('Casa', this)">Casa</button>
+            <button type="button" class="gp-fav-chip" onclick="selectFavPresetLabel('Trabalho', this)">Trabalho</button>
+            <button type="button" class="gp-fav-chip" onclick="selectFavPresetLabel('Faculdade', this)">Faculdade</button>
+            <button type="button" class="gp-fav-chip" onclick="selectFavPresetLabel('Terminal', this)">Terminal</button>
+          </div>
+          <label for="gp-fav-label-input" class="field-label" style="font-size:11.5px; margin-bottom:4px;">Apelido da parada</label>
+          <input type="text" id="gp-fav-label-input" class="field-input" placeholder="Ex: Casa, Trabalho, Faculdade" maxlength="40" style="min-height:40px; padding:7px 10px; font-size:13px;" />
+          <div id="gp-fav-error" class="gp-field-error" role="alert" style="margin-top:6px; margin-bottom:0;"></div>
+          <div class="gp-fav-actions">
+            <button type="button" class="gp-fav-cancel-btn" onclick="closeFavPopover()">Cancelar</button>
+            <button type="button" class="gp-fav-save-btn" onclick="confirmAddCurrentStopToFavorites()">Salvar</button>
+          </div>
+        </div>
+
         <!-- STATE A: DEFAULT / QUICK CHOICE VIEW -->
         <div id="view-sheet-resting">
           <!-- PARADA ATUAL + PREVISÃO TRANSPARENTE -->
@@ -4121,12 +4401,12 @@
           </div>
           <div>
             <span class="gp-badge gp-badge-real">Passo 1 de 2 · Cadastro</span>
-            <h2 id="onb-modal-title" style="font-size:18px; font-weight:800; color:var(--text-main); margin-top:4px;">Comece sua rotina na RMR</h2>
+            <h2 id="onb-modal-title" style="font-size:17px; font-weight:800; color:var(--text-main); margin-top:2px;">Comece sua rotina na RMR</h2>
           </div>
         </div>
 
-        <p style="font-size:12.5px; color:var(--text-secondary); line-height:1.45; margin-bottom:14px;">
-          Informe seu nome para personalizar as previsões de parada e salvar seu trajeto habitual no Grande Recife.
+        <p style="font-size:12px; color:var(--text-secondary); line-height:1.38; margin-bottom:10px;">
+          Informe seu nome para personalizar as previsões de parada e salvar seu trajeto no Grande Recife.
         </p>
 
         <form id="onb-register-form" onsubmit="handleOnboardingRegisterSubmit(event)" novalidate>
@@ -4138,9 +4418,9 @@
           <div class="field-group">
             <label for="inp-sync-contact" class="field-label">Contato para referência local (opcional)</label>
             <input type="text" id="inp-sync-contact" class="field-input" placeholder="E-mail ou WhatsApp (opcional)" maxlength="120" autocomplete="email" />
-            <div style="font-size:11px; color:var(--text-secondary); margin-top:5px; display:flex; align-items:flex-start; gap:5px; line-height:1.35;">
-              <svg class="gp-svg" style="width:13px; height:13px; flex-shrink:0; margin-top:2px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              <span>Sem CPF. Sessão anônima vinculada apenas a este navegador: ao limpar dados/cookies do navegador ou trocar de aparelho, será preciso fazer um novo cadastro e suas rotinas anteriores podem não ser recuperadas.</span>
+            <div style="font-size:10.5px; color:var(--text-secondary); margin-top:4px; display:flex; align-items:flex-start; gap:5px; line-height:1.3;">
+              <svg class="gp-svg" style="width:12px; height:12px; flex-shrink:0; margin-top:2px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>Sem CPF. Sessão anônima salva neste navegador; limpar cookies ou trocar de aparelho exige novo cadastro.</span>
             </div>
           </div>
 
@@ -4150,9 +4430,9 @@
           </label>
 
           <div id="onb-register-error" class="gp-field-error" role="alert"></div>
-          <div id="onb-register-notice" class="gp-sync-notice" style="display:none; margin-bottom:10px;"></div>
+          <div id="onb-register-notice" class="gp-sync-notice" style="display:none; margin-bottom:8px;"></div>
 
-          <button type="submit" id="btn-onb-register-continue" class="btn-primary" style="margin-top:6px;">
+          <button type="submit" id="btn-onb-register-continue" class="btn-primary" style="min-height:44px; margin-top:4px;">
             <span>Continuar para sua rotina</span>
             <svg class="gp-svg" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </button>
@@ -4179,13 +4459,32 @@
 
           <!-- PERGUNTA 1: ORIGEM -->
           <div class="gp-cascade-block" style="border-top:none; padding-top:0;">
-            <label for="onb-origin-place" class="gp-cascade-label">
-              <svg class="gp-svg" style="color:var(--brand-green);" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-              <span>1. Onde você pega o ônibus?</span>
-            </label>
+            <div class="gp-cascade-head-row">
+              <label for="onb-origin-place" class="gp-cascade-label" style="margin-bottom:0;">
+                <svg class="gp-svg" style="color:var(--brand-green);" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>1. Onde você pega o ônibus?</span>
+              </label>
+              <button type="button" id="onb-use-current-btn" class="gp-use-current-btn" onclick="useCurrentStopAsOrigin('onb')">
+                <svg class="gp-svg" style="width:12px; height:12px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>Usar parada atual</span>
+              </button>
+            </div>
             <input type="text" id="onb-origin-place" class="field-input" placeholder="Digite cidade, bairro ou terminal..." autocomplete="off" />
+            <div class="gp-quick-chips-row" role="group" aria-label="Atalhos rápidos de origem na RMR">
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('onb', 'origin', 'TI Pelópidas')">TI Pelópidas</button>
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('onb', 'origin', 'TI Cabo')">TI Cabo</button>
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('onb', 'origin', 'UFRPE')">UFRPE</button>
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('onb', 'origin', 'Camela')">Camela</button>
+            </div>
             <div id="onb-origin-place-list" class="gp-autocomplete-list" role="listbox" aria-label="Locais de origem"></div>
             <div id="onb-origin-stops-list" class="gp-stops-scroll"></div>
+          </div>
+
+          <div class="gp-swap-row">
+            <button type="button" class="gp-swap-btn" onclick="swapRoutineOriginDest('onb')">
+              <svg class="gp-svg" style="width:13px; height:13px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+              <span>Inverter Ida ↔ Volta</span>
+            </button>
           </div>
 
           <!-- PERGUNTA 2: DESTINO -->
@@ -4195,6 +4494,12 @@
               <span>2. Para onde você vai trabalhar ou estudar?</span>
             </label>
             <input type="text" id="onb-dest-place" class="field-input" placeholder="Digite cidade, bairro ou local de destino..." autocomplete="off" />
+            <div class="gp-quick-chips-row" role="group" aria-label="Atalhos rápidos de destino na RMR">
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('onb', 'dest', 'Derby')">Derby</button>
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('onb', 'dest', 'UFRPE')">UFRPE</button>
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('onb', 'dest', 'TI Joana Bezerra')">TI Joana Bezerra</button>
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('onb', 'dest', 'Conde da Boa Vista')">Conde da Boa Vista</button>
+            </div>
             <div id="onb-dest-place-list" class="gp-autocomplete-list" role="listbox" aria-label="Locais de destino"></div>
             <div id="onb-dest-stops-list" class="gp-stops-scroll"></div>
           </div>
@@ -4204,6 +4509,7 @@
 
           <!-- HORÁRIOS VAZIOS -->
           <div class="gp-cascade-block">
+            <div id="onb-gtfs-time-suggest" class="gp-gtfs-time-suggest"></div>
             <div class="gp-time-grid">
               <div style="min-width:0;">
                 <label for="inp-custom-time" class="field-label" style="font-size:12px;">Horário de saída (Ida)</label>
@@ -4254,19 +4560,32 @@
 
           <!-- 1. ORIGEM -->
           <div class="gp-cascade-block" style="border-top:none; padding-top:0;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <div class="gp-cascade-head-row">
               <label for="rtn-origin-place" class="gp-cascade-label" style="margin-bottom:0;">
                 <svg class="gp-svg" style="color:var(--brand-green);" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                 <span>1. Onde você pega o ônibus?</span>
               </label>
-              <button type="button" onclick="useCurrentStopAsOrigin()" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; border-radius:8px; font-size:10.5px; font-weight:800; padding:4px 8px; cursor:pointer; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;">
+              <button type="button" id="rtn-use-current-btn" class="gp-use-current-btn" onclick="useCurrentStopAsOrigin('rtn')">
                 <svg class="gp-svg" style="width:12px; height:12px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                 <span>Usar parada atual</span>
               </button>
             </div>
             <input type="text" id="rtn-origin-place" class="field-input" placeholder="Digite cidade, bairro ou terminal..." autocomplete="off" />
+            <div class="gp-quick-chips-row" role="group" aria-label="Atalhos rápidos de origem na RMR">
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('rtn', 'origin', 'TI Pelópidas')">TI Pelópidas</button>
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('rtn', 'origin', 'TI Cabo')">TI Cabo</button>
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('rtn', 'origin', 'UFRPE')">UFRPE</button>
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('rtn', 'origin', 'Camela')">Camela</button>
+            </div>
             <div id="rtn-origin-place-list" class="gp-autocomplete-list" role="listbox" aria-label="Locais de origem"></div>
             <div id="rtn-origin-stops-list" class="gp-stops-scroll"></div>
+          </div>
+
+          <div class="gp-swap-row">
+            <button type="button" class="gp-swap-btn" onclick="swapRoutineOriginDest('rtn')">
+              <svg class="gp-svg" style="width:13px; height:13px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+              <span>Inverter Ida ↔ Volta</span>
+            </button>
           </div>
 
           <!-- 2. DESTINO -->
@@ -4276,6 +4595,12 @@
               <span>2. Para onde você vai trabalhar ou estudar?</span>
             </label>
             <input type="text" id="rtn-dest-place" class="field-input" placeholder="Digite cidade, bairro ou local de destino..." autocomplete="off" />
+            <div class="gp-quick-chips-row" role="group" aria-label="Atalhos rápidos de destino na RMR">
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('rtn', 'dest', 'Derby')">Derby</button>
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('rtn', 'dest', 'UFRPE')">UFRPE</button>
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('rtn', 'dest', 'TI Joana Bezerra')">TI Joana Bezerra</button>
+              <button type="button" class="gp-quick-chip" onclick="selectQuickRoutinePlace('rtn', 'dest', 'Conde da Boa Vista')">Conde da Boa Vista</button>
+            </div>
             <div id="rtn-dest-place-list" class="gp-autocomplete-list" role="listbox" aria-label="Locais de destino"></div>
             <div id="rtn-dest-stops-list" class="gp-stops-scroll"></div>
           </div>
@@ -4285,6 +4610,7 @@
 
           <!-- HORÁRIOS + RETORNO + FREQUÊNCIA -->
           <div class="gp-cascade-block">
+            <div id="rtn-gtfs-time-suggest" class="gp-gtfs-time-suggest"></div>
             <div class="gp-time-grid" style="margin-bottom:10px;">
               <div style="min-width:0;">
                 <label for="rtn-time" class="field-label" style="font-size:12px;">Horário de saída (Ida)</label>
@@ -4299,6 +4625,7 @@
             <div class="field-group" style="margin-bottom:10px;">
               <label for="inp-custom-return-origin" class="field-label" style="font-size:12px;">Parada de retorno (opcional)</label>
               <input type="text" id="inp-custom-return-origin" class="field-input" placeholder="Se diferente do destino escolhido" autocomplete="off" />
+              <div id="rtn-return-origin-list" class="gp-autocomplete-list" role="listbox" aria-label="Locais de retorno"></div>
             </div>
 
             <div style="margin-bottom:4px;">
@@ -4973,7 +5300,13 @@
               </div>
               <div class="home-routine-brief-text is-empty" id="home-routine-brief">Nenhuma rotina salva · Defina seu trajeto diário</div>
             </div>
-            <button type="button" class="home-row-action-btn" id="home-routine-btn" onclick="openRoutineModal()">Definir</button>
+            <div class="home-routine-actions">
+              <button type="button" class="home-row-action-btn is-primary" id="home-routine-go-btn" onclick="launchSavedRoutineNow()" style="display:none;">
+                <svg class="gp-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                <span>Ir agora</span>
+              </button>
+              <button type="button" class="home-row-action-btn" id="home-routine-btn" onclick="openRoutineModal()">Definir</button>
+            </div>
           </div>
 
           <button type="button" class="home-list-row home-list-row-btn" onclick="openLayaModal()">
@@ -8880,6 +9213,67 @@
         }
       };
 
+      const queryRmrPlaces = async function(q) {
+        let places = [];
+        const rtSearch = window.RealTransit && (
+          typeof window.RealTransit.searchRmrPlaces === "function"
+            ? window.RealTransit.searchRmrPlaces.bind(window.RealTransit)
+            : (typeof window.RealTransit.searchPlaces === "function" ? window.RealTransit.searchPlaces.bind(window.RealTransit) : null)
+        );
+        if (rtSearch) {
+          const raw = await Promise.resolve(rtSearch(q));
+          if (Array.isArray(raw)) {
+            places = raw.map(gpNormalizePlaceItem).filter(Boolean);
+          }
+        }
+        if (places.length === 0) {
+          const localFallback = gpFallbackLocalPlaceSearch(q);
+          if (localFallback.length > 0) {
+            places = localFallback;
+          } else {
+            places = await gpQueryNominatimRmr(q);
+          }
+        }
+        return places;
+      };
+
+      const renderTimeSuggestionPill = function() {
+        const suggestEl = getEl("gtfs-time-suggest");
+        const depEl = document.getElementById(cfg.depTimeId);
+        if (!suggestEl || !depEl) return;
+
+        if ((depEl.value || "").trim()) {
+          suggestEl.style.display = "none";
+          suggestEl.innerHTML = "";
+          return;
+        }
+
+        const lines = Array.isArray(state.suggestedLines) ? state.suggestedLines : [];
+        const activeLine = lines.find(function(l) { return l.route_code === state.selectedLine; }) || lines[0] || null;
+        const rawNext = activeLine && activeLine.next_departure ? String(activeLine.next_departure) : "";
+        const match = rawNext.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+        if (!match) {
+          suggestEl.style.display = "none";
+          suggestEl.innerHTML = "";
+          return;
+        }
+        const hhmm = String(match[1]).padStart(2, "0") + ":" + match[2];
+        suggestEl.innerHTML = "";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "gp-gtfs-time-pill";
+        btn.innerHTML =
+          '<svg class="gp-svg" style="width:13px; height:13px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' +
+          '<span>Usar próximo horário GTFS (' + gpEscapeHtml(hhmm) + ')</span>';
+        btn.addEventListener("click", function() {
+          depEl.value = hhmm;
+          depEl.dispatchEvent(new Event("input", { bubbles: true }));
+          renderTimeSuggestionPill();
+        });
+        suggestEl.appendChild(btn);
+        suggestEl.style.display = "block";
+      };
+
       const searchPlaces = async function(role, rawQuery) {
         const listEl = getEl(role + "-place-list");
         if (!listEl) return;
@@ -8898,21 +9292,7 @@
         renderStateBox(listEl, "loading", "Buscando localidades na RMR...");
 
         try {
-          let places = [];
-          if (window.RealTransit && typeof window.RealTransit.searchRmrPlaces === "function") {
-            const raw = await Promise.resolve(window.RealTransit.searchRmrPlaces(q));
-            if (Array.isArray(raw)) {
-              places = raw.map(gpNormalizePlaceItem).filter(Boolean);
-            }
-          }
-          if (places.length === 0) {
-            const localFallback = gpFallbackLocalPlaceSearch(q);
-            if (localFallback.length > 0) {
-              places = localFallback;
-            } else {
-              places = await gpQueryNominatimRmr(q);
-            }
-          }
+          const places = await queryRmrPlaces(q);
           if (reqId !== state.seq[seqKey]) return;
 
           if (!places.length) {
@@ -9151,6 +9531,7 @@
 
           if (!lines.length) {
             state.selectedLine = null;
+            renderTimeSuggestionPill();
             renderStateBox(box, "empty", "Nenhuma ligação direta encontrada entre essas paradas no GTFS. Você ainda pode salvar sua rotina para acompanhar cada parada.");
             return;
           }
@@ -9231,12 +9612,61 @@
                 el.classList.remove("is-selected");
               });
               card.classList.add("is-selected");
+              renderTimeSuggestionPill();
             });
             box.appendChild(card);
           });
+          renderTimeSuggestionPill();
         } catch (err) {
           if (reqId !== state.seq.suggest) return;
+          renderTimeSuggestionPill();
           renderStateBox(box, "error", "Não foi possível consultar os horários GTFS.", loadSuggestedLines);
+        }
+      };
+
+      const searchReturnOriginPlaces = async function(rawQuery) {
+        const listEl = document.getElementById("rtn-return-origin-list");
+        const retInp = document.getElementById("inp-custom-return-origin");
+        if (!listEl || !retInp) return;
+        const q = String(rawQuery || "").trim();
+        if (q.length < 2) {
+          listEl.style.display = "none";
+          listEl.innerHTML = "";
+          return;
+        }
+        const reqId = ++state.seq.returnOrigin;
+        listEl.style.display = "block";
+        renderStateBox(listEl, "loading", "Buscando locais de retorno na RMR...");
+        try {
+          const places = await queryRmrPlaces(q);
+          if (reqId !== state.seq.returnOrigin) return;
+          if (!places.length) {
+            renderStateBox(listEl, "empty", "Nenhum local encontrado na RMR.");
+            return;
+          }
+          listEl.innerHTML = "";
+          places.slice(0, 6).forEach(function(place) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "gp-place-option";
+            btn.setAttribute("role", "option");
+            const metaText = place.sublabel || [place.city, place.neighborhood].filter(Boolean).join(" · ") || "Região Metropolitana do Recife";
+            btn.innerHTML =
+              '<div style="min-width:0;">' +
+                '<div class="gp-place-title">' + gpEscapeHtml(place.label) + '</div>' +
+                '<div class="gp-place-meta">' + gpEscapeHtml(metaText) + '</div>' +
+              '</div>' +
+              '<span class="gp-place-type-tag">' + gpEscapeHtml(place.type || "Local") + '</span>';
+            btn.addEventListener("click", function() {
+              retInp.value = place.label;
+              listEl.style.display = "none";
+              listEl.innerHTML = "";
+            });
+            listEl.appendChild(btn);
+          });
+        } catch (err) {
+          if (reqId !== state.seq.returnOrigin) return;
+          renderStateBox(listEl, "error", "Erro ao buscar locais de retorno.");
         }
       };
 
@@ -9261,6 +9691,78 @@
             }
           });
         });
+
+        const depEl = document.getElementById(cfg.depTimeId);
+        if (depEl && depEl.dataset.gtfsSuggestBound !== "1") {
+          depEl.dataset.gtfsSuggestBound = "1";
+          depEl.addEventListener("input", renderTimeSuggestionPill);
+        }
+
+        if (prefix === "rtn") {
+          const retOrigEl = document.getElementById("inp-custom-return-origin");
+          if (retOrigEl && retOrigEl.dataset.cascadeBound !== "1") {
+            retOrigEl.dataset.cascadeBound = "1";
+            state.seq.returnOrigin = state.seq.returnOrigin || 0;
+            retOrigEl.addEventListener("input", function() {
+              const val = retOrigEl.value;
+              clearTimeout(state.returnOriginTimer);
+              state.returnOriginTimer = setTimeout(function() { searchReturnOriginPlaces(val); }, 220);
+            });
+          }
+        }
+      };
+
+      const swapOriginDest = function() {
+        const tmpPlace = state.originPlace;
+        state.originPlace = state.destPlace;
+        state.destPlace = tmpPlace;
+
+        const tmpStop = state.originStop;
+        state.originStop = state.destStop;
+        state.destStop = tmpStop;
+
+        const tmpCache = state.originStopsCache;
+        state.originStopsCache = state.destStopsCache;
+        state.destStopsCache = tmpCache;
+
+        const tmpExp = state.originExpanded;
+        state.originExpanded = state.destExpanded;
+        state.destExpanded = tmpExp;
+
+        const oInp = getEl("origin-place");
+        const dInp = getEl("dest-place");
+        if (oInp && dInp) {
+          const tmpVal = oInp.value;
+          oInp.value = dInp.value;
+          dInp.value = tmpVal;
+        }
+
+        ["origin-place-list", "dest-place-list", "suggested-lines-box", "gtfs-time-suggest"].forEach(function(s) {
+          const el = getEl(s);
+          if (el) { el.style.display = "none"; el.innerHTML = ""; }
+        });
+        state.suggestedLines = [];
+        state.selectedLine = null;
+        clearError();
+
+        const oStopsEl = getEl("origin-stops-list");
+        const dStopsEl = getEl("dest-stops-list");
+        if (state.originStop || state.originStopsCache.length) {
+          renderStopsList("origin", state.originStopsCache.length ? state.originStopsCache : [state.originStop], state.originPlace);
+        } else if (oStopsEl) {
+          oStopsEl.innerHTML = "";
+          oStopsEl.classList.remove("has-selected");
+        }
+        if (state.destStop || state.destStopsCache.length) {
+          renderStopsList("dest", state.destStopsCache.length ? state.destStopsCache : [state.destStop], state.destPlace);
+        } else if (dStopsEl) {
+          dStopsEl.innerHTML = "";
+          dStopsEl.classList.remove("has-selected");
+        }
+
+        if (state.originStop && state.destStop) {
+          loadSuggestedLines();
+        }
       };
 
       const reset = function() {
@@ -9278,7 +9780,7 @@
           const el = getEl(s);
           if (el) el.value = "";
         });
-        ["origin-place-list", "dest-place-list", "suggested-lines-box"].forEach(function(s) {
+        ["origin-place-list", "dest-place-list", "suggested-lines-box", "gtfs-time-suggest"].forEach(function(s) {
           const el = getEl(s);
           if (el) { el.style.display = "none"; el.innerHTML = ""; }
         });
@@ -9286,6 +9788,10 @@
           const el = getEl(s);
           if (el) { el.innerHTML = ""; el.classList.remove("has-selected"); }
         });
+        if (prefix === "rtn") {
+          const retList = document.getElementById("rtn-return-origin-list");
+          if (retList) { retList.style.display = "none"; retList.innerHTML = ""; }
+        }
         const depEl = document.getElementById(cfg.depTimeId);
         const retEl = document.getElementById(cfg.retTimeId);
         if (depEl) depEl.value = "";
@@ -9369,14 +9875,44 @@
         prefix: prefix,
         state: state,
         bindInputs: bindInputs,
+        queryRmrPlaces: queryRmrPlaces,
         selectPlace: selectPlace,
         renderStopsList: renderStopsList,
         loadSuggestedLines: loadSuggestedLines,
+        swapOriginDest: swapOriginDest,
         showError: showError,
         clearError: clearError,
         reset: reset,
         hydrateFromRoutine: hydrateFromRoutine
       };
+    }
+
+    async function selectQuickRoutinePlace(targetPrefix, role, query) {
+      const prefix = targetPrefix === "onb" ? "onb" : "rtn";
+      const safeRole = role === "dest" ? "dest" : "origin";
+      initCascadeFlows();
+      const ctrl = window._gpCascadeFlows && window._gpCascadeFlows[prefix];
+      if (!ctrl) return;
+      ctrl.clearError();
+      const inp = document.getElementById(prefix + "-" + safeRole + "-place");
+      if (inp) inp.value = query;
+      try {
+        const places = await ctrl.queryRmrPlaces(query);
+        if (places && places.length > 0) {
+          await ctrl.selectPlace(safeRole, places[0]);
+          return;
+        }
+      } catch (e) {}
+      if (inp) inp.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    function swapRoutineOriginDest(targetPrefix) {
+      const prefix = targetPrefix === "onb" ? "onb" : "rtn";
+      initCascadeFlows();
+      const ctrl = window._gpCascadeFlows && window._gpCascadeFlows[prefix];
+      if (ctrl && typeof ctrl.swapOriginDest === "function") {
+        ctrl.swapOriginDest();
+      }
     }
 
     function initCascadeFlows() {
@@ -9900,6 +10436,88 @@
       el.style.display = "block";
     }
 
+    function launchSavedRoutineNow() {
+      let saved = null;
+      try {
+        const raw = gpGetAuthItem("grafoparada_custom_routine");
+        if (raw) saved = JSON.parse(raw);
+      } catch (e) {}
+
+      const originTxt = saved && (saved.origin_stop_name || saved.origin);
+      const destTxt = saved && (saved.dest_stop_name || saved.dest);
+      if (!saved || !originTxt || !destTxt) {
+        if (typeof openRoutineModal === "function") openRoutineModal();
+        return;
+      }
+
+      let preferredLine = String(saved.preferred_line || saved.preferredLine || "").trim();
+      const originStopId = String(saved.origin_stop_id || "").trim();
+      const destStopId = String(saved.dest_stop_id || "").trim();
+      const oLat = Number(saved.origin_lat);
+      const oLon = Number(saved.origin_lon);
+      const hasCoords = Number.isFinite(oLat) && Number.isFinite(oLon);
+
+      if (window.RealTransit) {
+        if (!preferredLine && originStopId && destStopId && typeof window.RealTransit.suggestLinesBetweenStops === "function") {
+          try {
+            const suggestions = window.RealTransit.suggestLinesBetweenStops(originStopId, destStopId, new Date());
+            const normalized = (typeof gpNormalizeSuggestedLines === "function") ? gpNormalizeSuggestedLines(suggestions) : [];
+            if (normalized.length > 0 && normalized[0].route_code) {
+              preferredLine = normalized[0].route_code;
+            }
+          } catch (e) {}
+        }
+
+        if (preferredLine) {
+          try {
+            if (typeof window.RealTransit.selectLine === "function") {
+              window.RealTransit.selectLine(preferredLine);
+            } else if (typeof window.RealTransit.loadRoute === "function") {
+              window.RealTransit.loadRoute(preferredLine, hasCoords ? { originCoords: [oLat, oLon] } : {});
+            }
+          } catch (e) {}
+        } else if (hasCoords && typeof window.RealTransit.adaptToUserLocation === "function") {
+          try {
+            window.RealTransit.adaptToUserLocation(oLat, oLon, originTxt, {
+              fit: false,
+              isManual: true,
+              originSource: "manual"
+            });
+          } catch (e) {}
+        }
+
+        if (originStopId && window.RealTransit.activeRoute && Array.isArray(window.RealTransit.activeRoute.stops) && typeof window.RealTransit.selectStop === "function") {
+          const matchIdx = window.RealTransit.activeRoute.stops.findIndex(function(st) {
+            return st && String(st.stop_id) === originStopId;
+          });
+          if (matchIdx >= 0) {
+            try { window.RealTransit.selectStop(matchIdx, false); } catch (e) {}
+          }
+        }
+      }
+
+      if (typeof updateUserLocationMarker === "function" && hasCoords) {
+        try { updateUserLocationMarker(oLat, oLon, false); } catch (e) {}
+      }
+
+      if (typeof navigateToScreen === "function") {
+        navigateToScreen("radar", { skipFit: hasCoords });
+      }
+
+      if (typeof leafletMap !== "undefined" && leafletMap && hasCoords) {
+        setTimeout(function() {
+          try {
+            leafletMap.invalidateSize();
+            leafletMap.flyTo([oLat, oLon], 15, { animate: true, duration: 0.7 });
+          } catch (e) {}
+        }, 280);
+      }
+
+      if (typeof showFloatingVoicePill === "function") {
+        showFloatingVoicePill("Rota da sua rotina: " + originTxt + " → " + destTxt, 2600);
+      }
+    }
+
     function updateHomeGreeting() {
       updateRestingGtfsScheduleMeta();
       const profile = (typeof getStoredUserProfile === "function") ? getStoredUserProfile() : null;
@@ -9926,6 +10544,7 @@
       const routineBriefEl = document.getElementById("home-routine-brief");
       const routineMetaEl = document.getElementById("home-routine-time-meta");
       const routineBtnEl = document.getElementById("home-routine-btn");
+      const routineGoBtnEl = document.getElementById("home-routine-go-btn");
 
       if (routineBriefEl) {
         let savedRoutineObj = null;
@@ -9953,6 +10572,7 @@
               routineMetaEl.style.display = "none";
             }
           }
+          if (routineGoBtnEl) routineGoBtnEl.style.display = "inline-flex";
           if (routineBtnEl) routineBtnEl.textContent = "Editar";
         } else {
           routineBriefEl.textContent = "Configure sua rotina diária para receber avisos de saída";
@@ -9961,6 +10581,7 @@
             routineMetaEl.textContent = "";
             routineMetaEl.style.display = "none";
           }
+          if (routineGoBtnEl) routineGoBtnEl.style.display = "none";
           if (routineBtnEl) routineBtnEl.textContent = "Definir";
         }
       }
@@ -10612,39 +11233,119 @@
       }
     }
 
-    function useCurrentStopAsOrigin() {
-      initCascadeFlows();
-      const ctrl = window._gpCascadeFlows && window._gpCascadeFlows.rtn;
-      let st = null;
-      if (window.RealTransit && window.RealTransit.activeRoute && Array.isArray(window.RealTransit.activeRoute.stops)) {
-        const idx = window.RealTransit.activeStopIndex || 0;
-        st = window.RealTransit.activeRoute.stops[idx] || null;
+    function gpApplyOriginStopToController(ctrl, prefix, stopObj) {
+      if (!ctrl || !stopObj || !stopObj.name) return;
+      const inp = document.getElementById(prefix + "-origin-place");
+      const listEl = document.getElementById(prefix + "-origin-place-list");
+      const placeLabel = gpCleanPlaceFallback(stopObj.neighborhood, stopObj.city, stopObj.name);
+      if (inp) inp.value = stopObj.name;
+      if (listEl) {
+        listEl.style.display = "none";
+        listEl.innerHTML = "";
       }
-      if (!st || !st.name) {
-        if (ctrl) ctrl.showError("Nenhuma parada ativa selecionada no mapa ainda. Busque seu bairro acima.");
+      ctrl.state.originPlace = {
+        label: placeLabel || stopObj.name,
+        city: stopObj.city || "Região Metropolitana",
+        neighborhood: stopObj.neighborhood || "",
+        lat: stopObj.lat,
+        lon: stopObj.lon,
+        placeHint: stopObj.name
+      };
+      ctrl.state.originStop = stopObj;
+      ctrl.state.originExpanded = false;
+      ctrl.clearError();
+      ctrl.renderStopsList("origin", [stopObj], ctrl.state.originPlace);
+      if (ctrl.state.destStop) ctrl.loadSuggestedLines();
+      if (typeof playSimpleChime === "function") playSimpleChime();
+      if (typeof showFloatingVoicePill === "function") {
+        showFloatingVoicePill("Parada selecionada como origem: " + stopObj.name);
+      }
+    }
+
+    function useCurrentStopAsOrigin(targetPrefix = "rtn") {
+      const prefix = targetPrefix === "onb" ? "onb" : "rtn";
+      initCascadeFlows();
+      const ctrl = window._gpCascadeFlows && window._gpCascadeFlows[prefix];
+      let st = null;
+      const rt = window.RealTransit;
+
+      if (rt && rt.activeRoute && Array.isArray(rt.activeRoute.stops)) {
+        const idx = rt.activeStopIndex || 0;
+        st = rt.activeRoute.stops[idx] || null;
+      }
+
+      if (st && st.name) {
+        gpApplyOriginStopToController(ctrl, prefix, {
+          stop_id: st.stop_id || "",
+          name: st.name,
+          lat: Number.isFinite(Number(st.lat)) ? Number(st.lat) : null,
+          lon: Number.isFinite(Number(st.lon)) ? Number(st.lon) : null,
+          city: st.municipio || st.city || "Região Metropolitana",
+          neighborhood: st.bairro || st.neighborhood || "",
+          lines: rt && rt.activeRouteCode ? [rt.activeRouteCode] : []
+        });
         return;
       }
 
-      const stopObj = {
-        stop_id: st.stop_id || "",
-        name: st.name,
-        lat: Number.isFinite(Number(st.lat)) ? Number(st.lat) : null,
-        lon: Number.isFinite(Number(st.lon)) ? Number(st.lon) : null,
-        city: st.municipio || st.city || "Região Metropolitana",
-        neighborhood: st.bairro || st.neighborhood || "",
-        lines: window.RealTransit && window.RealTransit.activeRouteCode ? [window.RealTransit.activeRouteCode] : []
-      };
+      const adapt = rt && rt.userAdaptState;
+      const knownCoords = (adapt && adapt.status === "adapted" && Number.isFinite(Number(adapt.lat)) && Number.isFinite(Number(adapt.lon)))
+        ? { lat: Number(adapt.lat), lon: Number(adapt.lon) }
+        : ((rt && rt.userLocation && Number.isFinite(Number(rt.userLocation.lat)) && Number.isFinite(Number(rt.userLocation.lon)))
+          ? { lat: Number(rt.userLocation.lat), lon: Number(rt.userLocation.lon) }
+          : null);
 
-      const inp = document.getElementById("rtn-origin-place");
-      if (inp) inp.value = stopObj.name;
-      if (ctrl) {
-        ctrl.state.originStop = stopObj;
-        ctrl.clearError();
-        ctrl.renderStopsList("origin", [stopObj], { city: stopObj.city, neighborhood: stopObj.neighborhood });
-        if (ctrl.state.destStop) ctrl.loadSuggestedLines();
+      if (knownCoords) {
+        let nearest = [];
+        if (rt && typeof rt.getStopsForPlace === "function") {
+          nearest = (rt.getStopsForPlace(knownCoords.lat, knownCoords.lon, "", 1) || []).map(gpNormalizeStopItem).filter(Boolean);
+        }
+        if (!nearest.length) {
+          nearest = gpFallbackStopsForPlace(knownCoords.lat, knownCoords.lon, "");
+        }
+        if (nearest.length > 0) {
+          gpApplyOriginStopToController(ctrl, prefix, nearest[0]);
+          return;
+        }
       }
-      playSimpleChime();
-      showFloatingVoicePill("Parada selecionada como origem: " + stopObj.name);
+
+      if (typeof navigator !== "undefined" && navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === "function") {
+        const btn = document.getElementById(prefix + "-use-current-btn");
+        if (btn) btn.disabled = true;
+        navigator.geolocation.getCurrentPosition(
+          function(pos) {
+            if (btn) btn.disabled = false;
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            if (typeof gpSyncRealTransitUserLocation === "function") {
+              gpSyncRealTransitUserLocation(lat, lon, pos.coords.accuracy, { adaptReal: false });
+            }
+            let found = [];
+            if (rt && typeof rt.getStopsForPlace === "function") {
+              found = (rt.getStopsForPlace(lat, lon, "", 1) || []).map(gpNormalizeStopItem).filter(Boolean);
+            }
+            if (!found.length) {
+              found = gpFallbackStopsForPlace(lat, lon, "");
+            }
+            if (found.length > 0) {
+              gpApplyOriginStopToController(ctrl, prefix, found[0]);
+            } else if (ctrl) {
+              ctrl.showError("Nenhuma parada GTFS próxima ao seu GPS na RMR. Busque seu bairro ou terminal abaixo.", "origin");
+            }
+          },
+          function() {
+            if (btn) btn.disabled = false;
+            if (ctrl) {
+              ctrl.showError("Não foi possível obter sua localização agora. Busque seu bairro ou terminal abaixo.", "origin");
+            }
+          },
+          { enableHighAccuracy: true, timeout: 4500 }
+        );
+        return;
+      }
+
+      if (ctrl) {
+        ctrl.showError("Nenhuma parada ativa selecionada no mapa ainda. Busque seu bairro ou terminal abaixo.", "origin");
+      }
     }
 
     // ==========================================
@@ -11404,6 +12105,74 @@
       showFloatingVoicePill(fav.label + ": " + fav.stopName);
     }
 
+    let _gpPendingFavoriteStop = null;
+
+    function closeFavPopover() {
+      const popover = document.getElementById("gp-fav-popover");
+      const sheet = document.getElementById("main-bottom-sheet");
+      const errEl = document.getElementById("gp-fav-error");
+      if (popover) popover.style.display = "none";
+      if (sheet) sheet.classList.remove("is-fav-popover-open");
+      if (errEl) {
+        errEl.style.display = "none";
+        errEl.textContent = "";
+      }
+      _gpPendingFavoriteStop = null;
+    }
+
+    function selectFavPresetLabel(labelText, btnEl) {
+      const inp = document.getElementById("gp-fav-label-input");
+      const errEl = document.getElementById("gp-fav-error");
+      if (inp) {
+        inp.value = labelText;
+        inp.focus();
+      }
+      if (errEl) {
+        errEl.style.display = "none";
+        errEl.textContent = "";
+      }
+      const popover = document.getElementById("gp-fav-popover");
+      if (popover) {
+        popover.querySelectorAll(".gp-fav-chip").forEach(function(chip) {
+          chip.classList.toggle("is-active", chip === btnEl);
+        });
+      }
+    }
+
+    function confirmAddCurrentStopToFavorites() {
+      const inp = document.getElementById("gp-fav-label-input");
+      const errEl = document.getElementById("gp-fav-error");
+      const label = inp ? inp.value.trim() : "";
+      if (!label) {
+        if (errEl) {
+          errEl.textContent = "Escolha um atalho acima ou digite um apelido.";
+          errEl.style.display = "block";
+        }
+        if (inp) inp.focus();
+        return;
+      }
+      if (!_gpPendingFavoriteStop) {
+        closeFavPopover();
+        return;
+      }
+
+      userFavoriteStops.push({
+        icon: "pin",
+        label: label,
+        stopName: _gpPendingFavoriteStop.stopName,
+        stopId: _gpPendingFavoriteStop.stopId,
+        lineCode: _gpPendingFavoriteStop.lineCode,
+        lat: _gpPendingFavoriteStop.lat,
+        lon: _gpPendingFavoriteStop.lon
+      });
+
+      closeFavPopover();
+      saveFavoriteStops();
+      playSimpleChime();
+      playNaturalVoice("Parada " + label + " salva nos seus favoritos.");
+      showFloatingVoicePill("Parada salva nos favoritos: " + label);
+    }
+
     function promptAddCurrentStopToFavorites() {
       if (!window.RealTransit || !window.RealTransit.activeRoute || !Array.isArray(window.RealTransit.activeRoute.stops)) {
         showFloatingVoicePill("Selecione uma parada no mapa antes de favoritar.");
@@ -11421,23 +12190,52 @@
       const currentLine = window.RealTransit.activeRouteCode || "";
       const currentCoords = (st.lat && st.lon) ? [st.lat, st.lon] : [null, null];
 
-      const label = prompt("Qual apelido para esta parada favorita? (ex: Casa, Trabalho, Faculdade)", "Favorito");
-      if (!label || !label.trim()) return;
-
-      userFavoriteStops.push({
-        icon: "pin",
-        label: label.trim(),
+      _gpPendingFavoriteStop = {
         stopName: currentName,
         stopId: currentId,
         lineCode: currentLine,
         lat: currentCoords[0],
         lon: currentCoords[1]
-      });
+      };
 
-      saveFavoriteStops();
-      playSimpleChime();
-      playNaturalVoice("Parada " + label.trim() + " salva nos seus favoritos.");
-      showFloatingVoicePill("Parada salva nos favoritos: " + label.trim());
+      const popover = document.getElementById("gp-fav-popover");
+      const stopNameEl = document.getElementById("gp-fav-stop-name");
+      const inp = document.getElementById("gp-fav-label-input");
+      const errEl = document.getElementById("gp-fav-error");
+      const sheet = document.getElementById("main-bottom-sheet");
+
+      if (!popover) return;
+      if (stopNameEl) stopNameEl.textContent = currentName;
+      if (errEl) {
+        errEl.style.display = "none";
+        errEl.textContent = "";
+      }
+      popover.querySelectorAll(".gp-fav-chip").forEach(function(chip) {
+        chip.classList.remove("is-active");
+      });
+      if (inp) {
+        inp.value = "";
+        if (inp.dataset.favKeyBound !== "1") {
+          inp.dataset.favKeyBound = "1";
+          inp.addEventListener("keydown", function(ev) {
+            if (ev.key === "Enter") {
+              ev.preventDefault();
+              confirmAddCurrentStopToFavorites();
+            } else if (ev.key === "Escape") {
+              ev.preventDefault();
+              closeFavPopover();
+            }
+          });
+        }
+      }
+
+      popover.style.display = "block";
+      if (sheet) {
+        sheet.classList.add("is-fav-popover-open");
+        const sb = sheet.querySelector(".sheet-body");
+        if (sb) sb.scrollTop = 0;
+      }
+      if (inp) setTimeout(function() { inp.focus(); }, 40);
     }
 
     // CHECK-IN CIDADÃO NA PARADA & TELEMETRIA NEON POSTGRES AO VIVO (V3.1)
@@ -11679,6 +12477,9 @@
     window.openRoutineModal = openRoutineModal;
     window.closeRoutineModal = closeRoutineModal;
     window.useCurrentStopAsOrigin = useCurrentStopAsOrigin;
+    window.selectQuickRoutinePlace = selectQuickRoutinePlace;
+    window.swapRoutineOriginDest = swapRoutineOriginDest;
+    window.launchSavedRoutineNow = launchSavedRoutineNow;
     window.openPresentationModal = openPresentationModal;
     window.closePresentationModal = closePresentationModal;
     window.clearQuickSearch = clearQuickSearch;
@@ -11694,6 +12495,9 @@
     window.loadFavoriteStops = loadFavoriteStops;
     window.selectFavoriteStop = selectFavoriteStop;
     window.promptAddCurrentStopToFavorites = promptAddCurrentStopToFavorites;
+    window.closeFavPopover = closeFavPopover;
+    window.selectFavPresetLabel = selectFavPresetLabel;
+    window.confirmAddCurrentStopToFavorites = confirmAddCurrentStopToFavorites;
   </script>
 </body>
 </html>
