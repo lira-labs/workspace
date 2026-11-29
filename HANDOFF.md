@@ -4,9 +4,9 @@
 ---
 
 ## 📌 Metadados da Última Sessão
-- **Última Atualização:** 29/11/2026 15:23
+- **Última Atualização:** 29/11/2026 15:59
 - **Data da Apresentação:** Seminário Iteração 3 (`sem3`: *Como vai ser o teste*) / Tópicos Avançados em IA (AI4Good) / UFRPE
-- **Branch Ativo:** `main` (`70626ea`, estável em produção com SEM3 + Realocação v1.0 + Rodadas 1, 2 e 3A) · WIP em `feature/grafoparada-rodada3b-busca-sheet` (Rodada 3B parcial pré-E2E) · `https://grafoparadaweb.vercel.app`
+- **Branch Ativo:** `main` (Rodadas 3B + 3C promovidas nesta sessão) · branches `feature/grafoparada-rodada3b-busca-sheet` e `feature/grafoparada-rodada3c-demanda-100k` congeladas após merge · `https://grafoparadaweb.vercel.app`
 - **Repositórios GitHub:** [lira-labs/workspace](https://github.com/lira-labs/workspace.git)
 - **Harness Principal:** Google Antigravity (Turbo Mode)
 - **Harness de Contingência:** OpenCode (`core/harness/FAILOVER.md`)
@@ -66,20 +66,24 @@
     - Home: botão de 1 toque **`#home-routine-go-btn` ("Ir agora")** quando há rotina salva (`launchSavedRoutineNow()`).
     - Favoritos: substituído `window.prompt()` por `#gp-fav-popover` inline com chips `Casa`/`Trabalho`/`Faculdade`/`Terminal`.
   - Validado por `qa-gatekeeper` (`pre_flight_check.py`: exit `0`; `npm test`: `47/47`; `pytest` 3 suítes incl. Chrome E2E: `58 passed`, `0` falhas) e `visual-design-critic` (**APROVADO** em `390×844` e `1280×800`, `0` overflowX, `0` consoleErrors, `0` jsExceptions). Promovido para `main` (`70626ea`).
-- **Rodada 3B — Em Andamento no Branch `feature/grafoparada-rodada3b-busca-sheet` (`29/11/2026 15:23`, NÃO promovido à `main`):**
-  - **Já implementado em `code/grafoparada_web/index.html` e `code/grafoparada_web/real_transit_engine.js`:**
-    - Ajuste de folga lateral em `.gp-onb-scroll-body` (`padding-right: 8px`).
-    - Autocomplete RMR no campo de destino do Locate (`#locate-dest-input` + `#locate-dest-suggest`).
-    - Faixa de descoberta `#sheet-discover-strip` no Bottom Sheet recolhido (`syncSheetExpansionUI`, `updateSheetDiscoverSummary`).
-    - Busca vazia contextual em `RealTransit.handleSearch("")` com cabeçalhos `.search-section-label` (`Perto de você`, `Terminais SEI`, `Linhas populares`).
-  - **Validação parcial na branch 3B:** `pre_flight_check.py` (exit `0`, 5/5 etapas) e `npm --prefix code/grafoparada_web test --offline` (`47/47` pass). **Ainda pendente nesta branch** (interrompido por `429` dos subagentes antes de fechar a rodada): revisar/concluir eventual pendência de emojis no fallback de `handleQuickSearch()` e prompts contextuais da Laya em `openLayaModal()`, rodar `pytest` (`test_e2e_e_motor.py`) + auditoria Chrome CDP (`390×844` / `1280×800`) e só então promover à `main`.
+- **Rodada 3B — Concluída e promovida à `main` (`29/11/2026 15:59`, branch `feature/grafoparada-rodada3b-busca-sheet`):**
+  - **Recado do professor na última reunião (registrado nesta sessão):** foco em usabilidade — "vai ter que ser gostoso de usar" —, base sintética a partir de **100.000 usuários** e "usabilidade dar show". Isso confirma 3B + 3C como frente principal.
+  - **Busca vazia contextual:** `RealTransit.handleSearch("")` agora monta `Perto de você` (linhas reais num raio de 1,2 km da parada/GPS), `Terminais SEI` e catálogo completo, com ícones `.gp-svg`, badges e escaping; scroll com snap para não cortar linhas.
+  - **Bottom Sheet descobrível:** `#sheet-discover-strip` fixado no rodapé da gaveta recolhida via `position: sticky` (altura compacta 34 px; cobre só a linha GTFS secundária, preservando `Previsão IA`), `syncSheetExpansionUI` + `MutationObserver` mantêm seta/`aria-expanded` sincronizados em todos os caminhos de expandir/recolher, e a faixa some durante anomalia PE-60 para o banner caber.
+  - **Locate com autocomplete real:** `#locate-dest-input` + `#locate-dest-suggest` usam `searchRmrPlaces()` da RMR (dedupe `TI PE 15`/`TI PE-15`, 4 sugestões, teclado ↑↓/Enter/Esc, clique fora fecha), com `textContent` para strings dinâmicas.
+  - **Laya contextual + anti-AI-slop:** `renderLayaContextPrompts()` deriva chips de linha/parada ativa e rotina salva, preservando os fluxos SEM3 (`Trânsito na PE-60 agora`, `Estou perdido`, `Parada Segura 22h`); corrigido `</div>` órfão no modal que colapsava o card para 58 px; fallback de `handleQuickSearch()` trocou 🏛️/🚏/🚌 por `.gp-svg` e passou a escapar a query.
+  - **Validação completa na branch:** `pre_flight_check.py` (exit `0`, 5/5) · `npm test` (`47/47`) · pytest das 4 suítes (`98 passed`) · auditoria Chrome CDP (`390×844` e `1280×800`, **APROVADO**: `0` overflowX, `0` consoleErrors, `0` jsExceptions) + auditoria focada da Rodada 3B (`RESULT: PASS`). Capturas em `design-references/current_screenshots/rodada3b/` e `rodada3b_full/`.
+- **Rodada 3C — Concluída e promovida à `main` (`29/11/2026 15:59`, branch `feature/grafoparada-rodada3c-demanda-100k`):**
+  - **Base sintética exigida pelo professor agora é visível:** `code/grafoparada_web/data/rmr_synthetic_demand_100k.json` (`DEMANDA_SINTETICA_100K`, `synthetic: true`, seed `20261127`) é carregada sob demanda com validação de proveniência em `loadSyntheticDemand100k()` — `fetch` relativo no mesmo padrão do GTFS, `Promise` memoizada e degradação graceful se falhar.
+  - **CTM:** linha `.gp-synthetic-demand-line` sob `#ctm-neon-sync-line` com badge `.gp-badge-sim` (`DEMANDA_SINTETICA_100K` no modo técnico / `Base sintética 100k` no passageiro) e `#ctm-synthetic-demand-detail`. `applyDesktopCtmScenario()` troca o agregado (100.000 usuários · 393 linhas · 14 cidades) pelo detalhe do corredor (ex.: linha 199 → 149 usuários, pico manhã 39, transferência 55,0%, espera 32,4 min, risco de abandono 88,1%).
+  - **Lab:** `#lab-synthetic-demand-detail` exibe o agregado com seed e a ressalva explícita "gerada do GTFS oficial, sem telemetria real".
+  - **Auditoria de origem dos dados:** nova linha em `#modal-data-origin` (`#gp-demand-origin-detail`) separa a demanda sintética da telemetria real: "Uso exclusivo em simulação e avaliação; nunca substitui observação real de passageiros".
+  - **Anti-AI-slop mantido:** sem emojis, sem cards aninhados, `textContent` para todos os valores dinâmicos, fonte 11px tabular e badges semânticos; nenhum ID existente renomeado.
+  - **Validação completa:** `pre_flight_check.py` (exit `0`, 5/5) · `npm test` (`47/47`) · pytest das 4 suítes (`98 passed`) · auditoria Chrome CDP completa (`390×844` e `1280×800`, **APROVADO**: `0` overflowX, `0` consoleErrors, `0` jsExceptions) + auditoria focada 3C (`RESULT: PASS`: badge, linha 199, Lab, modal, rótulos e geometria sem recorte/sobreposição). Capturas em `design-references/current_screenshots/rodada3c/` e `rodada3c_full/`.
 - **Próximo Passo Prioritário (Próxima Sessão):**
-  1. Fazer checkout em `feature/grafoparada-rodada3b-busca-sheet`, revisar os itens finais da **Rodada 3B** (Laya contextual + checagem do fallback de busca), rodar `pytest` completo + `visual-design-critic` e promover para `main`.
-  2. Executar **Rodada 3C**: integração visual explícita de `code/grafoparada_web/data/rmr_synthetic_demand_100k.json` (`.gp-badge-sim` / `DEMANDA_SINTETICA_100K`) nos modos `ctm`, `lab` e detalhe opcional em `passenger`.
-  3. Retomar **Realocação de Frota `v2`** (guarda de sobrecarga da doadora via `donor_total_waiting` + omissões incrementais na volta vs `B0`) e benchmark externo **`GTFS-RT` (`rt2gtfs` + `bide-eta`)**.
-- **Pendências Humanas Restantes para o SEM3:**
-  - Cronometrar 2 passadas em voz alta (`5 a 7 min`) em `va2/sem3.md` e executar o ensaio cético em conversa nova.
-
+  1. Retomar **Realocação de Frota `v2`** (guarda de sobrecarga da doadora via `donor_total_waiting` + omissões incrementais na volta vs `B0`) e benchmark externo **`GTFS-RT` (`rt2gtfs` + `bide-eta`)**.
+  2. Converter os resultados de usabilidade das Rodadas 3B/3C em evidência para os slides/artigo (SEM3), sem alterar a experiência do passageiro.
+  3. Cronometrar as 2 passadas em voz alta (5–7 min) em `va2/sem3.md` e executar o ensaio cético em conversa nova.
 ### 0l. Rodada 1 de Melhorias UX, GTFS, Cold-Start & Anti-AI-Slop (`feature/grafoparada-v3.9-ux-performance`, 22/11/2026)
 - **Diagnóstico ao vivo em `https://grafoparadaweb.vercel.app` & Fluxo Multiagente Completo:**
   - Ciclo completo executado: `ux-spec-planner` -> `backend-engineer` + `frontend-map-engine` + `frontend-layout-ui` -> `qa-gatekeeper` -> `visual-design-critic` (2 rodadas até **APPROVED**).

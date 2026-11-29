@@ -1326,6 +1326,154 @@
       `;
     },
 
+    // Ponto de referência para a busca vazia contextual: GPS > origem adaptada > parada ativa.
+    _getEmptySearchReference() {
+      const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+      const ul = this.userLocation;
+      if (ul && isNum(ul.lat) && isNum(ul.lon)) {
+        return { lat: ul.lat, lon: ul.lon, kind: 'user' };
+      }
+      const ua = this.userAdaptState;
+      if (ua && ua.status !== 'out_of_coverage' && isNum(ua.lat) && isNum(ua.lon)) {
+        return { lat: ua.lat, lon: ua.lon, kind: 'user' };
+      }
+      const stops = this.activeRoute && Array.isArray(this.activeRoute.stops) ? this.activeRoute.stops : null;
+      const st = stops ? stops[this.activeStopIndex] : null;
+      if (st && isNum(Number(st.lat)) && isNum(Number(st.lon))) {
+        return { lat: Number(st.lat), lon: Number(st.lon), kind: 'stop', stopName: st.name || '' };
+      }
+      return null;
+    },
+
+    // Monta as seções da busca vazia apenas com dados reais já em memória (sem fetch).
+    _buildEmptySearchSections() {
+      const sections = [];
+      const net = this.networkData;
+      const ref = this._getEmptySearchReference();
+      const fmt = (s) => (typeof this._formatDisplayName === 'function' ? this._formatDisplayName(s) : String(s || ''));
+
+      // "Perto de você": linhas reais das paradas num raio de 1,2 km, ordenadas pela parada mais próxima.
+      if (ref && net && net.popular_lines) {
+        const RADIUS_KM = 1.2;
+        const bestByLine = new Map();
+        const stops = this._ensureStopsIndex();
+        for (let i = 0; i < stops.length; i++) {
+          const s = stops[i];
+          if (!s || !Array.isArray(s.lines) || s.lines.length === 0) continue;
+          // Pré-filtro barato por caixa (~1,2 km) antes do haversine
+          if (Math.abs(s.lat - ref.lat) > 0.012 || Math.abs(s.lon - ref.lon) > 0.013) continue;
+          const d = this.haversineKm(ref.lat, ref.lon, s.lat, s.lon);
+          if (!(d <= RADIUS_KM)) continue;
+          for (let j = 0; j < s.lines.length; j++) {
+            const code = String(s.lines[j]);
+            if (!net.popular_lines[code]) continue; // loadRoute só abre linhas com traçado real
+            const prev = bestByLine.get(code);
+            if (!prev || d < prev.distKm) bestByLine.set(code, { code, distKm: d, stopName: s.stop_name });
+          }
+        }
+        const nearby = Array.from(bestByLine.values())
+          .sort((a, b) => a.distKm - b.distKm || a.code.localeCompare(b.code))
+          .slice(0, 5)
+          .map((n) => {
+            const meters = Math.max(10, Math.round(n.distKm * 1000 / 10) * 10);
+            return {
+              type: 'route',
+              code: n.code,
+              title: this.getLineDisplayName(n.code) || n.code,
+              sub: `${fmt(n.stopName)} · a ${meters} m`,
+              badge: `${meters} m`
+            };
+          });
+        if (nearby.length > 0) {
+          sections.push({
+            label: ref.kind === 'user' ? 'Perto de você' : 'Perto da parada selecionada',
+            icon: 'pin',
+            items: nearby
+          });
+        }
+      }
+
+      // "Terminais SEI": até 4 TIs reais de terminals_sei (os mais próximos, se houver referência).
+      if (net && Array.isArray(net.terminals_sei) && net.terminals_sei.length > 0) {
+        let tis = net.terminals_sei
+          .filter((t) => t && t.name && Number.isFinite(Number(t.lat)) && Number.isFinite(Number(t.lon)))
+          .map((t) => ({
+            name: String(t.name).replace(/\s*-\s*\d{5,6}\s*$/, '').replace(/^Ti\s/i, 'TI '),
+            lat: Number(t.lat),
+            lon: Number(t.lon),
+            distKm: ref ? this.haversineKm(ref.lat, ref.lon, Number(t.lat), Number(t.lon)) : null
+          }));
+        if (ref) tis.sort((a, b) => a.distKm - b.distKm);
+        tis = tis.slice(0, 4);
+        if (tis.length > 0) {
+          sections.push({
+            label: 'Terminais SEI',
+            icon: 'map',
+            items: tis.map((t) => ({
+              type: 'terminal',
+              title: t.name,
+              sub: t.distKm != null
+                ? `Terminal Integrado do SEI · ${t.distKm < 1 ? Math.round(t.distKm * 1000) + ' m' : t.distKm.toFixed(1).replace('.', ',') + ' km'}`
+                : 'Terminal Integrado do SEI · Integração Temporal VEM',
+              lat: t.lat,
+              lon: t.lon
+            }))
+          });
+        }
+      }
+
+      // Fallback: linhas populares fixas quando não há linhas próximas reais.
+      if (!sections.some((s) => s.label !== 'Terminais SEI')) {
+        const popular = [
+          { code: '522', title: '522 · Dois Irmãos (Rui Barbosa / UFRPE)', sub: 'Linha Oficial da UFRPE · Derby · Rui Barbosa', badge: 'UFRPE' },
+          { code: '2060', title: '2060 · TI Tancredo Neves / TI Macaxeira (Linha 060)', sub: 'Espinha Dorsal Metropolitana · Av. Recife', badge: 'Linha 060' },
+          { code: '2040', title: '2040 · CDU / Boa Viagem / Caxangá', sub: 'Conexão Universitária UFPE / Zona Sul', badge: 'CDU' },
+          { code: '050', title: '050 · PE-15 / Boa Viagem', sub: 'Corredor Agamenon Magalhães', badge: 'Agamenon' },
+          { code: '199', title: '199 · Camela / TI Cabo', sub: 'Corredor Rodoviário PE-60 · São Judas Tadeu', badge: 'PE-60' }
+        ];
+        sections.unshift({
+          label: 'Linhas populares',
+          icon: 'compass',
+          items: popular.map((p) => Object.assign({ type: 'route' }, p))
+        });
+      }
+      return sections;
+    },
+
+    _renderEmptySearch(drop) {
+      const sections = this._buildEmptySearchSections();
+      const flat = [];
+      const labelStyle = 'font-size:10.5px; font-weight:800; text-transform:uppercase; color:#64748b; padding:6px 12px 2px; display:flex; align-items:center; gap:5px; letter-spacing:0.03em;';
+      const badgeStyleRoute = 'font-size:11px; font-weight:700; color:#059669; background:#ecfdf5; padding:2px 8px; border-radius:6px; flex-shrink:0;';
+      const badgeStyleTi = 'font-size:11px; font-weight:700; color:var(--blue-accent); background:#e0f2fe; padding:2px 8px; border-radius:6px; flex-shrink:0;';
+      let html = `
+          <div style="padding:8px 12px; background:#f8fafc; border-bottom:1px solid #e2e8f0; font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase; display:flex; justify-content:space-between; align-items:center;">
+            <span style="display:inline-flex; align-items:center; gap:5px;">${this._layaSvgIcon('compass', 13)}<span>Sugestões no Grande Recife</span></span>
+            <span style="font-size:10.5px; color:#0284c7; cursor:pointer; font-weight:800;" onclick="window.RealTransit.openLinePickerModal(); if(window.clearQuickSearch) window.clearQuickSearch();">Ver 393 Linhas →</span>
+          </div>`;
+      sections.forEach((sec) => {
+        html += `<div class="search-section-label" role="presentation" style="${labelStyle}">${this._layaSvgIcon(sec.icon, 12)}<span>${this.escapeHtml(sec.label)}</span></div>`;
+        sec.items.forEach((it) => {
+          const idx = flat.length;
+          flat.push(it);
+          const isTi = it.type === 'terminal';
+          html += `
+          <div class="search-item" onclick="window.RealTransit.selectSearchResult(${idx})">
+            <div style="min-width:0;"><strong style="color:${isTi ? 'var(--blue-accent)' : '#0f172a'}; display:inline-flex; align-items:center; gap:5px;">${this._layaSvgIcon(isTi ? 'map' : 'bus', 13)}<span>${this.escapeHtml(it.title)}</span></strong><div style="font-size:11px; color:var(--text-secondary);">${this.escapeHtml(it.sub)}</div></div>
+            <span style="${isTi ? badgeStyleTi : badgeStyleRoute}">${this.escapeHtml(isTi ? 'T.I. SEI' : (it.badge || 'Linha'))}</span>
+          </div>`;
+        });
+      });
+      html += `
+          <div style="padding:8px 12px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+            <button type="button" onclick="window.RealTransit.openLinePickerModal(); if(window.clearQuickSearch) window.clearQuickSearch();" style="width:100%; display:inline-flex; align-items:center; justify-content:center; gap:6px; background:#0284c7; color:#ffffff; border:none; border-radius:8px; padding:7px; font-size:12px; font-weight:800; cursor:pointer;">
+              ${this._layaSvgIcon('compass', 13)}<span>Explorar Catálogo Completo (393 Linhas GTFS)</span>
+            </button>
+          </div>`;
+      window.currentRealSearchResults = flat;
+      drop.innerHTML = html;
+    },
+
     // Busca inteligente no catálogo de 400 linhas, 44 terminais e paradas da linha (5 Estados de UI)
     handleSearch(query) {
       const q = this.normalizeText(query);
@@ -1333,40 +1481,10 @@
       const clearBtn = document.getElementById('search-clear-btn');
       if (!drop) return;
 
-      // 1. ESTADO VAZIO ORIENTADOR: Usuário focou no input sem digitar nada
+      // 1. ESTADO VAZIO ORIENTADOR: busca contextual (perto de você, TIs e populares)
       if (!q) {
         if (clearBtn) clearBtn.style.display = 'none';
-        drop.innerHTML = `
-          <div style="padding:8px 12px; background:#f8fafc; border-bottom:1px solid #e2e8f0; font-size:11px; font-weight:800; color:#64748b; text-transform:uppercase; display:flex; justify-content:space-between; align-items:center;">
-            <span style="display:inline-flex; align-items:center; gap:5px;">${this._layaSvgIcon('compass', 13)}<span>Linhas Populares no Grande Recife</span></span>
-            <span style="font-size:10.5px; color:#0284c7; cursor:pointer; font-weight:800;" onclick="window.RealTransit.openLinePickerModal(); if(window.clearQuickSearch) window.clearQuickSearch();">Ver 393 Linhas →</span>
-          </div>
-          <div class="search-item" onclick="window.RealTransit.loadRoute('522'); if(window.clearQuickSearch) window.clearQuickSearch();">
-            <div style="min-width:0;"><strong style="color:#0f172a; display:inline-flex; align-items:center; gap:5px;">${this._layaSvgIcon('bus', 13)}<span>522 · Dois Irmãos (Rui Barbosa / UFRPE)</span></strong><div style="font-size:11px; color:var(--text-secondary);">Linha Oficial da UFRPE · Derby · Rui Barbosa</div></div>
-            <span style="font-size:11px; font-weight:700; color:#059669; background:#ecfdf5; padding:2px 8px; border-radius:6px; flex-shrink:0;">UFRPE</span>
-          </div>
-          <div class="search-item" onclick="window.RealTransit.loadRoute('2060'); if(window.clearQuickSearch) window.clearQuickSearch();">
-            <div style="min-width:0;"><strong style="color:#0f172a; display:inline-flex; align-items:center; gap:5px;">${this._layaSvgIcon('bus', 13)}<span>2060 · TI Tancredo Neves / TI Macaxeira (Linha 060)</span></strong><div style="font-size:11px; color:var(--text-secondary);">Espinha Dorsal Metropolitana · Av. Recife</div></div>
-            <span style="font-size:11px; font-weight:700; color:#059669; background:#ecfdf5; padding:2px 8px; border-radius:6px; flex-shrink:0;">Linha 060</span>
-          </div>
-          <div class="search-item" onclick="window.RealTransit.loadRoute('2040'); if(window.clearQuickSearch) window.clearQuickSearch();">
-            <div style="min-width:0;"><strong style="color:#0f172a; display:inline-flex; align-items:center; gap:5px;">${this._layaSvgIcon('bus', 13)}<span>2040 · CDU / Boa Viagem / Caxangá</span></strong><div style="font-size:11px; color:var(--text-secondary);">Conexão Universitária UFPE / Zona Sul</div></div>
-            <span style="font-size:11px; font-weight:700; color:#059669; background:#ecfdf5; padding:2px 8px; border-radius:6px; flex-shrink:0;">CDU</span>
-          </div>
-          <div class="search-item" onclick="window.RealTransit.loadRoute('050'); if(window.clearQuickSearch) window.clearQuickSearch();">
-            <div style="min-width:0;"><strong style="color:#0f172a; display:inline-flex; align-items:center; gap:5px;">${this._layaSvgIcon('bus', 13)}<span>050 · PE-15 / Boa Viagem</span></strong><div style="font-size:11px; color:var(--text-secondary);">Corredor Agamenon Magalhães</div></div>
-            <span style="font-size:11px; font-weight:700; color:#059669; background:#ecfdf5; padding:2px 8px; border-radius:6px; flex-shrink:0;">Agamenon</span>
-          </div>
-          <div class="search-item" onclick="window.RealTransit.loadRoute('199'); if(window.clearQuickSearch) window.clearQuickSearch();">
-            <div style="min-width:0;"><strong style="color:#0f172a; display:inline-flex; align-items:center; gap:5px;">${this._layaSvgIcon('bus', 13)}<span>199 · Camela / TI Cabo</span></strong><div style="font-size:11px; color:var(--text-secondary);">Corredor Rodoviário PE-60 · São Judas Tadeu</div></div>
-            <span style="font-size:11px; font-weight:700; color:#059669; background:#ecfdf5; padding:2px 8px; border-radius:6px; flex-shrink:0;">PE-60</span>
-          </div>
-          <div style="padding:8px 12px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
-            <button type="button" onclick="window.RealTransit.openLinePickerModal(); if(window.clearQuickSearch) window.clearQuickSearch();" style="width:100%; display:inline-flex; align-items:center; justify-content:center; gap:6px; background:#0284c7; color:#ffffff; border:none; border-radius:8px; padding:7px; font-size:12px; font-weight:800; cursor:pointer;">
-              ${this._layaSvgIcon('compass', 13)}<span>Explorar Catálogo Completo (393 Linhas GTFS)</span>
-            </button>
-          </div>
-        `;
+        this._renderEmptySearch(drop);
         drop.style.display = 'flex';
         return;
       }

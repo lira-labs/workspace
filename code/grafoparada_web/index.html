@@ -368,6 +368,8 @@
       box-shadow: 0 10px 30px rgba(0,0,0,0.18);
       max-height: 220px;
       overflow-y: auto;
+      scroll-snap-type: y proximity;
+      overscroll-behavior: contain;
       display: none;
       z-index: 2000;
       flex-direction: column;
@@ -381,6 +383,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      scroll-snap-align: start;
     }
 
     .search-item:hover {
@@ -955,6 +958,140 @@
       scrollbar-width: thin;
       scrollbar-color: #cbd5e1 transparent;
       flex: 1;
+    }
+
+    /* DESCOBRIR CONTEÚDO DA GAVETA (afordância no estado recolhido) */
+    .gp-sheet-discover {
+      display: none;
+      width: 100%;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 3px 9px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+    }
+    /* Fica sempre visível no rodapé da gaveta recolhida, mesmo com o card acima
+       ocupando toda a altura: gruda no fim do scrollport e libera ao rolar. */
+    .mobile-bottom-sheet:not(.expanded) .sheet-body {
+      padding-bottom: 0;
+    }
+    .mobile-bottom-sheet:not(.expanded) .gp-sheet-discover {
+      display: flex;
+      position: sticky;
+      bottom: 0;
+      z-index: 6;
+      margin: 8px -14px 0;
+      padding: 4px 14px;
+      border-radius: 0;
+      border-left: none;
+      border-right: none;
+      border-bottom: none;
+      box-shadow: 0 -6px 14px rgba(15, 23, 42, 0.10);
+    }
+    /* Durante uma anomalia ativa o banner ocupa o espaço: a faixa de descoberta sai. */
+    .mobile-bottom-sheet.slide3-failure-active .gp-sheet-discover {
+      display: none !important;
+    }
+    .gp-sheet-discover:hover,
+    .gp-sheet-discover:focus-visible {
+      background: #f1f5f9;
+    }
+    .gp-sheet-discover-icon {
+      color: var(--blue-accent);
+      display: inline-flex;
+      flex-shrink: 0;
+    }
+    .gp-sheet-discover-text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .gp-sheet-discover-title {
+      font-size: 11px;
+      line-height: 1.15;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .gp-sheet-discover-sub {
+      font-size: 9.5px;
+      line-height: 1.15;
+      color: #64748b;
+    }
+    .gp-sheet-discover-chevron {
+      color: #64748b;
+      flex-shrink: 0;
+    }
+
+    /* AUTOCOMPLETE DE DESTINO NA TELA ONDE VOCÊ ESTÁ */
+    .gp-autocomplete-list {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border: 1.5px solid var(--border-color);
+      border-radius: 12px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.16);
+      max-height: 210px;
+      overflow-y: auto;
+      display: none;
+      z-index: 2100;
+      flex-direction: column;
+    }
+    .gp-autocomplete-list.is-open {
+      display: flex;
+    }
+    .gp-autocomplete-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border: none;
+      border-bottom: 1px solid var(--border-color);
+      background: #ffffff;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      width: 100%;
+    }
+    .gp-autocomplete-item:last-child {
+      border-bottom: none;
+    }
+    .gp-autocomplete-item:hover,
+    .gp-autocomplete-item.is-active {
+      background: #f1f5f9;
+    }
+    .gp-autocomplete-main {
+      min-width: 0;
+    }
+    .gp-autocomplete-label {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #0f172a;
+      display: block;
+    }
+    .gp-autocomplete-sub {
+      font-size: 10.5px;
+      color: #64748b;
+      display: block;
+      margin-top: 1px;
+    }
+    .gp-autocomplete-type {
+      font-size: 10px;
+      font-weight: 800;
+      color: #0369a1;
+      background: #e0f2fe;
+      border-radius: 5px;
+      padding: 2px 6px;
+      flex-shrink: 0;
     }
 
     .mobile-bottom-sheet:not(.expanded) #current-stop-name button[onclick*="setMyBoardingStop"] {
@@ -2041,6 +2178,22 @@
       margin-top: 2px;
       font-family: 'JetBrains Mono', monospace;
     }
+    /* Proveniência explícita da base sintética de 100k usuários (não é telemetria real). */
+    .gp-synthetic-demand-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #92400e;
+    }
+    .gp-synthetic-demand-detail {
+      color: #475569;
+      font-weight: 600;
+      min-width: 0;
+    }
     .gp-ctm-refresh-btn {
       background: #ffffff;
       color: #065f46;
@@ -3091,7 +3244,7 @@
       flex: 1 1 auto;
       overflow-y: auto;
       min-height: 0;
-      padding-right: 2px;
+      padding-right: 8px;
     }
     .gp-onb-sticky-footer {
       flex-shrink: 0;
@@ -3756,6 +3909,10 @@
             <strong>Monitoramento em Tempo Real:</strong> 393 linhas sincronizadas · Selecione um corredor abaixo para aplicar reforço operacional sem sair do painel.
           </div>
           <div class="gp-ctm-sync-sub" id="ctm-neon-sync-line">Neon Postgres: verificando contagem · ST-GCN MAE 1,285 min</div>
+          <div class="gp-synthetic-demand-line">
+            <span class="gp-badge gp-badge-sim" data-passenger-label="Base sintética 100k" data-tech-label="DEMANDA_SINTETICA_100K">DEMANDA_SINTETICA_100K</span>
+            <span class="gp-synthetic-demand-detail" id="ctm-synthetic-demand-detail">Carregando base sintética de 100.000 usuários…</span>
+          </div>
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
@@ -3831,6 +3988,10 @@
         <h2 style="font-size:22px; font-weight:800; color:#0f172a; margin:0;">Laboratório Científico &amp; Material da Banca</h2>
         <p style="font-size:13px; color:#475569; margin-top:4px;">Arquitetura ST-GCN, auditoria metodológica de dados reais vs. sintéticos, slides e roteiro isolados da experiência do passageiro.</p>
         <div id="lab-neon-live-status" class="gp-lab-live-line">Telemetria Neon Postgres: verificando... | ST-GCN MAE 1,285 min (393 linhas)</div>
+        <div class="gp-synthetic-demand-line">
+          <span class="gp-badge gp-badge-sim" data-passenger-label="Base sintética 100k" data-tech-label="DEMANDA_SINTETICA_100K">DEMANDA_SINTETICA_100K</span>
+          <span class="gp-synthetic-demand-detail" id="lab-synthetic-demand-detail">Carregando base sintética de 100.000 usuários…</span>
+        </div>
       </div>
       <button type="button" class="btn-secondary" style="width:auto; padding:8px 14px;" onclick="setAppMode('passenger')">Voltar ao App Passageiro</button>
     </div>
@@ -4099,7 +4260,7 @@
                   <svg class="gp-svg" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                 </button>
               </div>
-              <button style="border:none; background:none; color:var(--blue-accent); font-weight:800; font-size:11.5px; cursor:pointer;" onclick="toggleSheetExpansion()">Paradas (<span id="stops-count-label">0</span>) ▲</button>
+              <button style="border:none; background:none; color:var(--blue-accent); font-weight:800; font-size:11.5px; cursor:pointer;" onclick="toggleSheetExpansion()">Paradas (<span id="stops-count-label">0</span>) <span id="stops-toggle-arrow">▲</span></button>
             </div>
             <div id="current-stop-name" style="color:var(--text-main);">
               <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
@@ -4136,6 +4297,18 @@
               <div id="resting-gtfs-schedule-meta" class="gp-resting-gtfs-meta" style="display:none;"></div>
             </div>
           </div>
+
+          <!-- AFORDÂNCIA: O QUE EXISTE ABAIXO NA GAVETA RECOLHIDA -->
+          <button type="button" id="sheet-discover-strip" class="gp-sheet-discover" onclick="toggleSheetExpansion()" aria-controls="main-bottom-sheet" aria-expanded="false">
+            <span class="gp-sheet-discover-icon">
+              <svg class="gp-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>
+            </span>
+            <span class="gp-sheet-discover-text">
+              <span class="gp-sheet-discover-title" id="sheet-discover-title">Favoritas, rotina e guia de ponto</span>
+              <span class="gp-sheet-discover-sub" id="sheet-discover-sub">Toque para ver tudo</span>
+            </span>
+            <svg class="gp-svg gp-sheet-discover-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+          </button>
 
           <!-- REAL-TIME FLEET REALLOCATION BANNER (ABAIXO DO CARD PRINCIPAL) -->
           <div id="resting-reallocation-banner" class="reallocation-banner"></div>
@@ -4860,6 +5033,13 @@
               <td style="padding:8px; color:#d97706; font-weight:700;"><span style="display:inline-flex; align-items:flex-start; gap:5px;"><svg class="gp-svg" style="width:14px; height:14px; flex-shrink:0; margin-top:1px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Dados sintéticos (difusão espaço-temporal via matriz Laplaciana)</span></span></td>
             </tr>
             <tr style="border-bottom:1px solid #e2e8f0;">
+              <td style="padding:8px; font-weight:700; color:#334155;">Base de demanda (100 mil passageiros)</td>
+              <td style="padding:8px; color:#92400e; font-weight:700;">
+                <span class="gp-badge gp-badge-sim" data-passenger-label="Base sintética 100k" data-tech-label="DEMANDA_SINTETICA_100K">DEMANDA_SINTETICA_100K</span>
+                <span id="gp-demand-origin-detail" style="display:block; margin-top:4px; font-size:11px; font-weight:500; color:#475569;">Carregando resumo da base sintética…</span>
+              </td>
+            </tr>
+            <tr style="border-bottom:1px solid #e2e8f0;">
               <td style="padding:8px; font-weight:700; color:#334155;">Demanda latente do exemplo</td>
               <td style="padding:8px; color:#0284c7; font-weight:700;"><span style="display:inline-flex; align-items:flex-start; gap:5px;"><svg class="gp-svg" style="width:14px; height:14px; flex-shrink:0; margin-top:1px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg><span>Estimativa ilustrativa de apoio à decisão (IC 90%)</span></span></td>
             </tr>
@@ -5187,8 +5367,8 @@
           </div>
         </div>
 
-        <!-- QUICK PROMPTS CARROSSEL 1 LINHA -->
-        <div class="laya-quick-prompts-row">
+        <!-- QUICK PROMPTS CARROSSEL 1 LINHA (CONTEXTUAL: ROTA/PARADA/ROTINA) -->
+        <div class="laya-quick-prompts-row" id="laya-quick-prompts-row">
           <button type="button" class="laya-quick-cmd" onclick="askLayaQuick('Como ir de Camela para a UFRPE?')">Camela → UFRPE</button>
           <button type="button" class="laya-quick-cmd" onclick="askLayaQuick('Estou perdido no centro à noite, como volto pra Camela?')" style="background:#fef3c7; color:#92400e; border-color:#fde68a; font-weight:800;">Perdido no Centro à noite</button>
           <button type="button" class="laya-quick-cmd" onclick="askLayaQuick('O 199 está lotado agora?')">O 199 está lotado?</button>
@@ -5396,7 +5576,10 @@
 
       <!-- CAMPO OPCIONAL DE DESTINO (WEBMCP) -->
       <form toolname="grafoparada_plan_from_locate" tooldescription="Planeja rota de ônibus na RMR a partir da localização atual do usuário até o destino informado." onsubmit="event.preventDefault(); askLayaFromLocate();" style="margin-top:12px; display:flex; gap:6px; align-items:center;">
-        <input type="text" id="locate-dest-input" name="destination" toolparamdescription="Bairro, terminal ou ponto de destino no Grande Recife (ex: Olinda, Ipojuca, Derby)" placeholder="Destino (ex: UFRPE, TI Cabo)" class="field-input" style="margin-bottom:0; flex:1; font-size:12.5px; padding:9px 12px;" />
+        <div style="position:relative; flex:1; min-width:0;">
+          <input type="text" id="locate-dest-input" name="destination" toolparamdescription="Bairro, terminal ou ponto de destino no Grande Recife (ex: Olinda, Ipojuca, Derby)" placeholder="Destino (ex: UFRPE, TI Cabo)" class="field-input" style="margin-bottom:0; width:100%; font-size:12.5px; padding:9px 12px;" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="locate-dest-suggest" oninput="handleLocateDestAutocomplete(this.value)" onfocus="handleLocateDestAutocomplete(this.value)" onkeydown="handleLocateDestKeydown(event)" />
+          <div id="locate-dest-suggest" class="gp-autocomplete-list" role="listbox" aria-label="Sugestões de destino na RMR"></div>
+        </div>
         <button type="submit" style="background:#0f172a; color:#fff; border:none; border-radius:10px; padding:9px 12px; font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap;">Ver Opções</button>
       </form>
 
@@ -7428,8 +7611,18 @@
         }
       });
 
+      const esc = function(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      };
+      const iconStyle = ' style="width:13px;height:13px;vertical-align:-2px;margin-right:4px;flex-shrink:0;"';
+      const iconTerminal = '<svg class="gp-svg"' + iconStyle + ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>';
+      const iconStop = '<svg class="gp-svg"' + iconStyle + ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+      const iconBus = '<svg class="gp-svg"' + iconStyle + ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>';
+
       if (results.length === 0) {
-        drop.innerHTML = '<div style="padding:12px; font-size:12px; color:var(--text-muted); text-align:center;">Nenhum terminal, parada da PE-60 ou linha encontrado para "' + query + '".</div>';
+        drop.innerHTML = '<div style="padding:12px; font-size:12px; color:var(--text-muted); text-align:center;">Nenhum terminal, parada da PE-60 ou linha encontrado para "' + esc(query) + '".</div>';
         drop.style.display = "flex";
         return;
       }
@@ -7439,17 +7632,17 @@
       window.currentSearchResults.forEach(function(r, idx) {
         if (r.type === "terminal") {
           html += '<div class="search-item" onclick="selectSearchedResult(' + idx + ')">' +
-            '<div><strong style="color:var(--blue-accent);">🏛️ ' + r.title + '</strong><div style="font-size:11px; color:var(--text-secondary);">' + r.sub + '</div></div>' +
+            '<div><strong style="color:var(--blue-accent);">' + iconTerminal + esc(r.title) + '</strong><div style="font-size:11px; color:var(--text-secondary);">' + esc(r.sub) + '</div></div>' +
             '<span style="font-size:11.5px; font-weight:700; color:var(--blue-accent); background:#e0f2fe; padding:2px 8px; border-radius:6px;">T.I. SEI</span>' +
           '</div>';
         } else if (r.type === "stop") {
           html += '<div class="search-item" onclick="selectSearchedResult(' + idx + ')">' +
-            '<div><strong style="color:var(--brand-green-dark);">🚏 ' + r.title + '</strong><div style="font-size:11px; color:var(--text-secondary);">' + r.sub + '</div></div>' +
-            '<span style="font-size:11.5px; font-weight:800; color:var(--brand-green-dark); background:#dcfce7; padding:2px 8px; border-radius:6px;">' + r.eta + ' min</span>' +
+            '<div><strong style="color:var(--brand-green-dark);">' + iconStop + esc(r.title) + '</strong><div style="font-size:11px; color:var(--text-secondary);">' + esc(r.sub) + '</div></div>' +
+            '<span style="font-size:11.5px; font-weight:800; color:var(--brand-green-dark); background:#dcfce7; padding:2px 8px; border-radius:6px;">' + esc(r.eta) + ' min</span>' +
           '</div>';
         } else {
           html += '<div class="search-item" onclick="selectSearchedResult(' + idx + ')">' +
-            '<div><strong style="color:#0f172a;">🚌 ' + r.title + '</strong><div style="font-size:11px; color:var(--text-secondary);">' + r.sub + '</div></div>' +
+            '<div><strong style="color:#0f172a;">' + iconBus + esc(r.title) + '</strong><div style="font-size:11px; color:var(--text-secondary);">' + esc(r.sub) + '</div></div>' +
             '<span style="font-size:11.5px; font-weight:700; color:#059669; background:#ecfdf5; padding:2px 8px; border-radius:6px;">Linha</span>' +
           '</div>';
         }
@@ -7760,6 +7953,17 @@
       }
     }
 
+    function syncSheetExpansionUI(sheet) {
+      const el = sheet || document.getElementById("main-bottom-sheet");
+      if (!el) return;
+      const expanded = el.classList.contains("expanded");
+      const arrow = document.getElementById("stops-toggle-arrow");
+      if (arrow) arrow.textContent = expanded ? "▼" : "▲";
+      const strip = document.getElementById("sheet-discover-strip");
+      if (strip) strip.setAttribute("aria-expanded", expanded ? "true" : "false");
+    }
+    window.syncSheetExpansionUI = syncSheetExpansionUI;
+
     function toggleSheetExpansion() {
       const sheet = document.getElementById("main-bottom-sheet");
       if (!sheet) return;
@@ -7767,7 +7971,45 @@
       if (!isExpanded) {
         resetBottomSheetScroll(sheet);
       }
+      syncSheetExpansionUI(sheet);
     }
+
+    (function observeSheetExpansion() {
+      const sheet = document.getElementById("main-bottom-sheet");
+      if (!sheet || typeof MutationObserver === "undefined") return;
+      const observer = new MutationObserver(function() {
+        syncSheetExpansionUI(sheet);
+      });
+      observer.observe(sheet, { attributes: true, attributeFilter: ["class"] });
+      syncSheetExpansionUI(sheet);
+    })();
+
+    // Resume, com dados locais reais, o que está escondido na gaveta recolhida.
+    function updateSheetDiscoverSummary() {
+      const title = document.getElementById("sheet-discover-title");
+      const sub = document.getElementById("sheet-discover-sub");
+      if (!title || !sub) return;
+      const parts = [];
+      const favCount = (typeof userFavoriteStops !== "undefined" && Array.isArray(userFavoriteStops))
+        ? userFavoriteStops.length
+        : 0;
+      if (favCount > 0) {
+        parts.push(favCount === 1 ? "1 parada favorita" : favCount + " paradas favoritas");
+      }
+      let hasRoutine = false;
+      try {
+        const raw = (typeof gpGetAuthItem === "function")
+          ? gpGetAuthItem("grafoparada_custom_routine")
+          : localStorage.getItem("grafoparada_custom_routine");
+        if (raw) {
+          const r = JSON.parse(raw);
+          hasRoutine = !!(r && (r.origin_stop_name || r.origin) && (r.dest_stop_name || r.dest));
+        }
+      } catch (e) {}
+      title.textContent = hasRoutine ? "Sua rotina, favoritas e guia de ponto" : "Favoritas, rotina e guia de ponto";
+      sub.textContent = parts.length > 0 ? parts.join(" · ") + " · toque para ver" : "Toque para ver tudo";
+    }
+    window.updateSheetDiscoverSummary = updateSheetDiscoverSummary;
 
     // POCKET SHIELD
     function activatePocketShield() {
@@ -8532,6 +8774,12 @@
 
     function applyDesktopCtmScenario(lineCode, titleText, detailText) {
       const activeCode = String(lineCode || "199");
+      window.gpSyntheticDemandLine = activeCode;
+      if (window.gpSyntheticDemand && typeof renderSyntheticDemandUI === "function") {
+        renderSyntheticDemandUI(window.gpSyntheticDemand);
+      } else if (typeof loadSyntheticDemand100k === "function") {
+        loadSyntheticDemand100k();
+      }
       executeFleetReallocation();
       if (activeCode && window.RealTransit && typeof window.RealTransit.loadRoute === "function") {
         window.RealTransit.loadRoute(activeCode);
@@ -10255,6 +10503,7 @@
           sheet.classList.remove("expanded");
           resetBottomSheetScroll(sheet);
         }
+        if (typeof updateSheetDiscoverSummary === "function") updateSheetDiscoverSummary();
         if (leafletMap) {
           setTimeout(function() { leafletMap.invalidateSize(); }, 80);
           setTimeout(function() {
@@ -10940,10 +11189,153 @@
 
     let lastLocatePlanResult = null;
 
+    // AUTOCOMPLETE DE DESTINO (Tela "Onde você está agora?")
+    let locateDestSuggestions = [];
+    let locateDestActiveIdx = -1;
+
+    function hideLocateDestSuggest() {
+      const box = document.getElementById("locate-dest-suggest");
+      const inp = document.getElementById("locate-dest-input");
+      if (box) {
+        box.classList.remove("is-open");
+        box.innerHTML = "";
+      }
+      if (inp) inp.setAttribute("aria-expanded", "false");
+      locateDestSuggestions = [];
+      locateDestActiveIdx = -1;
+    }
+    window.hideLocateDestSuggest = hideLocateDestSuggest;
+
+    function handleLocateDestAutocomplete(query) {
+      const box = document.getElementById("locate-dest-suggest");
+      const inp = document.getElementById("locate-dest-input");
+      if (!box || !inp) return;
+
+      const q = String(query || "").trim();
+      if (q.length < 2 || !window.RealTransit || typeof window.RealTransit.searchRmrPlaces !== "function") {
+        hideLocateDestSuggest();
+        return;
+      }
+
+      const raw = window.RealTransit.searchRmrPlaces(q, 10) || [];
+      const seen = {};
+      locateDestSuggestions = [];
+      for (let i = 0; i < raw.length && locateDestSuggestions.length < 4; i++) {
+        const p = raw[i];
+        if (!p || !Number.isFinite(Number(p.lat)) || !Number.isFinite(Number(p.lon))) continue;
+        // Deduplica variantes do mesmo terminal ("TI PE 15" vs "TI PE-15").
+        const key = String(p.label || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (!key || seen[key]) continue;
+        seen[key] = true;
+        locateDestSuggestions.push(p);
+      }
+      locateDestActiveIdx = -1;
+
+      if (locateDestSuggestions.length === 0) {
+        hideLocateDestSuggest();
+        return;
+      }
+
+      const typeLabel = function(type) {
+        if (type === "city") return "Cidade";
+        if (type === "terminal") return "TI SEI";
+        if (type === "station") return "Estação";
+        if (type === "stop") return "Parada";
+        return "Polo";
+      };
+
+      box.innerHTML = "";
+      locateDestSuggestions.forEach(function(item, idx) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "gp-autocomplete-item";
+        btn.setAttribute("role", "option");
+        btn.setAttribute("data-idx", String(idx));
+
+        const main = document.createElement("span");
+        main.className = "gp-autocomplete-main";
+        const label = document.createElement("span");
+        label.className = "gp-autocomplete-label";
+        label.textContent = item.label || "Destino na RMR";
+        const sub = document.createElement("span");
+        sub.className = "gp-autocomplete-sub";
+        sub.textContent = item.sublabel || "Grande Recife";
+        main.appendChild(label);
+        main.appendChild(sub);
+
+        const tag = document.createElement("span");
+        tag.className = "gp-autocomplete-type";
+        tag.textContent = typeLabel(item.type);
+
+        btn.appendChild(main);
+        btn.appendChild(tag);
+        btn.addEventListener("mousedown", function(ev) {
+          ev.preventDefault();
+          selectLocateDestSuggestion(idx);
+        });
+        box.appendChild(btn);
+      });
+
+      box.classList.add("is-open");
+      inp.setAttribute("aria-expanded", "true");
+    }
+    window.handleLocateDestAutocomplete = handleLocateDestAutocomplete;
+
+    function selectLocateDestSuggestion(idx) {
+      const item = locateDestSuggestions[idx];
+      if (!item) return;
+      const inp = document.getElementById("locate-dest-input");
+      if (inp) inp.value = item.label || "";
+      window.grafoparadaLocateDest = {
+        label: item.label || "",
+        lat: Number(item.lat),
+        lon: Number(item.lon),
+        type: item.type || "pole"
+      };
+      hideLocateDestSuggest();
+      askLayaFromLocate();
+    }
+    window.selectLocateDestSuggestion = selectLocateDestSuggestion;
+
+    function handleLocateDestKeydown(ev) {
+      const box = document.getElementById("locate-dest-suggest");
+      if (!box || !box.classList.contains("is-open") || locateDestSuggestions.length === 0) return;
+
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+        ev.preventDefault();
+        const delta = ev.key === "ArrowDown" ? 1 : -1;
+        const total = locateDestSuggestions.length;
+        locateDestActiveIdx = (locateDestActiveIdx + delta + total) % total;
+        Array.prototype.forEach.call(box.querySelectorAll(".gp-autocomplete-item"), function(el, i) {
+          el.classList.toggle("is-active", i === locateDestActiveIdx);
+        });
+        return;
+      }
+      if (ev.key === "Enter" && locateDestActiveIdx >= 0) {
+        ev.preventDefault();
+        selectLocateDestSuggestion(locateDestActiveIdx);
+        return;
+      }
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        hideLocateDestSuggest();
+      }
+    }
+    window.handleLocateDestKeydown = handleLocateDestKeydown;
+
+    document.addEventListener("click", function(ev) {
+      const box = document.getElementById("locate-dest-suggest");
+      const inp = document.getElementById("locate-dest-input");
+      if (!box || !inp) return;
+      if (box.contains(ev.target) || inp.contains(ev.target)) return;
+      hideLocateDestSuggest();
+    });
+
     async function askLayaFromLocate() {
       const inp = document.getElementById("locate-dest-input");
       const optionsBox = document.getElementById("locate-route-options");
       const dest = inp ? inp.value.trim() : "";
+      if (typeof hideLocateDestSuggest === "function") hideLocateDestSuggest();
       if (!dest) {
         if (optionsBox) {
           optionsBox.style.display = "none";
@@ -11119,6 +11511,85 @@
       }
     }
 
+    // Sugestões da Laya derivadas do contexto real (linha/parada ativas + rotina salva).
+    function renderLayaContextPrompts() {
+      const row = document.getElementById("laya-quick-prompts-row");
+      if (!row) return;
+      const rt = window.RealTransit || {};
+      const chips = [];
+
+      const route = rt.activeRoute;
+      const stops = route && Array.isArray(route.stops) ? route.stops : null;
+      const activeStop = stops ? stops[rt.activeStopIndex] : null;
+      const stopName = (activeStop && (activeStop.name || activeStop.stop_name))
+        || (rt.userAdaptState && rt.userAdaptState.stopName)
+        || "";
+      const lineCode = (route && (route.code || rt.activeRouteCode))
+        || (rt.userAdaptState && rt.userAdaptState.lineCode)
+        || "";
+      const shortStop = stopName ? String(stopName).split(" - ")[0].slice(0, 26) : "";
+
+      if (lineCode && stopName) {
+        chips.push({
+          label: "Próximo " + lineCode,
+          prompt: "Quanto falta para o próximo ônibus da linha " + lineCode + " na parada " + stopName + "?"
+        });
+        chips.push({
+          label: lineCode + " está lotado?",
+          prompt: "A linha " + lineCode + " está lotada agora?"
+        });
+      } else if (stopName) {
+        chips.push({
+          label: "Linhas em " + shortStop,
+          prompt: "Quais linhas passam na parada " + stopName + " agora?"
+        });
+      }
+
+      let routineDest = "";
+      try {
+        const raw = (typeof gpGetAuthItem === "function")
+          ? gpGetAuthItem("grafoparada_custom_routine")
+          : localStorage.getItem("grafoparada_custom_routine");
+        if (raw) {
+          const r = JSON.parse(raw);
+          routineDest = (r && (r.dest_stop_name || r.dest)) || "";
+        }
+      } catch (e) {}
+      if (routineDest) {
+        chips.push({
+          label: "Até " + String(routineDest).split(" - ")[0].slice(0, 20),
+          prompt: "Como chegar em " + routineDest + " saindo de onde estou agora?"
+        });
+      }
+
+      // Fluxo de anomalia da PE-60 é uma regressão SEM3: o chip permanece em qualquer contexto.
+      chips.push({
+        label: "Trânsito na PE-60 agora",
+        prompt: "O que acontece se houver engarrafamento repentino na PE-60?"
+      });
+      chips.push({ label: "Estou perdido", prompt: "Estou perdido no centro à noite, como volto para casa?", tone: "warn" });
+      chips.push({ label: "Parada Segura 22h", prompt: "Como funciona a parada segura depois das 21h?" });
+
+      row.innerHTML = "";
+      chips.slice(0, 6).forEach(function(chip) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "laya-quick-cmd";
+        btn.textContent = chip.label;
+        if (chip.tone === "warn") {
+          btn.style.background = "#fef3c7";
+          btn.style.color = "#92400e";
+          btn.style.borderColor = "#fde68a";
+          btn.style.fontWeight = "800";
+        }
+        btn.addEventListener("click", function() {
+          handleLayaQuickPrompt(chip.prompt);
+        });
+        row.appendChild(btn);
+      });
+    }
+    window.renderLayaContextPrompts = renderLayaContextPrompts;
+
     function openLayaModal() {
       const pill = document.getElementById("floating-voice-pill");
       if (pill) {
@@ -11133,6 +11604,7 @@
       const navBtn = document.getElementById("tab-nav-laya");
       if (navBtn) navBtn.classList.add("active");
       if (typeof syncLayaVoiceButtons === "function") syncLayaVoiceButtons();
+      if (typeof renderLayaContextPrompts === "function") renderLayaContextPrompts();
       playSimpleChime();
       setTimeout(function() {
         const inp = document.getElementById("laya-chat-input");
@@ -12052,6 +12524,7 @@
     }
 
     function renderFavoriteStopsRow() {
+      if (typeof updateSheetDiscoverSummary === "function") updateSheetDiscoverSummary();
       const container = document.getElementById("favorites-pills-row") || document.getElementById("fav-stops-container");
       if (!container) return;
       if (!userFavoriteStops.length) {
@@ -12420,6 +12893,78 @@
       return _gpTelemetryPromise;
     }
 
+    // Base sintética da RMR (DEMANDA_SINTETICA_100K): carregada sob demanda e sempre rotulada
+    // como simulação. Nunca entra no mesmo rótulo de proveniência da telemetria GTFS real.
+    let gpSyntheticDemandPromise = null;
+    window.gpSyntheticDemand = null;
+    window.gpSyntheticDemandLine = "";
+
+    function gpFmtDemand0(v) {
+      return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(Number(v) || 0);
+    }
+    function gpFmtDemand1(v) {
+      return new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(v) || 0);
+    }
+
+    function renderSyntheticDemandUI(data) {
+      const d = data || window.gpSyntheticDemand;
+      const setText = function(id, txt) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+      if (!d) {
+        const msg = "Base sintética não carregada nesta sessão.";
+        setText("ctm-synthetic-demand-detail", msg);
+        setText("lab-synthetic-demand-detail", msg);
+        setText("gp-demand-origin-detail", msg);
+        return;
+      }
+      const aggregate = gpFmtDemand0(d.total_users) + " usuários sintéticos · " +
+        gpFmtDemand0(d.lines_covered) + " linhas · " + gpFmtDemand0(d.cities_covered) +
+        " cidades · seed " + d.seed;
+      setText("lab-synthetic-demand-detail", aggregate + " · gerada do GTFS oficial, sem telemetria real.");
+      setText("gp-demand-origin-detail", aggregate + ". Uso exclusivo em simulação e avaliação; nunca substitui observação real de passageiros.");
+
+      const code = String(window.gpSyntheticDemandLine || "");
+      const line = d.by_line && code ? d.by_line[code] : null;
+      setText("ctm-synthetic-demand-detail", line
+        ? code + " · " + gpFmtDemand0(line.users) + " usuários sintéticos · pico manhã " +
+          gpFmtDemand0(line.peak_morning_users) + " · transferência " + gpFmtDemand1(line.transfer_pct) + "% · " +
+          "espera percebida " + gpFmtDemand1(line.avg_perceived_wait_min) + " min · risco de abandono " +
+          gpFmtDemand1(line.abandonment_risk_pct) + "%"
+        : aggregate + " · selecione um corredor para ver a demanda da linha.");
+    }
+    window.renderSyntheticDemandUI = renderSyntheticDemandUI;
+
+    function loadSyntheticDemand100k() {
+      if (window.gpSyntheticDemand) {
+        renderSyntheticDemandUI(window.gpSyntheticDemand);
+        return Promise.resolve(window.gpSyntheticDemand);
+      }
+      if (!gpSyntheticDemandPromise) {
+        gpSyntheticDemandPromise = fetch("data/rmr_synthetic_demand_100k.json")
+          .then(function(resp) {
+            if (!resp.ok) throw new Error("HTTP " + resp.status);
+            return resp.json();
+          })
+          .then(function(data) {
+            if (!data || data.provenance !== "DEMANDA_SINTETICA_100K" || data.synthetic !== true) {
+              throw new Error("Proveniência inesperada na base sintética");
+            }
+            window.gpSyntheticDemand = data;
+            renderSyntheticDemandUI(data);
+            return data;
+          })
+          .catch(function() {
+            gpSyntheticDemandPromise = null;
+            renderSyntheticDemandUI(null);
+            return null;
+          });
+      }
+      return gpSyntheticDemandPromise;
+    }
+    window.loadSyntheticDemand100k = loadSyntheticDemand100k;
+
     function syncAppModeLabels(mode) {
       const isPassenger = mode === "passenger";
       document.querySelectorAll("[data-passenger-label][data-tech-label]").forEach(function(el) {
@@ -12434,6 +12979,11 @@
         document.body.dataset.appMode = target;
       }
       syncAppModeLabels(target);
+      if (target !== "passenger" && typeof loadSyntheticDemand100k === "function") {
+        loadSyntheticDemand100k();
+      } else if (typeof renderSyntheticDemandUI === "function") {
+        renderSyntheticDemandUI(window.gpSyntheticDemand);
+      }
       ["passenger", "ctm", "lab"].forEach(function(m) {
         const btn = document.getElementById("mode-btn-" + m);
         if (btn) btn.classList.toggle("active", m === target);
