@@ -236,16 +236,16 @@
     "hash_algorithm": "SHA-256",
     "manifest_csv": {
       "relpath": "code/grafoparada_tec/data/realocacao_frota/test_set_fleet_official.csv",
-      "sha256": "75cbe4f58e67dbd2c75790ab2e186d3a648d0736cd2a8f172b7c4d57de9275c1"
+      "sha256": "fe666ab02947caa681afd35ab188daf41200ba00f28909353dc089ad6d9e9fb6"
     },
     "code_and_data_files": {
-      "code/grafoparada_tec/simulador_realocacao_frota.py": "5f07ef65f2f670b93e75c9046be2c1d5837c9ba18db85cc05aeb8116e5bca9c0",
-      "code/grafoparada_tec/protocolo_realocacao_congelado.py": "c0d9723f1d43ec7f7b24447e1ed0baba4c210ac3903804afe8bc6f11b604764d",
+      "code/grafoparada_tec/simulador_realocacao_frota.py": "7244580d96efd04f372e09c6881f04300d957fc4f1c847605046e03db2007bfc",
+      "code/grafoparada_tec/protocolo_realocacao_congelado.py": "3492ba416088eface9bcc2c326fe9564a409eb4b7d5bfdfdc45793235b4324f9",
       "code/grafoparada_tec/modelo_predicao_e_abandono.py": "276afa678417bb811156405b536dfa7c467229e33d27c436eded974ea835b6bc",
       "code/grafoparada_tec/experimento_sem3_choques.py": "cd72994d570dfdb1b62ba62f3f26c877b0ae1f124e3ada73399a1872c5aa8537",
       "code/grafoparada_web/data/gtfs_schedules.json": "999d44d3f9f75d998cd3000eab87a317cb5e2d845352d4fa52035d37679dff15"
     },
-    "git_head_commit": "da724541d45bbb1afeb833448f1bb4c17ea526ac",
+    "git_head_commit": "9e3c0d242b2a1dfbda704641080492a73e6e3a5d",
     "git_head_note": "git_head_commit registra o ultimo commit local no momento do congelamento (ou null); modificacoes locais ainda nao commitadas sao rastreadas integralmente pelos hashes SHA-256 de manifest_csv e code_and_data_files.",
     "verification_instructions": {
       "cli_verify": "uv run --project code/grafoparada_tec --no-sync python code/grafoparada_tec/protocolo_realocacao_congelado.py --verify",

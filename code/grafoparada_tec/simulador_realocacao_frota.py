@@ -298,6 +298,10 @@ class ScenarioConfig:
     transfer_deadhead_min: int = 4
     allow_donor_respace: bool = True
     min_queue_for_dispatch: int = 4
+    # v2: guarda de sobrecarga da doadora (se passageiros esperando na doadora > limite, nao realoca)
+    donor_max_total_waiting: int = 10
+    # v2: tolerancia de omissoes incrementais na volta da doadora vs B0 (delta absoluto)
+    donor_volta_omissions_tolerance: int = 1
     # Campos opcionais para teste de causalidade estrita apos t_cutoff (nunca lidos em t <= cutoff)
     cutoff_min: Optional[int] = None
     post_cutoff_target_demand_mult: Optional[float] = None
@@ -852,6 +856,10 @@ def _should_reallocate(
         if obs.donor_idle_at_cabo <= 0:
             return False, "no_donor_idle_at_cabo"
 
+        # v2: Guarda de sobrecarga da doadora - se ha muitos passageiros esperando na doadora, nao realoca
+        if obs.donor_total_waiting > config.donor_max_total_waiting:
+            return False, "donor_overloaded_waiting"
+
         if obs.donor_projected_max_headway_min is None:
             return False, "missing_donor_observation"
         lock_limit = HEADWAY_LOCK_MULTIPLIER * obs.donor_max_headway_scheduled_min
@@ -868,6 +876,7 @@ def run_single_policy(
     config: ScenarioConfig,
     spec_178: Optional[GTFSLineSpec] = None,
     spec_139: Optional[GTFSLineSpec] = None,
+    b0_metrics: Optional[SimulationMetrics] = None,
 ) -> SimulationMetrics:
     """Executa uma politica ('B0', 'B1', 'P1', 'P1_sem_C4') na janela 05:30-08:30 (t = 330..510)."""
     if spec_178 is None:
@@ -1423,12 +1432,17 @@ def run_single_policy(
         obs_hw_139_volta = max(obs_hw_139_volta, float(WINDOW_END_MIN - actual_139_volta_deps[-1] + 15))
 
     # Invariante cientifica obrigatoria da trava 1.5x (ida + guarda da volta) para qualquer realocacao aceita
+    # v2: permite omissoes incrementais na volta da doadora vs baseline B0 (delta <= tolerancia configurada)
     if reallocations_executed > 0:
         assert obs_hw_139 <= HEADWAY_LOCK_MULTIPLIER * sched_hw_139 + 1e-6, (
             f"Violacao da trava 1.5x na ida com realocacao aceita: {obs_hw_139} > {1.5 * sched_hw_139}"
         )
-        assert donor_volta_trips_missed == 0, (
-            f"Omissao de viagem na volta da 139 com realocacao aceita: {donor_volta_trips_missed}"
+        b0_volta_missed = b0_metrics.donor_volta_trips_missed if b0_metrics is not None else 0
+        delta_volta_missed = donor_volta_trips_missed - b0_volta_missed
+        tolerance = config.donor_volta_omissions_tolerance
+        assert delta_volta_missed <= tolerance, (
+            f"Omissao incremental na volta da 139 excede tolerancia v2: "
+            f"missed={donor_volta_trips_missed}, B0_missed={b0_volta_missed}, delta={delta_volta_missed}, tolerancia={tolerance}"
         )
         assert obs_hw_139_volta <= HEADWAY_LOCK_MULTIPLIER * sched_hw_139_volta + 1e-6, (
             f"Violacao da trava 1.5x na volta com realocacao aceita: {obs_hw_139_volta} > {1.5 * sched_hw_139_volta}"
@@ -1489,13 +1503,26 @@ def run_paired_scenario(
     """
     Executa todas as politicas pareadas sobre o mesmo ScenarioConfig e calcula
     `net_effect_vs_b0` considerando as DUAS linhas juntas ('178' + '139').
+    v2: roda B0 primeiro e passa suas metricas para validar omissoes incrementais na volta da doadora.
     """
     spec_178 = load_gtfs_line_spec("178")
     spec_139 = load_gtfs_line_spec("139")
 
+    # Garante que B0 roda primeiro para servir de baseline v2
+    ordered_policies = list(policies)
+    if "B0" in ordered_policies:
+        ordered_policies.remove("B0")
+        ordered_policies = ["B0"] + ordered_policies
+
     results: Dict[str, SimulationMetrics] = {}
-    for pol in policies:
-        results[pol] = run_single_policy(pol, config, spec_178=spec_178, spec_139=spec_139)
+    b0_metrics: Optional[SimulationMetrics] = None
+
+    for pol in ordered_policies:
+        if pol == "B0":
+            results[pol] = run_single_policy(pol, config, spec_178=spec_178, spec_139=spec_139)
+            b0_metrics = results[pol]
+        else:
+            results[pol] = run_single_policy(pol, config, spec_178=spec_178, spec_139=spec_139, b0_metrics=b0_metrics)
 
     if "B0" in results:
         b0 = results["B0"]

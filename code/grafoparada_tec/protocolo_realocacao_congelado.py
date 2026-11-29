@@ -59,6 +59,9 @@ CSV_COLUMNS = [
     "transfer_deadhead_min",
     "allow_donor_respace",
     "min_queue_for_dispatch",
+    # v2 parameters
+    "donor_max_total_waiting",
+    "donor_volta_omissions_tolerance",
 ]
 
 REGIME_COUNTS: Dict[str, int] = {
@@ -86,6 +89,8 @@ def _make_row(
     false_shock_signal: bool = False,
     false_shock_start_min: int = 390,
     false_shock_end_min: int = 440,
+    donor_max_total_waiting: int = 10,
+    donor_volta_omissions_tolerance: int = 1,
 ) -> Dict[str, Any]:
     return {
         "scenario_id": f"SCN-{idx + 1:03d}",
@@ -107,6 +112,9 @@ def _make_row(
         "transfer_deadhead_min": 4,
         "allow_donor_respace": True,
         "min_queue_for_dispatch": 4,
+        # v2 parameters
+        "donor_max_total_waiting": donor_max_total_waiting,
+        "donor_volta_omissions_tolerance": donor_volta_omissions_tolerance,
     }
 
 
