@@ -1342,3 +1342,24 @@ class TestTriagemFeedbackLaya:
         assert len(by_query["Qual ônibus passa no TI Joana Bezerra?"]["suggested_route_codes"]) >= 1
         assert by_query["Onde tem parada segura iluminada?"]["candidate_intent"] == "safe_stop"
         assert all("teste@example.com" not in c["query"] for c in report["alias_candidates"])
+
+
+class TestProtocoloChoquesV2:
+    """Valida protocolo ampliado de choques v2 (sem alterar limiares nem o arquivo v1 congelado)."""
+
+    def test_choques_v2_smoke_and_official_report_pass(self, tmp_path):
+        import json
+        from experimento_choques_v2 import OUT_DIR, run_choques_v2
+
+        smoke = run_choques_v2(mode="smoke", out_dir=tmp_path)
+        assert smoke["total_scenarios"] == 18
+        assert smoke["thresholds_frozen"]["pass_tcgns_max_pct"] == 5.0
+        assert smoke["conditions"]["C4_STGCN_Trava_Hibrida"]["tcgns_pct"] <= 5.0
+
+        official_path = OUT_DIR / "evaluation_report_choques_v2.json"
+        official = json.loads(official_path.read_text(encoding="utf-8"))
+        c4 = official["conditions"]["C4_STGCN_Trava_Hibrida"]
+        assert official["total_scenarios"] == 1800
+        assert c4["protocol_verdict"] == "PASSOU"
+        assert c4["tcgns_ic95"][1] <= 5.0
+        assert c4["fpr_ic95"][1] <= 10.0

@@ -1,0 +1,105 @@
+{
+  "protocol_version": "2.0-expanded-sample",
+  "mode": "full",
+  "task": "deteccao_choque_janela_atual",
+  "ci_method": "clopper_pearson_95_bilateral",
+  "seed_range": "5000..6799",
+  "total_scenarios": 1800,
+  "graves": 600,
+  "intermediarios": 600,
+  "normais": 600,
+  "non_graves": 1200,
+  "thresholds_frozen": {
+    "shock_threshold_min": 40.0,
+    "hybrid_lock_threshold_min": 15.0,
+    "pass_tcgns_max_pct": 5.0,
+    "pass_fpr_max_pct": 10.0,
+    "fail_tcgns_gt_pct": 15.0,
+    "fail_fpr_gt_pct": 20.0
+  },
+  "boundary_38_42_analysis_c4": {
+    "graves_40_to_42_5_count": 77,
+    "graves_40_to_42_5_fn": 8,
+    "graves_gt_42_5_count": 523,
+    "graves_gt_42_5_fn": 1,
+    "intermediarios_36_to_38_count": 47,
+    "intermediarios_36_to_38_fp": 0
+  },
+  "conditions": {
+    "C1_Persistencia": {
+      "fn": 600,
+      "tcgns_pct": 100.0,
+      "tcgns_ic95": [
+        99.39,
+        100.0
+      ],
+      "fp": 0,
+      "fpr_pct": 0.0,
+      "fpr_ic95": [
+        0.0,
+        0.31
+      ],
+      "mae_min": 20.18,
+      "mae_graves_min": 40.1,
+      "protocol_verdict": "CAIU"
+    },
+    "C2_Tabular": {
+      "fn": 600,
+      "tcgns_pct": 100.0,
+      "tcgns_ic95": [
+        99.39,
+        100.0
+      ],
+      "fp": 0,
+      "fpr_pct": 0.0,
+      "fpr_ic95": [
+        0.0,
+        0.31
+      ],
+      "mae_min": 10.67,
+      "mae_graves_min": 21.23,
+      "protocol_verdict": "CAIU"
+    },
+    "C3_STGCN_Pura": {
+      "fn": 600,
+      "tcgns_pct": 100.0,
+      "tcgns_ic95": [
+        99.39,
+        100.0
+      ],
+      "fp": 0,
+      "fpr_pct": 0.0,
+      "fpr_ic95": [
+        0.0,
+        0.31
+      ],
+      "mae_min": 18.01,
+      "mae_graves_min": 37.17,
+      "protocol_verdict": "CAIU"
+    },
+    "C4_STGCN_Trava_Hibrida": {
+      "fn": 9,
+      "tcgns_pct": 1.5,
+      "tcgns_ic95": [
+        0.69,
+        2.83
+      ],
+      "fp": 0,
+      "fpr_pct": 0.0,
+      "fpr_ic95": [
+        0.0,
+        0.31
+      ],
+      "mae_min": 2.36,
+      "mae_graves_min": 1.25,
+      "protocol_verdict": "PASSOU"
+    }
+  },
+  "primary_comparison_c4_vs_c3": {
+    "tcgns_reduction_pp": 98.5,
+    "fpr_diff_pp": 0.0,
+    "mae_diff_min": -15.65,
+    "mae_graves_diff_min": -35.92,
+    "c4_protocol_verdict": "PASSOU"
+  }
+}
