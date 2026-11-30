@@ -481,6 +481,6 @@ def run_audit(url: str, out_dir: Path) -> int:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8767/index.html")
-    parser.add_argument("--out-dir", default="design-references/current_screenshots")
+    parser.add_argument("--out-dir", default="grafoparada/design/current_screenshots")
     args = parser.parse_args()
     raise SystemExit(run_audit(args.url, Path(args.out_dir)))

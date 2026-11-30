@@ -58,7 +58,7 @@ Entregar aplicações:
 ### 2. Arquiteto de Software
 - Analisa a base existente e desenha a estrutura modular.
 - Mantém `CLAREZA > MODA TECNOLÓGICA` e `CONTRATOS EXPLÍCITOS > SUPOSIÇÕES`.
-- Formaliza a especificação OpenAPI (`contracts/api-contract.yaml`) e o modelo de dados (`contracts/data-model.md`).
+- Formaliza a especificação OpenAPI (`grafoparada/contracts/api-contract.yaml`) e o modelo de dados (`grafoparada/contracts/data-model.md`).
 
 ### 3. Backend Engineer
 - Implementa endpoints, lógica de domínio e validação estrita de dados.
@@ -91,10 +91,10 @@ Entregar aplicações:
 
 ---
 
-## 📁 Estrutura Canônica de Contratos (`contracts/`)
+## 📁 Estrutura Canônica de Contratos (`grafoparada/contracts/`)
 
 ```
-contracts/
+grafoparada/contracts/
 ├── api-contract.yaml       # Especificação OpenAPI 3.0 / Endpoints
 ├── data-model.md           # Esquemas de entidades e relações
 └── integration-notes.md    # Notas de consumo, headers e autenticação

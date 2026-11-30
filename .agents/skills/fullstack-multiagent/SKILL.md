@@ -76,11 +76,11 @@ Define como o sistema será construído:
 
 ---
 
-### 3. CONTRATO COMPARTILHADO (`contracts/`)
+### 3. CONTRATO COMPARTILHADO (`grafoparada/contracts/`)
 Frontend e Backend trabalham a partir de uma fonte compartilhada de verdade:
-- `contracts/api-contract.yaml` (OpenAPI)
-- `contracts/data-model.md`
-- `contracts/integration-notes.md`
+- `grafoparada/contracts/api-contract.yaml` (OpenAPI)
+- `grafoparada/contracts/data-model.md`
+- `grafoparada/contracts/integration-notes.md`
 
 **Regra:** Nenhum campo pode ser inventado pelo Frontend. Nenhuma alteração de resposta pode ser feita pelo Backend sem atualizar o contrato.
 

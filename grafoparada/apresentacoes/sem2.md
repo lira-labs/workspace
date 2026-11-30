@@ -4,13 +4,13 @@
 > [tec.md](tec.md), do [flx.md](flx.md), do [exp.md](exp.md) e do [sem1.md](sem1.md).
 > código no painel: `sem2`.
 
-**link dos slides:** [va2/slides_sem2.html](https://grafoparadaweb.vercel.app/slides_sem2.html) e [va2/GrafoParada_Sem2_Roteiro.pptx](https://grafoparadaweb.vercel.app/GrafoParada_Sem2_Roteiro.pptx) *(versão Canva em [va2/GrafoParada_Seminario2_CauaLira.pptx](GrafoParada_Seminario2_CauaLira.pptx) — ver auditoria no fim)*
+**link dos slides:** [grafoparada/apresentacoes/slides_sem2.html](https://grafoparadaweb.vercel.app/slides_sem2.html) e [grafoparada/apresentacoes/GrafoParada_Sem2_Roteiro.pptx](https://grafoparadaweb.vercel.app/GrafoParada_Sem2_Roteiro.pptx) *(versão Canva em [grafoparada/apresentacoes/GrafoParada_Seminario2_CauaLira.pptx](GrafoParada_Seminario2_CauaLira.pptx) — ver auditoria no fim)*
 
 **a versão que roda:** branch `main` (tag `sem2`) em [github.com/lira-labs/workspace](https://github.com/lira-labs/workspace) · app ao vivo em [grafoparadaweb.vercel.app](https://grafoparadaweb.vercel.app)
 
 **a máquina:** desktop/PC com `AMD Ryzen 7 5700G with Radeon Graphics` · `Windows 11` · `Python 3.12.15` · `PyTorch 2.14.1+cpu` + smartphone/navegador conectado em [grafoparadaweb.vercel.app](https://grafoparadaweb.vercel.app)
 
-**a gravação de reserva:** [va2/entrega_ai4good.mp4](https://github.com/lira-labs/workspace/blob/main/va2/entrega_ai4good.mp4) *(regravar a segunda passada sem cortes na mesma máquina após concluir os Passos 3 e 4 na versão final)*
+**a gravação de reserva:** [grafoparada/apresentacoes/entrega_ai4good.mp4](https://github.com/lira-labs/workspace/blob/main/grafoparada/apresentacoes/entrega_ai4good.mp4) *(regravar a segunda passada sem cortes na mesma máquina após concluir os Passos 3 e 4 na versão final)*
 
 ---
 
@@ -100,7 +100,7 @@ Runtime: Python 3.12.15 | PyTorch 2.14.1+cpu (CPU)
 > **Status:** `[ ]` **Pendente.** Cronometrar duas passadas seguidas em voz alta, de cabeça, entre **3 e 5 minutos**, com a demo rodando ao vivo na máquina da apresentação, e gravar a segunda passada sem cortes.
 
 - **passada 1 (tempo medido):** *[preencher após cronometrar]*
-- **passada 2 sem cortes (tempo medido):** *[preencher após cronometrar + atualizar `va2/entrega_ai4good.mp4` se a versão mudou]*
+- **passada 2 sem cortes (tempo medido):** *[preencher após cronometrar + atualizar `grafoparada/apresentacoes/entrega_ai4good.mp4` se a versão mudou]*
 
 ---
 

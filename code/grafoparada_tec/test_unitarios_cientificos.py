@@ -16,6 +16,7 @@ import yaml
 
 TEC_DIR = Path(__file__).resolve().parent
 ROOT_DIR = TEC_DIR.parent.parent
+CONTRACTS_DIR = ROOT_DIR / "grafoparada" / "contracts"
 sys.path.insert(0, str(TEC_DIR))
 
 from modelo_predicao_e_abandono import (  # noqa: E402
@@ -211,12 +212,12 @@ class TestSTGCNAndGeodesy:
 
 
 # ---------------------------------------------------------------------------
-# 6. TESTE DE CONTRATO: OpenAPI v3.0.0 (/contracts/api-contract.yaml + local/future)
+# 6. TESTE DE CONTRATO: OpenAPI v3.0.0 (grafoparada/contracts/api-contract.yaml + local/future)
 # ---------------------------------------------------------------------------
 
 class TestContractsOpenAPI:
     def test_openapi_v3_0_schemas_e_separacao_contratos(self):
-        contract_path = ROOT_DIR / "contracts" / "api-contract.yaml"
+        contract_path = CONTRACTS_DIR / "api-contract.yaml"
         assert contract_path.is_file()
         spec = yaml.safe_load(contract_path.read_text(encoding="utf-8"))
         assert spec["openapi"].startswith("3.0")
@@ -252,7 +253,7 @@ class TestContractsOpenAPI:
             for item in session_prop.get("allOf", [])
         )
 
-        local_contract_path = ROOT_DIR / "contracts" / "api-local-and-future.yaml"
+        local_contract_path = CONTRACTS_DIR / "api-local-and-future.yaml"
         assert local_contract_path.is_file()
         local_spec = yaml.safe_load(local_contract_path.read_text(encoding="utf-8"))
         assert local_spec["openapi"].startswith("3.0")
@@ -1261,7 +1262,7 @@ class TestLocalResearchServerBE02BE09:
             srv._cache_set(test_cache, f"k{idx}", idx, max_items=3)
         assert list(test_cache.keys()) == ["k2", "k3", "k4"]
 
-        local_spec = yaml.safe_load((ROOT_DIR / "contracts" / "api-local-and-future.yaml").read_text(encoding="utf-8"))
+        local_spec = yaml.safe_load((CONTRACTS_DIR / "api-local-and-future.yaml").read_text(encoding="utf-8"))
         assert local_spec["servers"][0]["url"] == "http://127.0.0.1:8890"
         for mut_ep in ("/api/live/safety-report", "/api/live/safety-presence"):
             assert "get" not in local_spec["paths"][mut_ep]

@@ -8,7 +8,7 @@ description: Use before creating or redesigning any screen, modal, or flow in Gr
 Nunca escreva HTML, CSS ou JS diretamente a partir de um pedido vago. Siga esta sequência obrigatória:
 
 ## 1. Explore (Somente Leitura)
-1. Leia `design-references/README.md`, `design-references/ui-tokens.json` e `contracts/api-contract.yaml`.
+1. Leia `grafoparada/design/README.md`, `grafoparada/design/ui-tokens.json` e `grafoparada/contracts/api-contract.yaml`.
 2. Inspecione os arquivos alvo em `code/grafoparada_web/` com busca localizada (`Select-String` / `read_file` com intervalo).
 3. Se o plugin Mobbin estiver disponível na sessão, pesquise referências reais de telas equivalentes para comparar densidade, hierarquia e estados vazios (sem copiar literalmente).
 

@@ -11,7 +11,7 @@
 
 1. **Regra de Fronteira Estrita:** Alterações em `code/grafoparada_web/`, `code/grafoparada_tec/` e `contracts/` nunca devem modificar arquivos de outros projetos (`mlp_viewer`, `tea_monitor`, `projeto_ead_tutores`, `topicos_avancados_ia_*`, `papers/04-internet-futuro`, `papers/research_system`, etc.) no mesmo commit ou PR.
 2. **Preservação de Deploy:** O `Root Directory` da Vercel para o GrafoParada permanece `code/grafoparada_web` até que qualquer migração estrutural seja validada em preview deployment.
-3. **Armazenamento de Artefatos Pesados:** Datasets brutos (`stop_times.txt`, `gtfs.zip`), checkpoints de modelos (`.pt`, `.ckpt`, `.onnx`) e vídeos longos ficam fora do Git (em `G:\Meu Drive\IA_Projetos\` ou diretório ignorado local).
+3. **Armazenamento de Artefatos Pesados:** Datasets brutos (`stop_times.txt`, `gtfs.zip`), checkpoints de modelos (`.pt`, `.ckpt`, `.onnx`) e vídeos longos ficam fora do Git (diretório local ignorado) e devem ser regeneráveis pelos scripts versionados no repositório.
 
 ---
 
@@ -34,7 +34,7 @@ Cada informação crítica tem **uma única fonte oficial**. Documentos de níve
   - `code/CONTEXT.md` — Índice de todos os subprojetos dentro de `code/`.
   - `code/grafoparada_tec/README.md` — Execução, treino contínuo ST-GCN, SQLite e suíte de testes.
   - `code/grafoparada_web/README.md` *(a criar na execução autorizada)* — Execução local, deploy Vercel, variáveis de ambiente e estrutura da UI/APIs.
-  - `va2/` — Documentação acadêmica dos seminários (`exp.md`, `cmp.md`, `sem1.md`–`sem3.md`).
+  - `va2/` → `grafoparada/apresentacoes/` — Documentação acadêmica dos seminários (`exp.md`, `cmp.md`, `sem1.md`–`sem3.md`).
   - `arquitetura.md` — Fluxograma conceitual AI4Good (deve referenciar `contracts/data-model.md` para persistência real).
 
 ### Nível 3 — Módulo & Contrato (Implementação Local)

@@ -11,9 +11,8 @@ seguindo a linguagem visual editorial dos modelos do Canva fornecidos pelo autor
 Estritamente 6 slides (meta do sem3: 4 a 6 slides · 5 a 7 minutos).
 
 Salva em:
-  1) va2/GrafoParada_Sem3_CauaLira.pptx
+  1) grafoparada/apresentacoes/GrafoParada_Sem3_CauaLira.pptx
   2) code/grafoparada_web/GrafoParada_Sem3_CauaLira.pptx
-  3) G:/Meu Drive/IA_Projetos/GrafoParada_Sem3_CauaLira.pptx
 """
 from __future__ import annotations
 
@@ -30,13 +29,13 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Inches, Pt
 
-ROOT = Path(__file__).resolve().parent.parent
-OUT_VA2 = ROOT / "va2" / "GrafoParada_Sem3_CauaLira.pptx"
+BASE = Path(__file__).resolve().parent
+ROOT = BASE.parent.parent
+OUT_VA2 = BASE / "GrafoParada_Sem3_CauaLira.pptx"
 OUT_WEB = ROOT / "code" / "grafoparada_web" / "GrafoParada_Sem3_CauaLira.pptx"
-DRIVE_DIR = Path(r"G:\Meu Drive\IA_Projetos")
 
-REFS_DIR = ROOT / "va2" / "img" / "sem3_refs"
-ASSETS_DIR = ROOT / "va2" / "img" / "sem3_canva"
+REFS_DIR = BASE / "img" / "sem3_refs"
+ASSETS_DIR = BASE / "img" / "sem3_canva"
 SEM3_REPORT_PATH = ROOT / "code" / "grafoparada_tec" / "data" / "sem3" / "evaluation_report_official.json"
 FLEET_REPORT_PATH = (
     ROOT / "code" / "grafoparada_tec" / "data" / "realocacao_frota" / "evaluation_report_fleet_official.json"
@@ -965,11 +964,6 @@ def build_deck():
     shutil.copy2(OUT_VA2, OUT_WEB)
     print(f"Saved {OUT_VA2} ({OUT_VA2.stat().st_size} bytes)")
     print(f"Saved {OUT_WEB} ({OUT_WEB.stat().st_size} bytes)")
-    if DRIVE_DIR.exists():
-        for name in (OUT_VA2.name, "GrafoParada_Sem3_CanvaModel_CauaLira.pptx"):
-            drive_out = DRIVE_DIR / name
-            shutil.copy2(OUT_VA2, drive_out)
-            print(f"Synced to {drive_out}")
 
 
 if __name__ == "__main__":

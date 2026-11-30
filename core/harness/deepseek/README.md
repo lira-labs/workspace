@@ -19,7 +19,7 @@ Fornecer um auditor automatizado independente baseado no **DeepSeek-R1 (DeepSeek
 
 2. **Arquivos do Módulo (`core/harness/deepseek/`)**:
    - [`prompt_revisor_cetico.txt`](prompt_revisor_cetico.txt): Prompt mestre calibrado para simular um revisor de periódicos A1 (*Transportation Research Part A*) e membro implacável da banca da UFRPE.
-   - [`dsh.config.yaml`](dsh.config.yaml): Perfil configurado para inspecionar `code/`, `papers/` e `va2/`.
+   - [`dsh.config.yaml`](dsh.config.yaml): Perfil configurado para inspecionar `code/`, `papers/` e `grafoparada/apresentacoes/`.
    - [`revisor_cetico.py`](revisor_cetico.py): Pipeline Python automatizado que compila o dossiê e consulta a API DeepSeek Reasoner.
    - [`dossie_projeto_completo.md`](dossie_projeto_completo.md): Dossiê compilado de 9.700 caracteres contendo toda a metodologia, código ST-GCN e respostas da banca.
    - [`iniciar_dsh.ps1`](iniciar_dsh.ps1): Atalho PowerShell para subir o painel web interativo.
@@ -39,7 +39,7 @@ Se você possui uma chave da API DeepSeek:
    uv run python core/harness/deepseek/revisor_cetico.py
    ```
 3. O modelo **DeepSeek-R1** processará o dossiê com raciocínio profundo e salvará o parecer em:
-   `va2/auditoria_cetica_deepseek.md`
+   `grafoparada/apresentacoes/auditoria_cetica_deepseek.md`
 
 ---
 

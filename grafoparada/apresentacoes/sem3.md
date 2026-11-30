@@ -4,7 +4,7 @@
 > [exp.md](exp.md), [cmp.md](cmp.md) e [sem2.md](sem2.md).
 > código no painel: `sem3` · de 4 a 6 slides · 5 a 7 minutos.
 
-**link dos slides:** [Baixar PPTX local](https://grafoparadaweb.vercel.app/GrafoParada_Sem3_CauaLira.pptx) *(cópia local atualizada em `va2/GrafoParada_Sem3_CauaLira.pptx` e `code/grafoparada_web/GrafoParada_Sem3_CauaLira.pptx` gerada por `va2/gerar_pptx_sem3.py`; os links anteriores do Canva — [Ver](https://www.canva.com/d/OdjuAHyRupKOwcg) / [Editar](https://www.canva.com/d/SRENKsKX0A6SbDr) — ainda refletem o rascunho de 18/11 até serem reimportados/atualizados manualmente)*
+**link dos slides:** [Baixar PPTX local](https://grafoparadaweb.vercel.app/GrafoParada_Sem3_CauaLira.pptx) *(cópia local atualizada em `grafoparada/apresentacoes/GrafoParada_Sem3_CauaLira.pptx` e `code/grafoparada_web/GrafoParada_Sem3_CauaLira.pptx` gerada por `grafoparada/apresentacoes/gerar_pptx_sem3.py`; os links anteriores do Canva — [Ver](https://www.canva.com/d/OdjuAHyRupKOwcg) / [Editar](https://www.canva.com/d/SRENKsKX0A6SbDr) — ainda refletem o rascunho de 18/11 até serem reimportados/atualizados manualmente)*
 
 **regra pré-registrada e escopo:** experimento técnico pareado focado em **detecção de choque na janela atual ($t = -1$)** (não previsão futura $t+30\text{ min}$), usando a métrica **TCGNS** + **FPR**, **IC 95% bilateral de Clopper–Pearson** ($\alpha = 0{,}025$ por cauda) e limiares congelados de **PASSOU**, **CAIU** e **INCONCLUSIVO**.
 
@@ -81,7 +81,7 @@ frases abaixo, nem em rascunho. Elas devem ser escritas e faladas pelo aluno sem
     1. Execução oficial dos `180` cenários de detecção em `t = -1` (`data/sem3/evaluation_report_official.json` -> `INCONCLUSIVO`).
     2. Protocolo congelado e execução pareada de `180` cenários de **realocação de frota (`178 ← 139`, frota fixa de `15` carros)** + **3 análises de sensibilidade** (`sem_reespacamento`, `capacidade_36`, `capacidade_52`) em `code/grafoparada_tec/data/realocacao_frota/` (`CAIU`).
 - **pendências reais para fechar a entrega:**
-  - As **quatro frases** sem IA já estão registradas acima e o deck `.pptx` foi reconstruído a partir do modelo do Canva (`va2/GrafoParada_Sem3_CauaLira.pptx`).
+  - As **quatro frases** sem IA já estão registradas acima e o deck `.pptx` foi reconstruído a partir do modelo do Canva (`grafoparada/apresentacoes/GrafoParada_Sem3_CauaLira.pptx`).
   - Cronometrar 2 passadas em voz alta (meta `5 a 7 minutos`) e preencher o campo abaixo.
   - Executar o **ensaio cético** em conversa nova e registrar a pergunta mais difícil.
 - **plano B:** apresentação 100% offline usando os arquivos congelados `code/grafoparada_tec/data/sem3/` (choques) e `code/grafoparada_tec/data/realocacao_frota/` (realocação), sem depender de internet, navegador ou banco remoto.

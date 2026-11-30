@@ -14,7 +14,7 @@ Nenhum estado reside exclusivamente na memória da IA. Todo o progresso, código
 
 ### 1. Quando o Antigravity atingir o limite:
 1. Certifique-se de salvar os arquivos abertos no editor.
-2. Abra o terminal na raiz do workspace (`C:\Users\conta\OneDrive\Documentos\workspace`).
+2. Abra o terminal na raiz do workspace (raiz do repositório clonado).
 3. Inicie o **OpenCode**:
    ```bash
    opencode

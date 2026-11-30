@@ -7,7 +7,7 @@ Padronização Canva/Keynote: Zero AI-Slop, dados reais, tipografia limpa e diag
 import os
 from PIL import Image, ImageDraw, ImageFont
 
-os.makedirs("va2/img", exist_ok=True)
+os.makedirs("grafoparada/apresentacoes/img", exist_ok=True)
 
 # Paleta de Cores Editorial Canva
 BG_DARK = (10, 15, 29)          # Deep Navy/Slate #0A0F1D
@@ -36,7 +36,7 @@ def draw_rounded_card(draw, box, radius=16, fill=CARD_BG, outline=CARD_BORDER, w
     draw.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
 
 # ==============================================================================
-# ATIVO 1: MOCKUP REALISTA DO SMARTPHONE COM GRAFOPARADA (va2/img/mockup_app_sem2.png)
+# ATIVO 1: MOCKUP REALISTA DO SMARTPHONE COM GRAFOPARADA (grafoparada/apresentacoes/img/mockup_app_sem2.png)
 # ==============================================================================
 def gerar_mockup_smartphone():
     W, H = 540, 1080
@@ -163,12 +163,12 @@ def gerar_mockup_smartphone():
     draw.rounded_rectangle([38, panic_y, W - 38, panic_y + 44], radius=10, fill=(254, 242, 242), outline=(254, 202, 202), width=1)
     draw.text((50, panic_y + 22), "🧭 Primeira vez aqui ou perdido? Guia anti-pânico ➔", fill=(225, 29, 72), font=get_font("segoeuib.ttf", 11), anchor="lm")
 
-    out_file = "va2/img/mockup_app_sem2.png"
+    out_file = "grafoparada/apresentacoes/img/mockup_app_sem2.png"
     img.save(out_file, "PNG")
     print(f"[OK] Mockup do app gerado com sucesso: {out_file} ({os.path.getsize(out_file):,} bytes)")
 
 # ==============================================================================
-# ATIVO 2: GRÁFICO DA FALHA REAL - OVER-SMOOTHING (va2/img/grafico_falha_oversmoothing.png)
+# ATIVO 2: GRÁFICO DA FALHA REAL - OVER-SMOOTHING (grafoparada/apresentacoes/img/grafico_falha_oversmoothing.png)
 # ==============================================================================
 def gerar_grafico_falha():
     W, H = 1100, 640
@@ -255,12 +255,12 @@ def gerar_grafico_falha():
     )
     draw.text((585, y_cards + 54), msg_shield, fill=TEXT_LIGHT, font=get_font("segoeui.ttf", 11.5), spacing=5)
 
-    out_file = "va2/img/grafico_falha_oversmoothing.png"
+    out_file = "grafoparada/apresentacoes/img/grafico_falha_oversmoothing.png"
     img.save(out_file, "PNG")
     print(f"[OK] Gráfico da falha gerado: {out_file} ({os.path.getsize(out_file):,} bytes)")
 
 # ==============================================================================
-# ATIVO 3: GRÁFICO MAE: SEM1 VS SEM2 (va2/img/grafico_evolucao_mae.png)
+# ATIVO 3: GRÁFICO MAE: SEM1 VS SEM2 (grafoparada/apresentacoes/img/grafico_evolucao_mae.png)
 # ==============================================================================
 def gerar_grafico_evolucao_mae():
     W, H = 1100, 640
@@ -330,12 +330,12 @@ def gerar_grafico_evolucao_mae():
     )
     draw.text((85, card_bot_y + 52), msg_change, fill=TEXT_LIGHT, font=get_font("segoeui.ttf", 11.5), spacing=4)
 
-    out_file = "va2/img/grafico_evolucao_mae.png"
+    out_file = "grafoparada/apresentacoes/img/grafico_evolucao_mae.png"
     img.save(out_file, "PNG")
     print(f"[OK] Gráfico de evolução MAE gerado: {out_file} ({os.path.getsize(out_file):,} bytes)")
 
 # ==============================================================================
-# ATIVO 4: CARD DE CUSTO MEDIDO VS ESTIMADO (va2/img/card_custo_medido.png)
+# ATIVO 4: CARD DE CUSTO MEDIDO VS ESTIMADO (grafoparada/apresentacoes/img/card_custo_medido.png)
 # ==============================================================================
 def gerar_card_custo():
     W, H = 1100, 640
@@ -411,12 +411,12 @@ def gerar_card_custo():
     )
     draw.text((85, ban_y + 52), msg_audit, fill=TEXT_LIGHT, font=get_font("segoeui.ttf", 11.5), spacing=4)
 
-    out_file = "va2/img/card_custo_medido.png"
+    out_file = "grafoparada/apresentacoes/img/card_custo_medido.png"
     img.save(out_file, "PNG")
     print(f"[OK] Card de custo gerado: {out_file} ({os.path.getsize(out_file):,} bytes)")
 
 # ==============================================================================
-# ATIVO 5: CARD DO BALANÇO FINAL E IMPACTO REAL (va2/img/card_realocacao_ctm.png)
+# ATIVO 5: CARD DO BALANÇO FINAL E IMPACTO REAL (grafoparada/apresentacoes/img/card_realocacao_ctm.png)
 # ==============================================================================
 def gerar_card_balanco():
     W, H = 1100, 640
@@ -477,7 +477,7 @@ def gerar_card_balanco():
     )
     draw.text((85, exp_y + 56), msg_exp, fill=TEXT_LIGHT, font=get_font("segoeui.ttf", 11.5), spacing=4)
 
-    out_file = "va2/img/card_realocacao_ctm.png"
+    out_file = "grafoparada/apresentacoes/img/card_realocacao_ctm.png"
     img.save(out_file, "PNG")
     print(f"[OK] Card de balanço gerado: {out_file} ({os.path.getsize(out_file):,} bytes)")
 

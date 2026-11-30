@@ -8,7 +8,7 @@ description: Ciclo enxuto de interface do GrafoParada (Explore -> Spec curta -> 
 Execute estas 5 etapas mantendo rigor total e economia de contexto:
 
 1. **Explore & Spec Curta (direto):**
-   - Consulte `design-references/README.md`, `ui-tokens.json` e `contracts/api-contract.yaml`.
+   - Consulte `grafoparada/design/README.md`, `grafoparada/design/ui-tokens.json` e `grafoparada/contracts/api-contract.yaml`.
    - Localize os trechos em `index.html` e `real_transit_engine.js` com `rg` (nunca leia os arquivos inteiros).
    - Defina ambiente (`passenger` | `ctm` | `lab`), ação primária, 5 estados e IDs preservados.
 2. **Implementação:**

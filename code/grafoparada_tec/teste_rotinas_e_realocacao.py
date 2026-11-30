@@ -241,7 +241,7 @@ def test_interface_zero_hardcoded_e_fluxo_guiado():
 
 
 def test_deck_oficial_banca():
-    deck = DECK_PATH if DECK_PATH.is_file() else (ROOT / "va2" / "GrafoParada_Seminario2_CauaLira.pptx")
+    deck = DECK_PATH if DECK_PATH.is_file() else (ROOT / "grafoparada" / "apresentacoes" / "GrafoParada_Seminario2_CauaLira.pptx")
     assert deck.is_file() and deck.stat().st_size >= 1_000_000, f"Deck Oficial ausente ou corrompido: {deck}"
 
 

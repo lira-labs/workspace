@@ -207,8 +207,9 @@ def test_preprocessing():
     print("✓ Preprocessing test passed")
 
 
-def test_save_load_weights():
+def test_save_load_weights(tmp_path):
     """Test weight persistence."""
+    weights_file = tmp_path / "test_weights.json"
     net = Network([2, 3, 1])
     net.set_activation("sigmoid")
 
@@ -220,11 +221,11 @@ def test_save_load_weights():
             n.bias = float(j) * 0.01
 
     # Save
-    net.save_json("test_weights.json")
+    net.save_json(str(weights_file))
 
     # Create new network and load
     net2 = Network([2, 3, 1])
-    net2.load_json("test_weights.json")
+    net2.load_json(str(weights_file))
 
     # Check weights match
     for c1, c2 in zip(net.connections, net2.connections):

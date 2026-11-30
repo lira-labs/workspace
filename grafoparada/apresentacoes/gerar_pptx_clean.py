@@ -105,7 +105,7 @@ add_header(s1, "01 / Ponta a Ponta · Demonstração ao Vivo",
 add_footer(s1, 1)
 
 # Inserir Logo Minimalista no canto superior direito
-logo_file = "va2/img/logo_grafoparada.png"
+logo_file = "grafoparada/apresentacoes/img/logo_grafoparada.png"
 if os.path.exists(logo_file):
     s1.shapes.add_picture(logo_file, Inches(9.8), Inches(0.55), width=Inches(2.5))
 
@@ -483,6 +483,6 @@ p5_foot.font.size = Pt(13)
 p5_foot.font.color.rgb = TEXT_MUTED
 
 # Salvar apresentação
-output_path = "va2/GrafoParada_Seminario2_CauaLira.pptx"
+output_path = "grafoparada/apresentacoes/GrafoParada_Seminario2_CauaLira.pptx"
 prs.save(output_path)
 print(f"PPTX gerado com sucesso em: {output_path}")

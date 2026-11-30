@@ -42,7 +42,6 @@ GTFS_SCHED_PATH = REPO_ROOT / "code" / "grafoparada_web" / "data" / "gtfs_schedu
 
 DEFAULT_OUTPUT_DIR = BASE_DIR / "data" / "synthetic_100k"
 DEFAULT_WEB_BUNDLE_PATH = REPO_ROOT / "code" / "grafoparada_web" / "data" / "rmr_synthetic_demand_100k.json"
-DEFAULT_GDRIVE_CSV_PATH = Path(r"G:\Meu Drive\IA_Projetos\datasets\grafoparada_synthetic_100k_users.csv")
 
 DATA_PROVENANCE = "DEMANDA_SINTETICA_100K"
 DEFAULT_N_USERS = 100_000
@@ -844,16 +843,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument(
         "--gdrive-csv",
         type=Path,
-        default=DEFAULT_GDRIVE_CSV_PATH,
-        help="Caminho opcional para exportar o CSV completo no Google Drive.",
+        default=None,
+        help="Caminho opcional para exportar o CSV completo (desligado por padrão; use fora do Git).",
     )
-    parser.add_argument("--no-gdrive", action="store_true", help="Não grava CSV no Google Drive.")
     args = parser.parse_args(argv)
 
-    gdrive_target = None if args.no_gdrive else args.gdrive_csv
-    # Evitar sobrescrever o CSV de 100k do Google Drive quando executado em escala customizada de teste
-    if args.n_users != DEFAULT_N_USERS and args.gdrive_csv == DEFAULT_GDRIVE_CSV_PATH:
-        gdrive_target = None
+    gdrive_target = args.gdrive_csv
 
     result = gerar_base_sintetica(
         n_users=args.n_users,
@@ -873,7 +868,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if result["web_bundle_path"]:
         print(f"     web    : {result['web_bundle_path']}")
     if result["gdrive_csv_path"]:
-        print(f"     gdrive : {result['gdrive_csv_path']}")
+        print(f"     csv    : {result['gdrive_csv_path']}")
     return 0
 
 

@@ -303,13 +303,9 @@ for text, size, bold, color, after in [
 
 
 outputs = [
-    Path("va2/GrafoParada_Sem2_Roteiro.pptx"),
+    Path("grafoparada/apresentacoes/GrafoParada_Sem2_Roteiro.pptx"),
     Path("code/grafoparada_web/GrafoParada_Sem2_Roteiro.pptx"),
 ]
-drive_dir = Path(r"G:\Meu Drive\IA_Projetos")
-if drive_dir.exists():
-    outputs.append(drive_dir / "GrafoParada_Sem2_Roteiro.pptx")
-
 for out in outputs:
     out.parent.mkdir(parents=True, exist_ok=True)
     prs.save(out)

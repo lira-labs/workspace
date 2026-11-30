@@ -141,7 +141,7 @@ class TestBundleAndGTFSIntegrity:
         assert (TEC_DIR / "medir_custo_sem2.py").is_file()
         docs = [
             WEB_DIR / "roteiro.html",
-            ROOT_DIR / "va2" / "roteiro_fala_aula_hoje_sem2.html",
+            ROOT_DIR / "grafoparada" / "apresentacoes" / "roteiro_fala_aula_hoje_sem2.html",
             WEB_DIR / "slides_canva.html",
         ]
         required_tokens = ("14,3 min", "0,96 ms", "324,7 MB", "56,68 µs", "393")

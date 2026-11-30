@@ -21,18 +21,18 @@
   - `main`: Versão oficial estável de produção (o que o professor, a banca e o público veem em `grafoparadaweb.vercel.app`). NUNCA editar diretamente nem commitar código experimental sem teste prévio.
   - `feature/grafoparada-*` ou `develop`: Laboratório de desenvolvimento, iteração e testes. Descontinuado o uso de branches legadas de outras matérias (como `feature/if-2va-pqc-telessaude`).
   - *Gatekeeper Pré-Deploy Obrigatório*: Antes de qualquer merge ou promoção para a `main`, executar obrigatoriamente `uv run python code/grafoparada_tec/pre_flight_check.py` (valida sintaxe JS via Node VM, integridade física do GTFS e 20/20 na suíte de testes). Se houver qualquer falha, o merge para a `main` é terminantemente bloqueado.
-- **ARMAZENAMENTO PESADO NO GOOGLE DRIVE (5 TB)**: Datasets volumosos, vídeos, checkpoints e pesos de modelos de IA (`.pt`, `.ckpt`, `.safetensors`, `.onnx`) NUNCA são commitados no Git nem consom o SSD local. Ficam sempre em `G:\Meu Drive\IA_Projetos\` (`datasets/`, `checkpoints/`, `outputs/`), compartilhados instantaneamente entre o Notebook e o Desktop.
+- **ARMAZENAMENTO DE ARTEFATOS (GITHUB-FIRST)**: Tudo que importa para o projeto é versionado no GitHub. Artefatos regeneráveis e pesados (GTFS bruto, checkpoints/pesos `.pt`, `.ckpt`, `.safetensors`, `.onnx`) ficam fora do Git, em diretório local ignorado, e devem ser recriáveis pelos scripts do próprio repositório (`compilar_*.py`, `treinar_*.py`). Binários de entrega (`.pptx`, `.mp4`, `.csv.gz`, PDFs) são commitados. Não existe mais espelhamento em Google Drive.
 - **LIMPEZA E HIGIENE**: Arquivos de build (LaTeX `.aux`, `.log`, caches Python `__pycache__`) nunca são commitados.
 - **SISTEMA FULL STACK ENXUTO & ANTI-AI SLOP (`core/engineering/SISTEMA_FULLSTACK_MULTIAGENTE.md`)**:
-  - *Princípio Fundamental*: Inspecione contratos (`/contracts/`) e referências antes de editar, sem codificar no escuro.
-  - *Fonte Canônica de Contratos*: `/contracts/` (`api-contract.yaml`, `data-model.md`, `integration-notes.md`). Frontend e Backend não inventam campos fora do contrato.
+  - *Princípio Fundamental*: Inspecione contratos (`grafoparada/contracts/`) e referências antes de editar, sem codificar no escuro.
+  - *Fonte Canônica de Contratos*: `grafoparada/contracts/` (`api-contract.yaml`, `data-model.md`, `integration-notes.md`). Frontend e Backend não inventam campos fora do contrato.
   - *Qualidade de UI & 5 Estados*: Interface guiada pela tarefa do usuário, sem AI Slop (sem cards dentro de cards, gradientes aleatórios ou emojis como ícones). Tratar os 5 estados (loading, sucesso, vazio, erro, dados parciais) e validar visualmente (`390x844` e `1280x800`) quando mexer em UI.
 - **USO ENXUTO DE SUBAGENTES (`.agents/agents/`)**:
   - *Padrão (Economia de Quota)*: O agente principal executa diretamente o ciclo completo (inspeção -> contrato -> código -> `pre_flight_check.py` / `npm test` / `pytest` -> auditoria CDP quando houver UI), sem desperdiçar quota com múltiplos subagentes redundantes.
   - *Sob Demanda*: Só acione subagentes (`frontend-engineer`, `backend-engineer`, `visual-design-critic`, `scientific-writer`) quando houver ganho real de paralelismo independente (ex.: frontend + backend extensos simultâneos) ou revisão visual/científica pesada. Nunca invoque subagente só para rodar testes ou gerar mini-spec simples.
 - **REGRA OBRIGATÓRIA DE FORMATO DE SLIDES (SEMPRE PPTX)**:
   - Sempre que o usuário solicitar slides, decks ou apresentações, o formato de entrega OBRIGATÓRIO é **PowerPoint (`.pptx`)**.
-  - O agente DEVE compilar o `.pptx` via script Python (`python-pptx`) em proporção Widescreen 16:9, salvar na raiz do projeto/web, disponibilizar o link para download direto e sincronizar em `G:\Meu Drive\IA_Projetos\`.
+  - O agente DEVE compilar o `.pptx` via script Python (`python-pptx`) em proporção Widescreen 16:9, salvar a fonte canônica em `grafoparada/apresentacoes/` e, quando precisar de link público, copiar também para `code/grafoparada_web/`, disponibilizando o download direto.
   - NUNCA devolver apenas em HTML quando forem solicitados slides.
 - **DIRETRIZ DE SEQUENTIAL ART & HQ/EBOOK (ANTI-AI-SLOP)**:
   - *As 3 Camadas Indissociáveis*:

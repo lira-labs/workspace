@@ -191,7 +191,7 @@ p.font.size = Pt(10.5)
 p.font.color.rgb = TEXT_LIGHT
 
 # Coluna Direita: Imagem do Mockup Realista de Smartphone
-mockup_path = "va2/img/mockup_app_sem2.png"
+mockup_path = "grafoparada/apresentacoes/img/mockup_app_sem2.png"
 if os.path.exists(mockup_path):
     slide1.shapes.add_picture(mockup_path, Inches(9.0), Inches(1.85), width=Inches(3.45))
 
@@ -207,7 +207,7 @@ slide2 = add_base_slide(
 )
 
 # Imagem Central do Card de Custo em Alta Fidelidade
-cost_img_path = "va2/img/card_custo_medido.png"
+cost_img_path = "grafoparada/apresentacoes/img/card_custo_medido.png"
 if os.path.exists(cost_img_path):
     slide2.shapes.add_picture(cost_img_path, Inches(0.8), Inches(1.85), width=Inches(11.733))
 
@@ -223,7 +223,7 @@ slide3 = add_base_slide(
 )
 
 # Imagem Central do Gráfico de Over-smoothing
-fail_img_path = "va2/img/grafico_falha_oversmoothing.png"
+fail_img_path = "grafoparada/apresentacoes/img/grafico_falha_oversmoothing.png"
 if os.path.exists(fail_img_path):
     slide3.shapes.add_picture(fail_img_path, Inches(0.8), Inches(1.85), width=Inches(11.733))
 
@@ -239,7 +239,7 @@ slide4 = add_base_slide(
 )
 
 # Imagem Central do Gráfico MAE e Evolução
-mae_img_path = "va2/img/grafico_evolucao_mae.png"
+mae_img_path = "grafoparada/apresentacoes/img/grafico_evolucao_mae.png"
 if os.path.exists(mae_img_path):
     slide4.shapes.add_picture(mae_img_path, Inches(0.8), Inches(1.85), width=Inches(11.733))
 
@@ -255,11 +255,11 @@ slide5 = add_base_slide(
 )
 
 # Imagem Central do Card de Balanço e Pilares
-balanco_img_path = "va2/img/card_realocacao_ctm.png"
+balanco_img_path = "grafoparada/apresentacoes/img/card_realocacao_ctm.png"
 if os.path.exists(balanco_img_path):
     slide5.shapes.add_picture(balanco_img_path, Inches(0.8), Inches(1.85), width=Inches(11.733))
 
 # Salvamento Final
-output_path = Path("va2/GrafoParada_Seminario2_CauaLira.pptx")
+output_path = Path("grafoparada/apresentacoes/GrafoParada_Seminario2_CauaLira.pptx")
 prs.save(output_path)
 print(f"[SUCESSO] Apresentação Canva-Style salva em: {output_path} ({output_path.stat().st_size:,} bytes)!")

@@ -1,6 +1,7 @@
 $ppt = New-Object -ComObject PowerPoint.Application
-$pres = $ppt.Presentations.Open('C:\Users\ccunh\Documents\workspace\va2\GrafoParada_Seminario2_CauaLira.pptx', [Microsoft.Office.Core.MsoTriState]::msoTrue, [Microsoft.Office.Core.MsoTriState]::msoFalse, [Microsoft.Office.Core.MsoTriState]::msoFalse)
-$exportDir = 'C:\Users\ccunh\Documents\workspace\va2\slides_preview'
+$deck = Join-Path $PSScriptRoot 'GrafoParada_Seminario2_CauaLira.pptx'
+$pres = $ppt.Presentations.Open($deck, [Microsoft.Office.Core.MsoTriState]::msoTrue, [Microsoft.Office.Core.MsoTriState]::msoFalse, [Microsoft.Office.Core.MsoTriState]::msoFalse)
+$exportDir = Join-Path $PSScriptRoot 'slides_preview'
 if (-not (Test-Path $exportDir)) {
     New-Item -ItemType Directory -Path $exportDir | Out-Null
 }

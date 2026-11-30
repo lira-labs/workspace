@@ -94,7 +94,7 @@ Nunca produzir apresentações que pareçam conteúdo gerado automaticamente.
 ### 7. Formato Obrigatório de Entrega: SEMPRE PPTX (.pptx)
 - **REGRA INEGOCIÁVEL:** Sempre que o usuário pedir slides, a entrega final DEVE ser o arquivo compilado em **PowerPoint (`.pptx`)**.
 - O agente compila o arquivo `.pptx` diretamente via script Python (`python-pptx`) em proporção Widescreen 16:9, garantindo diagramação matemática precisa, números heróis gigantes e zero sobreposição.
-- Salvo na raiz web (`code/grafoparada_web/`), na pasta `va2/` e espelhado em `G:\Meu Drive\IA_Projetos\`.
+- Salvo na raiz web (`code/grafoparada_web/`) e na pasta canônica `grafoparada/apresentacoes/`.
 - NUNCA devolver apenas em HTML quando forem pedidos slides.
 
 ### 8. Revisão Visual & Teste Anti-AI Slop

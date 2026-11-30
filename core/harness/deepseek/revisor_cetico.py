@@ -21,7 +21,7 @@ from pathlib import Path
 WORKSPACE_ROOT = Path(__file__).resolve().parents[3]
 PROMPT_FILE = Path(__file__).parent / "prompt_revisor_cetico.txt"
 DOSSIE_OUT = Path(__file__).parent / "dossie_projeto_completo.md"
-REPORT_OUT = WORKSPACE_ROOT / "va2" / "auditoria_cetica_deepseek.md"
+REPORT_OUT = WORKSPACE_ROOT / "grafoparada" / "apresentacoes" / "auditoria_cetica_deepseek.md"
 
 def load_env_file(filepath):
     """Carrega variáveis de ambiente de arquivos .env ou segredos.env."""

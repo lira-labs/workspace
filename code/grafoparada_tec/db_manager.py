@@ -2,7 +2,7 @@
 """
 Gestor de Persistência Local (SQLite) para Treino Contínuo & Auditoria · GrafoParada.
 
-Espelha o esquema relacional canônico de `contracts/data-model.md` e das rotas
+Espelha o esquema relacional canônico de `grafoparada/contracts/data-model.md` e das rotas
 serverless `/api/register`, `/api/routine` e `/api/telemetry` (Neon Postgres).
 Banco padrão: `code/grafoparada_tec/data/grafoparada.db` (jamais versionado no Git).
 """

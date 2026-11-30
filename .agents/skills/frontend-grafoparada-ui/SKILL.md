@@ -9,7 +9,7 @@ Guia técnico para implementação limpa em `code/grafoparada_web/index.html` e 
 
 ## Regras de Implementação
 1. **Design Tokens & Tipografia**:
-   - Consuma as variáveis de `:root` e `design-references/ui-tokens.json` (`Plus Jakarta Sans` para leitura, `monospace` tabular para minutos, linhas e KPIs).
+   - Consuma as variáveis de `:root` e `grafoparada/design/ui-tokens.json` (`Plus Jakarta Sans` para leitura, `monospace` tabular para minutos, linhas e KPIs).
    - Evite CSS inline redundante quando já existir classe semântica.
 2. **Ícones & Semântica Visual**:
    - Proibido usar emojis em botões, abas, pills, títulos de cards ou controles de mapa. Utilize `<svg class="gp-svg" viewBox="0 0 24 24">` com `stroke="currentColor"` (`1.75px`).

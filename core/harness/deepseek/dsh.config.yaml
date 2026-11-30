@@ -21,7 +21,7 @@ workspace:
     - "code/grafoparada_tec/**"
     - "code/grafoparada_web/**"
     - "papers/**"
-    - "va2/**"
+    - "grafoparada/apresentacoes/**"
   exclude:
     - "node_modules/**"
     - ".venv/**"

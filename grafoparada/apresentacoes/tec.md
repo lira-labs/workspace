@@ -99,7 +99,7 @@ Alteração Mínima: Corredor de Linha Distrital com 5 Paradas
 
 ## 4 · o vídeo
 
-**link:** [Repositório GitHub (va2/entrega_ai4good.mp4)](https://github.com/lira-labs/workspace/blob/main/va2/entrega_ai4good.mp4) · **duração:** 49s · **o que aparece:** terminal do VS Code executando git log com os commits da tecnologia base, execução de stgcn_official.py com 5 épocas de treino e execução da alteração mínima stgcn_grafoparada.py com as 5 paradas reais e alertas de espera predita.
+**link:** [Repositório GitHub (grafoparada/apresentacoes/entrega_ai4good.mp4)](https://github.com/lira-labs/workspace/blob/main/grafoparada/apresentacoes/entrega_ai4good.mp4) · **duração:** 49s · **o que aparece:** terminal do VS Code executando git log com os commits da tecnologia base, execução de stgcn_official.py com 5 épocas de treino e execução da alteração mínima stgcn_grafoparada.py com as 5 paradas reais e alertas de espera predita.
 
 ## 5 · o que deu certo e o que errou, sem IA
 
