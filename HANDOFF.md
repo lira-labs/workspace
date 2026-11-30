@@ -2,8 +2,8 @@
 > Arquivo vivo e enxuto (**limite máximo: 100 linhas**). Marcos antigos ficam em [`docs/HANDOFF_ARCHIVE.md`](docs/HANDOFF_ARCHIVE.md).
 
 ## 📌 Metadados da Última Sessão
-- **Última Atualização:** 30/11/2026 18:25
-- **Branch Ativo:** `main` (Triagem `laya_query_feedback` + Jarvis Laya `/api/laya` + GTFS-RT GPS projection)
+- **Última Atualização:** 30/11/2026 18:45
+- **Branch Ativo:** `main` (Choques v2 `PASSOU` + Central CTM 1M/v2 + Modularização `D-01` + Jarvis Laya)
 - **Repositório:** [lira-labs/workspace](https://github.com/lira-labs/workspace.git) · **Deploy Prod:** `https://grafoparadaweb.vercel.app`
 - **Contratos & Roadmap:** [`grafoparada/contracts/api-contract.yaml`](grafoparada/contracts/api-contract.yaml) · [`grafoparada/docs/ROADMAP_CONCLUSAO_CODIGO.md`](grafoparada/docs/ROADMAP_CONCLUSAO_CODIGO.md)
 
@@ -20,6 +20,9 @@
 - **Jarvis Laya (`grafoparada/web/api/laya.js` + `index.html` + `contracts/api-contract.yaml`):** Modo conversacional multi-turno *grounded* no GTFS/ST-GCN com ações na UI (`load_route`, `focus_map`, `open_routine`, `open_safe_stop`), botão `#btn-laya-handsfree` (*Jarvis: Contínuo* / *Manual*) e fallback offline silencioso para regras locais.
 - **GTFS-RT GPS Projection (`benchmark_gtfs_rt_bide_eta.py`):** Adicionada projeção causal GPS no trecho (`MedAE 1,352 min`, `+4,4 pp` em `±2 min`).
 - **Loop `laya_query_feedback` (`triar_feedback_laya.py`):** Integrado ao `treinar_modelo_continuo.py`, filtrando PII e gerando candidatos revisáveis + casos de regressão em `grafoparada/web/data/laya_learning_candidates.json`.
+- **Choques v2 (`experimento_choques_v2.py` — `PASSOU`):** Amostra ampliada para `1.800` cenários (`600` graves) sem alterar limiares: `C4` caiu para `TCGNS = 1,5%` (IC 95% `[0,69%, 2,83%] <= 5,0%`), `FPR = 0,0%`, `MAE = 2,36 min`.
+- **Central CTM + Modularização (`D-01`):** `index.html` atualizado para `DEMANDA_SINTETICA_1M`, card interativo `Realocação v2 PASSOU` (`178 ← 139`) + `Benchmark GTFS-RT`, e extração de `grafoparada/web/js/telemetry-and-demand.js`.
+- **SEM3 & Artigo:** `grafoparada/apresentacoes/sem3.md` e `grafoparada/artigo/resultados_experimentais_v2.md` atualizados com todos os resultados v2.
 
 ## ⚠️ Ação Obrigatória no Outro Computador (Onde está a `GEMINI_API_KEY`)
 1. **Atualizar Vercel (`Root Directory`):** No painel da Vercel, mudar `Root Directory` de `code/grafoparada_web` para **`grafoparada/web`** e conferir em `Settings -> Environment Variables` se **`GEMINI_API_KEY`** e **`GRAFOPARADA_SYNC_TOKEN`** estão ativas em **Production**.

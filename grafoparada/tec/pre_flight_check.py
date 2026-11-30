@@ -18,6 +18,7 @@ WEB_DIR = ROOT / "grafoparada" / "web"
 INDEX_HTML = WEB_DIR / "index.html"
 ENGINE_JS = WEB_DIR / "real_transit_engine.js"
 LAYA_VOICE_JS = WEB_DIR / "laya_voice_engine.js"
+TELEMETRY_DEMAND_JS = WEB_DIR / "js" / "telemetry-and-demand.js"
 API_DIR = WEB_DIR / "api"
 API_DB_JS = API_DIR / "_db.js"
 API_REGISTER_JS = API_DIR / "register.js"
@@ -243,6 +244,7 @@ process.exit(errors > 0 ? 1 : 0);
         return False
 
     api_targets = [
+        TELEMETRY_DEMAND_JS,
         API_DB_JS,
         API_REGISTER_JS,
         API_LOGOUT_JS,
