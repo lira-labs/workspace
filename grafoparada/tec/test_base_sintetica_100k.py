@@ -190,3 +190,34 @@ def test_reprodutibilidade_pequena_escala(tmp_path: Path) -> None:
     rep_a.pop("generation_seconds", None)
     rep_b.pop("generation_seconds", None)
     assert rep_a == rep_b
+
+
+def test_integridade_base_sintetica_1m() -> None:
+    csv_1m = BASE_DIR / "data" / "synthetic_1m" / "synthetic_users_1m.csv.gz"
+    rep_1m_path = BASE_DIR / "data" / "synthetic_1m" / "synthetic_1m_report.json"
+    web_1m_path = REPO_ROOT / "grafoparada" / "web" / "data" / "rmr_synthetic_demand_1m.json"
+
+    assert csv_1m.is_file() and csv_1m.stat().st_size > 10_000_000
+    assert rep_1m_path.is_file()
+    assert web_1m_path.is_file() and web_1m_path.stat().st_size < 700 * 1024
+
+    report = json.loads(rep_1m_path.read_text(encoding="utf-8"))
+    assert report["total_users"] == 1_000_000
+    assert report["lines_covered"] == 393
+    assert report["cities_covered"] == 14
+    assert report["places_covered"] == 322
+    assert report["data_provenance"] == "DEMANDA_SINTETICA_1M"
+    assert report["synthetic"] is True
+
+    bundle = json.loads(web_1m_path.read_text(encoding="utf-8"))
+    assert bundle["total_users"] == 1_000_000
+    assert bundle["provenance"] == "DEMANDA_SINTETICA_1M"
+    assert sum(item["users"] for item in bundle["by_line"].values()) == 1_000_000
+    assert sum(item["users"] for item in bundle["by_city"].values()) == 1_000_000
+
+    with gzip.open(csv_1m, "rt", encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        assert tuple(reader.fieldnames or ()) == CSV_COLUMNS
+        first_row = next(reader)
+        assert first_row["user_id"] == "SYN-000001"
+        assert first_row["data_provenance"] == "DEMANDA_SINTETICA_1M"

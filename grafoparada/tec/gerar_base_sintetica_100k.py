@@ -457,10 +457,12 @@ def gerar_base_sintetica(
     persona_weights = [p[1] for p in PERSONA_PROFILES]
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    csv_gz_path = output_dir / "synthetic_users_100k.csv.gz"
-    report_json_path = output_dir / "synthetic_100k_report.json"
+    scale_tag = "1m" if n_users >= 1_000_000 else "100k"
+    provenance = f"DEMANDA_SINTETICA_{scale_tag.upper()}"
+    csv_gz_path = output_dir / f"synthetic_users_{scale_tag}.csv.gz"
+    report_json_path = output_dir / f"synthetic_{scale_tag}_report.json"
 
-    write_gdrive = gdrive_csv_path is not None and gdrive_csv_path.parent.exists()
+    write_extra_csv = gdrive_csv_path is not None and gdrive_csv_path.parent.exists()
 
     # Acumuladores leves para relatório e bundle web
     persona_counts: Counter[str] = Counter()
@@ -502,12 +504,12 @@ def gerar_base_sintetica(
         name: {"transfer_users": 0, "total_touchpoints": 0} for name in all_ti_names
     }
 
-    gdrive_file = None
-    gdrive_writer = None
-    if write_gdrive and gdrive_csv_path is not None:
-        gdrive_file = open(gdrive_csv_path, "w", encoding="utf-8", newline="")
-        gdrive_writer = csv.writer(gdrive_file)
-        gdrive_writer.writerow(CSV_COLUMNS)
+    extra_csv_file = None
+    extra_csv_writer = None
+    if write_extra_csv and gdrive_csv_path is not None:
+        extra_csv_file = open(gdrive_csv_path, "w", encoding="utf-8", newline="")
+        extra_csv_writer = csv.writer(extra_csv_file)
+        extra_csv_writer.writerow(CSV_COLUMNS)
 
     try:
         with gzip.open(csv_gz_path, "wt", encoding="utf-8", newline="", compresslevel=6) as gz_f:
@@ -663,11 +665,11 @@ def gerar_base_sintetica(
                     expected_wait_min,
                     perceived_wait_min,
                     abandonment_prob,
-                    DATA_PROVENANCE,
+                    provenance,
                 )
                 gz_writer.writerow(row)
-                if gdrive_writer is not None:
-                    gdrive_writer.writerow(row)
+                if extra_csv_writer is not None:
+                    extra_csv_writer.writerow(row)
 
                 # Atualizar estatísticas agregadas
                 persona_counts[persona] += 1
@@ -711,8 +713,8 @@ def gerar_base_sintetica(
                 cs["sum_perceived_wait"] += perceived_wait_min
                 cs["sum_abandonment"] += abandonment_prob
     finally:
-        if gdrive_file is not None:
-            gdrive_file.close()
+        if extra_csv_file is not None:
+            extra_csv_file.close()
 
     # Consolidar agregações por linha, TI hub e município
     by_line: Dict[str, Dict[str, Any]] = {}
@@ -799,7 +801,7 @@ def gerar_base_sintetica(
         "top_15_lines": top_15_lines,
         "top_15_ti_hubs": top_15_ti_hubs,
         "generation_seconds": elapsed,
-        "data_provenance": DATA_PROVENANCE,
+        "data_provenance": provenance,
         "synthetic": True,
     }
 
@@ -809,7 +811,7 @@ def gerar_base_sintetica(
     if web_bundle_path is not None:
         web_bundle_path.parent.mkdir(parents=True, exist_ok=True)
         web_bundle = {
-            "provenance": DATA_PROVENANCE,
+            "provenance": provenance,
             "synthetic": True,
             "seed": seed,
             "total_users": n_users,
@@ -827,35 +829,35 @@ def gerar_base_sintetica(
         "csv_gz_path": str(csv_gz_path),
         "report_json_path": str(report_json_path),
         "web_bundle_path": str(web_bundle_path) if web_bundle_path is not None else None,
-        "gdrive_csv_path": str(gdrive_csv_path) if write_gdrive and gdrive_csv_path is not None else None,
+        "extra_csv_path": str(gdrive_csv_path) if write_extra_csv and gdrive_csv_path is not None else None,
         "report": report,
     }
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Gera deterministicamente a base sintética de 100.000 usuários da RMR."
+        description="Gera deterministicamente a base sintética de usuários da RMR (100k ou 1M)."
     )
     parser.add_argument("--n-users", type=int, default=DEFAULT_N_USERS)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     parser.add_argument("--web-bundle", type=Path, default=DEFAULT_WEB_BUNDLE_PATH)
     parser.add_argument(
+        "--extra-csv",
         "--gdrive-csv",
+        dest="extra_csv",
         type=Path,
         default=None,
-        help="Caminho opcional para exportar o CSV completo (desligado por padrão; use fora do Git).",
+        help="Caminho opcional para exportar o CSV completo sem compressão (desligado por padrão).",
     )
     args = parser.parse_args(argv)
-
-    gdrive_target = args.gdrive_csv
 
     result = gerar_base_sintetica(
         n_users=args.n_users,
         seed=args.seed,
         output_dir=args.output_dir,
         web_bundle_path=args.web_bundle,
-        gdrive_csv_path=gdrive_target,
+        gdrive_csv_path=args.extra_csv,
     )
     rep = result["report"]
     print(
@@ -867,8 +869,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     print(f"     report : {result['report_json_path']}")
     if result["web_bundle_path"]:
         print(f"     web    : {result['web_bundle_path']}")
-    if result["gdrive_csv_path"]:
-        print(f"     csv    : {result['gdrive_csv_path']}")
+    if result["extra_csv_path"]:
+        print(f"     csv    : {result['extra_csv_path']}")
     return 0
 
 
