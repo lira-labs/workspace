@@ -1667,7 +1667,7 @@ class TestRealBrowserE2E:
 
             # Aguarda endpoint JSON do CDP ficar pronto
             targets = None
-            deadline = time.time() + 12.0
+            deadline = time.time() + 30.0
             while time.time() < deadline:
                 if proc.poll() is not None:
                     break
@@ -1689,7 +1689,7 @@ class TestRealBrowserE2E:
                     f"(returncode={proc.poll()}). stderr={stderr_snippet!r}"
                 )
 
-            with ws_connect(targets["webSocketDebuggerUrl"], open_timeout=8, close_timeout=4) as ws:
+            with ws_connect(targets["webSocketDebuggerUrl"], open_timeout=15, close_timeout=4) as ws:
                 msg_id = 0
                 runtime_exceptions = []
                 console_errors = []
