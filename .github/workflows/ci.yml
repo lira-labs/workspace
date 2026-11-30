@@ -15,11 +15,11 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: code/grafoparada_web/package-lock.json
+          cache-dependency-path: grafoparada/web/package-lock.json
       - name: Install web dependencies
-        run: npm --prefix code/grafoparada_web ci
+        run: npm --prefix grafoparada/web ci
       - name: Run serverless API tests
-        run: npm --prefix code/grafoparada_web test
+        run: npm --prefix grafoparada/web test
 
   grafoparada-python:
     runs-on: ubuntu-latest
@@ -28,22 +28,22 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v5
       - name: Set up Python & dependencies
-        run: uv sync --project code/grafoparada_tec --frozen
+        run: uv sync --project grafoparada/tec --frozen
       - name: Run pre-flight check
-        run: uv run --project code/grafoparada_tec --no-sync python code/grafoparada_tec/pre_flight_check.py
+        run: uv run --project grafoparada/tec --no-sync python grafoparada/tec/pre_flight_check.py
       - name: Verify frozen fleet protocol hashes
-        run: uv run --project code/grafoparada_tec --no-sync python code/grafoparada_tec/protocolo_realocacao_congelado.py --verify
+        run: uv run --project grafoparada/tec --no-sync python grafoparada/tec/protocolo_realocacao_congelado.py --verify
       - name: Run pytest suite (with Chromium E2E)
         env:
           CHROME_BIN: /usr/bin/google-chrome
         run: |
-          uv run --project code/grafoparada_tec --no-sync pytest -q \
-            code/grafoparada_tec/test_smoke_realocacao_frota.py \
-            code/grafoparada_tec/test_unitarios_cientificos.py \
-            code/grafoparada_tec/teste_rotinas_e_realocacao.py \
-            code/grafoparada_tec/test_e2e_e_motor.py \
-            code/grafoparada_tec/test_base_sintetica_100k.py \
-            code/grafoparada_tec/test_benchmark_gtfs_rt.py
+          uv run --project grafoparada/tec --no-sync pytest -q \
+            grafoparada/tec/test_smoke_realocacao_frota.py \
+            grafoparada/tec/test_unitarios_cientificos.py \
+            grafoparada/tec/teste_rotinas_e_realocacao.py \
+            grafoparada/tec/test_e2e_e_motor.py \
+            grafoparada/tec/test_base_sintetica_100k.py \
+            grafoparada/tec/test_benchmark_gtfs_rt.py
 
   mlp-viewer:
     runs-on: ubuntu-latest
@@ -55,7 +55,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r code/mlp_viewer/requirements.txt
+          pip install -r ai4good/va1/01-mlp/code/requirements.txt
           pip install pytest
       - name: Run MLP tests
-        run: python -m pytest code/mlp_viewer/tests/ -v
+        run: python -m pytest ai4good/va1/01-mlp/code/tests/ -v

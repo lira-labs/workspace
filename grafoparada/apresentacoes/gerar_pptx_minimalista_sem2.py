@@ -304,7 +304,7 @@ for text, size, bold, color, after in [
 
 outputs = [
     Path("grafoparada/apresentacoes/GrafoParada_Sem2_Roteiro.pptx"),
-    Path("code/grafoparada_web/GrafoParada_Sem2_Roteiro.pptx"),
+    Path("grafoparada/web/GrafoParada_Sem2_Roteiro.pptx"),
 ]
 for out in outputs:
     out.parent.mkdir(parents=True, exist_ok=True)

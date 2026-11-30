@@ -169,7 +169,7 @@ def handle_pre_invocation(_payload: dict) -> dict:
         src = RETRAIN_FLAG.read_text(encoding="utf-8").strip()
         alerts.append(
             f"[Hook Continuous Train] '{src}' foi alterado; rode "
-            "`uv run --project code/grafoparada_tec python code/grafoparada_tec/hook_continuous_train.py --retrain`."
+            "`uv run --project grafoparada/tec python grafoparada/tec/hook_continuous_train.py --retrain`."
         )
     if UNSLOP_LOG.exists():
         u = UNSLOP_LOG.read_text(encoding="utf-8").strip()

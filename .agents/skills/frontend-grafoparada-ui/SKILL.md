@@ -1,11 +1,11 @@
 ---
 name: frontend-grafoparada-ui
-description: Use when implementing HTML, CSS, SVG icons, data provenance badges, or Leaflet UI flows inside code/grafoparada_web/. Keeps the UI aligned with GrafoParada tokens and avoids AI slop.
+description: Use when implementing HTML, CSS, SVG icons, data provenance badges, or Leaflet UI flows inside grafoparada/web/. Keeps the UI aligned with GrafoParada tokens and avoids AI slop.
 ---
 
 # GrafoParada Frontend Builder
 
-Guia técnico para implementação limpa em `code/grafoparada_web/index.html` e `code/grafoparada_web/real_transit_engine.js`.
+Guia técnico para implementação limpa em `grafoparada/web/index.html` e `grafoparada/web/real_transit_engine.js`.
 
 ## Regras de Implementação
 1. **Design Tokens & Tipografia**:

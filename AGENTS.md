@@ -13,14 +13,15 @@
   - *Bloqueio Absoluto no GitHub*: Senhas, tokens, chaves de API, *connection strings*, cookies/segredos de sessão, dados pessoais sensíveis e códigos de acesso NUNCA podem ser commitados nem enviados (`push`) para o GitHub, devendo permanecer fora do controle de versão (em `.env`, `segredos.env` no `.gitignore`, ou gerenciados diretamente nos cofres de secrets da plataforma).
 - **NÃO ASSUMA, PERGUNTE**: Em caso de ambiguidade sobre o desenho experimental, requisitos ou estrutura do artigo, entreviste o usuário.
 - **EDITAR > CRIAR**: Prefira refatorar, modularizar e aprimorar arquivos existentes a criar novos arquivos dispersos.
-- **DIVISÃO RÍGIDA DE DOMÍNIOS**:
-  - `code/`: Todo o desenvolvimento de modelos, scripts de treino, pipelines de dados e visualizações de IA.
-  - `papers/`: Toda a produção de artigos científicos, relatórios técnicos, seções `.tex`, figuras e referências `.bib`.
-  - `core/`: Utilitários, scripts de automação, documentações de harness e ferramentas de suporte.
+- **DIVISÃO POR PROJETO & DISCIPLINA (ISOLAMENTO DE CONTEXTO)**:
+  - `grafoparada/`: Projeto ativo da VA2 (AI4Good) — autocontido com `tec/`, `web/`, `contracts/`, `apresentacoes/`, `artigo/`, `design/` e `docs/`.
+  - `ai4good/`: Entregas anteriores da disciplina (`va1/01-mlp/`, `va1/02-arquitetura/`, `va1/03-arena/`), com código e relatório juntos por entrega.
+  - `outras-disciplinas/`: Projetos de outras matérias (`tecnologias-educacao/`, `ead/`, `internet-do-futuro/`), isolados para não poluir buscas e quota.
+  - `core/`: Utilitários, engenharia, design e guias de harness.
 - **GIT FLOW OBRIGATÓRIO & BLINDAGEM DE PRODUÇÃO**:
   - `main`: Versão oficial estável de produção (o que o professor, a banca e o público veem em `grafoparadaweb.vercel.app`). NUNCA editar diretamente nem commitar código experimental sem teste prévio.
   - `feature/grafoparada-*` ou `develop`: Laboratório de desenvolvimento, iteração e testes. Descontinuado o uso de branches legadas de outras matérias (como `feature/if-2va-pqc-telessaude`).
-  - *Gatekeeper Pré-Deploy Obrigatório*: Antes de qualquer merge ou promoção para a `main`, executar obrigatoriamente `uv run python code/grafoparada_tec/pre_flight_check.py` (valida sintaxe JS via Node VM, integridade física do GTFS e 20/20 na suíte de testes). Se houver qualquer falha, o merge para a `main` é terminantemente bloqueado.
+  - *Gatekeeper Pré-Deploy Obrigatório*: Antes de qualquer merge ou promoção para a `main`, executar obrigatoriamente `uv run --project grafoparada/tec python grafoparada/tec/pre_flight_check.py`, `protocolo_realocacao_congelado.py --verify`, `npm --prefix grafoparada/web test` e `pytest`. Se houver qualquer falha, o merge para a `main` é bloqueado.
 - **ARMAZENAMENTO DE ARTEFATOS (GITHUB-FIRST)**: Tudo que importa para o projeto é versionado no GitHub. Artefatos regeneráveis e pesados (GTFS bruto, checkpoints/pesos `.pt`, `.ckpt`, `.safetensors`, `.onnx`) ficam fora do Git, em diretório local ignorado, e devem ser recriáveis pelos scripts do próprio repositório (`compilar_*.py`, `treinar_*.py`). Binários de entrega (`.pptx`, `.mp4`, `.csv.gz`, PDFs) são commitados. Não existe mais espelhamento em Google Drive.
 - **LIMPEZA E HIGIENE**: Arquivos de build (LaTeX `.aux`, `.log`, caches Python `__pycache__`) nunca são commitados.
 - **SISTEMA FULL STACK ENXUTO & ANTI-AI SLOP (`core/engineering/SISTEMA_FULLSTACK_MULTIAGENTE.md`)**:
@@ -32,7 +33,7 @@
   - *Sob Demanda*: Só acione subagentes (`frontend-engineer`, `backend-engineer`, `visual-design-critic`, `scientific-writer`) quando houver ganho real de paralelismo independente (ex.: frontend + backend extensos simultâneos) ou revisão visual/científica pesada. Nunca invoque subagente só para rodar testes ou gerar mini-spec simples.
 - **REGRA OBRIGATÓRIA DE FORMATO DE SLIDES (SEMPRE PPTX)**:
   - Sempre que o usuário solicitar slides, decks ou apresentações, o formato de entrega OBRIGATÓRIO é **PowerPoint (`.pptx`)**.
-  - O agente DEVE compilar o `.pptx` via script Python (`python-pptx`) em proporção Widescreen 16:9, salvar a fonte canônica em `grafoparada/apresentacoes/` e, quando precisar de link público, copiar também para `code/grafoparada_web/`, disponibilizando o download direto.
+  - O agente DEVE compilar o `.pptx` via script Python (`python-pptx`) em proporção Widescreen 16:9, salvar a fonte canônica em `grafoparada/apresentacoes/` e, quando precisar de link público, copiar também para `grafoparada/web/`, disponibilizando o download direto.
   - NUNCA devolver apenas em HTML quando forem solicitados slides.
 - **DIRETRIZ DE SEQUENTIAL ART & HQ/EBOOK (ANTI-AI-SLOP)**:
   - *As 3 Camadas Indissociáveis*:
@@ -47,9 +48,10 @@
 ---
 
 ## 🗺️ Mapa de Roteamento de Contexto
-Antes de modificar qualquer arquivo, consulte o `CONTEXT.md` do diretório correspondente:
+Antes de modificar qualquer arquivo, consulte o mapa da pasta correspondente:
 - Passagem de Bastão / Estado da Sessão: [`HANDOFF.md`](HANDOFF.md)
 - Raiz: [`CONTEXT.md`](CONTEXT.md)
-- Códigos e Modelos: [`code/CONTEXT.md`](code/CONTEXT.md)
-- Artigo e Pesquisa: [`papers/CONTEXT.md`](papers/CONTEXT.md)
+- Projeto Ativo (VA2 · AI4Good): [`grafoparada/README.md`](grafoparada/README.md)
+- Entregas VA1 (AI4Good): [`ai4good/README.md`](ai4good/README.md)
+- Outras Disciplinas: [`outras-disciplinas/README.md`](outras-disciplinas/README.md)
 - Ferramentas e Harness: [`core/CONTEXT.md`](core/CONTEXT.md)

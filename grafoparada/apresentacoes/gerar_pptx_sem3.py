@@ -12,7 +12,7 @@ Estritamente 6 slides (meta do sem3: 4 a 6 slides · 5 a 7 minutos).
 
 Salva em:
   1) grafoparada/apresentacoes/GrafoParada_Sem3_CauaLira.pptx
-  2) code/grafoparada_web/GrafoParada_Sem3_CauaLira.pptx
+  2) grafoparada/web/GrafoParada_Sem3_CauaLira.pptx
 """
 from __future__ import annotations
 

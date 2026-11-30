@@ -4,14 +4,14 @@
 > [exp.md](exp.md), [cmp.md](cmp.md) e [sem2.md](sem2.md).
 > código no painel: `sem3` · de 4 a 6 slides · 5 a 7 minutos.
 
-**link dos slides:** [Baixar PPTX local](https://grafoparadaweb.vercel.app/GrafoParada_Sem3_CauaLira.pptx) *(cópia local atualizada em `grafoparada/apresentacoes/GrafoParada_Sem3_CauaLira.pptx` e `code/grafoparada_web/GrafoParada_Sem3_CauaLira.pptx` gerada por `grafoparada/apresentacoes/gerar_pptx_sem3.py`; os links anteriores do Canva — [Ver](https://www.canva.com/d/OdjuAHyRupKOwcg) / [Editar](https://www.canva.com/d/SRENKsKX0A6SbDr) — ainda refletem o rascunho de 18/11 até serem reimportados/atualizados manualmente)*
+**link dos slides:** [Baixar PPTX local](https://grafoparadaweb.vercel.app/GrafoParada_Sem3_CauaLira.pptx) *(cópia local atualizada em `grafoparada/apresentacoes/GrafoParada_Sem3_CauaLira.pptx` e `grafoparada/web/GrafoParada_Sem3_CauaLira.pptx` gerada por `grafoparada/apresentacoes/gerar_pptx_sem3.py`; os links anteriores do Canva — [Ver](https://www.canva.com/d/OdjuAHyRupKOwcg) / [Editar](https://www.canva.com/d/SRENKsKX0A6SbDr) — ainda refletem o rascunho de 18/11 até serem reimportados/atualizados manualmente)*
 
 **regra pré-registrada e escopo:** experimento técnico pareado focado em **detecção de choque na janela atual ($t = -1$)** (não previsão futura $t+30\text{ min}$), usando a métrica **TCGNS** + **FPR**, **IC 95% bilateral de Clopper–Pearson** ($\alpha = 0{,}025$ por cauda) e limiares congelados de **PASSOU**, **CAIU** e **INCONCLUSIVO**.
 
-**a máquina e os artefatos oficiais:** desktop/PC com `AMD Ryzen 7 5700G with Radeon Graphics` · `Windows 11` · `Python 3.12.15` · `PyTorch 2.14.1+cpu` · script [`code/grafoparada_tec/experimento_sem3_choques.py`](../code/grafoparada_tec/experimento_sem3_choques.py) + saídas oficiais congeladas em `code/grafoparada_tec/data/sem3/`:
-- [`test_set_official.csv`](../code/grafoparada_tec/data/sem3/test_set_official.csv) (`180` cenários)
-- [`results_raw_official.csv`](../code/grafoparada_tec/data/sem3/results_raw_official.csv) (`180` linhas)
-- [`evaluation_report_official.json`](../code/grafoparada_tec/data/sem3/evaluation_report_official.json)
+**a máquina e os artefatos oficiais:** desktop/PC com `AMD Ryzen 7 5700G with Radeon Graphics` · `Windows 11` · `Python 3.12.15` · `PyTorch 2.14.1+cpu` · script [`grafoparada/tec/experimento_sem3_choques.py`](../grafoparada/tec/experimento_sem3_choques.py) + saídas oficiais congeladas em `grafoparada/tec/data/sem3/`:
+- [`test_set_official.csv`](../grafoparada/tec/data/sem3/test_set_official.csv) (`180` cenários)
+- [`results_raw_official.csv`](../grafoparada/tec/data/sem3/results_raw_official.csv) (`180` linhas)
+- [`evaluation_report_official.json`](../grafoparada/tec/data/sem3/evaluation_report_official.json)
 
 **a ética:** teste **100% técnico sem pessoas** (180 cenários sintéticos pareados na topologia de 20 paradas da PE-60). O experimento humano E2 previsto no [`exp.md`](exp.md) não entra nesta etapa por exigir avaliação prévia de comitê de ética (Res. CNS 510/2016 e Ofício CONEP 17/2022 não dispensam coleta que integre pesquisa/TCC).
 
@@ -37,7 +37,7 @@ frases abaixo, nem em rascunho. Elas devem ser escritas e faladas pelo aluno sem
 
 ## slide 1 · desenho do teste e comparação C1–C4 · ~65 s
 
-- **aparece:** problema herdado do `sem2` (choque de `45,0 min` no Nó 10 da PE-60 suavizado para `14,3 min` pela ST-GCN pura), desenho como **detecção de choque na janela atual ($t = -1$)** sobre `180` cenários pareados na topologia de `20` paradas, e tabela comparativa real de **`C1` a `C4`** ([`evaluation_report_official.json`](../code/grafoparada_tec/data/sem3/evaluation_report_official.json)):
+- **aparece:** problema herdado do `sem2` (choque de `45,0 min` no Nó 10 da PE-60 suavizado para `14,3 min` pela ST-GCN pura), desenho como **detecção de choque na janela atual ($t = -1$)** sobre `180` cenários pareados na topologia de `20` paradas, e tabela comparativa real de **`C1` a `C4`** ([`evaluation_report_official.json`](../grafoparada/tec/data/sem3/evaluation_report_official.json)):
 
 | Condição | Papel no teste | FN graves | TCGNS (IC 95% bilateral) | FP não-graves | FPR (IC 95% bilateral) | MAE geral / graves (min) | Veredito |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -79,12 +79,12 @@ frases abaixo, nem em rascunho. Elas devem ser escritas e faladas pelo aluno sem
   - `18/11/2026`: primeira versão visual dos slides PPTX (`gerar_pptx_sem3.py`).
   - `27/11/2026`:
     1. Execução oficial dos `180` cenários de detecção em `t = -1` (`data/sem3/evaluation_report_official.json` -> `INCONCLUSIVO`).
-    2. Protocolo congelado e execução pareada de `180` cenários de **realocação de frota (`178 ← 139`, frota fixa de `15` carros)** + **3 análises de sensibilidade** (`sem_reespacamento`, `capacidade_36`, `capacidade_52`) em `code/grafoparada_tec/data/realocacao_frota/` (`CAIU`).
+    2. Protocolo congelado e execução pareada de `180` cenários de **realocação de frota (`178 ← 139`, frota fixa de `15` carros)** + **3 análises de sensibilidade** (`sem_reespacamento`, `capacidade_36`, `capacidade_52`) em `grafoparada/tec/data/realocacao_frota/` (`CAIU`).
 - **pendências reais para fechar a entrega:**
   - As **quatro frases** sem IA já estão registradas acima e o deck `.pptx` foi reconstruído a partir do modelo do Canva (`grafoparada/apresentacoes/GrafoParada_Sem3_CauaLira.pptx`).
   - Cronometrar 2 passadas em voz alta (meta `5 a 7 minutos`) e preencher o campo abaixo.
   - Executar o **ensaio cético** em conversa nova e registrar a pergunta mais difícil.
-- **plano B:** apresentação 100% offline usando os arquivos congelados `code/grafoparada_tec/data/sem3/` (choques) e `code/grafoparada_tec/data/realocacao_frota/` (realocação), sem depender de internet, navegador ou banco remoto.
+- **plano B:** apresentação 100% offline usando os arquivos congelados `grafoparada/tec/data/sem3/` (choques) e `grafoparada/tec/data/realocacao_frota/` (realocação), sem depender de internet, navegador ou banco remoto.
 
 ## slide 6 · limitações honestas · ~40 s
 
@@ -95,7 +95,7 @@ frases abaixo, nem em rascunho. Elas devem ser escritas e faladas pelo aluno sem
 
 ## nota técnica complementar · realocação de frota (`178 ← 139`, v1.0-frozen · NÃO substitui o teste de choques `sem3`)
 
-> Mantida à parte do bloco principal de detecção (`C1–C4`) para consulta na arguição da banca. Fonte: [`protocolo_realocacao_congelado.json`](../code/grafoparada_tec/data/realocacao_frota/protocolo_realocacao_congelado.json), [`evaluation_report_fleet_official.json`](../code/grafoparada_tec/data/realocacao_frota/evaluation_report_fleet_official.json) e [`sensitivity_summary_official.json`](../code/grafoparada_tec/data/realocacao_frota/sensitivity/sensitivity_summary_official.json).
+> Mantida à parte do bloco principal de detecção (`C1–C4`) para consulta na arguição da banca. Fonte: [`protocolo_realocacao_congelado.json`](../grafoparada/tec/data/realocacao_frota/protocolo_realocacao_congelado.json), [`evaluation_report_fleet_official.json`](../grafoparada/tec/data/realocacao_frota/evaluation_report_fleet_official.json) e [`sensitivity_summary_official.json`](../grafoparada/tec/data/realocacao_frota/sensitivity/sensitivity_summary_official.json).
 
 - **Escopo congelado (`v1.0-frozen`, `DEMANDA_SINTETICA`):** `180` cenários pareados (`05:30–08:30`, passo `1 min`, seeds `3000–3179`, `7` regimes), frota fixa `15` carros (`4` na `178` + `11` na `139`), braços `B0`, `B1`, `P1` e `P1_sem_C4`, com capacidade principal `total_capacity=70` (`seated_capacity=36`), reespaçamento simétrico (`allow_donor_respace=True`) e trava de headway `1,5×` (`22,5 min` ida / `37,5 min` volta na `139`).
 - **Resultado oficial `v1.0` — `CAIU` (`720` execuções, `0` falhas):**

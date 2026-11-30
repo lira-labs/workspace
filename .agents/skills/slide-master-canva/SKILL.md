@@ -144,7 +144,7 @@ Use princípios de design profissional:
 - **FORMATO OBRIGATÓRIO DE ENTREGA: SEMPRE PPTX (`.pptx`)**:
   * Sempre que o usuário pedir slides, decks ou apresentações, a entrega final OBRIGATÓRIA é o arquivo compilado em **PowerPoint (`.pptx`)**.
   * O agente gera e executa o script Python (`python-pptx`) garantindo geometria 16:9 widescreen, margens arejadas, números display heróis e zero sobreposição de caixas.
-  * O arquivo `.pptx` é salvo na pasta `grafoparada/apresentacoes/`, disponibilizado para download e, se houver link público, copiado para `code/grafoparada_web/`.
+  * O arquivo `.pptx` é salvo na pasta `grafoparada/apresentacoes/`, disponibilizado para download e, se houver link público, copiado para `grafoparada/web/`.
   * NUNCA devolver apenas em HTML quando o usuário solicitar slides.
 - Use o Canva e o Keynote como referências de linguagem visual (hierarquia, tipografia, paletas e respiro).
 - Adapte os layouts ao conteúdo — nunca force conteúdos diferentes no mesmo template apenas por uniformidade.

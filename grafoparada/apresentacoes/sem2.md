@@ -21,7 +21,7 @@
 1. **a demo:** *[sua frase]* — Âncoras reais: passageiro/trabalhador no Grande Recife usa GPS dinâmico + destino no app (`393` linhas reais do GTFS CTM, Laya IA e rotas multi-etapas SEI) para ver qual ônibus/conexão pegar e a hora certa de sair sem esperar no vazio.
 2. **o custo:** *[sua frase]* — Âncoras reais (`medir_custo_sem2.py`): STGCN (20 nós) em CPU = **`0,96 ms`** e **`324,7 MB`** de Working Set físico (`2,22 KB` heap; treino 25 épocas = `0,86 s`); FSM on-device (15 passos) = **`56,68 µs`** e **`11,02 KB`**; contra o estimado no [`flx.md`](flx.md): **`< 0,5 s` (`500 ms`) / `~300 MB`** na STGCN (`< 10 s` com treino) e **`14,29 µs` / `8,92 KB`** no passo único on-device. R$ 0,00 local. Diferença explicada pelas DLLs do runtime LibTorch/Windows (`+8,2%` nos MB) e pela inferência ~520× menor que `500 ms`.
 3. **a falha:** *[sua frase]* — Âncoras reais (`medir_custo_sem2.py` · slide 3): entrada = bloqueio pontual de **`45,0 min`** no Nó 10 (Trevo de Ipojuca / PE-60); saída da STGCN = **`14,3 min`** (super-suavização); o certo = **`45,0 min`** + alerta `[?]`; quem sofre = trabalhador/estudante na PE-60 que perde o transporte alternativo e perde o turno. Ensina que `|GPS − STGCN| > 15 min` exige trava híbrida para cortar a IA.
-4. **o que mudou:** *[sua frase]* — Âncoras reais: no [`sem1.md`](sem1.md) / [`avaliar_piloto.py`](../code/grafoparada_tec/avaliar_piloto.py) (5 paradas), a regressão tabular (`2,46 min` MAE) bateu a STGCN (`4,42 min`); mantivemos a STGCN para testar escala em [`motor_evolucao_prototipo.py`](../code/grafoparada_tec/motor_evolucao_prototipo.py) (20 paradas da PE-60 em simulação sintética): a STGCN fez **`1,51 min`** contra **`1,93 min`** da linear tabular (121 colunas para 70 treinos) e **`7,13 min`** da persistência. Validação em rua real ainda depende de GPS contínuo do CTM.
+4. **o que mudou:** *[sua frase]* — Âncoras reais: no [`sem1.md`](sem1.md) / [`avaliar_piloto.py`](../grafoparada/tec/avaliar_piloto.py) (5 paradas), a regressão tabular (`2,46 min` MAE) bateu a STGCN (`4,42 min`); mantivemos a STGCN para testar escala em [`motor_evolucao_prototipo.py`](../grafoparada/tec/motor_evolucao_prototipo.py) (20 paradas da PE-60 em simulação sintética): a STGCN fez **`1,51 min`** contra **`1,93 min`** da linear tabular (121 colunas para 70 treinos) e **`7,13 min`** da persistência. Validação em rua real ainda depende de GPS contínuo do CTM.
 
 ---
 
@@ -38,7 +38,7 @@
 ## slide 2 · quanto custa, medido · ~50 s
 
 - **uma ideia:** tempo total e pico de memória de uma execução real do repositório, lado a lado com o estimado no [`flx.md`](flx.md).
-- **saída real de `uv run --project code/grafoparada_tec python code/grafoparada_tec/medir_custo_sem2.py`:**
+- **saída real de `uv run --project grafoparada/tec python grafoparada/tec/medir_custo_sem2.py`:**
 
 ```text
 Maquina: AMD Ryzen 7 5700G with Radeon Graphics | SO: Windows 11
@@ -72,8 +72,8 @@ Runtime: Python 3.12.15 | PyTorch 2.14.1+cpu (CPU)
 ## slide 4 · o que mudou desde o sem1 · ~45 s
 
 - **uma ideia:** o que valia no `sem1`, o que vale no `sem2` e o porquê.
-- **no sem1 (5 paradas · [`avaliar_piloto.py`](../code/grafoparada_tec/avaliar_piloto.py)):** regressão tabular de corredor (`2,46 min` MAE) bateu a STGCN (`4,42 min` MAE).
-- **agora no sem2 (20 paradas PE-60 · [`motor_evolucao_prototipo.py`](../code/grafoparada_tec/motor_evolucao_prototipo.py)):** mantivemos a STGCN para testar escala. Em dados sintéticos de difusão no corredor de 20 paradas (70 treino / 50 teste):
+- **no sem1 (5 paradas · [`avaliar_piloto.py`](../grafoparada/tec/avaliar_piloto.py)):** regressão tabular de corredor (`2,46 min` MAE) bateu a STGCN (`4,42 min` MAE).
+- **agora no sem2 (20 paradas PE-60 · [`motor_evolucao_prototipo.py`](../grafoparada/tec/motor_evolucao_prototipo.py)):** mantivemos a STGCN para testar escala. Em dados sintéticos de difusão no corredor de 20 paradas (70 treino / 50 teste):
   - Persistência: **`7,13 min`** MAE
   - Regressão tabular achatada (121 colunas para 70 casos): **`1,93 min`** MAE
   - STGCN com grafo Laplaciano: **`1,51 min`** MAE
@@ -118,6 +118,6 @@ Runtime: Python 3.12.15 | PyTorch 2.14.1+cpu (CPU)
 | Componente | Origem real no repositório |
 | :--- | :--- |
 | Paradas, linhas e trajetos | GTFS oficial do Grande Recife (`393 linhas`, `gtfs_real_network.json`) |
-| Medições de tempo, memória e falha | Execução local de `code/grafoparada_tec/medir_custo_sem2.py` |
+| Medições de tempo, memória e falha | Execução local de `grafoparada/tec/medir_custo_sem2.py` |
 | Comparativo 5 vs 20 paradas | `avaliar_piloto.py` e `motor_evolucao_prototipo.py` (dados sintéticos de difusão) |
 | Telemetria contínua AVL/VEM | Não pública no CTM (dependência explícita para validação em campo) |

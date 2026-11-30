@@ -4,7 +4,7 @@ description: Diretrizes obrigatórias de UI/UX, Anti-AI-Slop e execução enxuta
 
 # GrafoParada UI/UX Director Rules
 
-Antes de editar ou criar telas em `code/grafoparada_web/`:
+Antes de editar ou criar telas em `grafoparada/web/`:
 
 1. **Consultar Referências com Economia:** Leia `grafoparada/design/README.md` e `grafoparada/design/ui-tokens.json`; em `index.html` e `real_transit_engine.js`, busque com `rg` e leia só os blocos necessários.
 2. **Separação de Contexto (3 Ambientes):**

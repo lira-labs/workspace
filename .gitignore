@@ -12,7 +12,7 @@ segredos.env
 # Banco de Dados Local & Node.js
 *.db
 *.sqlite*
-code/grafoparada_web/node_modules/
+grafoparada/web/node_modules/
 node_modules/
 
 # Python

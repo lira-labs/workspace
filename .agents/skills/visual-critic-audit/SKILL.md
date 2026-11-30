@@ -1,6 +1,6 @@
 ---
 name: visual-critic-audit
-description: Use after any frontend change in code/grafoparada_web/ to capture real Chrome screenshots in Mobile (390x844) and Desktop (1280x800), verify zero horizontal overflow or console errors, and run a skeptical anti-AI-slop review.
+description: Use after any frontend change in grafoparada/web/ to capture real Chrome screenshots in Mobile (390x844) and Desktop (1280x800), verify zero horizontal overflow or console errors, and run a skeptical anti-AI-slop review.
 ---
 
 # Visual Critic & Browser Audit
@@ -8,7 +8,7 @@ description: Use after any frontend change in code/grafoparada_web/ to capture r
 Nunca aprove uma mudança de interface apenas lendo código ou por `exit code 0`. Inspecione o navegador real.
 
 ## Passos Obrigatórios
-1. Suba um servidor HTTP local em `code/grafoparada_web` (porta livre, ex.: `8767`):
+1. Suba um servidor HTTP local em `grafoparada/web` (porta livre, ex.: `8767`):
    `uv run python -m http.server 8767`
 2. Execute o auditor CDP incluído nesta skill:
    `.\.venv\Scripts\python.exe .agents/skills/visual-critic-audit/scripts/audit_ui_cdp.py --url http://127.0.0.1:8767/index.html --out-dir <pasta_saida>`

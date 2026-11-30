@@ -15,7 +15,7 @@ Execute estas 5 etapas mantendo rigor total e economia de contexto:
    - Aplique HTML/CSS (`.gp-svg`, `.gp-badge-*`) e lógica JS XSS-safe (`escapeHtml`/`textContent`).
    - Use `frontend-engineer` como subagente apenas se precisar rodar em paralelo com o `backend-engineer`.
 3. **Verificação Técnica (direto):**
-   - Rode da raiz: `pre_flight_check.py`, `npm --prefix code/grafoparada_web test` e as suítes `pytest` aplicáveis.
+   - Rode da raiz: `pre_flight_check.py`, `npm --prefix grafoparada/web test` e as suítes `pytest` aplicáveis.
 4. **Auditoria Visual (`390x844` e `1280x800`):**
    - Rode `.agents/skills/visual-critic-audit/scripts/audit_ui_cdp.py` e inspecione os PNGs gerados (`overflowX === 0`, `consoleErrors === 0`, zero AI slop).
    - Em refatorações grandes de layout, pode delegar a revisão final ao `visual-design-critic`.
