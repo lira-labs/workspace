@@ -118,3 +118,24 @@ frases abaixo, nem em rascunho. Elas devem ser escritas e faladas pelo aluno sem
 **a pergunta mais difícil:** *[preencher após rodar o ensaio cético em conversa nova — não executado ainda]*
 
 **o que eu mudei por causa dela:** *[preencher após rodar o ensaio cético em conversa nova — não executado ainda]*
+
+---
+
+## evolução pós-sem3 · resultados consolidados em `30/11/2026` (v2)
+
+> Os blocos acima preservam integralmente o lote congelado de `27/11/2026` (`INCONCLUSIVO` em `N=60` graves e `CAIU` na realocação v1.0). Abaixo estão os resultados das iterações seguintes já executadas e verificadas:
+
+1. **Detecção de Choques v2 (`grafoparada/tec/experimento_choques_v2.py` — `PASSOU`):**
+   - Amostra ampliada para **`1.800` cenários pareados** (`600` graves, `600` intermediários, `600` normais; seeds `5000..6799`) mantendo exatamente os mesmos limiares congelados (`TCGNS <= 5,0%`, `FPR <= 10,0%`, Clopper–Pearson 95% bilateral).
+   - **`C3 (ST-GCN Pura)`:** `TCGNS = 100,0%` (`600/600` FN), `MAE graves = 37,17 min` → `CAIU`.
+   - **`C4 (ST-GCN + Trava Híbrida [?])`:** `FN = 9/600` (**`TCGNS = 1,5%`**, IC 95% **`[0,69%, 2,83%] <= 5,0%`**), **`FPR = 0,0%`** (`0/1200`, IC 95% `[0,0%, 0,31%] <= 10,0%`), `MAE = 2,36 min` (`MAE graves = 1,25 min`) → **`PASSOU`**.
+   - **Fronteira `38–42 min`:** `8` dos `9` falsos negativos ocorreram na faixa `40,0–42,5 min` (ruído GPS `±1,5 min`), contra apenas `1/523` acima de `42,5 min`.
+2. **Realocação de Frota v2 (`178 ← 139`, `evaluation_report_fleet_official.json` — `PASSOU`):**
+   - Proteção preditiva da doadora `139` e medição incremental de omissões na volta vs. `B0`: **`PASSOU`** (`safety_gates_passed: true`, `0` violações `ida+volta`).
+   - Abandono médio total caiu de **`315,05` (`B0`)** para **`311,68` (`P1 v2`)** em `59` realocações executadas, mantendo a doadora `139` protegida (`83,93 → 84,44`, `+0,51` dentro do teto).
+3. **Base Sintética `1.000.000` (`1M`) & Benchmark de Escala (`100k vs 1M`):**
+   - GraphNet (`393` linhas + Laplaciana RMR + Conformal 90%, split `70/15/15`) evoluiu de `MAE 2,112 min` (`100k`) para **`1,608 min`** (`1M`, `7,20s` treino, `0,21 ms/1k` inferência, cobertura **`90,04%`**).
+4. **Benchmark Externo `GTFS-RT` (`Bizkaibus`, `n_test = 54.654`) + Projeção Causal GPS:**
+   - `GrafoParada ST-GCN + GPS`: `MedAE 1,352 min`, `MAE 4,524 min`, `63,13%` dentro de `±2 min` (vs. `25,23%` GTFS programado e `47,35%` Persistência; `bide-eta` `0,800 min` / `81,52%`), com `Trava Híbrida [?]` acionada em `3,88%` (`2.120` amostras).
+5. **Produto & IA Conversacional (`Jarvis Laya` + Loop de Aprendizado):**
+   - Endpoint `/api/laya` *grounded* no GTFS/ST-GCN + modo contínuo por voz na UI + triagem determinística `laya_query_feedback` (`triar_feedback_laya.py`).
