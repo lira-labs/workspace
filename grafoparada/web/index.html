@@ -12526,13 +12526,8 @@
         : (hasLock
           ? ("Alerta Sentinela na linha " + code + " (" + routeName + "): Trava Híbrida [?] acionada. Confie no GPS bruto ou abra Parada Segura.")
           : ("Sentinela ativo na linha " + code + " (" + routeName + "): corredor sem anomalia [?] detectada no momento."));
-      const chat = document.getElementById("laya-chat-messages");
-      if (chat) {
-        const bubble = document.createElement("div");
-        bubble.className = "chat-msg bot";
-        bubble.innerHTML = "<strong>Sentinela Jarvis:</strong> " + _escapeLayaHtml(msg);
-        chat.appendChild(bubble);
-        chat.scrollTop = chat.scrollHeight;
+      if (typeof appendLayaChatMessage === "function") {
+        appendLayaChatMessage("<strong>Sentinela Jarvis:</strong> " + _escapeLayaHtml(msg), "bot", { speech: msg });
       }
       if (typeof playNaturalVoice === "function") {
         playNaturalVoice(msg, { explicit: true, tone: hasLock ? "alert" : "info" });

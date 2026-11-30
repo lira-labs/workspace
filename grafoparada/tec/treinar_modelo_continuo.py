@@ -86,6 +86,7 @@ SCHEDULES_JSON = WEB_DATA_DIR / "gtfs_schedules.json"
 STATUS_JSON = WEB_DATA_DIR / "model_training_status.json"
 PRIORS_JSON = WEB_DATA_DIR / "stgcn_calibration_priors.json"
 KNOWLEDGE_JSON = WEB_DATA_DIR / "laya_route_knowledge.json"
+SYNTHETIC_1M_JSON = WEB_DATA_DIR / "rmr_synthetic_demand_1m.json"
 
 EXPECTED_LINES = 393
 HISTORY_LEN = 12
@@ -1043,6 +1044,22 @@ def run_continuous_training() -> dict[str, Any]:
         generated_at=trained_at_utc,
     )
 
+    synthetic_1m_summary: dict[str, Any] = {"available": False, "total_users": 0, "provenance": None}
+    if SYNTHETIC_1M_JSON.is_file():
+        try:
+            with open(SYNTHETIC_1M_JSON, encoding="utf-8") as f:
+                s1m = json.load(f)
+            synthetic_1m_summary = {
+                "available": True,
+                "provenance": str(s1m.get("provenance") or "DEMANDA_SINTETICA_1M"),
+                "total_users": int(s1m.get("total_users") or 0),
+                "lines_covered": int(s1m.get("lines_covered") or 0),
+                "cities_covered": int(s1m.get("cities_covered") or 0),
+                "seed": s1m.get("seed"),
+            }
+        except Exception:
+            pass
+
     status_payload = {
         "lines_covered": mesh_report["lines_covered"],
         "schedules_indexed": mesh_report["schedules_indexed"],
@@ -1082,6 +1099,7 @@ def run_continuous_training() -> dict[str, Any]:
             "regression_cases_count": laya_triage_report["regression_cases_count"],
             "pii_filtered_count": laya_triage_report["pii_filtered_count"],
         },
+        "synthetic_scale_1m": synthetic_1m_summary,
         "validation_393_passed": True,
     }
 

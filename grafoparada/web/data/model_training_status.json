@@ -19,7 +19,7 @@
   "conformal_p90_margin_min": 2.1829,
   "conformal_coverage_90_pct": 90.0,
   "weights_hash": "75a80f7982f2f6c8",
-  "trained_at_utc": "2026-11-30T21:26:08Z",
+  "trained_at_utc": "2026-11-30T22:37:56Z",
   "dataset_rows": 562,
   "train_windows": 393,
   "test_windows": 154,
@@ -36,6 +36,14 @@
     "candidates_count": 0,
     "regression_cases_count": 0,
     "pii_filtered_count": 0
+  },
+  "synthetic_scale_1m": {
+    "available": true,
+    "provenance": "DEMANDA_SINTETICA_1M",
+    "total_users": 1000000,
+    "lines_covered": 393,
+    "cities_covered": 14,
+    "seed": 20261130
   },
   "validation_393_passed": true,
   "m2m_sync": {
