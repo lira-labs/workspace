@@ -1111,14 +1111,14 @@ async def _generate_edge_tts_mp3(
 
 def synthesize_neural_ptbr(text: str, voice: str = "pt-BR-FranciscaNeural") -> bytes:
     """Gera áudio MP3 neural humano em português brasileiro via Microsoft Edge Neural TTS com cache em RAM."""
-    if edge_tts is None:
-        raise RuntimeError("edge_tts_unavailable")
     clean_voice = "pt-BR-FranciscaNeural" if voice is None else str(voice).strip()
     if clean_voice not in ALLOWED_NEURAL_VOICES:
         raise ValueError("invalid_voice")
     clean_text = str(text or "").strip()
     if not clean_text or len(clean_text) > MAX_TTS_TEXT_CHARS:
         raise ValueError("invalid_text")
+    if edge_tts is None:
+        raise RuntimeError("edge_tts_unavailable")
     key = hashlib.sha256(f"{clean_voice}::{clean_text}".encode("utf-8")).hexdigest()
     cached = _cache_get(TTS_CACHE_RAM, key)
     if cached is not None:
