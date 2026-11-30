@@ -4,7 +4,7 @@
 ## 📌 Pendências Imediatas
 - [ ] Obter o link do projeto Overleaf com o professor e sincronizar com a pasta `papers/`.
 - [ ] Definir o template oficial da conferência/periódico (IEEE, SBC, ACM) para o artigo final.
-- [ ] Autenticar a CLI do GitHub (`gh auth login`) para push remoto.
+- [ ] Revisar e subir a reorganização do monorepo (branch `chore/workspace-reorg`) após validação.
 
 ## 💡 Ideias e Experimentos Futuros
 - [ ] Adicionar suporte a novas funções de ativação e otimizadores no módulo de MLP.

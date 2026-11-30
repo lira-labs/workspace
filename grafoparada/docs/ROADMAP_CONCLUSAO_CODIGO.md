@@ -1,7 +1,7 @@
 # Roteiro Técnico de Conclusão do Código — GrafoParada
 
 > **Objetivo:** Definir objetivamente **onde estamos** na arquitetura e no código hoje (após o fechamento do `sem3` e a consolidação da `main` em `27/11/2026`) e **onde precisamos chegar** para finalizar o sistema de ponta a ponta (produção web, pipeline de IA contínua, realocação de frota e modularização).
-> **Escopo:** Engenharia de software, dados e modelos (`code/`, `contracts/`). Os seminários (`sem1`, `sem2`, `sem3`) são etapas acadêmicas já concluídas à parte.
+> **Escopo:** Engenharia de software, dados e modelos (`code/`, `grafoparada/contracts/`). Os seminários (`sem1`, `sem2`, `sem3`) são etapas acadêmicas já concluídas à parte.
 
 ---
 
@@ -11,11 +11,11 @@ Estado verificado em `27/11/2026` (`98/98` testes Python aprovados, `47/47` test
 
 | Camada | O que já funciona hoje | Arquivos Principais |
 | :--- | :--- | :--- |
-| **Dados GTFS & Conhecimento RMR** | `393` linhas compiladas (`DUT`/`SAB`/`DOM`), `322` localidades da RMR em `14` cidades, horários normalizados `< 24:00` e sem inversões, base da Laya IA para todas as `393` linhas | [`code/grafoparada_tec/compilar_horarios_gtfs.py`](../code/grafoparada_tec/compilar_horarios_gtfs.py), [`code/grafoparada_web/data/gtfs_schedules.json`](../code/grafoparada_web/data/gtfs_schedules.json) |
-| **App Web + Voz + Banco Nuvem** | Mapa Leaflet + rotas multi-etapas SEI, Laya IA + Gemini Cloud TTS (`/api/tts`), modo visitante, persistência Neon Postgres + SQLite local (`users`, `routines`, `demand_observations`, `training_runs`, `user_sessions`) | [`code/grafoparada_web/index.html`](../code/grafoparada_web/index.html), [`code/grafoparada_web/real_transit_engine.js`](../code/grafoparada_web/real_transit_engine.js), [`code/grafoparada_web/api/`](../code/grafoparada_web/api) |
-| **Segurança & Contratos (Hardening)** | Cookie `HttpOnly` em `user_sessions`, proteção CSRF/`Origin`, limites de payload (`8/32/64 KB`), exclusão atômica de conta, sync M2M com `x-sync-token` e retries, contratos OpenAPI separados (`produção` vs `local`) | [`contracts/api-contract.yaml`](../contracts/api-contract.yaml), [`contracts/api-local-and-future.yaml`](../contracts/api-local-and-future.yaml), [`code/grafoparada_web/tests/api.test.js`](../code/grafoparada_web/tests/api.test.js) |
-| **Detecção de Choques (`ST-GCN` + Trava)** | Modelo espaço-temporal `20` nós (PE-60) + Trava Híbrida `[?]`; na janela atual `t = -1` (`180` cenários) reduziu `TCGNS` de `100%` para `5,0%` (`0%` FPR, `MAE 2,13 min`), fechando em `INCONCLUSIVO` pelo IC 95% `[1,04%, 13,92%]` | [`code/grafoparada_tec/experimento_sem3_choques.py`](../code/grafoparada_tec/experimento_sem3_choques.py), [`code/grafoparada_tec/data/sem3/evaluation_report_official.json`](../code/grafoparada_tec/data/sem3/evaluation_report_official.json) |
-| **Simulador de Realocação de Frota (`v1.0`)** | Simulador discreto (`178 ← 139`, `15` veículos fixos, ciclos acoplados ida+volta, trava `1,5×`, sem fallback silencioso), `180` cenários + `3` sensibilidades (`CAIU` na v1.0 por dano à doadora `+1,66 > 1,0` e `5` omissões baseline `B0` na volta) | [`code/grafoparada_tec/simulador_realocacao_frota.py`](../code/grafoparada_tec/simulador_realocacao_frota.py), [`code/grafoparada_tec/data/realocacao_frota/evaluation_report_fleet_official.json`](../code/grafoparada_tec/data/realocacao_frota/evaluation_report_fleet_official.json) |
+| **Dados GTFS & Conhecimento RMR** | `393` linhas compiladas (`DUT`/`SAB`/`DOM`), `322` localidades da RMR em `14` cidades, horários normalizados `< 24:00` e sem inversões, base da Laya IA para todas as `393` linhas | [`code/grafoparada_tec/compilar_horarios_gtfs.py`](../../code/grafoparada_tec/compilar_horarios_gtfs.py), [`code/grafoparada_web/data/gtfs_schedules.json`](../../code/grafoparada_web/data/gtfs_schedules.json) |
+| **App Web + Voz + Banco Nuvem** | Mapa Leaflet + rotas multi-etapas SEI, Laya IA + Gemini Cloud TTS (`/api/tts`), modo visitante, persistência Neon Postgres + SQLite local (`users`, `routines`, `demand_observations`, `training_runs`, `user_sessions`) | [`code/grafoparada_web/index.html`](../../code/grafoparada_web/index.html), [`code/grafoparada_web/real_transit_engine.js`](../../code/grafoparada_web/real_transit_engine.js), [`code/grafoparada_web/api/`](../../code/grafoparada_web/api) |
+| **Segurança & Contratos (Hardening)** | Cookie `HttpOnly` em `user_sessions`, proteção CSRF/`Origin`, limites de payload (`8/32/64 KB`), exclusão atômica de conta, sync M2M com `x-sync-token` e retries, contratos OpenAPI separados (`produção` vs `local`) | [`contracts/api-contract.yaml`](../contracts/api-contract.yaml), [`contracts/api-local-and-future.yaml`](../contracts/api-local-and-future.yaml), [`code/grafoparada_web/tests/api.test.js`](../../code/grafoparada_web/tests/api.test.js) |
+| **Detecção de Choques (`ST-GCN` + Trava)** | Modelo espaço-temporal `20` nós (PE-60) + Trava Híbrida `[?]`; na janela atual `t = -1` (`180` cenários) reduziu `TCGNS` de `100%` para `5,0%` (`0%` FPR, `MAE 2,13 min`), fechando em `INCONCLUSIVO` pelo IC 95% `[1,04%, 13,92%]` | [`code/grafoparada_tec/experimento_sem3_choques.py`](../../code/grafoparada_tec/experimento_sem3_choques.py), [`code/grafoparada_tec/data/sem3/evaluation_report_official.json`](../../code/grafoparada_tec/data/sem3/evaluation_report_official.json) |
+| **Simulador de Realocação de Frota (`v1.0`)** | Simulador discreto (`178 ← 139`, `15` veículos fixos, ciclos acoplados ida+volta, trava `1,5×`, sem fallback silencioso), `180` cenários + `3` sensibilidades (`CAIU` na v1.0 por dano à doadora `+1,66 > 1,0` e `5` omissões baseline `B0` na volta) | [`code/grafoparada_tec/simulador_realocacao_frota.py`](../../code/grafoparada_tec/simulador_realocacao_frota.py), [`code/grafoparada_tec/data/realocacao_frota/evaluation_report_fleet_official.json`](../../code/grafoparada_tec/data/realocacao_frota/evaluation_report_fleet_official.json) |
 
 ---
 
@@ -24,7 +24,7 @@ Estado verificado em `27/11/2026` (`98/98` testes Python aprovados, `47/47` test
 ### Fase 1 — Fechamento de Produção, Headers HTTP & CI
 **Objetivo:** Blindar a camada estática da Vercel, garantir sincronização M2M segura em produção e ativar CI automático no GitHub.
 
-1. **Cabeçalhos HTTP defensivos em [`code/grafoparada_web/vercel.json`](../code/grafoparada_web/vercel.json):**
+1. **Cabeçalhos HTTP defensivos em [`code/grafoparada_web/vercel.json`](../../code/grafoparada_web/vercel.json):**
    - Hoje as rotas `/api/*` já aplicam cabeçalhos nos handlers, mas a rota estática `/(.*)` em `vercel.json` define apenas `Cache-Control`.
    - Adicionar `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` e política `Permissions-Policy` compatível com GPS/Microfone.
    - **Verificação obrigatória:** rodar Chrome Headless (`390×844` e `1280×800`) garantindo que tiles do Leaflet, fontes, GPS (`geolocation`) e microfone (`Laya Voice`) funcionem com `0` erros no console.
@@ -79,7 +79,7 @@ Estado verificado em `27/11/2026` (`98/98` testes Python aprovados, `47/47` test
 **Objetivo:** Reduzir risco de manutenção e preparar recuperação segura de conta se o app crescer além de uso local/acadêmico.
 
 1. **Modularização incremental dos monólitos (`D-01`):**
-   - Fatiar [`code/grafoparada_web/index.html`](../code/grafoparada_web/index.html) (`~656 KB`) e [`code/grafoparada_web/real_transit_engine.js`](../code/grafoparada_web/real_transit_engine.js) (`~302 KB`) em módulos coesos (ex.: `js/auth-session.js`, `js/map-leaflet.js`, `js/laya-nlp.js`, `js/ctm-console.js`) mantendo compatibilidade com `pre_flight_check.py` e Node VM / Jest / `node:test`.
+   - Fatiar [`code/grafoparada_web/index.html`](../../code/grafoparada_web/index.html) (`~656 KB`) e [`code/grafoparada_web/real_transit_engine.js`](../../code/grafoparada_web/real_transit_engine.js) (`~302 KB`) em módulos coesos (ex.: `js/auth-session.js`, `js/map-leaflet.js`, `js/laya-nlp.js`, `js/ctm-console.js`) mantendo compatibilidade com `pre_flight_check.py` e Node VM / Jest / `node:test`.
 2. **Recuperação segura entre aparelhos (`C2-B`, opcional conforme requisito de produto):**
    - Hoje o usuário autenticado por cookie `gp_session` (`HttpOnly`) está protegido contra sequestro por `contact_hint`, mas se trocar de aparelho precisa de prova de posse (ex.: código OTP/Magic Link com TTL curto e anti-enumeração) caso recuperação *cross-device* passe a ser obrigatória.
 

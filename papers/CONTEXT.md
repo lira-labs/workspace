@@ -1,6 +1,8 @@
 # Papers Subtree Context — Relatórios Técnicos & Manuscritos
 > Diretório dedicado à produção acadêmica e relatórios técnicos da disciplina *Tópicos Avançados em Inteligência Artificial (AI4Good)*.
 > Estrutura modular e organizada por projeto para compilação local e sincronização com o Overleaf.
+>
+> **Nota:** o material acadêmico do GrafoParada (referencial teórico, `.bib` e arquitetura) fica em `grafoparada/artigo/`, não aqui.
 
 ---
 

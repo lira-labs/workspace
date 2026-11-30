@@ -1,76 +1,103 @@
-﻿# Workspace OS — Tópicos Avançados em Inteligência Artificial
+﻿# Workspace — Tópicos Avançados em Inteligência Artificial
 
-Ambiente integrado para pesquisa, experimentação prática de código e confecção de artigos científicos, operado por agentes de IA e versionado sob GitFlow.
+Monorepo de pesquisa e engenharia: o GrafoParada (projeto ativo) e as entregas das disciplinas convivem aqui, cada um em sua pasta dona. Versionado em Git e publicado pela Vercel.
 
 Inspirado no modelo de [lsfcin/workspace](https://github.com/lsfcin/workspace).
 
 ---
 
-## 📁 Estrutura do Repositório
+## 📁 Estrutura
 
 ```
 workspace/
-├── AGENTS.md            # Normas e diretrizes de trabalho para agentes de IA
-├── CONTEXT.md           # Roteamento de contexto para agentes
-├── INBOX.md             # Backlog de tarefas, anotações e ideias
-├── README.md            # Este arquivo
-├── .gitignore           # Exclusões de arquivos temporários, builds e segredos
+├── AGENTS.md              # Normas para humanos e agentes de IA
+├── CONTEXT.md             # Mapa de roteamento (comece por aqui)
+├── HANDOFF.md             # Estado vivo da última sessão (≤100 linhas)
+├── INBOX.md               # Backlog e pendências
+├── README.md              # Este arquivo
 │
-├── code/                # Projetos práticos e experimentos
+├── grafoparada/           # Hub do projeto ativo GrafoParada
+│   ├── README.md
+│   ├── contracts/         # OpenAPI + modelo de dados (fonte única)
+│   ├── apresentacoes/     # Roteiros, HTMLs, decks .pptx, imagens e geradores
+│   ├── artigo/            # Referencial teórico, .bib e arquitetura
+│   ├── design/            # Referências visuais e ui-tokens.json
+│   └── docs/              # Roadmap de conclusão do código
+│
+├── code/                  # Aplicações e experimentos (uma pasta por projeto)
 │   ├── CONTEXT.md
-│   └── mlp_viewer/      # Implementação e visualizador de MLP (PyQt6 / Streamlit)
+│   ├── grafoparada_web/   # Frontend + APIs serverless (Root Directory da Vercel)
+│   ├── grafoparada_tec/   # Motor científico, simulação e testes
+│   ├── mlp_viewer/        # MLP explícito (PyQt6 / Streamlit)
+│   ├── tea_monitor/       # Visão computacional para TEA (+ knowledge_base/)
+│   ├── projeto_ead_tutores/
+│   ├── tecnologias_educacao_grupo_zeta/
+│   ├── topicos_avancados_ia_cp02/
+│   └── topicos_avancados_ia_cp03/
 │
-├── papers/              # Produção acadêmica (Artigo e Relatórios Técnicos)
+├── papers/                # Artigos e relatórios por disciplina
 │   ├── CONTEXT.md
-│   ├── main.tex         # Documento principal em LaTeX
-│   ├── references.bib   # Referências bibliográficas (BibTeX)
-│   ├── sections/        # Seções modulares (.tex)
-│   └── figures/         # Figuras, gráficos e diagramas
+│   ├── 01-mlp/ · 02-arch/ · 03-arena/ · 04-internet-futuro/
+│   └── research_system/
 │
-└── core/                # Automações, ferramentas e políticas de harness
-    ├── CONTEXT.md
-    └── harness/         # Guia de failover (Antigravity <-> OpenCode)
+├── core/                  # Infraestrutura do workspace
+│   ├── CONTEXT.md
+│   ├── design/            # Sistema de slides (Canva/PPTX)
+│   ├── engineering/       # Sistema fullstack multiagente
+│   ├── harness/           # Failover + revisor cético DeepSeek
+│   └── tools/             # Scripts auxiliares
+│
+└── docs/
+    ├── HANDOFF_ARCHIVE.md # Histórico longo de sessões
+    └── audit/             # Auditorias datadas (snapshot histórico)
 ```
 
 ---
 
-## 🤖 Harnesses de IA (Principal & Contingência)
+## 🚀 Comandos de entrada
 
-1. **Harness Principal (Google Antigravity):**
-   - Agente autônomo com suporte a planejamento, edição de múltiplos arquivos, execução de testes e interface gráfica.
-2. **Harness de Backup (OpenCode):**
-   - Usado quando a cota do modelo principal atingir o limite diário.
-   - Compartilha exatamente os mesmos arquivos e lê as diretrizes em `AGENTS.md`.
-   - Consulte o guia completo em [`core/harness/FAILOVER.md`](core/harness/FAILOVER.md).
+### GrafoParada — motor científico
 
----
-
-## 📝 Artigo Científico e Overleaf
-
-O artigo principal está modularizado em `papers/`.
-
-### Como compilar localmente:
 ```bash
-# Na pasta papers:
-cd papers
-pdflatex main.tex
-bibtex main
-pdflatex main.tex
-pdflatex main.tex
+uv sync --project code/grafoparada_tec
+uv run python code/grafoparada_tec/pre_flight_check.py   # gate obrigatório antes da main
 ```
 
-### Como sincronizar com o Overleaf:
-1. Assim que o professor fornecer o repositório/link do Overleaf com Git Bridge:
-   ```bash
-   git remote add overleaf <URL_GIT_DO_OVERLEAF>
-   git fetch overleaf
-   ```
-2. Consulte o passo a passo completo em [`papers/CONTEXT.md`](papers/CONTEXT.md).
+### GrafoParada — web / APIs
+
+```bash
+cd code/grafoparada_web
+npm ci
+npm test
+```
+
+### Artigos
+
+```bash
+cd papers
+pdflatex report-mlp.tex && bibtex report-mlp && pdflatex report-mlp.tex && pdflatex report-mlp.tex
+# troque report-mlp por report-arch ou report-arena conforme o trabalho
+```
+
+---
+
+## ☁️ Publicação e armazenamento
+
+- **Deploy:** push na `main` publica automaticamente em `https://grafoparadaweb.vercel.app` (Root Directory = `code/grafoparada_web`).
+- **GitHub-first:** tudo que importa é versionado. Artefatos pesados e regeneráveis (GTFS bruto, checkpoints `.pt`, `.ckpt`, `.onnx`) ficam fora do Git e são recriados pelos scripts do repo. Binários de entrega (`.pptx`, `.mp4`, `.csv.gz`, PDFs) são commitados.
+- **Sem Google Drive:** não há mais espelhamento em `G:\Meu Drive\IA_Projetos\`.
 
 ---
 
 ## 🌿 GitFlow
 
-- **`main`**: Versão estável (entregas finais da disciplina).
-- **`develop`**: Desenvolvimento ativo contínuo.
-- **`feature/<nome>`**: Novas funcionalidades de código ou seções de artigos.
+- **`main`**: produção (deploy automático). Não commitar direto.
+- **`feature/grafoparada-*`** ou **`chore/*`**: trabalho em andamento.
+- Nada entra na `main` sem `pre_flight_check.py` verde.
+
+---
+
+## 🤖 Harnesses de IA
+
+1. **Principal:** agente autônomo com planejamento, edição multiarquivo e execução de testes.
+2. **Contingência (OpenCode):** usado quando a cota do principal esgota; lê as mesmas regras em `AGENTS.md`. Guia em [`core/harness/FAILOVER.md`](core/harness/FAILOVER.md).
