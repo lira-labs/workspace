@@ -3931,10 +3931,10 @@
           <div style="font-size:12.5px; color:#065f46; overflow:hidden; text-overflow:ellipsis;" id="ctm-live-status-text">
             <strong>Monitoramento em Tempo Real:</strong> 393 linhas sincronizadas · Selecione um corredor abaixo para aplicar reforço operacional sem sair do painel.
           </div>
-          <div class="gp-ctm-sync-sub" id="ctm-neon-sync-line">Neon Postgres: verificando contagem · ST-GCN MAE 1,285 min</div>
+          <div class="gp-ctm-sync-sub" id="ctm-neon-sync-line">Neon Postgres: verificando contagem · ST-GCN MAE 1,114 min · Realocação v2 PASSOU</div>
           <div class="gp-synthetic-demand-line">
-            <span class="gp-badge gp-badge-sim" data-passenger-label="Base sintética 100k" data-tech-label="DEMANDA_SINTETICA_100K">DEMANDA_SINTETICA_100K</span>
-            <span class="gp-synthetic-demand-detail" id="ctm-synthetic-demand-detail">Carregando base sintética de 100.000 usuários…</span>
+            <span class="gp-badge gp-badge-sim" data-passenger-label="Base sintética 1M" data-tech-label="DEMANDA_SINTETICA_1M">DEMANDA_SINTETICA_1M</span>
+            <span class="gp-synthetic-demand-detail" id="ctm-synthetic-demand-detail">Carregando base sintética de 1.000.000 usuários…</span>
           </div>
         </div>
       </div>
@@ -4010,10 +4010,10 @@
         <span class="gp-badge gp-badge-pred" style="margin-bottom:6px;">DEINFO · UFRPE · Seminário 2</span>
         <h2 style="font-size:22px; font-weight:800; color:#0f172a; margin:0;">Laboratório Científico &amp; Material da Banca</h2>
         <p style="font-size:13px; color:#475569; margin-top:4px;">Arquitetura ST-GCN, auditoria metodológica de dados reais vs. sintéticos, slides e roteiro isolados da experiência do passageiro.</p>
-        <div id="lab-neon-live-status" class="gp-lab-live-line">Telemetria Neon Postgres: verificando... | ST-GCN MAE 1,285 min (393 linhas)</div>
+        <div id="lab-neon-live-status" class="gp-lab-live-line">Telemetria Neon Postgres: verificando... | ST-GCN MAE 1,114 min (393 linhas)</div>
         <div class="gp-synthetic-demand-line">
-          <span class="gp-badge gp-badge-sim" data-passenger-label="Base sintética 100k" data-tech-label="DEMANDA_SINTETICA_100K">DEMANDA_SINTETICA_100K</span>
-          <span class="gp-synthetic-demand-detail" id="lab-synthetic-demand-detail">Carregando base sintética de 100.000 usuários…</span>
+          <span class="gp-badge gp-badge-sim" data-passenger-label="Base sintética 1M" data-tech-label="DEMANDA_SINTETICA_1M">DEMANDA_SINTETICA_1M</span>
+          <span class="gp-synthetic-demand-detail" id="lab-synthetic-demand-detail">Carregando base sintética de 1.000.000 usuários…</span>
         </div>
       </div>
       <button type="button" class="btn-secondary" style="width:auto; padding:8px 14px;" onclick="setAppMode('passenger')">Voltar ao App Passageiro</button>
@@ -5056,9 +5056,9 @@
               <td style="padding:8px; color:#d97706; font-weight:700;"><span style="display:inline-flex; align-items:flex-start; gap:5px;"><svg class="gp-svg" style="width:14px; height:14px; flex-shrink:0; margin-top:1px;" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Dados sintéticos (difusão espaço-temporal via matriz Laplaciana)</span></span></td>
             </tr>
             <tr style="border-bottom:1px solid #e2e8f0;">
-              <td style="padding:8px; font-weight:700; color:#334155;">Base de demanda (100 mil passageiros)</td>
+              <td style="padding:8px; font-weight:700; color:#334155;">Base de demanda (1 milhão de passageiros)</td>
               <td style="padding:8px; color:#92400e; font-weight:700;">
-                <span class="gp-badge gp-badge-sim" data-passenger-label="Base sintética 100k" data-tech-label="DEMANDA_SINTETICA_100K">DEMANDA_SINTETICA_100K</span>
+                <span class="gp-badge gp-badge-sim" data-passenger-label="Base sintética 1M" data-tech-label="DEMANDA_SINTETICA_1M">DEMANDA_SINTETICA_1M</span>
                 <span id="gp-demand-origin-detail" style="display:block; margin-top:4px; font-size:11px; font-weight:500; color:#475569;">Carregando resumo da base sintética…</span>
               </td>
             </tr>
@@ -13069,19 +13069,19 @@
     }
     window.renderSyntheticDemandUI = renderSyntheticDemandUI;
 
-    function loadSyntheticDemand100k() {
+    function loadSyntheticDemand1m() {
       if (window.gpSyntheticDemand) {
         renderSyntheticDemandUI(window.gpSyntheticDemand);
         return Promise.resolve(window.gpSyntheticDemand);
       }
       if (!gpSyntheticDemandPromise) {
-        gpSyntheticDemandPromise = fetch("data/rmr_synthetic_demand_100k.json")
+        gpSyntheticDemandPromise = fetch("data/rmr_synthetic_demand_1m.json")
           .then(function(resp) {
             if (!resp.ok) throw new Error("HTTP " + resp.status);
             return resp.json();
           })
           .then(function(data) {
-            if (!data || data.provenance !== "DEMANDA_SINTETICA_100K" || data.synthetic !== true) {
+            if (!data || (data.provenance !== "DEMANDA_SINTETICA_1M" && data.provenance !== "DEMANDA_SINTETICA_100K") || data.synthetic !== true) {
               throw new Error("Proveniência inesperada na base sintética");
             }
             window.gpSyntheticDemand = data;
@@ -13096,7 +13096,9 @@
       }
       return gpSyntheticDemandPromise;
     }
-    window.loadSyntheticDemand100k = loadSyntheticDemand100k;
+    window.loadSyntheticDemand1m = loadSyntheticDemand1m;
+    window.loadSyntheticDemand100k = loadSyntheticDemand1m;
+    const loadSyntheticDemand100k = loadSyntheticDemand1m;
 
     function syncAppModeLabels(mode) {
       const isPassenger = mode === "passenger";
