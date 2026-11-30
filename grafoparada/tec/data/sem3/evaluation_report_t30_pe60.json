@@ -1,0 +1,30 @@
+{
+  "protocol_version": "1.0-t30-pe60",
+  "mode": "full",
+  "total_scenarios": 300,
+  "alert_threshold_min": 25.0,
+  "trava_triggers": 159,
+  "models": {
+    "Persistencia": {
+      "mae_t15_min": 11.23,
+      "mae_t30_min": 10.079,
+      "rmse_t30_min": 16.377,
+      "early_shock_recall_pct": 46.67,
+      "normal_fpr_pct": 0.0
+    },
+    "OLS_Tabular": {
+      "mae_t15_min": 4.037,
+      "mae_t30_min": 2.761,
+      "rmse_t30_min": 4.226,
+      "early_shock_recall_pct": 56.67,
+      "normal_fpr_pct": 0.0
+    },
+    "STGCN_Trava_Hibrida": {
+      "mae_t15_min": 4.592,
+      "mae_t30_min": 6.787,
+      "rmse_t30_min": 9.455,
+      "early_shock_recall_pct": 100.0,
+      "normal_fpr_pct": 0.0
+    }
+  }
+}

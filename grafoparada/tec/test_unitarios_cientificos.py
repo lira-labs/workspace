@@ -1363,3 +1363,20 @@ class TestProtocoloChoquesV2:
         assert c4["protocol_verdict"] == "PASSOU"
         assert c4["tcgns_ic95"][1] <= 5.0
         assert c4["fpr_ic95"][1] <= 10.0
+
+
+class TestPrevisaoT30PE60:
+    """Valida protocolo de previsão antecipada t+15 / t+30 min na PE-60."""
+
+    def test_t30_smoke_and_official_report(self, tmp_path):
+        import json
+        from experimento_previsao_t30_pe60 import OUT_DIR, run_t30_experiment
+
+        smoke = run_t30_experiment(mode="smoke", out_dir=tmp_path)
+        assert smoke["total_scenarios"] == 12
+        assert smoke["models"]["STGCN_Trava_Hibrida"]["normal_fpr_pct"] == 0.0
+
+        official = json.loads((OUT_DIR / "evaluation_report_t30_pe60.json").read_text(encoding="utf-8"))
+        assert official["total_scenarios"] == 300
+        assert official["models"]["STGCN_Trava_Hibrida"]["early_shock_recall_pct"] >= 95.0
+        assert official["models"]["STGCN_Trava_Hibrida"]["normal_fpr_pct"] == 0.0
