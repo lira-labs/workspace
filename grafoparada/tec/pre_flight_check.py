@@ -25,6 +25,7 @@ API_LOGOUT_JS = API_DIR / "logout.js"
 API_ROUTINE_JS = API_DIR / "routine.js"
 API_TELEMETRY_JS = API_DIR / "telemetry.js"
 API_TTS_JS = API_DIR / "tts.js"
+API_LAYA_JS = API_DIR / "laya.js"
 GTFS_JSON = WEB_DIR / "data" / "gtfs_real_network.json"
 GTFS_SCHEDULES_JSON = WEB_DIR / "data" / "gtfs_schedules.json"
 MODEL_STATUS_JSON = WEB_DIR / "data" / "model_training_status.json"
@@ -88,6 +89,7 @@ def check_files():
         API_ROUTINE_JS,
         API_TELEMETRY_JS,
         API_TTS_JS,
+        API_LAYA_JS,
         GTFS_JSON,
         GTFS_SCHEDULES_JSON,
         MODEL_STATUS_JSON,
@@ -247,6 +249,7 @@ process.exit(errors > 0 ? 1 : 0);
         API_ROUTINE_JS,
         API_TELEMETRY_JS,
         API_TTS_JS,
+        API_LAYA_JS,
     ]
     for api_file in sorted(API_DIR.glob("*.js")):
         if api_file not in api_targets:

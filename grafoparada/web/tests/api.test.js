@@ -25,6 +25,7 @@ const LOGOUT_PATH = path.join(API_DIR, 'logout.js');
 const ROUTINE_PATH = path.join(API_DIR, 'routine.js');
 const TELEMETRY_PATH = path.join(API_DIR, 'telemetry.js');
 const TTS_PATH = path.join(API_DIR, 'tts.js');
+const LAYA_PATH = path.join(API_DIR, 'laya.js');
 
 const API_MODULE_PATHS = [
   DB_PATH,
@@ -32,7 +33,8 @@ const API_MODULE_PATHS = [
   LOGOUT_PATH,
   ROUTINE_PATH,
   TELEMETRY_PATH,
-  TTS_PATH
+  TTS_PATH,
+  LAYA_PATH
 ];
 
 const ORIGINAL_ENV = {
@@ -4390,5 +4392,142 @@ describe('Rodada 3 - BE-06 idempotencia M2M atomica e concorrente em training_ru
     assert.equal(rSecondRun.statusCode, 201);
     assert.equal(rSecondRun.json().deduplicated, false);
     assert.equal(trainingRuns.length, 2);
+  });
+});
+
+describe('/api/laya — Jarvis Conversacional Grounded', () => {
+  it('GET reflete disponibilidade de GEMINI_API_KEY e POST sem chave degrada com 501 local_rules', async () => {
+    const laya = require(LAYA_PATH);
+    delete process.env.GEMINI_API_KEY;
+
+    const rGet = createMockRes();
+    await laya(createMockReq({ method: 'GET' }), rGet);
+    assert.equal(rGet.statusCode, 200);
+    assert.equal(rGet.json().available, false);
+    assert.equal(rGet.json().mode, 'offline_rules');
+    assert.equal(rGet.json().fallback, 'local_rules');
+
+    const rPost = createMockRes();
+    await laya(
+      createAuthMutationReq({
+        method: 'POST',
+        body: { message: 'Quando passa o 199?' }
+      }),
+      rPost
+    );
+    assert.equal(rPost.statusCode, 501);
+    assert.equal(rPost.json().fallback, 'local_rules');
+    assert.equal(rPost.json().reason, 'missing_api_key');
+  });
+
+  it('rejeita Origin ausente/cross-site (403), Content-Type invalido (415) e payload >32KB (413)', async () => {
+    const laya = require(LAYA_PATH);
+    process.env.GEMINI_API_KEY = 'secret_laya_test_key';
+
+    const rOrigin = createMockRes();
+    await laya(
+      createMockReq({
+        method: 'POST',
+        headers: { origin: 'https://evil.example', 'content-type': 'application/json' },
+        body: { message: 'oi' }
+      }),
+      rOrigin
+    );
+    assert.equal(rOrigin.statusCode, 403);
+
+    const rCt = createMockRes();
+    await laya(
+      createMockReq({
+        method: 'POST',
+        headers: { origin: DEFAULT_TEST_ORIGIN, 'content-type': 'text/plain' },
+        body: 'oi'
+      }),
+      rCt
+    );
+    assert.equal(rCt.statusCode, 415);
+
+    const rBig = createMockRes();
+    await laya(
+      createMockReq({
+        method: 'POST',
+        headers: { origin: DEFAULT_TEST_ORIGIN, 'content-type': 'application/json' },
+        chunks: [Buffer.from('{"message":"' + 'a'.repeat(34000) + '"}')]
+      }),
+      rBig
+    );
+    assert.equal(rBig.statusCode, 413);
+  });
+
+  it('retorna resposta estruturada grounded do Gemini com acao e degrada com 503 em erro upstream sem vazar chave', async () => {
+    const laya = require(LAYA_PATH);
+    const secret = 'secret_laya_gemini_key_999';
+    process.env.GEMINI_API_KEY = secret;
+    const prevFetch = globalThis.fetch;
+
+    try {
+      globalThis.fetch = async (url, init) => {
+        assert.equal(init.headers['x-goog-api-key'], secret);
+        assert.match(String(url), /generativelanguage\.googleapis\.com/);
+        return {
+          ok: true,
+          status: 200,
+          async json() {
+            return {
+              candidates: [
+                {
+                  content: {
+                    parts: [
+                      {
+                        text: JSON.stringify({
+                          reply_text: 'A linha 199 sai em 4 minutos na parada atual.',
+                          speech_text: 'A linha 199 sai em 4 minutos.',
+                          tone: 'arriving',
+                          action: { type: 'load_route', route_code: '199' }
+                        })
+                      }
+                    ]
+                  }
+                }
+              ]
+            };
+          }
+        };
+      };
+
+      const rOk = createMockRes();
+      await laya(
+        createAuthMutationReq({
+          method: 'POST',
+          body: {
+            message: 'Quando passa o 199?',
+            history: [{ role: 'user', text: 'Oi Laya' }],
+            grounded_context: { active_route_code: '199', active_eta_min: 4, trava_hibrida_ativa: false }
+          }
+        }),
+        rOk
+      );
+      assert.equal(rOk.statusCode, 200);
+      assert.equal(rOk.json().ok, true);
+      assert.equal(rOk.json().mode, 'jarvis_gemini_grounded');
+      assert.equal(rOk.json().tone, 'arriving');
+      assert.equal(rOk.json().action.type, 'load_route');
+      assert.equal(rOk.json().action.route_code, '199');
+
+      // Upstream 429 -> 503 sem vazar segredo
+      globalThis.fetch = async () => ({ ok: false, status: 429 });
+      const rFail = createMockRes();
+      await laya(
+        createAuthMutationReq({
+          method: 'POST',
+          body: { message: 'Qual o horario?' }
+        }),
+        rFail
+      );
+      assert.equal(rFail.statusCode, 503);
+      assert.equal(rFail.json().fallback, 'local_rules');
+      assert.equal(JSON.stringify(rFail.json()).includes(secret), false);
+    } finally {
+      globalThis.fetch = prevFetch;
+    }
   });
 });

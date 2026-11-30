@@ -1618,6 +1618,9 @@ class TestRealBrowserE2E:
                 elif clean_path == "/api/telemetry":
                     rec.setdefault("id", len(mock_store["observations"]) + 1)
                     mock_store["observations"].append(rec)
+                elif clean_path == "/api/laya":
+                    self._send_json(200, {"ok": False, "fallback": "local_rules", "reason": "mock_e2e"})
+                    return
                 else:
                     self._send_json(404, {"ok": False, "error": "not_found"})
                     return

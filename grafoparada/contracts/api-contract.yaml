@@ -815,6 +815,92 @@ paths:
               schema:
                 $ref: '#/components/schemas/TTSFallbackResponse'
 
+  /api/laya:
+    options:
+      tags: [Laya]
+      summary: Preflight HTTP para /api/laya
+      responses:
+        '204':
+          description: Métodos permitidos em `/api/laya`.
+          headers:
+            Allow:
+              schema:
+                type: string
+                example: "GET, POST, OPTIONS"
+    get:
+      tags: [Laya]
+      summary: Status de disponibilidade do modo conversacional Jarvis Laya (Gemini Grounded)
+      responses:
+        '200':
+          description: Estado atual do proxy conversacional Laya.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayaAvailabilityResponse'
+    post:
+      tags: [Laya]
+      summary: Conversa multi-turno grounded no GTFS/ST-GCN (modo Jarvis Laya)
+      description: >
+        Exige `Origin` da allowlist (`403`), `Content-Type: application/json` (`415`) e limite
+        máximo de 32 KB no corpo JSON (`413`). Mantém `GEMINI_API_KEY` estritamente no servidor.
+        Quando indisponível (`501 missing_api_key` ou `503 upstream_unavailable`), o cliente faz
+        fallback automático para o motor determinístico local (`fallback: "local_rules"`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LayaChatRequest'
+      responses:
+        '200':
+          description: Resposta conversacional grounded com texto falado, tom e ação estruturada de UI.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayaChatResponse'
+        '400':
+          description: Payload inválido (`invalid_json`, `invalid_request`, `missing_message`, `message_too_long`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayaFallbackResponse'
+        '403':
+          description: Origem ausente/inválida ou cross-site.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayaFallbackResponse'
+        '405':
+          description: 'Método HTTP não permitido (`Allow: GET, POST, OPTIONS`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayaFallbackResponse'
+        '413':
+          description: Corpo JSON acima de 32 KB (`payload_too_large`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayaFallbackResponse'
+        '415':
+          description: Content-Type diferente de application/json.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayaFallbackResponse'
+        '501':
+          description: '`GEMINI_API_KEY` ausente no servidor (`missing_api_key`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayaFallbackResponse'
+        '503':
+          description: Upstream Gemini indisponível ou resposta inválida (`upstream_unavailable`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LayaFallbackResponse'
+
 components:
   securitySchemes:
     cookieAuth:
@@ -1573,3 +1659,95 @@ components:
         reason:
           type: string
           example: "missing_api_key"
+
+    LayaAvailabilityResponse:
+      type: object
+      required: [ok, available, mode, fallback, reason, model]
+      properties:
+        ok:
+          type: boolean
+        available:
+          type: boolean
+        mode:
+          type: string
+          enum: [jarvis_gemini_grounded, offline_rules]
+        fallback:
+          type: string
+          enum: [local_rules]
+        reason:
+          type: string
+          enum: [ready, missing_api_key]
+        model:
+          type: string
+
+    LayaHistoryTurn:
+      type: object
+      required: [role, text]
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        text:
+          type: string
+          maxLength: 600
+
+    LayaChatRequest:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 800
+        history:
+          type: array
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/LayaHistoryTurn'
+        grounded_context:
+          type: object
+          additionalProperties: true
+
+    LayaAction:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [none, load_route, focus_map, open_routine, open_safe_stop]
+        route_code:
+          type: string
+          nullable: true
+
+    LayaChatResponse:
+      type: object
+      required: [ok, mode, reply_text, speech_text, tone, action, model]
+      properties:
+        ok:
+          type: boolean
+        mode:
+          type: string
+          enum: [jarvis_gemini_grounded]
+        reply_text:
+          type: string
+        speech_text:
+          type: string
+        tone:
+          type: string
+          enum: [info, arriving, alert, cheerful]
+        action:
+          $ref: '#/components/schemas/LayaAction'
+        model:
+          type: string
+
+    LayaFallbackResponse:
+      type: object
+      required: [ok, fallback, reason]
+      properties:
+        ok:
+          type: boolean
+        fallback:
+          type: string
+          enum: [local_rules]
+        reason:
+          type: string

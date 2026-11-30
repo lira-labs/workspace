@@ -224,7 +224,7 @@ class TestContractsOpenAPI:
         assert spec["info"]["version"] == "3.0.0"
 
         prod_paths = set(spec["paths"].keys())
-        assert prod_paths == {"/api/register", "/api/logout", "/api/routine", "/api/telemetry", "/api/tts"}
+        assert prod_paths == {"/api/register", "/api/logout", "/api/routine", "/api/telemetry", "/api/tts", "/api/laya"}
         assert not any(p.startswith("/api/v1/") or p.startswith("/api/live/") for p in prod_paths)
 
         prod_schemas = spec.get("components", {}).get("schemas", {})

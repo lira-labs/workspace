@@ -3081,6 +3081,29 @@
       color: #1E40AF;
       border-color: #BFDBFE;
     }
+    .laya-handsfree-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.25;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .laya-handsfree-btn[aria-pressed="true"] {
+      background: #059669;
+      border-color: #34D399;
+      color: #ffffff;
+    }
     .laya-msg-footer {
       display: flex;
       align-items: center;
@@ -5347,6 +5370,7 @@
               <span id="laya-voice-status-icon" style="display:inline-flex; align-items:center; flex-shrink:0;"><svg class="gp-svg" style="width:13px; height:13px;" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg></span>
               <span id="laya-voice-status-text">Perfil: Laya PT-BR</span>
             </div>
+            <button type="button" id="btn-laya-handsfree" class="laya-handsfree-btn" aria-pressed="false" onclick="toggleLayaHandsFree()" title="Alternar conversa contínua por voz (Modo Jarvis)">Jarvis: Manual</button>
             <span id="laya-voice-status-pill" class="laya-voice-status-pill" data-voice-state="muted">Silenciada</span>
           </div>
         </div>
@@ -12221,10 +12245,9 @@
             if (transcript) {
               appendLayaChatMessage(transcript, "user");
               showLayaTypingIndicator();
-              setTimeout(function() {
+              Promise.resolve(handleLayaCommand(transcript)).finally(function() {
                 hideLayaTypingIndicator();
-                handleLayaCommand(transcript);
-              }, 450);
+              });
             }
           }
         };
@@ -12394,10 +12417,9 @@
     function handleLayaQuickPrompt(promptText) {
       appendLayaChatMessage(promptText, "user");
       showLayaTypingIndicator();
-      setTimeout(function() {
+      Promise.resolve(handleLayaCommand(promptText)).finally(function() {
         hideLayaTypingIndicator();
-        handleLayaCommand(promptText);
-      }, 320);
+      });
     }
     const askLayaQuick = handleLayaQuickPrompt;
     window.askLayaQuick = askLayaQuick;
@@ -12413,13 +12435,68 @@
       inp.value = "";
       appendLayaChatMessage(text, "user");
       showLayaTypingIndicator();
-      setTimeout(function() {
+      Promise.resolve(handleLayaCommand(text)).finally(function() {
         hideLayaTypingIndicator();
-        handleLayaCommand(text);
-      }, 350);
+      });
     }
 
-    function handleLayaCommand(text) {
+    const layaConversationHistory = [];
+    let isLayaHandsFree = false;
+
+    function toggleLayaHandsFree() {
+      isLayaHandsFree = !isLayaHandsFree;
+      const btn = document.getElementById("btn-laya-handsfree");
+      if (btn) {
+        btn.setAttribute("aria-pressed", isLayaHandsFree ? "true" : "false");
+        btn.textContent = isLayaHandsFree ? "Jarvis: Contínuo" : "Jarvis: Manual";
+      }
+      if (isLayaHandsFree && typeof ensureLayaVoiceUnmuted === "function") {
+        ensureLayaVoiceUnmuted();
+      }
+    }
+    window.toggleLayaHandsFree = toggleLayaHandsFree;
+
+    function _escapeLayaHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function _executeLayaJarvisAction(action) {
+      if (!action || typeof action !== "object") return;
+      if (action.type === "load_route" && action.route_code && window.RealTransit && typeof window.RealTransit.loadRoute === "function") {
+        window.RealTransit.loadRoute(action.route_code);
+      } else if (action.type === "focus_map" && typeof fitActiveRouteBounds === "function") {
+        fitActiveRouteBounds();
+      } else if (action.type === "open_routine" && typeof openRoutineModal === "function") {
+        openRoutineModal();
+      } else if (action.type === "open_safe_stop" && typeof openSafeDisembarkModal === "function") {
+        openSafeDisembarkModal();
+      }
+    }
+
+    function _speakAndMaybeContinueJarvis(speechText, speechTone, clipId) {
+      if (!speechText || typeof playNaturalVoice !== "function") return;
+      const voiceRes = playNaturalVoice(speechText, {
+        explicit: true,
+        tone: speechTone || "info",
+        clipId: clipId || null
+      });
+      if (!isLayaHandsFree) return;
+      Promise.resolve(voiceRes).finally(function() {
+        setTimeout(function() {
+          const modal = document.getElementById("modal-laya");
+          const isModalOpen = modal && modal.style.display !== "none";
+          if (isLayaHandsFree && isModalOpen && !isLayaListening) {
+            toggleLayaVoiceRecognition();
+          }
+        }, 450);
+      });
+    }
+
+    async function handleLayaCommand(text) {
       let activeStopName = "";
       if (window.RealTransit && window.RealTransit.activeRoute && window.RealTransit.activeRoute.stops) {
         const st = window.RealTransit.activeRoute.stops[window.RealTransit.activeStopIndex || 0];
@@ -12443,6 +12520,7 @@
         });
       }
 
+      // 1. Aplica efeitos determinísticos de rota/mapa se encontrados pelo motor local
       if (res) {
         const tripOptions = (res.tripPlan && Array.isArray(res.tripPlan.options) && res.tripPlan.options.length > 0)
           ? res.tripPlan.options
@@ -12468,20 +12546,75 @@
         if (res.saveFavorite && typeof promptAddCurrentStopToFavorites === "function") {
           promptAddCurrentStopToFavorites();
         }
-        appendLayaChatMessage(res.html, "bot", { speech: res.speech || "" });
-        if (res.speech && typeof playNaturalVoice === "function") {
-          playNaturalVoice(res.speech, {
-            explicit: true,
-            tone: res.speechTone || "info",
-            clipId: res.clipId || null
+      }
+
+      // 2. Tenta modo Jarvis Conversacional Grounded via POST /api/laya (com degradação silenciosa)
+      let jarvisReply = null;
+      if (typeof fetch === "function") {
+        const controller = typeof AbortController === "function" ? new AbortController() : null;
+        const timerId = controller ? setTimeout(function() { controller.abort(); }, 3500) : null;
+        try {
+          const groundedContext = {
+            app_mode: (document.body && document.body.dataset.appMode) || "passenger",
+            active_route_code: activeCode,
+            active_stop_name: activeStopName,
+            active_eta_min: activeEta,
+            trava_hibrida_ativa: Boolean(window._gpTravaHibridaAtiva),
+            matched_route_code: res && res.routeCode ? res.routeCode : null,
+            matched_facts: res && res.speech ? String(res.speech).slice(0, 500) : null
+          };
+          const apiRes = await fetch("/api/laya", {
+            method: "POST",
+            signal: controller ? controller.signal : undefined,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: text,
+              history: layaConversationHistory.slice(-6),
+              grounded_context: groundedContext
+            })
           });
+          if (apiRes && apiRes.ok) {
+            const data = await apiRes.json();
+            if (data && data.ok && data.reply_text) {
+              jarvisReply = data;
+            }
+          }
+        } catch (_) {
+          jarvisReply = null;
+        } finally {
+          if (timerId) clearTimeout(timerId);
         }
+      }
+
+      if (jarvisReply) {
+        layaConversationHistory.push({ role: "user", text: text });
+        layaConversationHistory.push({ role: "assistant", text: jarvisReply.reply_text });
+        if (layaConversationHistory.length > 12) {
+          layaConversationHistory.splice(0, layaConversationHistory.length - 12);
+        }
+        _executeLayaJarvisAction(jarvisReply.action);
+        const badgeHtml = '<span style="display:inline-block; background:#EDE9FE; color:#5B21B6; border:1px solid #DDD6FE; padding:1px 6px; border-radius:5px; font-size:10px; font-weight:800; margin-bottom:6px;">Jarvis IA · GTFS Grounded</span><br>';
+        const cardHtml = (res && res.html && (res.routeCode || res.tripPlan))
+          ? `<div style="margin-top:8px; padding-top:8px; border-top:1px solid #e2e8f0;">${res.html}</div>`
+          : "";
+        appendLayaChatMessage(
+          badgeHtml + _escapeLayaHtml(jarvisReply.reply_text) + cardHtml,
+          "bot",
+          { speech: jarvisReply.speech_text || jarvisReply.reply_text }
+        );
+        _speakAndMaybeContinueJarvis(jarvisReply.speech_text || jarvisReply.reply_text, jarvisReply.tone || "info", null);
+        return;
+      }
+
+      if (res) {
+        appendLayaChatMessage(res.html, "bot", { speech: res.speech || "" });
+        _speakAndMaybeContinueJarvis(res.speech, res.speechTone || "info", res.clipId || null);
         return;
       }
 
       const fallbackReply = "Entendi sua mensagem! Posso buscar linhas GTFS de origem a destino nas 393 linhas reais e 26 Terminais SEI (ex: Camela até UFRPE) ou checar o próximo ônibus.";
       appendLayaChatMessage(fallbackReply, "bot");
-      if (typeof playNaturalVoice === "function") playNaturalVoice(fallbackReply, { explicit: true, tone: "info" });
+      _speakAndMaybeContinueJarvis(fallbackReply, "info", null);
     }
 
     window.navigateToScreen = navigateToScreen;

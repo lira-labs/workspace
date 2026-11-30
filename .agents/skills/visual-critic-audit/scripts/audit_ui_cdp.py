@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import shutil
 import socket
 import subprocess
@@ -58,9 +59,18 @@ AUDIT_JS = """(() => {
 
 
 def find_chrome() -> str:
+    env_bin = os.environ.get("CHROME_BIN", "").strip()
+    if env_bin:
+        found = shutil.which(env_bin) or (env_bin if Path(env_bin).is_file() else None)
+        if found:
+            return found
     for p in CHROME_PATHS:
         if p.exists():
             return str(p)
+    for name in ("google-chrome-stable", "google-chrome", "chromium", "chromium-browser", "brave-browser"):
+        found = shutil.which(name)
+        if found:
+            return found
     raise RuntimeError("Chrome/Edge nao encontrado nesta maquina.")
 
 
