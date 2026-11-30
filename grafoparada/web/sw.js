@@ -1,0 +1,68 @@
+// Service Worker Offline-First do GrafoParada
+// Nunca intercepta /api/* nem requisições cross-origin; garante operação na parada sem 4G estável.
+const CACHE_NAME = "grafoparada-shell-v1";
+const PRECACHE_URLS = [
+  "/",
+  "/index.html",
+  "/manifest.webmanifest",
+  "/laya_voice_engine.js",
+  "/real_transit_engine.js",
+  "/js/telemetry-and-demand.js",
+  "/img/icon_grafoparada.png",
+  "/data/gtfs_schedules.json",
+  "/data/laya_route_knowledge.json"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS).catch(() => {})).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
+
+  // Navegação / HTML: network-first com fallback offline para cache
+  if (req.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html") {
+    event.respondWith(
+      fetch(req)
+        .then((resp) => {
+          if (resp && resp.ok) {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return resp;
+        })
+        .catch(() => caches.match(req).then((cached) => cached || caches.match("/index.html")))
+    );
+    return;
+  }
+
+  // Assets estáticos e JSONs GTFS: stale-while-revalidate
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      const networkFetch = fetch(req)
+        .then((resp) => {
+          if (resp && resp.ok) {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return resp;
+        })
+        .catch(() => cached);
+      return cached || networkFetch;
+    })
+  );
+});

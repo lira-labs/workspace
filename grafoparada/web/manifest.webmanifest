@@ -1,0 +1,20 @@
+{
+  "name": "GrafoParada · Ônibus Seguro no Grande Recife",
+  "short_name": "GrafoParada",
+  "description": "Previsão de ônibus com ST-GCN, Trava Híbrida [?] e Jarvis Laya por voz para o Grande Recife.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#059669",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "img/icon_grafoparada.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

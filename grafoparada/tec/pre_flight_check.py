@@ -19,6 +19,7 @@ INDEX_HTML = WEB_DIR / "index.html"
 ENGINE_JS = WEB_DIR / "real_transit_engine.js"
 LAYA_VOICE_JS = WEB_DIR / "laya_voice_engine.js"
 TELEMETRY_DEMAND_JS = WEB_DIR / "js" / "telemetry-and-demand.js"
+SW_JS = WEB_DIR / "sw.js"
 API_DIR = WEB_DIR / "api"
 API_DB_JS = API_DIR / "_db.js"
 API_REGISTER_JS = API_DIR / "register.js"
@@ -244,6 +245,7 @@ process.exit(errors > 0 ? 1 : 0);
         return False
 
     api_targets = [
+        SW_JS,
         TELEMETRY_DEMAND_JS,
         API_DB_JS,
         API_REGISTER_JS,
@@ -253,6 +255,11 @@ process.exit(errors > 0 ? 1 : 0);
         API_TTS_JS,
         API_LAYA_JS,
     ]
+    js_dir = WEB_DIR / "js"
+    if js_dir.is_dir():
+        for js_file in sorted(js_dir.glob("*.js")):
+            if js_file not in api_targets:
+                api_targets.append(js_file)
     for api_file in sorted(API_DIR.glob("*.js")):
         if api_file not in api_targets:
             api_targets.append(api_file)

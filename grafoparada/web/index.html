@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>GrafoParada · Ônibus Seguro no Grande Recife</title>
+  <meta name="theme-color" content="#059669" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="img/icon_grafoparada.png" />
   <link rel="apple-touch-icon" href="img/icon_grafoparada.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13037,6 +13039,12 @@
     window.closeFavPopover = closeFavPopover;
     window.selectFavPresetLabel = selectFavPresetLabel;
     window.confirmAddCurrentStopToFavorites = confirmAddCurrentStopToFavorites;
+
+    if ("serviceWorker" in navigator && String(window.location.protocol || "").startsWith("http")) {
+      window.addEventListener("load", function() {
+        navigator.serviceWorker.register("/sw.js").catch(function() {});
+      });
+    }
   </script>
 </body>
 </html>
