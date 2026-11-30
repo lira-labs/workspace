@@ -4,9 +4,10 @@
 <!-- norms:start -->
 - **SISTEMA DE ARQUIVOS É A FONTE DA VERDADE**: Nada vive apenas na memória do chat ou em configs voláteis. Se existe e importa, é um arquivo versionado.
 - **STORAGE AGNÓSTICO DE HARNESS**: O workspace é o dono do seu estado, nunca o harness. Antigravity (principal) e OpenCode (backup) operam sobre os mesmos arquivos.
-- **PROTOCOLO AUTOMÁTICO DE CONTINUIDADE (AUTO-HANDOFF)**:
-  - *No Início de Sessão*: O agente DEVE executar `git pull` e ler `HANDOFF.md` imediatamente para carregar o contexto da última máquina e reportar o status e próximos passos ao usuário.
-  - *Na Conclusão de Tarefa / Fim de Sessão*: O agente DEVE atualizar `HANDOFF.md` com os metadados (data/hora), progresso alcançado e pendências, e realizar o commit e push para o GitHub automaticamente.
+- **PROTOCOLO AUTOMÁTICO DE CONTINUIDADE & ENXUGAMENTO (`HANDOFF.md`)**:
+  - *No Início de Sessão*: Executar `git pull` e ler `HANDOFF.md` para carregar o estado atual.
+  - *Na Atualização / Fim de Sessão*: Atualizar `HANDOFF.md` removendo histórico antigo já superado ou movendo marcos relevantes para `docs/HANDOFF_ARCHIVE.md`. **`HANDOFF.md` deve permanecer enxuto (máximo ~100 linhas)**: apenas metadados, linha de base atual, última sessão e próximos passos imediatos. Depois fazer commit e `git push`.
+- **LEITURA ECONÔMICA DE CÓDIGO**: Arquivos extensos (`code/grafoparada_web/index.html`, `real_transit_engine.js`) NUNCA devem ser lidos inteiros; localize trechos com `rg`/`grep` e leia apenas os blocos relevantes (`StartLine`/`EndLine`).
 - **AUTONOMIA LOCAL DO AGENTE & SEGREDOS FORA DO GITHUB**:
   - *Acesso e Autonomia Local*: Por autorização explícita do proprietário neste equipamento, o agente pode operar livremente com os arquivos locais, ferramentas, CLIs autenticadas (ex.: Vercel CLI) e ambientes de desenvolvimento/Preview para executar inspeções, configurações de teste e verificações sem travas desnecessárias (preservando sempre as travas de `main`/Production e confirmações explícitas quando solicitadas na tarefa).
   - *Bloqueio Absoluto no GitHub*: Senhas, tokens, chaves de API, *connection strings*, cookies/segredos de sessão, dados pessoais sensíveis e códigos de acesso NUNCA podem ser commitados nem enviados (`push`) para o GitHub, devendo permanecer fora do controle de versão (em `.env`, `segredos.env` no `.gitignore`, ou gerenciados diretamente nos cofres de secrets da plataforma).
@@ -22,12 +23,13 @@
   - *Gatekeeper Pré-Deploy Obrigatório*: Antes de qualquer merge ou promoção para a `main`, executar obrigatoriamente `uv run python code/grafoparada_tec/pre_flight_check.py` (valida sintaxe JS via Node VM, integridade física do GTFS e 20/20 na suíte de testes). Se houver qualquer falha, o merge para a `main` é terminantemente bloqueado.
 - **ARMAZENAMENTO PESADO NO GOOGLE DRIVE (5 TB)**: Datasets volumosos, vídeos, checkpoints e pesos de modelos de IA (`.pt`, `.ckpt`, `.safetensors`, `.onnx`) NUNCA são commitados no Git nem consom o SSD local. Ficam sempre em `G:\Meu Drive\IA_Projetos\` (`datasets/`, `checkpoints/`, `outputs/`), compartilhados instantaneamente entre o Notebook e o Desktop.
 - **LIMPEZA E HIGIENE**: Arquivos de build (LaTeX `.aux`, `.log`, caches Python `__pycache__`) nunca são commitados.
-- **SISTEMA FULL STACK MULTIAGENTE & ANTI-AI SLOP (`core/engineering/SISTEMA_FULLSTACK_MULTIAGENTE.md`)**:
-  - *Princípio Fundamental*: NUNCA implementar código diretamente sem antes inspecionar o projeto, consultar contratos e planejar com separação de responsabilidades (Orquestrador, Arquiteto, Backend, Frontend, Pesquisador, Testes e Crítico Visual).
-  - *Fonte Canônica de Contratos*: `/contracts/` (`api-contract.yaml`, `data-model.md`, `integration-notes.md`). O Frontend nunca inventa campos; o Backend nunca altera respostas sem atualizar o contrato.
-  - *Qualidade de UI & 5 Estados*: A interface nasce da tarefa do usuário e não de templates decorativos. Proibido AI Slop (cards dentro de cards, gradientes aleatórios, emojis como ícones corporativos). Tratar obrigatoriamente os 5 estados da UI (loading, sucesso, vazio, erro e dados parciais) com inspeção visual obrigatória antes da entrega.
-- **ORQUESTRAÇÃO AUTOMÁTICA DOS SUBAGENTES (`.agents/agents/`)**:
-  - Sempre que o usuário solicitar alteração de código, UI ou dados, o agente coordenador DEVE acionar automaticamente os subagentes especializados via `invoke_subagent` (sem exigir `/teamwork` ou `/plan`): `ux-spec-planner` (Explore + Spec + Mobbin antes de editar UI), `frontend-layout-ui` / `frontend-map-engine` (Frontend), `backend-engineer` (GTFS/ST-GCN/contratos), `qa-gatekeeper` (testes e `pre_flight_check.py`) e `visual-design-critic` (inspeção visual independente em `390x844` e `1280x800`). Trivialidades pontuais de 1 linha podem ser feitas diretamente apenas quando não alterarem fluxos ou telas.
+- **SISTEMA FULL STACK ENXUTO & ANTI-AI SLOP (`core/engineering/SISTEMA_FULLSTACK_MULTIAGENTE.md`)**:
+  - *Princípio Fundamental*: Inspecione contratos (`/contracts/`) e referências antes de editar, sem codificar no escuro.
+  - *Fonte Canônica de Contratos*: `/contracts/` (`api-contract.yaml`, `data-model.md`, `integration-notes.md`). Frontend e Backend não inventam campos fora do contrato.
+  - *Qualidade de UI & 5 Estados*: Interface guiada pela tarefa do usuário, sem AI Slop (sem cards dentro de cards, gradientes aleatórios ou emojis como ícones). Tratar os 5 estados (loading, sucesso, vazio, erro, dados parciais) e validar visualmente (`390x844` e `1280x800`) quando mexer em UI.
+- **USO ENXUTO DE SUBAGENTES (`.agents/agents/`)**:
+  - *Padrão (Economia de Quota)*: O agente principal executa diretamente o ciclo completo (inspeção -> contrato -> código -> `pre_flight_check.py` / `npm test` / `pytest` -> auditoria CDP quando houver UI), sem desperdiçar quota com múltiplos subagentes redundantes.
+  - *Sob Demanda*: Só acione subagentes (`frontend-engineer`, `backend-engineer`, `visual-design-critic`, `scientific-writer`) quando houver ganho real de paralelismo independente (ex.: frontend + backend extensos simultâneos) ou revisão visual/científica pesada. Nunca invoque subagente só para rodar testes ou gerar mini-spec simples.
 - **REGRA OBRIGATÓRIA DE FORMATO DE SLIDES (SEMPRE PPTX)**:
   - Sempre que o usuário solicitar slides, decks ou apresentações, o formato de entrega OBRIGATÓRIO é **PowerPoint (`.pptx`)**.
   - O agente DEVE compilar o `.pptx` via script Python (`python-pptx`) em proporção Widescreen 16:9, salvar na raiz do projeto/web, disponibilizar o link para download direto e sincronizar em `G:\Meu Drive\IA_Projetos\`.

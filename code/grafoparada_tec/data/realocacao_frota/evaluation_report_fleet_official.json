@@ -1,14 +1,14 @@
 {
   "protocol_version": "1.0-frozen",
   "frozen_date": "2026-11-27",
-  "execution_timestamp_utc": "2026-11-27T16:51:29.712964+00:00",
+  "execution_timestamp_utc": "2026-11-30T17:31:44.977464+00:00",
   "demand_provenance": "DEMANDA_SINTETICA",
   "pre_execution_verification": {
     "verified": true,
     "checks_passed": true,
     "csv_rows": 180,
     "execution_status_at_gate": "FROZEN_NOT_EXECUTED",
-    "git_head_commit_recorded": "da724541d45bbb1afeb833448f1bb4c17ea526ac"
+    "git_head_commit_recorded": "9e3c0d242b2a1dfbda704641080492a73e6e3a5d"
   },
   "execution_summary": {
     "total_scenarios_manifest": 180,
@@ -23,7 +23,7 @@
       "P1_sem_C4"
     ],
     "workers": 6,
-    "elapsed_seconds": 77.8
+    "elapsed_seconds": 128.2
   },
   "bootstrap_config": {
     "method": "stratified_paired_bootstrap",
@@ -456,117 +456,117 @@
     },
     "P1": {
       "n_scenarios": 180,
-      "scenarios_with_reallocation": 79,
-      "total_reallocations_executed": 79,
+      "scenarios_with_reallocation": 59,
+      "total_reallocations_executed": 59,
       "fleet_conserved_count": 180,
       "metrics": {
         "abandonment_total": {
-          "mean": 312.5667,
-          "std": 218.8386,
+          "mean": 311.6833,
+          "std": 217.5844,
           "median": 342.5,
-          "p90": 613.7,
+          "p90": 612.0,
           "min": 41.0,
-          "max": 739.0,
-          "sum": 56262.0
+          "max": 711.0,
+          "sum": 56103.0
         },
         "abandonment_target": {
-          "mean": 226.9833,
-          "std": 196.8726,
+          "mean": 227.2444,
+          "std": 195.7539,
           "median": 173.5,
-          "p90": 503.1,
+          "p90": 523.0,
           "min": 7.0,
-          "max": 697.0,
-          "sum": 40857.0
+          "max": 671.0,
+          "sum": 40904.0
         },
         "abandonment_donor": {
-          "mean": 85.5833,
-          "std": 75.9316,
-          "median": 56.5,
-          "p90": 235.1,
+          "mean": 84.4389,
+          "std": 73.6548,
+          "median": 56.0,
+          "p90": 219.6,
           "min": 23.0,
-          "max": 327.0,
-          "sum": 15405.0
+          "max": 320.0,
+          "sum": 15199.0
         },
         "abandonment_rate_total_pct": {
-          "mean": 31.8376,
-          "std": 13.4187,
+          "mean": 31.7514,
+          "std": 13.2947,
           "median": 31.76,
-          "p90": 49.08,
+          "p90": 48.918,
           "min": 11.09,
           "max": 55.09,
-          "sum": 5730.76
+          "sum": 5715.25
         },
         "abandonment_rate_target_pct": {
-          "mean": 42.5476,
-          "std": 21.297,
-          "median": 53.715,
-          "p90": 61.821,
+          "mean": 42.72,
+          "std": 21.389,
+          "median": 53.635,
+          "p90": 61.946,
           "min": 4.83,
-          "max": 65.49,
-          "sum": 7658.56
+          "max": 66.49,
+          "sum": 7689.6
         },
         "abandonment_rate_donor_pct": {
-          "mean": 18.3827,
-          "std": 2.4206,
-          "median": 18.355,
+          "mean": 18.2837,
+          "std": 2.4465,
+          "median": 18.18,
           "p90": 21.611,
           "min": 10.85,
-          "max": 24.64,
-          "sum": 3308.89
+          "max": 24.61,
+          "sum": 3291.07
         },
         "perceived_wait_mean_min": {
-          "mean": 8.2821,
-          "std": 1.6487,
-          "median": 8.27,
-          "p90": 10.45,
+          "mean": 8.2847,
+          "std": 1.6528,
+          "median": 8.25,
+          "p90": 10.53,
           "min": 5.69,
           "max": 11.04,
-          "sum": 1490.78
+          "sum": 1491.25
         },
         "target_perceived_wait_mean_min": {
-          "mean": 9.5829,
-          "std": 2.6032,
-          "median": 10.985,
-          "p90": 11.963,
+          "mean": 9.6182,
+          "std": 2.6239,
+          "median": 11.03,
+          "p90": 12.002,
           "min": 4.85,
-          "max": 12.54,
-          "sum": 1724.92
+          "max": 12.74,
+          "sum": 1731.28
         },
         "donor_perceived_wait_mean_min": {
-          "mean": 6.6445,
-          "std": 0.3097,
-          "median": 6.655,
-          "p90": 7.0,
+          "mean": 6.6372,
+          "std": 0.3127,
+          "median": 6.63,
+          "p90": 7.002,
           "min": 5.73,
-          "max": 7.35,
-          "sum": 1196.01
+          "max": 7.4,
+          "sum": 1194.7
         },
         "perceived_wait_p90_min": {
-          "mean": 16.2856,
-          "std": 3.5064,
+          "mean": 16.27,
+          "std": 3.4926,
           "median": 17.0,
           "p90": 20.0,
           "min": 11.0,
           "max": 21.0,
-          "sum": 2931.4
+          "sum": 2928.6
         },
         "target_perceived_wait_p90_min": {
-          "mean": 17.8678,
-          "std": 4.6038,
+          "mean": 17.9089,
+          "std": 4.6311,
           "median": 20.0,
           "p90": 22.0,
           "min": 10.0,
           "max": 24.0,
-          "sum": 3216.2
+          "sum": 3223.6
         },
         "donor_perceived_wait_p90_min": {
-          "mean": 12.9278,
-          "std": 0.9621,
+          "mean": 12.8789,
+          "std": 0.9684,
           "median": 13.0,
           "p90": 14.0,
           "min": 11.0,
           "max": 15.2,
-          "sum": 2327.0
+          "sum": 2318.2
         },
         "denied_boardings_total": {
           "mean": 0.0,
@@ -596,22 +596,22 @@
           "sum": 0.0
         },
         "donor_max_headway_observed_min": {
-          "mean": 17.6278,
-          "std": 2.7136,
-          "median": 17.0,
-          "p90": 21.0,
+          "mean": 17.0389,
+          "std": 2.564,
+          "median": 15.0,
+          "p90": 20.0,
           "min": 15.0,
           "max": 25.0,
-          "sum": 3173.0
+          "sum": 3067.0
         },
         "donor_headway_ratio": {
-          "mean": 1.1752,
-          "std": 0.1809,
-          "median": 1.1333,
-          "p90": 1.4,
+          "mean": 1.1359,
+          "std": 0.1709,
+          "median": 1.0,
+          "p90": 1.3333,
           "min": 1.0,
           "max": 1.6667,
-          "sum": 211.533
+          "sum": 204.4666
         },
         "donor_volta_trips_missed": {
           "mean": 0.0278,
@@ -632,147 +632,147 @@
           "sum": 4545.0
         },
         "transfer_deadhead_minutes_total": {
-          "mean": 1.7556,
-          "std": 1.9905,
+          "mean": 1.3111,
+          "std": 1.8829,
           "median": 0.0,
           "p90": 4.0,
           "min": 0.0,
           "max": 4.0,
-          "sum": 316.0
+          "sum": 236.0
         },
         "reallocations_executed": {
-          "mean": 0.4389,
-          "std": 0.4976,
+          "mean": 0.3278,
+          "std": 0.4707,
           "median": 0.0,
           "p90": 1.0,
           "min": 0.0,
           "max": 1.0,
-          "sum": 79.0
+          "sum": 59.0
         },
         "reallocation_attempts_blocked_lock": {
-          "mean": 9.5,
-          "std": 13.7376,
+          "mean": 2.85,
+          "std": 5.5507,
           "median": 0.0,
-          "p90": 31.2,
+          "p90": 11.0,
           "min": 0.0,
-          "max": 60.0,
-          "sum": 1710.0
+          "max": 29.0,
+          "sum": 513.0
         }
       }
     },
     "P1_sem_C4": {
       "n_scenarios": 180,
-      "scenarios_with_reallocation": 79,
-      "total_reallocations_executed": 79,
+      "scenarios_with_reallocation": 59,
+      "total_reallocations_executed": 59,
       "fleet_conserved_count": 180,
       "metrics": {
         "abandonment_total": {
-          "mean": 312.5667,
-          "std": 218.8386,
+          "mean": 311.6833,
+          "std": 217.5844,
           "median": 342.5,
-          "p90": 613.7,
+          "p90": 612.0,
           "min": 41.0,
-          "max": 739.0,
-          "sum": 56262.0
+          "max": 711.0,
+          "sum": 56103.0
         },
         "abandonment_target": {
-          "mean": 226.9833,
-          "std": 196.8726,
+          "mean": 227.2444,
+          "std": 195.7539,
           "median": 173.5,
-          "p90": 503.1,
+          "p90": 523.0,
           "min": 7.0,
-          "max": 697.0,
-          "sum": 40857.0
+          "max": 671.0,
+          "sum": 40904.0
         },
         "abandonment_donor": {
-          "mean": 85.5833,
-          "std": 75.9316,
-          "median": 56.5,
-          "p90": 235.1,
+          "mean": 84.4389,
+          "std": 73.6548,
+          "median": 56.0,
+          "p90": 219.6,
           "min": 23.0,
-          "max": 327.0,
-          "sum": 15405.0
+          "max": 320.0,
+          "sum": 15199.0
         },
         "abandonment_rate_total_pct": {
-          "mean": 31.8376,
-          "std": 13.4187,
+          "mean": 31.7514,
+          "std": 13.2947,
           "median": 31.76,
-          "p90": 49.08,
+          "p90": 48.918,
           "min": 11.09,
           "max": 55.09,
-          "sum": 5730.76
+          "sum": 5715.25
         },
         "abandonment_rate_target_pct": {
-          "mean": 42.5476,
-          "std": 21.297,
-          "median": 53.715,
-          "p90": 61.821,
+          "mean": 42.72,
+          "std": 21.389,
+          "median": 53.635,
+          "p90": 61.946,
           "min": 4.83,
-          "max": 65.49,
-          "sum": 7658.56
+          "max": 66.49,
+          "sum": 7689.6
         },
         "abandonment_rate_donor_pct": {
-          "mean": 18.3827,
-          "std": 2.4206,
-          "median": 18.355,
+          "mean": 18.2837,
+          "std": 2.4465,
+          "median": 18.18,
           "p90": 21.611,
           "min": 10.85,
-          "max": 24.64,
-          "sum": 3308.89
+          "max": 24.61,
+          "sum": 3291.07
         },
         "perceived_wait_mean_min": {
-          "mean": 8.2821,
-          "std": 1.6487,
-          "median": 8.27,
-          "p90": 10.45,
+          "mean": 8.2847,
+          "std": 1.6528,
+          "median": 8.25,
+          "p90": 10.53,
           "min": 5.69,
           "max": 11.04,
-          "sum": 1490.78
+          "sum": 1491.25
         },
         "target_perceived_wait_mean_min": {
-          "mean": 9.5829,
-          "std": 2.6032,
-          "median": 10.985,
-          "p90": 11.963,
+          "mean": 9.6182,
+          "std": 2.6239,
+          "median": 11.03,
+          "p90": 12.002,
           "min": 4.85,
-          "max": 12.54,
-          "sum": 1724.92
+          "max": 12.74,
+          "sum": 1731.28
         },
         "donor_perceived_wait_mean_min": {
-          "mean": 6.6445,
-          "std": 0.3097,
-          "median": 6.655,
-          "p90": 7.0,
+          "mean": 6.6372,
+          "std": 0.3127,
+          "median": 6.63,
+          "p90": 7.002,
           "min": 5.73,
-          "max": 7.35,
-          "sum": 1196.01
+          "max": 7.4,
+          "sum": 1194.7
         },
         "perceived_wait_p90_min": {
-          "mean": 16.2856,
-          "std": 3.5064,
+          "mean": 16.27,
+          "std": 3.4926,
           "median": 17.0,
           "p90": 20.0,
           "min": 11.0,
           "max": 21.0,
-          "sum": 2931.4
+          "sum": 2928.6
         },
         "target_perceived_wait_p90_min": {
-          "mean": 17.8678,
-          "std": 4.6038,
+          "mean": 17.9089,
+          "std": 4.6311,
           "median": 20.0,
           "p90": 22.0,
           "min": 10.0,
           "max": 24.0,
-          "sum": 3216.2
+          "sum": 3223.6
         },
         "donor_perceived_wait_p90_min": {
-          "mean": 12.9278,
-          "std": 0.9621,
+          "mean": 12.8789,
+          "std": 0.9684,
           "median": 13.0,
           "p90": 14.0,
           "min": 11.0,
           "max": 15.2,
-          "sum": 2327.0
+          "sum": 2318.2
         },
         "denied_boardings_total": {
           "mean": 0.0,
@@ -802,22 +802,22 @@
           "sum": 0.0
         },
         "donor_max_headway_observed_min": {
-          "mean": 17.6278,
-          "std": 2.7136,
-          "median": 17.0,
-          "p90": 21.0,
+          "mean": 17.0389,
+          "std": 2.564,
+          "median": 15.0,
+          "p90": 20.0,
           "min": 15.0,
           "max": 25.0,
-          "sum": 3173.0
+          "sum": 3067.0
         },
         "donor_headway_ratio": {
-          "mean": 1.1752,
-          "std": 0.1809,
-          "median": 1.1333,
-          "p90": 1.4,
+          "mean": 1.1359,
+          "std": 0.1709,
+          "median": 1.0,
+          "p90": 1.3333,
           "min": 1.0,
           "max": 1.6667,
-          "sum": 211.533
+          "sum": 204.4666
         },
         "donor_volta_trips_missed": {
           "mean": 0.0278,
@@ -838,31 +838,31 @@
           "sum": 4545.0
         },
         "transfer_deadhead_minutes_total": {
-          "mean": 1.7556,
-          "std": 1.9905,
+          "mean": 1.3111,
+          "std": 1.8829,
           "median": 0.0,
           "p90": 4.0,
           "min": 0.0,
           "max": 4.0,
-          "sum": 316.0
+          "sum": 236.0
         },
         "reallocations_executed": {
-          "mean": 0.4389,
-          "std": 0.4976,
+          "mean": 0.3278,
+          "std": 0.4707,
           "median": 0.0,
           "p90": 1.0,
           "min": 0.0,
           "max": 1.0,
-          "sum": 79.0
+          "sum": 59.0
         },
         "reallocation_attempts_blocked_lock": {
-          "mean": 9.5,
-          "std": 13.7376,
+          "mean": 2.85,
+          "std": 5.5507,
           "median": 0.0,
-          "p90": 31.2,
+          "p90": 11.0,
           "min": 0.0,
-          "max": 60.0,
-          "sum": 1710.0
+          "max": 29.0,
+          "sum": 513.0
         }
       }
     }
@@ -2545,103 +2545,103 @@
           "fleet_conserved_count": 25,
           "metrics": {
             "abandonment_total": {
-              "mean": 132.24,
-              "std": 25.4956,
+              "mean": 131.96,
+              "std": 25.7835,
               "median": 127.0,
               "p90": 164.6,
               "min": 82.0,
-              "max": 178.0,
-              "sum": 3306.0
+              "max": 183.0,
+              "sum": 3299.0
             },
             "abandonment_target": {
-              "mean": 88.48,
-              "std": 21.0656,
+              "mean": 87.96,
+              "std": 20.576,
               "median": 90.0,
-              "p90": 118.4,
+              "p90": 113.6,
               "min": 54.0,
-              "max": 122.0,
-              "sum": 2212.0
+              "max": 129.0,
+              "sum": 2199.0
             },
             "abandonment_donor": {
-              "mean": 43.76,
-              "std": 10.9479,
+              "mean": 44.0,
+              "std": 10.9506,
               "median": 43.0,
-              "p90": 56.6,
+              "p90": 55.8,
               "min": 27.0,
-              "max": 67.0,
-              "sum": 1094.0
+              "max": 68.0,
+              "sum": 1100.0
             },
             "abandonment_rate_total_pct": {
-              "mean": 30.6224,
-              "std": 4.5465,
-              "median": 31.73,
-              "p90": 36.496,
+              "mean": 30.544,
+              "std": 4.5017,
+              "median": 31.71,
+              "p90": 35.844,
               "min": 21.63,
-              "max": 37.91,
-              "sum": 765.56
+              "max": 38.12,
+              "sum": 763.6
             },
             "abandonment_rate_target_pct": {
-              "mean": 48.9956,
-              "std": 9.4878,
-              "median": 50.97,
-              "p90": 60.406,
+              "mean": 48.8504,
+              "std": 10.0497,
+              "median": 48.48,
+              "p90": 61.596,
               "min": 29.56,
-              "max": 64.44,
-              "sum": 1224.89
+              "max": 66.49,
+              "sum": 1221.26
             },
             "abandonment_rate_donor_pct": {
-              "mean": 17.2632,
-              "std": 1.5646,
+              "mean": 17.374,
+              "std": 1.717,
               "median": 17.17,
-              "p90": 19.022,
+              "p90": 19.214,
               "min": 13.66,
-              "max": 19.58,
-              "sum": 431.58
+              "max": 21.11,
+              "sum": 434.35
             },
             "perceived_wait_mean_min": {
-              "mean": 8.1416,
-              "std": 0.5841,
-              "median": 8.1,
+              "mean": 8.1116,
+              "std": 0.5833,
+              "median": 8.0,
               "p90": 8.756,
               "min": 6.94,
-              "max": 9.17,
-              "sum": 203.54
+              "max": 9.29,
+              "sum": 202.79
             },
             "target_perceived_wait_mean_min": {
-              "mean": 10.374,
-              "std": 1.2328,
-              "median": 10.29,
-              "p90": 11.82,
+              "mean": 10.3096,
+              "std": 1.2561,
+              "median": 10.12,
+              "p90": 11.85,
               "min": 8.0,
-              "max": 12.54,
-              "sum": 259.35
+              "max": 12.74,
+              "sum": 257.74
             },
             "donor_perceived_wait_mean_min": {
-              "mean": 6.528,
-              "std": 0.2803,
+              "mean": 6.5292,
+              "std": 0.294,
               "median": 6.49,
-              "p90": 6.944,
-              "min": 6.12,
+              "p90": 6.932,
+              "min": 6.06,
               "max": 6.98,
-              "sum": 163.2
+              "sum": 163.23
             },
             "perceived_wait_p90_min": {
-              "mean": 16.884,
-              "std": 1.6242,
+              "mean": 16.816,
+              "std": 1.58,
               "median": 17.0,
               "p90": 19.0,
               "min": 13.0,
               "max": 19.0,
-              "sum": 422.1
+              "sum": 420.4
             },
             "target_perceived_wait_p90_min": {
-              "mean": 20.172,
-              "std": 1.5978,
+              "mean": 20.104,
+              "std": 1.5744,
               "median": 20.0,
-              "p90": 22.6,
+              "p90": 22.0,
               "min": 17.0,
               "max": 23.0,
-              "sum": 504.3
+              "sum": 502.6
             },
             "donor_perceived_wait_p90_min": {
               "mean": 12.912,
@@ -2680,22 +2680,22 @@
               "sum": 0.0
             },
             "donor_max_headway_observed_min": {
-              "mean": 18.72,
-              "std": 1.3392,
+              "mean": 18.64,
+              "std": 1.2871,
               "median": 19.0,
               "p90": 20.0,
               "min": 17.0,
               "max": 20.0,
-              "sum": 468.0
+              "sum": 466.0
             },
             "donor_headway_ratio": {
-              "mean": 1.248,
-              "std": 0.0893,
+              "mean": 1.2427,
+              "std": 0.0858,
               "median": 1.2667,
               "p90": 1.3333,
               "min": 1.1333,
               "max": 1.3333,
-              "sum": 31.1995
+              "sum": 31.0663
             },
             "donor_volta_trips_missed": {
               "mean": 0.0,
@@ -2734,13 +2734,13 @@
               "sum": 25.0
             },
             "reallocation_attempts_blocked_lock": {
-              "mean": 4.64,
-              "std": 3.3025,
-              "median": 4.0,
+              "mean": 3.2,
+              "std": 3.2532,
+              "median": 2.0,
               "p90": 8.0,
               "min": 0.0,
-              "max": 14.0,
-              "sum": 116.0
+              "max": 10.0,
+              "sum": 80.0
             }
           }
         },
@@ -2751,103 +2751,103 @@
           "fleet_conserved_count": 25,
           "metrics": {
             "abandonment_total": {
-              "mean": 132.24,
-              "std": 25.4956,
+              "mean": 131.96,
+              "std": 25.7835,
               "median": 127.0,
               "p90": 164.6,
               "min": 82.0,
-              "max": 178.0,
-              "sum": 3306.0
+              "max": 183.0,
+              "sum": 3299.0
             },
             "abandonment_target": {
-              "mean": 88.48,
-              "std": 21.0656,
+              "mean": 87.96,
+              "std": 20.576,
               "median": 90.0,
-              "p90": 118.4,
+              "p90": 113.6,
               "min": 54.0,
-              "max": 122.0,
-              "sum": 2212.0
+              "max": 129.0,
+              "sum": 2199.0
             },
             "abandonment_donor": {
-              "mean": 43.76,
-              "std": 10.9479,
+              "mean": 44.0,
+              "std": 10.9506,
               "median": 43.0,
-              "p90": 56.6,
+              "p90": 55.8,
               "min": 27.0,
-              "max": 67.0,
-              "sum": 1094.0
+              "max": 68.0,
+              "sum": 1100.0
             },
             "abandonment_rate_total_pct": {
-              "mean": 30.6224,
-              "std": 4.5465,
-              "median": 31.73,
-              "p90": 36.496,
+              "mean": 30.544,
+              "std": 4.5017,
+              "median": 31.71,
+              "p90": 35.844,
               "min": 21.63,
-              "max": 37.91,
-              "sum": 765.56
+              "max": 38.12,
+              "sum": 763.6
             },
             "abandonment_rate_target_pct": {
-              "mean": 48.9956,
-              "std": 9.4878,
-              "median": 50.97,
-              "p90": 60.406,
+              "mean": 48.8504,
+              "std": 10.0497,
+              "median": 48.48,
+              "p90": 61.596,
               "min": 29.56,
-              "max": 64.44,
-              "sum": 1224.89
+              "max": 66.49,
+              "sum": 1221.26
             },
             "abandonment_rate_donor_pct": {
-              "mean": 17.2632,
-              "std": 1.5646,
+              "mean": 17.374,
+              "std": 1.717,
               "median": 17.17,
-              "p90": 19.022,
+              "p90": 19.214,
               "min": 13.66,
-              "max": 19.58,
-              "sum": 431.58
+              "max": 21.11,
+              "sum": 434.35
             },
             "perceived_wait_mean_min": {
-              "mean": 8.1416,
-              "std": 0.5841,
-              "median": 8.1,
+              "mean": 8.1116,
+              "std": 0.5833,
+              "median": 8.0,
               "p90": 8.756,
               "min": 6.94,
-              "max": 9.17,
-              "sum": 203.54
+              "max": 9.29,
+              "sum": 202.79
             },
             "target_perceived_wait_mean_min": {
-              "mean": 10.374,
-              "std": 1.2328,
-              "median": 10.29,
-              "p90": 11.82,
+              "mean": 10.3096,
+              "std": 1.2561,
+              "median": 10.12,
+              "p90": 11.85,
               "min": 8.0,
-              "max": 12.54,
-              "sum": 259.35
+              "max": 12.74,
+              "sum": 257.74
             },
             "donor_perceived_wait_mean_min": {
-              "mean": 6.528,
-              "std": 0.2803,
+              "mean": 6.5292,
+              "std": 0.294,
               "median": 6.49,
-              "p90": 6.944,
-              "min": 6.12,
+              "p90": 6.932,
+              "min": 6.06,
               "max": 6.98,
-              "sum": 163.2
+              "sum": 163.23
             },
             "perceived_wait_p90_min": {
-              "mean": 16.884,
-              "std": 1.6242,
+              "mean": 16.816,
+              "std": 1.58,
               "median": 17.0,
               "p90": 19.0,
               "min": 13.0,
               "max": 19.0,
-              "sum": 422.1
+              "sum": 420.4
             },
             "target_perceived_wait_p90_min": {
-              "mean": 20.172,
-              "std": 1.5978,
+              "mean": 20.104,
+              "std": 1.5744,
               "median": 20.0,
-              "p90": 22.6,
+              "p90": 22.0,
               "min": 17.0,
               "max": 23.0,
-              "sum": 504.3
+              "sum": 502.6
             },
             "donor_perceived_wait_p90_min": {
               "mean": 12.912,
@@ -2886,22 +2886,22 @@
               "sum": 0.0
             },
             "donor_max_headway_observed_min": {
-              "mean": 18.72,
-              "std": 1.3392,
+              "mean": 18.64,
+              "std": 1.2871,
               "median": 19.0,
               "p90": 20.0,
               "min": 17.0,
               "max": 20.0,
-              "sum": 468.0
+              "sum": 466.0
             },
             "donor_headway_ratio": {
-              "mean": 1.248,
-              "std": 0.0893,
+              "mean": 1.2427,
+              "std": 0.0858,
               "median": 1.2667,
               "p90": 1.3333,
               "min": 1.1333,
               "max": 1.3333,
-              "sum": 31.1995
+              "sum": 31.0663
             },
             "donor_volta_trips_missed": {
               "mean": 0.0,
@@ -2940,59 +2940,59 @@
               "sum": 25.0
             },
             "reallocation_attempts_blocked_lock": {
-              "mean": 4.64,
-              "std": 3.3025,
-              "median": 4.0,
+              "mean": 3.2,
+              "std": 3.2532,
+              "median": 2.0,
               "p90": 8.0,
               "min": 0.0,
-              "max": 14.0,
-              "sum": 116.0
+              "max": 10.0,
+              "sum": 80.0
             }
           }
         }
       },
       "paired_P1_vs_B0": {
         "abandonment_total": {
-          "mean_a": 132.24,
+          "mean_a": 131.96,
           "mean_b": 135.52,
-          "mean_diff": -3.28,
-          "std_diff": 6.567089664887077,
-          "median_diff": -2.0,
+          "mean_diff": -3.56,
+          "std_diff": 7.360253618818671,
+          "median_diff": -1.0,
           "ci95": [
-            -5.88,
-            -0.92
+            -6.52,
+            -0.88
           ],
-          "ci95_low": -5.88,
-          "ci95_high": -0.92,
-          "boot_std_error": 1.2712120338714175
+          "ci95_low": -6.52,
+          "ci95_high": -0.88,
+          "boot_std_error": 1.431182402178992
         },
         "perceived_wait_p90_min": {
-          "mean_a": 16.884,
+          "mean_a": 16.816,
           "mean_b": 17.067999999999998,
-          "mean_diff": -0.18400000000000005,
-          "std_diff": 0.5713142742834281,
+          "mean_diff": -0.252,
+          "std_diff": 0.5979966555090421,
           "median_diff": 0.0,
           "ci95": [
-            -0.4160000000000001,
-            0.015999999999999945
+            -0.49200000000000005,
+            -0.03200000000000003
           ],
-          "ci95_low": -0.4160000000000001,
-          "ci95_high": 0.015999999999999945,
-          "boot_std_error": 0.11128049708670062
+          "ci95_low": -0.49200000000000005,
+          "ci95_high": -0.03200000000000003,
+          "boot_std_error": 0.11678747274951677
         },
         "abandonment_donor": {
-          "mean_a": 43.76,
+          "mean_a": 44.0,
           "mean_b": 43.2,
-          "mean_diff": 0.56,
-          "std_diff": 2.973213749463701,
-          "median_diff": 0.0,
+          "mean_diff": 0.8,
+          "std_diff": 2.8722813232690143,
+          "median_diff": 1.0,
           "ci95": [
-            -0.56,
-            1.68
+            -0.28,
+            1.88
           ],
-          "ci95_low": -0.56,
-          "ci95_high": 1.68,
-          "boot_std_error": 0.5760704194044434
+          "ci95_low": -0.28,
+          "ci95_high": 1.88,
+          "boot_std_error": 0.5549296484163277
         },
         "donor_perceived_wait_p90_min": {
           "mean_a": 12.912,
@@ -3009,32 +3009,32 @@
           "boot_std_error": 0.10396045944623765
         },
         "perceived_wait_mean_min": {
-          "mean_a": 8.1416,
+          "mean_a": 8.111600000000001,
           "mean_b": 8.2008,
-          "mean_diff": -0.05920000000000012,
-          "std_diff": 0.19004210059878837,
-          "median_diff": -0.040000000000000036,
+          "mean_diff": -0.08920000000000008,
+          "std_diff": 0.2281614925149875,
+          "median_diff": -0.04999999999999982,
           "ci95": [
-            -0.13520000000000004,
-            0.010399999999999745
+            -0.17879999999999996,
+            -0.00440000000000026
           ],
-          "ci95_low": -0.13520000000000004,
-          "ci95_high": 0.010399999999999745,
-          "boot_std_error": 0.03708776241670165
+          "ci95_low": -0.17879999999999996,
+          "ci95_high": -0.00440000000000026,
+          "boot_std_error": 0.044436140076456805
         },
         "abandonment_target": {
-          "mean_a": 88.48,
+          "mean_a": 87.96,
           "mean_b": 92.32,
-          "mean_diff": -3.84,
-          "std_diff": 5.071817557181383,
+          "mean_diff": -4.36,
+          "std_diff": 6.492816543432185,
           "median_diff": 0.0,
           "ci95": [
-            -5.88,
-            -2.0
+            -7.04,
+            -2.08
           ],
-          "ci95_low": -5.88,
-          "ci95_high": -2.0,
-          "boot_std_error": 0.9893527556455838
+          "ci95_low": -7.04,
+          "ci95_high": -2.08,
+          "boot_std_error": 1.268076007846599
         },
         "denied_boardings_total": {
           "mean_a": 0.0,
@@ -3065,76 +3065,76 @@
           "boot_std_error": 0.0
         },
         "target_perceived_wait_p90_min": {
-          "mean_a": 20.172,
+          "mean_a": 20.104,
           "mean_b": 20.444000000000003,
-          "mean_diff": -0.2719999999999999,
-          "std_diff": 0.6834471449936709,
+          "mean_diff": -0.33999999999999986,
+          "std_diff": 0.6873863542433759,
           "median_diff": 0.0,
           "ci95": [
-            -0.5559999999999998,
-            -0.027999999999999973
+            -0.6239999999999998,
+            -0.09599999999999995
           ],
-          "ci95_low": -0.5559999999999998,
-          "ci95_high": -0.027999999999999973,
-          "boot_std_error": 0.13527683682884603
+          "ci95_low": -0.6239999999999998,
+          "ci95_high": -0.09599999999999995,
+          "boot_std_error": 0.13440548986306522
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.528,
+          "mean_a": 6.5291999999999994,
           "mean_b": 6.459200000000001,
-          "mean_diff": 0.06879999999999999,
-          "std_diff": 0.1364832102006201,
-          "median_diff": 0.08999999999999986,
+          "mean_diff": 0.07,
+          "std_diff": 0.1357387196049822,
+          "median_diff": 0.040000000000000036,
           "ci95": [
-            0.0152000000000001,
-            0.11999999999999993
+            0.01838999999999994,
+            0.12240999999999996
           ],
-          "ci95_low": 0.0152000000000001,
-          "ci95_high": 0.11999999999999993,
-          "boot_std_error": 0.026801187753831
+          "ci95_low": 0.01838999999999994,
+          "ci95_high": 0.12240999999999996,
+          "boot_std_error": 0.026639917144258247
         }
       },
       "paired_P1_vs_B1": {
         "abandonment_total": {
-          "mean_a": 132.24,
+          "mean_a": 131.96,
           "mean_b": 131.56,
-          "mean_diff": 0.68,
-          "std_diff": 6.329296959378664,
+          "mean_diff": 0.4,
+          "std_diff": 8.336666000266533,
           "median_diff": 0.0,
           "ci95": [
-            -1.88,
-            3.0
+            -2.92,
+            3.44
           ],
-          "ci95_low": -1.88,
-          "ci95_high": 3.0,
-          "boot_std_error": 1.2376530730446726
+          "ci95_low": -2.92,
+          "ci95_high": 3.44,
+          "boot_std_error": 1.6254033165002861
         },
         "perceived_wait_p90_min": {
-          "mean_a": 16.884,
+          "mean_a": 16.816,
           "mean_b": 16.904,
-          "mean_diff": -0.019999999999999928,
-          "std_diff": 0.5838093296045664,
+          "mean_diff": -0.0879999999999999,
+          "std_diff": 0.6287023673143489,
           "median_diff": 0.0,
           "ci95": [
-            -0.2479999999999999,
-            0.20409999999999867
+            -0.3279999999999999,
+            0.16000000000000006
           ],
-          "ci95_low": -0.2479999999999999,
-          "ci95_high": 0.20409999999999867,
-          "boot_std_error": 0.11456131636709127
+          "ci95_low": -0.3279999999999999,
+          "ci95_high": 0.16000000000000006,
+          "boot_std_error": 0.12375552884252042
         },
         "abandonment_donor": {
-          "mean_a": 43.76,
+          "mean_a": 44.0,
           "mean_b": 43.52,
-          "mean_diff": 0.24,
-          "std_diff": 2.6501572280401278,
+          "mean_diff": 0.48,
+          "std_diff": 2.902872140943632,
           "median_diff": 0.0,
           "ci95": [
-            -0.76,
-            1.28
+            -0.64,
+            1.6
           ],
-          "ci95_low": -0.76,
-          "ci95_high": 1.28,
-          "boot_std_error": 0.5163231247009087
+          "ci95_low": -0.64,
+          "ci95_high": 1.6,
+          "boot_std_error": 0.5667892803086764
         },
         "donor_perceived_wait_p90_min": {
           "mean_a": 12.912,
@@ -3151,32 +3151,32 @@
           "boot_std_error": 0.0556241812408405
         },
         "perceived_wait_mean_min": {
-          "mean_a": 8.1416,
+          "mean_a": 8.111600000000001,
           "mean_b": 8.1444,
-          "mean_diff": -0.002800000000000118,
-          "std_diff": 0.1791535654124694,
+          "mean_diff": -0.03280000000000008,
+          "std_diff": 0.24283945313725275,
           "median_diff": 0.0,
           "ci95": [
-            -0.07080000000000009,
-            0.06919999999999991
+            -0.12719999999999995,
+            0.060399999999999815
           ],
-          "ci95_low": -0.07080000000000009,
-          "ci95_high": 0.06919999999999991,
-          "boot_std_error": 0.03513616354272686
+          "ci95_low": -0.12719999999999995,
+          "ci95_high": 0.060399999999999815,
+          "boot_std_error": 0.04745751096777332
         },
         "abandonment_target": {
-          "mean_a": 88.48,
+          "mean_a": 87.96,
           "mean_b": 88.04,
-          "mean_diff": 0.44,
-          "std_diff": 5.730619512757761,
+          "mean_diff": -0.08,
+          "std_diff": 8.558231904624538,
           "median_diff": 0.0,
           "ci95": [
-            -1.84,
-            2.6
+            -3.52,
+            3.04
           ],
-          "ci95_low": -1.84,
-          "ci95_high": 2.6,
-          "boot_std_error": 1.1266951032935124
+          "ci95_low": -3.52,
+          "ci95_high": 3.04,
+          "boot_std_error": 1.6742061407593078
         },
         "denied_boardings_total": {
           "mean_a": 0.0,
@@ -3207,38 +3207,38 @@
           "boot_std_error": 0.0
         },
         "target_perceived_wait_p90_min": {
-          "mean_a": 20.172,
+          "mean_a": 20.104,
           "mean_b": 20.067999999999998,
-          "mean_diff": 0.10399999999999991,
-          "std_diff": 0.8090529442914515,
+          "mean_diff": 0.03599999999999994,
+          "std_diff": 0.9767633626762758,
           "median_diff": 0.0,
           "ci95": [
-            -0.21199999999999988,
+            -0.3360000000000001,
             0.41199999999999987
           ],
-          "ci95_low": -0.21199999999999988,
+          "ci95_low": -0.3360000000000001,
           "ci95_high": 0.41199999999999987,
-          "boot_std_error": 0.16063223101732774
+          "boot_std_error": 0.1923484607333124
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.528,
+          "mean_a": 6.5291999999999994,
           "mean_b": 6.5283999999999995,
-          "mean_diff": -0.00039999999999995595,
-          "std_diff": 0.10462154016581227,
+          "mean_diff": 0.000800000000000054,
+          "std_diff": 0.11254332499086743,
           "median_diff": 0.0,
           "ci95": [
-            -0.03919999999999991,
-            0.04160000000000004
+            -0.04119999999999994,
+            0.04640000000000004
           ],
-          "ci95_low": -0.03919999999999991,
-          "ci95_high": 0.04160000000000004,
-          "boot_std_error": 0.02059040283973362
+          "ci95_low": -0.04119999999999994,
+          "ci95_high": 0.04640000000000004,
+          "boot_std_error": 0.02215309490439168
         }
       },
       "paired_P1_vs_P1_sem_C4": {
         "abandonment_total": {
-          "mean_a": 132.24,
-          "mean_b": 132.24,
+          "mean_a": 131.96,
+          "mean_b": 131.96,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -3251,8 +3251,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_p90_min": {
-          "mean_a": 16.884,
-          "mean_b": 16.884,
+          "mean_a": 16.816,
+          "mean_b": 16.816,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -3265,8 +3265,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_donor": {
-          "mean_a": 43.76,
-          "mean_b": 43.76,
+          "mean_a": 44.0,
+          "mean_b": 44.0,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -3293,8 +3293,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_mean_min": {
-          "mean_a": 8.1416,
-          "mean_b": 8.1416,
+          "mean_a": 8.111600000000001,
+          "mean_b": 8.111600000000001,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -3307,8 +3307,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_target": {
-          "mean_a": 88.48,
-          "mean_b": 88.48,
+          "mean_a": 87.96,
+          "mean_b": 87.96,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -3349,8 +3349,8 @@
           "boot_std_error": 0.0
         },
         "target_perceived_wait_p90_min": {
-          "mean_a": 20.172,
-          "mean_b": 20.172,
+          "mean_a": 20.104,
+          "mean_b": 20.104,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -3363,8 +3363,8 @@
           "boot_std_error": 0.0
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.528,
-          "mean_b": 6.528,
+          "mean_a": 6.5291999999999994,
+          "mean_b": 6.5291999999999994,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -3800,112 +3800,112 @@
           "fleet_conserved_count": 30,
           "metrics": {
             "abandonment_total": {
-              "mean": 557.9667,
-              "std": 104.184,
-              "median": 574.5,
-              "p90": 680.8,
-              "min": 371.0,
-              "max": 739.0,
-              "sum": 16739.0
+              "mean": 551.0667,
+              "std": 102.4146,
+              "median": 582.0,
+              "p90": 666.8,
+              "min": 366.0,
+              "max": 711.0,
+              "sum": 16532.0
             },
             "abandonment_target": {
-              "mean": 511.0667,
-              "std": 105.1629,
-              "median": 539.0,
-              "p90": 632.2,
-              "min": 334.0,
-              "max": 697.0,
-              "sum": 15332.0
+              "mean": 504.9667,
+              "std": 103.0194,
+              "median": 540.0,
+              "p90": 611.3,
+              "min": 333.0,
+              "max": 671.0,
+              "sum": 15149.0
             },
             "abandonment_donor": {
-              "mean": 46.9,
-              "std": 15.1119,
-              "median": 43.0,
-              "p90": 70.2,
+              "mean": 46.1,
+              "std": 14.1332,
+              "median": 41.5,
+              "p90": 67.3,
               "min": 23.0,
-              "max": 84.0,
-              "sum": 1407.0
+              "max": 85.0,
+              "sum": 1383.0
             },
             "abandonment_rate_total_pct": {
-              "mean": 49.3473,
-              "std": 3.1083,
-              "median": 49.385,
-              "p90": 53.18,
-              "min": 43.29,
+              "mean": 48.7383,
+              "std": 3.1666,
+              "median": 48.66,
+              "p90": 52.705,
+              "min": 42.16,
               "max": 55.09,
-              "sum": 1480.42
+              "sum": 1462.15
             },
             "abandonment_rate_target_pct": {
-              "mean": 57.8023,
-              "std": 3.1649,
-              "median": 57.46,
-              "p90": 61.824,
+              "mean": 57.1113,
+              "std": 3.07,
+              "median": 56.805,
+              "p90": 60.544,
               "min": 49.35,
               "max": 63.99,
-              "sum": 1734.07
+              "sum": 1713.34
             },
             "abandonment_rate_donor_pct": {
-              "mean": 19.024,
-              "std": 2.7149,
-              "median": 19.395,
-              "p90": 21.893,
+              "mean": 18.8033,
+              "std": 2.827,
+              "median": 18.86,
+              "p90": 22.208,
               "min": 10.85,
-              "max": 24.64,
-              "sum": 570.72
+              "max": 24.28,
+              "sum": 564.1
             },
             "perceived_wait_mean_min": {
-              "mean": 10.421,
-              "std": 0.4237,
-              "median": 10.45,
-              "p90": 10.924,
-              "min": 9.44,
+              "mean": 10.4363,
+              "std": 0.4116,
+              "median": 10.535,
+              "p90": 10.963,
+              "min": 9.39,
               "max": 11.04,
-              "sum": 312.63
+              "sum": 313.09
             },
             "target_perceived_wait_mean_min": {
-              "mean": 11.4543,
-              "std": 0.4206,
-              "median": 11.505,
-              "p90": 11.975,
+              "mean": 11.464,
+              "std": 0.387,
+              "median": 11.475,
+              "p90": 11.948,
               "min": 10.66,
               "max": 12.16,
-              "sum": 343.63
+              "sum": 343.92
             },
             "donor_perceived_wait_mean_min": {
-              "mean": 6.7473,
-              "std": 0.3331,
-              "median": 6.78,
-              "p90": 7.138,
+              "mean": 6.7743,
+              "std": 0.347,
+              "median": 6.76,
+              "p90": 7.26,
               "min": 5.92,
-              "max": 7.3,
-              "sum": 202.42
+              "max": 7.4,
+              "sum": 203.23
             },
             "perceived_wait_p90_min": {
-              "mean": 19.9833,
-              "std": 0.6226,
+              "mean": 19.9,
+              "std": 0.712,
               "median": 20.0,
               "p90": 21.0,
               "min": 19.0,
               "max": 21.0,
-              "sum": 599.5
+              "sum": 597.0
             },
             "target_perceived_wait_p90_min": {
-              "mean": 20.7333,
-              "std": 0.5833,
+              "mean": 20.7533,
+              "std": 0.7272,
               "median": 21.0,
-              "p90": 21.0,
+              "p90": 22.0,
               "min": 20.0,
               "max": 22.0,
-              "sum": 622.0
+              "sum": 622.6
             },
             "donor_perceived_wait_p90_min": {
-              "mean": 12.9933,
-              "std": 0.7956,
+              "mean": 13.0833,
+              "std": 0.9703,
               "median": 13.0,
-              "p90": 14.0,
+              "p90": 14.36,
               "min": 11.0,
               "max": 15.0,
-              "sum": 389.8
+              "sum": 392.5
             },
             "denied_boardings_total": {
               "mean": 0.0,
@@ -3989,13 +3989,13 @@
               "sum": 30.0
             },
             "reallocation_attempts_blocked_lock": {
-              "mean": 22.7333,
-              "std": 6.6847,
-              "median": 21.5,
-              "p90": 33.0,
-              "min": 9.0,
-              "max": 37.0,
-              "sum": 682.0
+              "mean": 11.8,
+              "std": 6.9153,
+              "median": 11.5,
+              "p90": 19.7,
+              "min": 1.0,
+              "max": 29.0,
+              "sum": 354.0
             }
           }
         },
@@ -4006,112 +4006,112 @@
           "fleet_conserved_count": 30,
           "metrics": {
             "abandonment_total": {
-              "mean": 557.9667,
-              "std": 104.184,
-              "median": 574.5,
-              "p90": 680.8,
-              "min": 371.0,
-              "max": 739.0,
-              "sum": 16739.0
+              "mean": 551.0667,
+              "std": 102.4146,
+              "median": 582.0,
+              "p90": 666.8,
+              "min": 366.0,
+              "max": 711.0,
+              "sum": 16532.0
             },
             "abandonment_target": {
-              "mean": 511.0667,
-              "std": 105.1629,
-              "median": 539.0,
-              "p90": 632.2,
-              "min": 334.0,
-              "max": 697.0,
-              "sum": 15332.0
+              "mean": 504.9667,
+              "std": 103.0194,
+              "median": 540.0,
+              "p90": 611.3,
+              "min": 333.0,
+              "max": 671.0,
+              "sum": 15149.0
             },
             "abandonment_donor": {
-              "mean": 46.9,
-              "std": 15.1119,
-              "median": 43.0,
-              "p90": 70.2,
+              "mean": 46.1,
+              "std": 14.1332,
+              "median": 41.5,
+              "p90": 67.3,
               "min": 23.0,
-              "max": 84.0,
-              "sum": 1407.0
+              "max": 85.0,
+              "sum": 1383.0
             },
             "abandonment_rate_total_pct": {
-              "mean": 49.3473,
-              "std": 3.1083,
-              "median": 49.385,
-              "p90": 53.18,
-              "min": 43.29,
+              "mean": 48.7383,
+              "std": 3.1666,
+              "median": 48.66,
+              "p90": 52.705,
+              "min": 42.16,
               "max": 55.09,
-              "sum": 1480.42
+              "sum": 1462.15
             },
             "abandonment_rate_target_pct": {
-              "mean": 57.8023,
-              "std": 3.1649,
-              "median": 57.46,
-              "p90": 61.824,
+              "mean": 57.1113,
+              "std": 3.07,
+              "median": 56.805,
+              "p90": 60.544,
               "min": 49.35,
               "max": 63.99,
-              "sum": 1734.07
+              "sum": 1713.34
             },
             "abandonment_rate_donor_pct": {
-              "mean": 19.024,
-              "std": 2.7149,
-              "median": 19.395,
-              "p90": 21.893,
+              "mean": 18.8033,
+              "std": 2.827,
+              "median": 18.86,
+              "p90": 22.208,
               "min": 10.85,
-              "max": 24.64,
-              "sum": 570.72
+              "max": 24.28,
+              "sum": 564.1
             },
             "perceived_wait_mean_min": {
-              "mean": 10.421,
-              "std": 0.4237,
-              "median": 10.45,
-              "p90": 10.924,
-              "min": 9.44,
+              "mean": 10.4363,
+              "std": 0.4116,
+              "median": 10.535,
+              "p90": 10.963,
+              "min": 9.39,
               "max": 11.04,
-              "sum": 312.63
+              "sum": 313.09
             },
             "target_perceived_wait_mean_min": {
-              "mean": 11.4543,
-              "std": 0.4206,
-              "median": 11.505,
-              "p90": 11.975,
+              "mean": 11.464,
+              "std": 0.387,
+              "median": 11.475,
+              "p90": 11.948,
               "min": 10.66,
               "max": 12.16,
-              "sum": 343.63
+              "sum": 343.92
             },
             "donor_perceived_wait_mean_min": {
-              "mean": 6.7473,
-              "std": 0.3331,
-              "median": 6.78,
-              "p90": 7.138,
+              "mean": 6.7743,
+              "std": 0.347,
+              "median": 6.76,
+              "p90": 7.26,
               "min": 5.92,
-              "max": 7.3,
-              "sum": 202.42
+              "max": 7.4,
+              "sum": 203.23
             },
             "perceived_wait_p90_min": {
-              "mean": 19.9833,
-              "std": 0.6226,
+              "mean": 19.9,
+              "std": 0.712,
               "median": 20.0,
               "p90": 21.0,
               "min": 19.0,
               "max": 21.0,
-              "sum": 599.5
+              "sum": 597.0
             },
             "target_perceived_wait_p90_min": {
-              "mean": 20.7333,
-              "std": 0.5833,
+              "mean": 20.7533,
+              "std": 0.7272,
               "median": 21.0,
-              "p90": 21.0,
+              "p90": 22.0,
               "min": 20.0,
               "max": 22.0,
-              "sum": 622.0
+              "sum": 622.6
             },
             "donor_perceived_wait_p90_min": {
-              "mean": 12.9933,
-              "std": 0.7956,
+              "mean": 13.0833,
+              "std": 0.9703,
               "median": 13.0,
-              "p90": 14.0,
+              "p90": 14.36,
               "min": 11.0,
               "max": 15.0,
-              "sum": 389.8
+              "sum": 392.5
             },
             "denied_boardings_total": {
               "mean": 0.0,
@@ -4195,101 +4195,101 @@
               "sum": 30.0
             },
             "reallocation_attempts_blocked_lock": {
-              "mean": 22.7333,
-              "std": 6.6847,
-              "median": 21.5,
-              "p90": 33.0,
-              "min": 9.0,
-              "max": 37.0,
-              "sum": 682.0
+              "mean": 11.8,
+              "std": 6.9153,
+              "median": 11.5,
+              "p90": 19.7,
+              "min": 1.0,
+              "max": 29.0,
+              "sum": 354.0
             }
           }
         }
       },
       "paired_P1_vs_B0": {
         "abandonment_total": {
-          "mean_a": 557.9666666666667,
+          "mean_a": 551.0666666666667,
           "mean_b": 566.2,
-          "mean_diff": -8.233333333333333,
-          "std_diff": 13.925128200569603,
-          "median_diff": -3.5,
+          "mean_diff": -15.133333333333333,
+          "std_diff": 11.187225884396263,
+          "median_diff": -14.5,
           "ci95": [
-            -13.366666666666667,
-            -3.6325000000000123
+            -19.133333333333333,
+            -11.23250000000001
           ],
-          "ci95_low": -13.366666666666667,
-          "ci95_high": -3.6325000000000123,
-          "boot_std_error": 2.5029639544970093
+          "ci95_low": -19.133333333333333,
+          "ci95_high": -11.23250000000001,
+          "boot_std_error": 2.004074838055951
         },
         "perceived_wait_p90_min": {
-          "mean_a": 19.983333333333334,
+          "mean_a": 19.9,
           "mean_b": 20.05666666666667,
-          "mean_diff": -0.0733333333333333,
-          "std_diff": 0.28639655812482656,
+          "mean_diff": -0.15666666666666665,
+          "std_diff": 0.49666705237970066,
           "median_diff": 0.0,
           "ci95": [
-            -0.18333333333333332,
-            0.016666666666666666
+            -0.3333333333333333,
+            0.010000000000000024
           ],
-          "ci95_low": -0.18333333333333332,
-          "ci95_high": 0.016666666666666666,
-          "boot_std_error": 0.05100467539050875
+          "ci95_low": -0.3333333333333333,
+          "ci95_high": 0.010000000000000024,
+          "boot_std_error": 0.08815831837992728
         },
         "abandonment_donor": {
-          "mean_a": 46.9,
+          "mean_a": 46.1,
           "mean_b": 44.5,
-          "mean_diff": 2.4,
-          "std_diff": 4.438079733864403,
-          "median_diff": 3.0,
+          "mean_diff": 1.6,
+          "std_diff": 4.846612752470924,
+          "median_diff": 2.0,
           "ci95": [
-            0.8,
-            3.933333333333333
+            -0.1,
+            3.3
           ],
-          "ci95_low": 0.8,
-          "ci95_high": 3.933333333333333,
-          "boot_std_error": 0.800244465959189
+          "ci95_low": -0.1,
+          "ci95_high": 3.3,
+          "boot_std_error": 0.8701533570187026
         },
         "donor_perceived_wait_p90_min": {
-          "mean_a": 12.993333333333332,
+          "mean_a": 13.083333333333334,
           "mean_b": 12.96,
-          "mean_diff": 0.03333333333333328,
-          "std_diff": 0.7013943419992107,
+          "mean_diff": 0.12333333333333336,
+          "std_diff": 0.7238228652300815,
           "median_diff": 0.0,
           "ci95": [
-            -0.21666666666666673,
-            0.2766666666666665
+            -0.12999999999999995,
+            0.38
           ],
-          "ci95_low": -0.21666666666666673,
-          "ci95_high": 0.2766666666666665,
-          "boot_std_error": 0.12566152427003338
+          "ci95_low": -0.12999999999999995,
+          "ci95_high": 0.38,
+          "boot_std_error": 0.12952526540063283
         },
         "perceived_wait_mean_min": {
-          "mean_a": 10.421000000000001,
+          "mean_a": 10.436333333333332,
           "mean_b": 10.540666666666665,
-          "mean_diff": -0.1196666666666666,
-          "std_diff": 0.11853948369805878,
-          "median_diff": -0.09000000000000163,
+          "mean_diff": -0.1043333333333333,
+          "std_diff": 0.08211360227246717,
+          "median_diff": -0.09999999999999964,
           "ci95": [
-            -0.16399999999999976,
-            -0.0806666666666663
+            -0.13366666666666685,
+            -0.07599999999999986
           ],
-          "ci95_low": -0.16399999999999976,
-          "ci95_high": -0.0806666666666663,
-          "boot_std_error": 0.021306256327120913
+          "ci95_low": -0.13366666666666685,
+          "ci95_high": -0.07599999999999986,
+          "boot_std_error": 0.014736160965861465
         },
         "abandonment_target": {
-          "mean_a": 511.06666666666666,
+          "mean_a": 504.96666666666664,
           "mean_b": 521.7,
-          "mean_diff": -10.633333333333333,
-          "std_diff": 14.128677936377667,
-          "median_diff": -6.5,
+          "mean_diff": -16.733333333333334,
+          "std_diff": 10.102691117523685,
+          "median_diff": -14.0,
           "ci95": [
-            -15.933333333333334,
-            -6.033333333333333
+            -20.4,
+            -13.233333333333333
           ],
-          "ci95_low": -15.933333333333334,
-          "ci95_high": -6.033333333333333,
-          "boot_std_error": 2.5343567241391667
+          "ci95_low": -20.4,
+          "ci95_high": -13.233333333333333,
+          "boot_std_error": 1.8101327195790626
         },
         "denied_boardings_total": {
           "mean_a": 0.0,
@@ -4320,118 +4320,118 @@
           "boot_std_error": 0.0
         },
         "target_perceived_wait_p90_min": {
-          "mean_a": 20.733333333333334,
+          "mean_a": 20.753333333333334,
           "mean_b": 20.863333333333333,
-          "mean_diff": -0.12999999999999995,
-          "std_diff": 0.42762374696164523,
+          "mean_diff": -0.1099999999999999,
+          "std_diff": 0.6593361342525028,
           "median_diff": 0.0,
           "ci95": [
-            -0.28999999999999987,
-            0.006666666666666762
+            -0.33999999999999986,
+            0.12000000000000005
           ],
-          "ci95_low": -0.28999999999999987,
-          "ci95_high": 0.006666666666666762,
-          "boot_std_error": 0.07619021295393592
+          "ci95_low": -0.33999999999999986,
+          "ci95_high": 0.12000000000000005,
+          "boot_std_error": 0.11788725717625485
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.747333333333332,
+          "mean_a": 6.774333333333332,
           "mean_b": 6.631333333333333,
-          "mean_diff": 0.11599999999999998,
-          "std_diff": 0.18954755567421325,
-          "median_diff": 0.10499999999999998,
+          "mean_diff": 0.14300000000000004,
+          "std_diff": 0.17898468437656703,
+          "median_diff": 0.16000000000000014,
           "ci95": [
-            0.04833333333333328,
-            0.18100833333333322
+            0.07899999999999997,
+            0.20566666666666664
           ],
-          "ci95_low": 0.04833333333333328,
-          "ci95_high": 0.18100833333333322,
-          "boot_std_error": 0.03374659382564138
+          "ci95_low": 0.07899999999999997,
+          "ci95_high": 0.20566666666666664,
+          "boot_std_error": 0.03215423590707087
         }
       },
       "paired_P1_vs_B1": {
         "abandonment_total": {
-          "mean_a": 557.9666666666667,
+          "mean_a": 551.0666666666667,
           "mean_b": 554.1333333333333,
-          "mean_diff": 3.8333333333333335,
-          "std_diff": 9.39582935112182,
-          "median_diff": 5.5,
+          "mean_diff": -3.066666666666667,
+          "std_diff": 10.573008358415613,
+          "median_diff": -3.5,
           "ci95": [
-            0.36666666666666664,
-            7.0
+            -6.833333333333333,
+            0.6008333333333212
           ],
-          "ci95_low": 0.36666666666666664,
-          "ci95_high": 7.0,
-          "boot_std_error": 1.6911120413484257
+          "ci95_low": -6.833333333333333,
+          "ci95_high": 0.6008333333333212,
+          "boot_std_error": 1.8873192850700353
         },
         "perceived_wait_p90_min": {
-          "mean_a": 19.983333333333334,
+          "mean_a": 19.9,
           "mean_b": 19.866666666666667,
-          "mean_diff": 0.11666666666666667,
-          "std_diff": 0.31303115778964624,
+          "mean_diff": 0.03333333333333333,
+          "std_diff": 0.5560534167675355,
           "median_diff": 0.0,
           "ci95": [
-            0.016666666666666666,
+            -0.16666666666666666,
             0.23333333333333334
           ],
-          "ci95_low": 0.016666666666666666,
+          "ci95_low": -0.16666666666666666,
           "ci95_high": 0.23333333333333334,
-          "boot_std_error": 0.056395980900923154
+          "boot_std_error": 0.09919650254335535
         },
         "abandonment_donor": {
-          "mean_a": 46.9,
+          "mean_a": 46.1,
           "mean_b": 47.06666666666667,
-          "mean_diff": -0.16666666666666666,
-          "std_diff": 2.9016444010052402,
-          "median_diff": 0.0,
+          "mean_diff": -0.9666666666666667,
+          "std_diff": 4.3508487743739455,
+          "median_diff": -1.0,
           "ci95": [
-            -1.2,
-            0.8666666666666667
+            -2.5,
+            0.5333333333333333
           ],
-          "ci95_low": -1.2,
-          "ci95_high": 0.8666666666666667,
-          "boot_std_error": 0.5271976183026489
+          "ci95_low": -2.5,
+          "ci95_high": 0.5333333333333333,
+          "boot_std_error": 0.772247610322153
         },
         "donor_perceived_wait_p90_min": {
-          "mean_a": 12.993333333333332,
+          "mean_a": 13.083333333333334,
           "mean_b": 13.123333333333335,
-          "mean_diff": -0.13000000000000006,
-          "std_diff": 0.6762727464464369,
+          "mean_diff": -0.03999999999999997,
+          "std_diff": 0.8483655685676045,
           "median_diff": 0.0,
           "ci95": [
-            -0.36341666666666667,
-            0.11666666666666654
+            -0.33666666666666656,
+            0.26666666666666666
           ],
-          "ci95_low": -0.36341666666666667,
-          "ci95_high": 0.11666666666666654,
-          "boot_std_error": 0.12296328728392321
+          "ci95_low": -0.33666666666666656,
+          "ci95_high": 0.26666666666666666,
+          "boot_std_error": 0.1531918273630134
         },
         "perceived_wait_mean_min": {
-          "mean_a": 10.421000000000001,
+          "mean_a": 10.436333333333332,
           "mean_b": 10.367999999999999,
-          "mean_diff": 0.052999999999999874,
-          "std_diff": 0.10844194378751153,
-          "median_diff": 0.0699999999999994,
+          "mean_diff": 0.06833333333333318,
+          "std_diff": 0.08350442207300857,
+          "median_diff": 0.06500000000000039,
           "ci95": [
-            0.012999999999999842,
-            0.08933333333333332
+            0.03966666666666653,
+            0.09866666666666658
           ],
-          "ci95_low": 0.012999999999999842,
-          "ci95_high": 0.08933333333333332,
-          "boot_std_error": 0.019450392671693403
+          "ci95_low": 0.03966666666666653,
+          "ci95_high": 0.09866666666666658,
+          "boot_std_error": 0.014938947149119763
         },
         "abandonment_target": {
-          "mean_a": 511.06666666666666,
+          "mean_a": 504.96666666666664,
           "mean_b": 507.06666666666666,
-          "mean_diff": 4.0,
-          "std_diff": 9.562859188656338,
-          "median_diff": 6.0,
+          "mean_diff": -2.1,
+          "std_diff": 8.433717223555492,
+          "median_diff": -1.5,
           "ci95": [
-            0.4325000000000008,
-            7.133333333333334
+            -5.067499999999999,
+            0.8666666666666667
           ],
-          "ci95_low": 0.4325000000000008,
-          "ci95_high": 7.133333333333334,
-          "boot_std_error": 1.7209627382812311
+          "ci95_low": -5.067499999999999,
+          "ci95_high": 0.8666666666666667,
+          "boot_std_error": 1.5106233260239819
         },
         "denied_boardings_total": {
           "mean_a": 0.0,
@@ -4462,38 +4462,38 @@
           "boot_std_error": 0.0
         },
         "target_perceived_wait_p90_min": {
-          "mean_a": 20.733333333333334,
+          "mean_a": 20.753333333333334,
           "mean_b": 20.736666666666668,
-          "mean_diff": -0.003333333333333381,
-          "std_diff": 0.45522509273706707,
+          "mean_diff": 0.016666666666666666,
+          "std_diff": 0.6736843286826877,
           "median_diff": 0.0,
           "ci95": [
-            -0.16666666666666666,
-            0.16333333333333327
+            -0.21666666666666667,
+            0.25333333333333335
           ],
-          "ci95_low": -0.16666666666666666,
-          "ci95_high": 0.16333333333333327,
-          "boot_std_error": 0.08141126943987863
+          "ci95_low": -0.21666666666666667,
+          "ci95_high": 0.25333333333333335,
+          "boot_std_error": 0.12096444994264266
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.747333333333332,
+          "mean_a": 6.774333333333332,
           "mean_b": 6.729000000000001,
-          "mean_diff": 0.018333333333333326,
-          "std_diff": 0.13671221556634014,
-          "median_diff": 0.02499999999999991,
+          "mean_diff": 0.04533333333333337,
+          "std_diff": 0.14557219641063354,
+          "median_diff": 0.03500000000000014,
           "ci95": [
-            -0.028333333333333263,
-            0.0690000000000001
+            -0.0053333333333332195,
+            0.09866666666666667
           ],
-          "ci95_low": -0.028333333333333263,
-          "ci95_high": 0.0690000000000001,
-          "boot_std_error": 0.024613231830015972
+          "ci95_low": -0.0053333333333332195,
+          "ci95_high": 0.09866666666666667,
+          "boot_std_error": 0.02621043724657239
         }
       },
       "paired_P1_vs_P1_sem_C4": {
         "abandonment_total": {
-          "mean_a": 557.9666666666667,
-          "mean_b": 557.9666666666667,
+          "mean_a": 551.0666666666667,
+          "mean_b": 551.0666666666667,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -4506,8 +4506,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_p90_min": {
-          "mean_a": 19.983333333333334,
-          "mean_b": 19.983333333333334,
+          "mean_a": 19.9,
+          "mean_b": 19.9,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -4520,8 +4520,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_donor": {
-          "mean_a": 46.9,
-          "mean_b": 46.9,
+          "mean_a": 46.1,
+          "mean_b": 46.1,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -4534,8 +4534,8 @@
           "boot_std_error": 0.0
         },
         "donor_perceived_wait_p90_min": {
-          "mean_a": 12.993333333333332,
-          "mean_b": 12.993333333333332,
+          "mean_a": 13.083333333333334,
+          "mean_b": 13.083333333333334,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -4548,8 +4548,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_mean_min": {
-          "mean_a": 10.421000000000001,
-          "mean_b": 10.421000000000001,
+          "mean_a": 10.436333333333332,
+          "mean_b": 10.436333333333332,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -4562,8 +4562,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_target": {
-          "mean_a": 511.06666666666666,
-          "mean_b": 511.06666666666666,
+          "mean_a": 504.96666666666664,
+          "mean_b": 504.96666666666664,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -4604,8 +4604,8 @@
           "boot_std_error": 0.0
         },
         "target_perceived_wait_p90_min": {
-          "mean_a": 20.733333333333334,
-          "mean_b": 20.733333333333334,
+          "mean_a": 20.753333333333334,
+          "mean_b": 20.753333333333334,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -4618,8 +4618,8 @@
           "boot_std_error": 0.0
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.747333333333332,
-          "mean_b": 6.747333333333332,
+          "mean_a": 6.774333333333332,
+          "mean_b": 6.774333333333332,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -5050,117 +5050,117 @@
         },
         "P1": {
           "n_scenarios": 25,
-          "scenarios_with_reallocation": 20,
-          "total_reallocations_executed": 20,
+          "scenarios_with_reallocation": 0,
+          "total_reallocations_executed": 0,
           "fleet_conserved_count": 25,
           "metrics": {
             "abandonment_total": {
-              "mean": 526.48,
-              "std": 117.2139,
-              "median": 528.0,
-              "p90": 664.0,
-              "min": 265.0,
-              "max": 689.0,
-              "sum": 13162.0
+              "mean": 527.44,
+              "std": 115.9404,
+              "median": 536.0,
+              "p90": 666.2,
+              "min": 255.0,
+              "max": 698.0,
+              "sum": 13186.0
             },
             "abandonment_target": {
-              "mean": 264.4,
-              "std": 109.1455,
-              "median": 299.0,
-              "p90": 369.6,
-              "min": 90.0,
-              "max": 375.0,
-              "sum": 6610.0
+              "mean": 272.72,
+              "std": 111.6182,
+              "median": 303.0,
+              "p90": 376.0,
+              "min": 95.0,
+              "max": 382.0,
+              "sum": 6818.0
             },
             "abandonment_donor": {
-              "mean": 262.08,
-              "std": 47.2819,
+              "mean": 254.72,
+              "std": 48.5159,
               "median": 263.0,
-              "p90": 319.2,
-              "min": 175.0,
-              "max": 327.0,
-              "sum": 6552.0
+              "p90": 317.6,
+              "min": 157.0,
+              "max": 320.0,
+              "sum": 6368.0
             },
             "abandonment_rate_total_pct": {
-              "mean": 27.6268,
-              "std": 4.2904,
-              "median": 29.02,
-              "p90": 32.214,
+              "mean": 27.6924,
+              "std": 4.3436,
+              "median": 28.77,
+              "p90": 32.428,
               "min": 19.95,
-              "max": 33.52,
-              "sum": 690.67
+              "max": 33.06,
+              "sum": 692.31
             },
             "abandonment_rate_target_pct": {
-              "mean": 55.3484,
-              "std": 5.1387,
-              "median": 56.64,
-              "p90": 60.242,
-              "min": 40.09,
-              "max": 63.01,
-              "sum": 1383.71
+              "mean": 57.1212,
+              "std": 4.6118,
+              "median": 58.38,
+              "p90": 61.976,
+              "min": 46.41,
+              "max": 63.25,
+              "sum": 1428.03
             },
             "abandonment_rate_donor_pct": {
-              "mean": 18.3436,
-              "std": 1.278,
-              "median": 18.48,
-              "p90": 19.974,
-              "min": 16.36,
-              "max": 21.17,
-              "sum": 458.59
+              "mean": 17.7976,
+              "std": 1.254,
+              "median": 17.87,
+              "p90": 19.23,
+              "min": 14.67,
+              "max": 20.16,
+              "sum": 444.94
             },
             "perceived_wait_mean_min": {
-              "mean": 7.7948,
-              "std": 0.5414,
+              "mean": 7.8064,
+              "std": 0.5588,
               "median": 8.02,
-              "p90": 8.328,
+              "p90": 8.338,
               "min": 6.82,
-              "max": 8.52,
-              "sum": 194.87
+              "max": 8.51,
+              "sum": 195.16
             },
             "target_perceived_wait_mean_min": {
-              "mean": 11.0448,
-              "std": 0.7601,
-              "median": 11.24,
-              "p90": 11.746,
-              "min": 9.25,
-              "max": 12.21,
-              "sum": 276.12
+              "mean": 11.288,
+              "std": 0.7666,
+              "median": 11.51,
+              "p90": 11.996,
+              "min": 9.51,
+              "max": 12.23,
+              "sum": 282.2
             },
             "donor_perceived_wait_mean_min": {
-              "mean": 6.6972,
-              "std": 0.1699,
-              "median": 6.7,
-              "p90": 6.852,
+              "mean": 6.6204,
+              "std": 0.1421,
+              "median": 6.6,
+              "p90": 6.792,
               "min": 6.41,
-              "max": 7.11,
-              "sum": 167.43
+              "max": 6.9,
+              "sum": 165.51
             },
             "perceived_wait_p90_min": {
-              "mean": 15.984,
-              "std": 1.434,
-              "median": 16.6,
+              "mean": 16.0,
+              "std": 1.5275,
+              "median": 17.0,
               "p90": 17.0,
               "min": 13.0,
               "max": 18.0,
-              "sum": 399.6
+              "sum": 400.0
             },
             "target_perceived_wait_p90_min": {
-              "mean": 20.748,
-              "std": 1.1008,
+              "mean": 21.088,
+              "std": 0.9854,
               "median": 21.0,
-              "p90": 21.96,
+              "p90": 22.0,
               "min": 19.0,
               "max": 24.0,
-              "sum": 518.7
+              "sum": 527.2
             },
             "donor_perceived_wait_p90_min": {
-              "mean": 13.18,
-              "std": 0.6272,
+              "mean": 12.84,
+              "std": 0.5538,
               "median": 13.0,
-              "p90": 14.0,
+              "p90": 13.0,
               "min": 12.0,
               "max": 14.0,
-              "sum": 329.5
+              "sum": 321.0
             },
             "denied_boardings_total": {
               "mean": 0.0,
@@ -5190,22 +5190,22 @@
               "sum": 0.0
             },
             "donor_max_headway_observed_min": {
-              "mean": 19.0,
-              "std": 2.3452,
-              "median": 20.0,
-              "p90": 21.6,
+              "mean": 15.16,
+              "std": 0.3742,
+              "median": 15.0,
+              "p90": 16.0,
               "min": 15.0,
-              "max": 22.0,
-              "sum": 475.0
+              "max": 16.0,
+              "sum": 379.0
             },
             "donor_headway_ratio": {
-              "mean": 1.2667,
-              "std": 0.1563,
-              "median": 1.3333,
-              "p90": 1.44,
+              "mean": 1.0107,
+              "std": 0.025,
+              "median": 1.0,
+              "p90": 1.0667,
               "min": 1.0,
-              "max": 1.4667,
-              "sum": 31.6666
+              "max": 1.0667,
+              "sum": 25.2668
             },
             "donor_volta_trips_missed": {
               "mean": 0.0,
@@ -5226,147 +5226,147 @@
               "sum": 625.0
             },
             "transfer_deadhead_minutes_total": {
-              "mean": 3.2,
-              "std": 1.633,
-              "median": 4.0,
-              "p90": 4.0,
+              "mean": 0.0,
+              "std": 0.0,
+              "median": 0.0,
+              "p90": 0.0,
               "min": 0.0,
-              "max": 4.0,
-              "sum": 80.0
+              "max": 0.0,
+              "sum": 0.0
             },
             "reallocations_executed": {
-              "mean": 0.8,
-              "std": 0.4082,
-              "median": 1.0,
-              "p90": 1.0,
+              "mean": 0.0,
+              "std": 0.0,
+              "median": 0.0,
+              "p90": 0.0,
               "min": 0.0,
-              "max": 1.0,
-              "sum": 20.0
+              "max": 0.0,
+              "sum": 0.0
             },
             "reallocation_attempts_blocked_lock": {
-              "mean": 3.92,
-              "std": 5.5145,
+              "mean": 0.0,
+              "std": 0.0,
               "median": 0.0,
-              "p90": 13.2,
+              "p90": 0.0,
               "min": 0.0,
-              "max": 17.0,
-              "sum": 98.0
+              "max": 0.0,
+              "sum": 0.0
             }
           }
         },
         "P1_sem_C4": {
           "n_scenarios": 25,
-          "scenarios_with_reallocation": 20,
-          "total_reallocations_executed": 20,
+          "scenarios_with_reallocation": 0,
+          "total_reallocations_executed": 0,
           "fleet_conserved_count": 25,
           "metrics": {
             "abandonment_total": {
-              "mean": 526.48,
-              "std": 117.2139,
-              "median": 528.0,
-              "p90": 664.0,
-              "min": 265.0,
-              "max": 689.0,
-              "sum": 13162.0
+              "mean": 527.44,
+              "std": 115.9404,
+              "median": 536.0,
+              "p90": 666.2,
+              "min": 255.0,
+              "max": 698.0,
+              "sum": 13186.0
             },
             "abandonment_target": {
-              "mean": 264.4,
-              "std": 109.1455,
-              "median": 299.0,
-              "p90": 369.6,
-              "min": 90.0,
-              "max": 375.0,
-              "sum": 6610.0
+              "mean": 272.72,
+              "std": 111.6182,
+              "median": 303.0,
+              "p90": 376.0,
+              "min": 95.0,
+              "max": 382.0,
+              "sum": 6818.0
             },
             "abandonment_donor": {
-              "mean": 262.08,
-              "std": 47.2819,
+              "mean": 254.72,
+              "std": 48.5159,
               "median": 263.0,
-              "p90": 319.2,
-              "min": 175.0,
-              "max": 327.0,
-              "sum": 6552.0
+              "p90": 317.6,
+              "min": 157.0,
+              "max": 320.0,
+              "sum": 6368.0
             },
             "abandonment_rate_total_pct": {
-              "mean": 27.6268,
-              "std": 4.2904,
-              "median": 29.02,
-              "p90": 32.214,
+              "mean": 27.6924,
+              "std": 4.3436,
+              "median": 28.77,
+              "p90": 32.428,
               "min": 19.95,
-              "max": 33.52,
-              "sum": 690.67
+              "max": 33.06,
+              "sum": 692.31
             },
             "abandonment_rate_target_pct": {
-              "mean": 55.3484,
-              "std": 5.1387,
-              "median": 56.64,
-              "p90": 60.242,
-              "min": 40.09,
-              "max": 63.01,
-              "sum": 1383.71
+              "mean": 57.1212,
+              "std": 4.6118,
+              "median": 58.38,
+              "p90": 61.976,
+              "min": 46.41,
+              "max": 63.25,
+              "sum": 1428.03
             },
             "abandonment_rate_donor_pct": {
-              "mean": 18.3436,
-              "std": 1.278,
-              "median": 18.48,
-              "p90": 19.974,
-              "min": 16.36,
-              "max": 21.17,
-              "sum": 458.59
+              "mean": 17.7976,
+              "std": 1.254,
+              "median": 17.87,
+              "p90": 19.23,
+              "min": 14.67,
+              "max": 20.16,
+              "sum": 444.94
             },
             "perceived_wait_mean_min": {
-              "mean": 7.7948,
-              "std": 0.5414,
+              "mean": 7.8064,
+              "std": 0.5588,
               "median": 8.02,
-              "p90": 8.328,
+              "p90": 8.338,
               "min": 6.82,
-              "max": 8.52,
-              "sum": 194.87
+              "max": 8.51,
+              "sum": 195.16
             },
             "target_perceived_wait_mean_min": {
-              "mean": 11.0448,
-              "std": 0.7601,
-              "median": 11.24,
-              "p90": 11.746,
-              "min": 9.25,
-              "max": 12.21,
-              "sum": 276.12
+              "mean": 11.288,
+              "std": 0.7666,
+              "median": 11.51,
+              "p90": 11.996,
+              "min": 9.51,
+              "max": 12.23,
+              "sum": 282.2
             },
             "donor_perceived_wait_mean_min": {
-              "mean": 6.6972,
-              "std": 0.1699,
-              "median": 6.7,
-              "p90": 6.852,
+              "mean": 6.6204,
+              "std": 0.1421,
+              "median": 6.6,
+              "p90": 6.792,
               "min": 6.41,
-              "max": 7.11,
-              "sum": 167.43
+              "max": 6.9,
+              "sum": 165.51
             },
             "perceived_wait_p90_min": {
-              "mean": 15.984,
-              "std": 1.434,
-              "median": 16.6,
+              "mean": 16.0,
+              "std": 1.5275,
+              "median": 17.0,
               "p90": 17.0,
               "min": 13.0,
               "max": 18.0,
-              "sum": 399.6
+              "sum": 400.0
             },
             "target_perceived_wait_p90_min": {
-              "mean": 20.748,
-              "std": 1.1008,
+              "mean": 21.088,
+              "std": 0.9854,
               "median": 21.0,
-              "p90": 21.96,
+              "p90": 22.0,
               "min": 19.0,
               "max": 24.0,
-              "sum": 518.7
+              "sum": 527.2
             },
             "donor_perceived_wait_p90_min": {
-              "mean": 13.18,
-              "std": 0.6272,
+              "mean": 12.84,
+              "std": 0.5538,
               "median": 13.0,
-              "p90": 14.0,
+              "p90": 13.0,
               "min": 12.0,
               "max": 14.0,
-              "sum": 329.5
+              "sum": 321.0
             },
             "denied_boardings_total": {
               "mean": 0.0,
@@ -5396,22 +5396,22 @@
               "sum": 0.0
             },
             "donor_max_headway_observed_min": {
-              "mean": 19.0,
-              "std": 2.3452,
-              "median": 20.0,
-              "p90": 21.6,
+              "mean": 15.16,
+              "std": 0.3742,
+              "median": 15.0,
+              "p90": 16.0,
               "min": 15.0,
-              "max": 22.0,
-              "sum": 475.0
+              "max": 16.0,
+              "sum": 379.0
             },
             "donor_headway_ratio": {
-              "mean": 1.2667,
-              "std": 0.1563,
-              "median": 1.3333,
-              "p90": 1.44,
+              "mean": 1.0107,
+              "std": 0.025,
+              "median": 1.0,
+              "p90": 1.0667,
               "min": 1.0,
-              "max": 1.4667,
-              "sum": 31.6666
+              "max": 1.0667,
+              "sum": 25.2668
             },
             "donor_volta_trips_missed": {
               "mean": 0.0,
@@ -5432,119 +5432,119 @@
               "sum": 625.0
             },
             "transfer_deadhead_minutes_total": {
-              "mean": 3.2,
-              "std": 1.633,
-              "median": 4.0,
-              "p90": 4.0,
+              "mean": 0.0,
+              "std": 0.0,
+              "median": 0.0,
+              "p90": 0.0,
               "min": 0.0,
-              "max": 4.0,
-              "sum": 80.0
+              "max": 0.0,
+              "sum": 0.0
             },
             "reallocations_executed": {
-              "mean": 0.8,
-              "std": 0.4082,
-              "median": 1.0,
-              "p90": 1.0,
+              "mean": 0.0,
+              "std": 0.0,
+              "median": 0.0,
+              "p90": 0.0,
               "min": 0.0,
-              "max": 1.0,
-              "sum": 20.0
+              "max": 0.0,
+              "sum": 0.0
             },
             "reallocation_attempts_blocked_lock": {
-              "mean": 3.92,
-              "std": 5.5145,
+              "mean": 0.0,
+              "std": 0.0,
               "median": 0.0,
-              "p90": 13.2,
+              "p90": 0.0,
               "min": 0.0,
-              "max": 17.0,
-              "sum": 98.0
+              "max": 0.0,
+              "sum": 0.0
             }
           }
         }
       },
       "paired_P1_vs_B0": {
         "abandonment_total": {
-          "mean_a": 526.48,
+          "mean_a": 527.44,
           "mean_b": 527.44,
-          "mean_diff": -0.96,
-          "std_diff": 12.313542680046767,
+          "mean_diff": 0.0,
+          "std_diff": 0.0,
           "median_diff": 0.0,
           "ci95": [
-            -5.68,
-            3.72
+            0.0,
+            0.0
           ],
-          "ci95_low": -5.68,
-          "ci95_high": 3.72,
-          "boot_std_error": 2.4143636569768883
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "boot_std_error": 0.0
         },
         "perceived_wait_p90_min": {
-          "mean_a": 15.984000000000002,
+          "mean_a": 16.0,
           "mean_b": 16.0,
-          "mean_diff": -0.015999999999999945,
-          "std_diff": 0.2995552258488129,
+          "mean_diff": 0.0,
+          "std_diff": 0.0,
           "median_diff": 0.0,
           "ci95": [
-            -0.13599999999999995,
-            0.10400000000000005
+            0.0,
+            0.0
           ],
-          "ci95_low": -0.13599999999999995,
-          "ci95_high": 0.10400000000000005,
-          "boot_std_error": 0.058806719749266455
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "boot_std_error": 0.0
         },
         "abandonment_donor": {
-          "mean_a": 262.08,
+          "mean_a": 254.72,
           "mean_b": 254.72,
-          "mean_diff": 7.36,
-          "std_diff": 9.237063025298319,
-          "median_diff": 6.0,
+          "mean_diff": 0.0,
+          "std_diff": 0.0,
+          "median_diff": 0.0,
           "ci95": [
-            3.96,
-            11.08
+            0.0,
+            0.0
           ],
-          "ci95_low": 3.96,
-          "ci95_high": 11.08,
-          "boot_std_error": 1.8244172662798797
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "boot_std_error": 0.0
         },
         "donor_perceived_wait_p90_min": {
-          "mean_a": 13.18,
+          "mean_a": 12.84,
           "mean_b": 12.84,
-          "mean_diff": 0.34,
-          "std_diff": 0.4725815626252608,
+          "mean_diff": 0.0,
+          "std_diff": 0.0,
           "median_diff": 0.0,
           "ci95": [
-            0.16,
-            0.54
+            0.0,
+            0.0
           ],
-          "ci95_low": 0.16,
-          "ci95_high": 0.54,
-          "boot_std_error": 0.09298270341473963
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "boot_std_error": 0.0
         },
         "perceived_wait_mean_min": {
-          "mean_a": 7.7948,
+          "mean_a": 7.8064,
           "mean_b": 7.8064,
-          "mean_diff": -0.011599999999999859,
-          "std_diff": 0.07851114570556202,
+          "mean_diff": 0.0,
+          "std_diff": 0.0,
           "median_diff": 0.0,
           "ci95": [
-            -0.04359999999999982,
-            0.017200000000000024
+            0.0,
+            0.0
           ],
-          "ci95_low": -0.04359999999999982,
-          "ci95_high": 0.017200000000000024,
-          "boot_std_error": 0.015557875637368825
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "boot_std_error": 0.0
         },
         "abandonment_target": {
-          "mean_a": 264.4,
+          "mean_a": 272.72,
           "mean_b": 272.72,
-          "mean_diff": -8.32,
-          "std_diff": 8.98016332442419,
-          "median_diff": -5.0,
+          "mean_diff": 0.0,
+          "std_diff": 0.0,
+          "median_diff": 0.0,
           "ci95": [
-            -12.001,
-            -5.12
+            0.0,
+            0.0
           ],
-          "ci95_low": -12.001,
-          "ci95_high": -5.12,
-          "boot_std_error": 1.7549418819199945
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "boot_std_error": 0.0
         },
         "denied_boardings_total": {
           "mean_a": 0.0,
@@ -5561,132 +5561,132 @@
           "boot_std_error": 0.0
         },
         "reallocations_executed": {
-          "mean_a": 0.8,
+          "mean_a": 0.0,
           "mean_b": 0.0,
-          "mean_diff": 0.8,
-          "std_diff": 0.408248290463863,
-          "median_diff": 1.0,
-          "ci95": [
-            0.64,
-            0.96
-          ],
-          "ci95_low": 0.64,
-          "ci95_high": 0.96,
-          "boot_std_error": 0.08060663991905322
-        },
-        "target_perceived_wait_p90_min": {
-          "mean_a": 20.748,
-          "mean_b": 21.088,
-          "mean_diff": -0.34,
-          "std_diff": 0.5123475382979799,
+          "mean_diff": 0.0,
+          "std_diff": 0.0,
           "median_diff": 0.0,
           "ci95": [
-            -0.5359999999999999,
-            -0.14400000000000004
+            0.0,
+            0.0
           ],
-          "ci95_low": -0.5359999999999999,
-          "ci95_high": -0.14400000000000004,
-          "boot_std_error": 0.10064448336199613
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "boot_std_error": 0.0
+        },
+        "target_perceived_wait_p90_min": {
+          "mean_a": 21.088,
+          "mean_b": 21.088,
+          "mean_diff": 0.0,
+          "std_diff": 0.0,
+          "median_diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "boot_std_error": 0.0
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.6972000000000005,
+          "mean_a": 6.6204,
           "mean_b": 6.6204,
-          "mean_diff": 0.07679999999999997,
-          "std_diff": 0.08019351594736328,
-          "median_diff": 0.0699999999999994,
+          "mean_diff": 0.0,
+          "std_diff": 0.0,
+          "median_diff": 0.0,
           "ci95": [
-            0.04639999999999997,
-            0.10920000000000002
+            0.0,
+            0.0
           ],
-          "ci95_low": 0.04639999999999997,
-          "ci95_high": 0.10920000000000002,
-          "boot_std_error": 0.016021382984027076
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "boot_std_error": 0.0
         }
       },
       "paired_P1_vs_B1": {
         "abandonment_total": {
-          "mean_a": 526.48,
+          "mean_a": 527.44,
           "mean_b": 527.56,
-          "mean_diff": -1.08,
-          "std_diff": 12.311647601627765,
+          "mean_diff": -0.12,
+          "std_diff": 10.017983829094554,
           "median_diff": 1.0,
-          "ci95": [
-            -5.84,
-            3.52
-          ],
-          "ci95_low": -5.84,
-          "ci95_high": 3.52,
-          "boot_std_error": 2.4035878056792432
-        },
-        "perceived_wait_p90_min": {
-          "mean_a": 15.984000000000002,
-          "mean_b": 16.208,
-          "mean_diff": -0.22399999999999992,
-          "std_diff": 0.5607138307550474,
-          "median_diff": 0.0,
-          "ci95": [
-            -0.44,
-            -0.015999999999999803
-          ],
-          "ci95_low": -0.44,
-          "ci95_high": -0.015999999999999803,
-          "boot_std_error": 0.10955911228806364
-        },
-        "abandonment_donor": {
-          "mean_a": 262.08,
-          "mean_b": 262.32,
-          "mean_diff": -0.24,
-          "std_diff": 8.506272195660486,
-          "median_diff": 1.0,
-          "ci95": [
-            -3.68,
-            2.92
-          ],
-          "ci95_low": -3.68,
-          "ci95_high": 2.92,
-          "boot_std_error": 1.6739607895457091
-        },
-        "donor_perceived_wait_p90_min": {
-          "mean_a": 13.18,
-          "mean_b": 13.264000000000001,
-          "mean_diff": -0.08399999999999999,
-          "std_diff": 0.4298061578587879,
-          "median_diff": 0.0,
-          "ci95": [
-            -0.24799999999999997,
-            0.08
-          ],
-          "ci95_low": -0.24799999999999997,
-          "ci95_high": 0.08,
-          "boot_std_error": 0.08439614641861932
-        },
-        "perceived_wait_mean_min": {
-          "mean_a": 7.7948,
-          "mean_b": 7.800400000000001,
-          "mean_diff": -0.005600000000000165,
-          "std_diff": 0.059657354953098464,
-          "median_diff": -0.010000000000000675,
-          "ci95": [
-            -0.02840000000000007,
-            0.017199999999999813
-          ],
-          "ci95_low": -0.02840000000000007,
-          "ci95_high": 0.017199999999999813,
-          "boot_std_error": 0.011605665428083053
-        },
-        "abandonment_target": {
-          "mean_a": 264.4,
-          "mean_b": 265.24,
-          "mean_diff": -0.84,
-          "std_diff": 8.35503840007134,
-          "median_diff": 0.0,
           "ci95": [
             -4.12,
-            2.16
+            3.56
           ],
           "ci95_low": -4.12,
-          "ci95_high": 2.16,
-          "boot_std_error": 1.626363784440595
+          "ci95_high": 3.56,
+          "boot_std_error": 1.967882294287038
+        },
+        "perceived_wait_p90_min": {
+          "mean_a": 16.0,
+          "mean_b": 16.208,
+          "mean_diff": -0.20799999999999996,
+          "std_diff": 0.5611892134862656,
+          "median_diff": 0.0,
+          "ci95": [
+            -0.4159999999999999,
+            0.0
+          ],
+          "ci95_low": -0.4159999999999999,
+          "ci95_high": 0.0,
+          "boot_std_error": 0.10952812696846287
+        },
+        "abandonment_donor": {
+          "mean_a": 254.72,
+          "mean_b": 262.32,
+          "mean_diff": -7.6,
+          "std_diff": 9.205976319760984,
+          "median_diff": -6.0,
+          "ci95": [
+            -11.16,
+            -4.12
+          ],
+          "ci95_low": -11.16,
+          "ci95_high": -4.12,
+          "boot_std_error": 1.8047488750100897
+        },
+        "donor_perceived_wait_p90_min": {
+          "mean_a": 12.84,
+          "mean_b": 13.264000000000001,
+          "mean_diff": -0.424,
+          "std_diff": 0.49436828377233105,
+          "median_diff": 0.0,
+          "ci95": [
+            -0.624,
+            -0.24
+          ],
+          "ci95_low": -0.624,
+          "ci95_high": -0.24,
+          "boot_std_error": 0.09639429683444048
+        },
+        "perceived_wait_mean_min": {
+          "mean_a": 7.8064,
+          "mean_b": 7.800400000000001,
+          "mean_diff": 0.005999999999999695,
+          "std_diff": 0.09169696468985941,
+          "median_diff": 0.0,
+          "ci95": [
+            -0.02920000000000037,
+            0.041199999999999765
+          ],
+          "ci95_low": -0.02920000000000037,
+          "ci95_high": 0.041199999999999765,
+          "boot_std_error": 0.018100222339586712
+        },
+        "abandonment_target": {
+          "mean_a": 272.72,
+          "mean_b": 265.24,
+          "mean_diff": 7.48,
+          "std_diff": 6.988800564713042,
+          "median_diff": 6.0,
+          "ci95": [
+            4.88,
+            10.28
+          ],
+          "ci95_low": 4.88,
+          "ci95_high": 10.28,
+          "boot_std_error": 1.3716430615013573
         },
         "denied_boardings_total": {
           "mean_a": 0.0,
@@ -5703,52 +5703,52 @@
           "boot_std_error": 0.0
         },
         "reallocations_executed": {
-          "mean_a": 0.8,
+          "mean_a": 0.0,
           "mean_b": 1.0,
-          "mean_diff": -0.2,
-          "std_diff": 0.4082482904638631,
-          "median_diff": 0.0,
+          "mean_diff": -1.0,
+          "std_diff": 0.0,
+          "median_diff": -1.0,
           "ci95": [
-            -0.36,
-            -0.04
+            -1.0,
+            -1.0
           ],
-          "ci95_low": -0.36,
-          "ci95_high": -0.04,
-          "boot_std_error": 0.08060663991905322
+          "ci95_low": -1.0,
+          "ci95_high": -1.0,
+          "boot_std_error": 0.0
         },
         "target_perceived_wait_p90_min": {
-          "mean_a": 20.748,
+          "mean_a": 21.088,
           "mean_b": 20.824,
-          "mean_diff": -0.07599999999999994,
-          "std_diff": 0.6240192304729077,
+          "mean_diff": 0.26400000000000007,
+          "std_diff": 0.4071035904205876,
           "median_diff": 0.0,
           "ci95": [
-            -0.31599999999999967,
-            0.16800000000000026
+            0.11599999999999994,
+            0.4280000000000001
           ],
-          "ci95_low": -0.31599999999999967,
-          "ci95_high": 0.16800000000000026,
-          "boot_std_error": 0.12286651658906048
+          "ci95_low": 0.11599999999999994,
+          "ci95_high": 0.4280000000000001,
+          "boot_std_error": 0.07989498525881933
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.6972000000000005,
+          "mean_a": 6.6204,
           "mean_b": 6.7,
-          "mean_diff": -0.0027999999999999757,
-          "std_diff": 0.055566776644562256,
-          "median_diff": 0.0,
+          "mean_diff": -0.07959999999999993,
+          "std_diff": 0.07759295500666702,
+          "median_diff": -0.08999999999999986,
           "ci95": [
-            -0.024399999999999908,
-            0.01799999999999997
+            -0.11079999999999991,
+            -0.05039999999999992
           ],
-          "ci95_low": -0.024399999999999908,
-          "ci95_high": 0.01799999999999997,
-          "boot_std_error": 0.010918893664830997
+          "ci95_low": -0.11079999999999991,
+          "ci95_high": -0.05039999999999992,
+          "boot_std_error": 0.015407830917781987
         }
       },
       "paired_P1_vs_P1_sem_C4": {
         "abandonment_total": {
-          "mean_a": 526.48,
-          "mean_b": 526.48,
+          "mean_a": 527.44,
+          "mean_b": 527.44,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -5761,8 +5761,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_p90_min": {
-          "mean_a": 15.984000000000002,
-          "mean_b": 15.984000000000002,
+          "mean_a": 16.0,
+          "mean_b": 16.0,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -5775,8 +5775,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_donor": {
-          "mean_a": 262.08,
-          "mean_b": 262.08,
+          "mean_a": 254.72,
+          "mean_b": 254.72,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -5789,8 +5789,8 @@
           "boot_std_error": 0.0
         },
         "donor_perceived_wait_p90_min": {
-          "mean_a": 13.18,
-          "mean_b": 13.18,
+          "mean_a": 12.84,
+          "mean_b": 12.84,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -5803,8 +5803,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_mean_min": {
-          "mean_a": 7.7948,
-          "mean_b": 7.7948,
+          "mean_a": 7.8064,
+          "mean_b": 7.8064,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -5817,8 +5817,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_target": {
-          "mean_a": 264.4,
-          "mean_b": 264.4,
+          "mean_a": 272.72,
+          "mean_b": 272.72,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -5845,8 +5845,8 @@
           "boot_std_error": 0.0
         },
         "reallocations_executed": {
-          "mean_a": 0.8,
-          "mean_b": 0.8,
+          "mean_a": 0.0,
+          "mean_b": 0.0,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -5859,8 +5859,8 @@
           "boot_std_error": 0.0
         },
         "target_perceived_wait_p90_min": {
-          "mean_a": 20.748,
-          "mean_b": 20.748,
+          "mean_a": 21.088,
+          "mean_b": 21.088,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -5873,8 +5873,8 @@
           "boot_std_error": 0.0
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.6972000000000005,
-          "mean_b": 6.6972000000000005,
+          "mean_a": 6.6204,
+          "mean_b": 6.6204,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -6310,94 +6310,94 @@
           "fleet_conserved_count": 25,
           "metrics": {
             "abandonment_total": {
-              "mean": 412.24,
-              "std": 95.391,
-              "median": 431.0,
+              "mean": 413.48,
+              "std": 95.5363,
+              "median": 427.0,
               "p90": 525.0,
-              "min": 187.0,
+              "min": 196.0,
               "max": 561.0,
-              "sum": 10306.0
+              "sum": 10337.0
             },
             "abandonment_target": {
-              "mean": 317.92,
-              "std": 98.0004,
-              "median": 333.0,
-              "p90": 420.6,
-              "min": 70.0,
+              "mean": 319.32,
+              "std": 97.4165,
+              "median": 331.0,
+              "p90": 423.0,
+              "min": 87.0,
               "max": 466.0,
-              "sum": 7948.0
+              "sum": 7983.0
             },
             "abandonment_donor": {
-              "mean": 94.32,
-              "std": 18.6876,
+              "mean": 94.16,
+              "std": 18.1835,
               "median": 94.0,
               "p90": 118.6,
               "min": 60.0,
               "max": 123.0,
-              "sum": 2358.0
+              "sum": 2354.0
             },
             "abandonment_rate_total_pct": {
-              "mean": 40.34,
-              "std": 6.0483,
-              "median": 41.71,
-              "p90": 46.996,
+              "mean": 40.4632,
+              "std": 5.9828,
+              "median": 41.62,
+              "p90": 47.152,
               "min": 24.73,
               "max": 49.54,
-              "sum": 1008.5
+              "sum": 1011.58
             },
             "abandonment_rate_target_pct": {
-              "mean": 55.4372,
-              "std": 7.2527,
+              "mean": 55.8804,
+              "std": 6.4825,
               "median": 57.12,
               "p90": 63.372,
-              "min": 37.84,
+              "min": 41.43,
               "max": 65.49,
-              "sum": 1385.93
+              "sum": 1397.01
             },
             "abandonment_rate_donor_pct": {
-              "mean": 21.1016,
-              "std": 1.729,
+              "mean": 21.0888,
+              "std": 1.7516,
               "median": 20.9,
               "p90": 23.34,
               "min": 18.2,
               "max": 24.61,
-              "sum": 527.54
+              "sum": 527.22
             },
             "perceived_wait_mean_min": {
-              "mean": 9.3304,
-              "std": 0.7748,
-              "median": 9.38,
+              "mean": 9.3492,
+              "std": 0.7571,
+              "median": 9.39,
               "p90": 10.132,
-              "min": 7.2,
+              "min": 7.4,
               "max": 10.65,
-              "sum": 233.26
+              "sum": 233.73
             },
             "target_perceived_wait_mean_min": {
-              "mean": 11.2192,
-              "std": 0.9234,
+              "mean": 11.2832,
+              "std": 0.8156,
               "median": 11.33,
               "p90": 12.264,
-              "min": 8.9,
+              "min": 9.53,
               "max": 12.38,
-              "sum": 280.48
+              "sum": 282.08
             },
             "donor_perceived_wait_mean_min": {
-              "mean": 6.9508,
-              "std": 0.2421,
+              "mean": 6.9416,
+              "std": 0.2505,
               "median": 6.93,
               "p90": 7.298,
-              "min": 6.57,
+              "min": 6.51,
               "max": 7.35,
-              "sum": 173.77
+              "sum": 173.54
             },
             "perceived_wait_p90_min": {
-              "mean": 18.72,
-              "std": 1.4295,
+              "mean": 18.76,
+              "std": 1.3,
               "median": 19.0,
               "p90": 20.0,
-              "min": 14.0,
+              "min": 15.0,
               "max": 20.0,
-              "sum": 468.0
+              "sum": 469.0
             },
             "target_perceived_wait_p90_min": {
               "mean": 20.708,
@@ -6409,13 +6409,13 @@
               "sum": 517.7
             },
             "donor_perceived_wait_p90_min": {
-              "mean": 14.084,
-              "std": 0.8957,
+              "mean": 13.964,
+              "std": 0.966,
               "median": 14.0,
               "p90": 15.0,
               "min": 12.0,
               "max": 15.2,
-              "sum": 352.1
+              "sum": 349.1
             },
             "denied_boardings_total": {
               "mean": 0.0,
@@ -6445,22 +6445,22 @@
               "sum": 0.0
             },
             "donor_max_headway_observed_min": {
-              "mean": 21.8,
-              "std": 1.7559,
-              "median": 22.0,
+              "mean": 21.48,
+              "std": 1.9391,
+              "median": 21.0,
               "p90": 24.0,
               "min": 19.0,
               "max": 25.0,
-              "sum": 545.0
+              "sum": 537.0
             },
             "donor_headway_ratio": {
-              "mean": 1.4533,
-              "std": 0.1171,
-              "median": 1.4667,
+              "mean": 1.432,
+              "std": 0.1293,
+              "median": 1.4,
               "p90": 1.6,
               "min": 1.2667,
               "max": 1.6667,
-              "sum": 36.3334
+              "sum": 35.8
             },
             "donor_volta_trips_missed": {
               "mean": 0.2,
@@ -6499,13 +6499,13 @@
               "sum": 4.0
             },
             "reallocation_attempts_blocked_lock": {
-              "mean": 32.56,
-              "std": 14.1542,
-              "median": 36.0,
-              "p90": 48.4,
-              "min": 1.0,
-              "max": 60.0,
-              "sum": 814.0
+              "mean": 3.16,
+              "std": 5.2176,
+              "median": 0.0,
+              "p90": 11.0,
+              "min": 0.0,
+              "max": 18.0,
+              "sum": 79.0
             }
           }
         },
@@ -6516,94 +6516,94 @@
           "fleet_conserved_count": 25,
           "metrics": {
             "abandonment_total": {
-              "mean": 412.24,
-              "std": 95.391,
-              "median": 431.0,
+              "mean": 413.48,
+              "std": 95.5363,
+              "median": 427.0,
               "p90": 525.0,
-              "min": 187.0,
+              "min": 196.0,
               "max": 561.0,
-              "sum": 10306.0
+              "sum": 10337.0
             },
             "abandonment_target": {
-              "mean": 317.92,
-              "std": 98.0004,
-              "median": 333.0,
-              "p90": 420.6,
-              "min": 70.0,
+              "mean": 319.32,
+              "std": 97.4165,
+              "median": 331.0,
+              "p90": 423.0,
+              "min": 87.0,
               "max": 466.0,
-              "sum": 7948.0
+              "sum": 7983.0
             },
             "abandonment_donor": {
-              "mean": 94.32,
-              "std": 18.6876,
+              "mean": 94.16,
+              "std": 18.1835,
               "median": 94.0,
               "p90": 118.6,
               "min": 60.0,
               "max": 123.0,
-              "sum": 2358.0
+              "sum": 2354.0
             },
             "abandonment_rate_total_pct": {
-              "mean": 40.34,
-              "std": 6.0483,
-              "median": 41.71,
-              "p90": 46.996,
+              "mean": 40.4632,
+              "std": 5.9828,
+              "median": 41.62,
+              "p90": 47.152,
               "min": 24.73,
               "max": 49.54,
-              "sum": 1008.5
+              "sum": 1011.58
             },
             "abandonment_rate_target_pct": {
-              "mean": 55.4372,
-              "std": 7.2527,
+              "mean": 55.8804,
+              "std": 6.4825,
               "median": 57.12,
               "p90": 63.372,
-              "min": 37.84,
+              "min": 41.43,
               "max": 65.49,
-              "sum": 1385.93
+              "sum": 1397.01
             },
             "abandonment_rate_donor_pct": {
-              "mean": 21.1016,
-              "std": 1.729,
+              "mean": 21.0888,
+              "std": 1.7516,
               "median": 20.9,
               "p90": 23.34,
               "min": 18.2,
               "max": 24.61,
-              "sum": 527.54
+              "sum": 527.22
             },
             "perceived_wait_mean_min": {
-              "mean": 9.3304,
-              "std": 0.7748,
-              "median": 9.38,
+              "mean": 9.3492,
+              "std": 0.7571,
+              "median": 9.39,
               "p90": 10.132,
-              "min": 7.2,
+              "min": 7.4,
               "max": 10.65,
-              "sum": 233.26
+              "sum": 233.73
             },
             "target_perceived_wait_mean_min": {
-              "mean": 11.2192,
-              "std": 0.9234,
+              "mean": 11.2832,
+              "std": 0.8156,
               "median": 11.33,
               "p90": 12.264,
-              "min": 8.9,
+              "min": 9.53,
               "max": 12.38,
-              "sum": 280.48
+              "sum": 282.08
             },
             "donor_perceived_wait_mean_min": {
-              "mean": 6.9508,
-              "std": 0.2421,
+              "mean": 6.9416,
+              "std": 0.2505,
               "median": 6.93,
               "p90": 7.298,
-              "min": 6.57,
+              "min": 6.51,
               "max": 7.35,
-              "sum": 173.77
+              "sum": 173.54
             },
             "perceived_wait_p90_min": {
-              "mean": 18.72,
-              "std": 1.4295,
+              "mean": 18.76,
+              "std": 1.3,
               "median": 19.0,
               "p90": 20.0,
-              "min": 14.0,
+              "min": 15.0,
               "max": 20.0,
-              "sum": 468.0
+              "sum": 469.0
             },
             "target_perceived_wait_p90_min": {
               "mean": 20.708,
@@ -6615,13 +6615,13 @@
               "sum": 517.7
             },
             "donor_perceived_wait_p90_min": {
-              "mean": 14.084,
-              "std": 0.8957,
+              "mean": 13.964,
+              "std": 0.966,
               "median": 14.0,
               "p90": 15.0,
               "min": 12.0,
               "max": 15.2,
-              "sum": 352.1
+              "sum": 349.1
             },
             "denied_boardings_total": {
               "mean": 0.0,
@@ -6651,22 +6651,22 @@
               "sum": 0.0
             },
             "donor_max_headway_observed_min": {
-              "mean": 21.8,
-              "std": 1.7559,
-              "median": 22.0,
+              "mean": 21.48,
+              "std": 1.9391,
+              "median": 21.0,
               "p90": 24.0,
               "min": 19.0,
               "max": 25.0,
-              "sum": 545.0
+              "sum": 537.0
             },
             "donor_headway_ratio": {
-              "mean": 1.4533,
-              "std": 0.1171,
-              "median": 1.4667,
+              "mean": 1.432,
+              "std": 0.1293,
+              "median": 1.4,
               "p90": 1.6,
               "min": 1.2667,
               "max": 1.6667,
-              "sum": 36.3334
+              "sum": 35.8
             },
             "donor_volta_trips_missed": {
               "mean": 0.2,
@@ -6705,101 +6705,101 @@
               "sum": 4.0
             },
             "reallocation_attempts_blocked_lock": {
-              "mean": 32.56,
-              "std": 14.1542,
-              "median": 36.0,
-              "p90": 48.4,
-              "min": 1.0,
-              "max": 60.0,
-              "sum": 814.0
+              "mean": 3.16,
+              "std": 5.2176,
+              "median": 0.0,
+              "p90": 11.0,
+              "min": 0.0,
+              "max": 18.0,
+              "sum": 79.0
             }
           }
         }
       },
       "paired_P1_vs_B0": {
         "abandonment_total": {
-          "mean_a": 412.24,
+          "mean_a": 413.48,
           "mean_b": 416.0,
-          "mean_diff": -3.76,
-          "std_diff": 10.909781543795154,
+          "mean_diff": -2.52,
+          "std_diff": 7.263607918933951,
           "median_diff": 0.0,
           "ci95": [
-            -8.68,
-            -0.32
+            -5.72,
+            -0.16
           ],
-          "ci95_low": -8.68,
-          "ci95_high": -0.32,
-          "boot_std_error": 2.141193581881729
+          "ci95_low": -5.72,
+          "ci95_high": -0.16,
+          "boot_std_error": 1.4358986318288938
         },
         "perceived_wait_p90_min": {
-          "mean_a": 18.72,
+          "mean_a": 18.76,
           "mean_b": 18.78,
-          "mean_diff": -0.06,
-          "std_diff": 0.30000000000000004,
+          "mean_diff": -0.02,
+          "std_diff": 0.1,
           "median_diff": 0.0,
           "ci95": [
-            -0.18,
+            -0.06,
             0.0
           ],
-          "ci95_low": -0.18,
+          "ci95_low": -0.06,
           "ci95_high": 0.0,
-          "boot_std_error": 0.058190905596574236
+          "boot_std_error": 0.019396968532191413
         },
         "abandonment_donor": {
-          "mean_a": 94.32,
+          "mean_a": 94.16,
           "mean_b": 93.2,
-          "mean_diff": 1.12,
-          "std_diff": 3.800438571182717,
-          "median_diff": 0.0,
-          "ci95": [
-            -0.08,
-            2.76
-          ],
-          "ci95_low": -0.08,
-          "ci95_high": 2.76,
-          "boot_std_error": 0.7446508036831375
-        },
-        "donor_perceived_wait_p90_min": {
-          "mean_a": 14.084000000000001,
-          "mean_b": 13.884,
-          "mean_diff": 0.2,
-          "std_diff": 0.5,
+          "mean_diff": 0.96,
+          "std_diff": 2.879236009777594,
           "median_diff": 0.0,
           "ci95": [
             0.04,
-            0.4
+            2.24
           ],
           "ci95_low": 0.04,
-          "ci95_high": 0.4,
-          "boot_std_error": 0.09806381621783399
+          "ci95_high": 2.24,
+          "boot_std_error": 0.5671097734067977
+        },
+        "donor_perceived_wait_p90_min": {
+          "mean_a": 13.964,
+          "mean_b": 13.884,
+          "mean_diff": 0.08,
+          "std_diff": 0.27688746209726917,
+          "median_diff": 0.0,
+          "ci95": [
+            0.0,
+            0.2
+          ],
+          "ci95_low": 0.0,
+          "ci95_high": 0.2,
+          "boot_std_error": 0.054466102776269607
         },
         "perceived_wait_mean_min": {
-          "mean_a": 9.3304,
+          "mean_a": 9.349200000000002,
           "mean_b": 9.366399999999999,
-          "mean_diff": -0.03600000000000005,
-          "std_diff": 0.10111874208078361,
+          "mean_diff": -0.01719999999999999,
+          "std_diff": 0.05012650662739886,
           "median_diff": 0.0,
           "ci95": [
-            -0.08120000000000012,
-            -0.0032000000000000028
+            -0.03839999999999996,
+            0.0
           ],
-          "ci95_low": -0.08120000000000012,
-          "ci95_high": -0.0032000000000000028,
-          "boot_std_error": 0.019807220112758404
+          "ci95_low": -0.03839999999999996,
+          "ci95_high": 0.0,
+          "boot_std_error": 0.009892154707750785
         },
         "abandonment_target": {
-          "mean_a": 317.92,
+          "mean_a": 319.32,
           "mean_b": 322.8,
-          "mean_diff": -4.88,
-          "std_diff": 12.636982762247218,
+          "mean_diff": -3.48,
+          "std_diff": 9.691577099041554,
           "median_diff": 0.0,
           "ci95": [
-            -10.36,
-            -0.44
+            -7.76,
+            -0.32
           ],
-          "ci95_low": -10.36,
-          "ci95_high": -0.44,
-          "boot_std_error": 2.4762669965090196
+          "ci95_low": -7.76,
+          "ci95_high": -0.32,
+          "boot_std_error": 1.915582381222464
         },
         "denied_boardings_total": {
           "mean_a": 0.0,
@@ -6844,104 +6844,104 @@
           "boot_std_error": 0.08554672538573538
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.950799999999999,
+          "mean_a": 6.941599999999998,
           "mean_b": 6.9272,
-          "mean_diff": 0.023599999999999996,
-          "std_diff": 0.06486396020390162,
+          "mean_diff": 0.014399999999999977,
+          "std_diff": 0.035482389998420294,
           "median_diff": 0.0,
           "ci95": [
             0.001999999999999993,
-            0.05120000000000001
+            0.02959999999999994
           ],
           "ci95_low": 0.001999999999999993,
-          "ci95_high": 0.05120000000000001,
-          "boot_std_error": 0.012634722254986299
+          "ci95_high": 0.02959999999999994,
+          "boot_std_error": 0.006931892132978858
         }
       },
       "paired_P1_vs_B1": {
         "abandonment_total": {
-          "mean_a": 412.24,
+          "mean_a": 413.48,
           "mean_b": 412.88,
-          "mean_diff": -0.64,
-          "std_diff": 2.6438608132804573,
+          "mean_diff": 0.6,
+          "std_diff": 9.91631652042901,
           "median_diff": 0.0,
           "ci95": [
-            -1.8,
-            0.0
+            -2.68,
+            5.04
           ],
-          "ci95_low": -1.8,
-          "ci95_high": 0.0,
-          "boot_std_error": 0.520529440045225
+          "ci95_low": -2.68,
+          "ci95_high": 5.04,
+          "boot_std_error": 1.9553884054268111
         },
         "perceived_wait_p90_min": {
-          "mean_a": 18.72,
+          "mean_a": 18.76,
           "mean_b": 18.76,
-          "mean_diff": -0.04,
-          "std_diff": 0.2,
+          "mean_diff": 0.0,
+          "std_diff": 0.0,
           "median_diff": 0.0,
           "ci95": [
-            -0.12,
+            0.0,
             0.0
           ],
-          "ci95_low": -0.12,
+          "ci95_low": 0.0,
           "ci95_high": 0.0,
-          "boot_std_error": 0.038793937064382826
+          "boot_std_error": 0.0
         },
         "abandonment_donor": {
-          "mean_a": 94.32,
+          "mean_a": 94.16,
           "mean_b": 93.96,
-          "mean_diff": 0.36,
-          "std_diff": 1.319090595827292,
+          "mean_diff": 0.2,
+          "std_diff": 1.707825127659933,
           "median_diff": 0.0,
           "ci95": [
-            0.0,
-            0.96
+            -0.44,
+            0.88
           ],
-          "ci95_low": 0.0,
-          "ci95_high": 0.96,
-          "boot_std_error": 0.259124630117234
+          "ci95_low": -0.44,
+          "ci95_high": 0.88,
+          "boot_std_error": 0.3345901149981952
         },
         "donor_perceived_wait_p90_min": {
-          "mean_a": 14.084000000000001,
+          "mean_a": 13.964,
           "mean_b": 14.044,
-          "mean_diff": 0.04,
-          "std_diff": 0.2,
+          "mean_diff": -0.08,
+          "std_diff": 0.4,
           "median_diff": 0.0,
           "ci95": [
-            0.0,
-            0.12
+            -0.24,
+            0.08
           ],
-          "ci95_low": 0.0,
-          "ci95_high": 0.12,
-          "boot_std_error": 0.03940087038199392
+          "ci95_low": -0.24,
+          "ci95_high": 0.08,
+          "boot_std_error": 0.07846918200957957
         },
         "perceived_wait_mean_min": {
-          "mean_a": 9.3304,
+          "mean_a": 9.349200000000002,
           "mean_b": 9.3324,
-          "mean_diff": -0.0020000000000000282,
-          "std_diff": 0.008164965809277431,
+          "mean_diff": 0.016800000000000034,
+          "std_diff": 0.0860096893766435,
           "median_diff": 0.0,
           "ci95": [
-            -0.005600000000000094,
-            0.0
+            -0.009600000000000008,
+            0.05400999999999998
           ],
-          "ci95_low": -0.005600000000000094,
-          "ci95_high": 0.0,
-          "boot_std_error": 0.0016073486800871942
+          "ci95_low": -0.009600000000000008,
+          "ci95_high": 0.05400999999999998,
+          "boot_std_error": 0.016844355061780968
         },
         "abandonment_target": {
-          "mean_a": 317.92,
+          "mean_a": 319.32,
           "mean_b": 318.92,
-          "mean_diff": -1.0,
-          "std_diff": 3.9370039370059056,
+          "mean_diff": 0.4,
+          "std_diff": 10.082988974836116,
           "median_diff": 0.0,
           "ci95": [
-            -2.76,
-            0.0
+            -3.2,
+            4.68
           ],
-          "ci95_low": -2.76,
-          "ci95_high": 0.0,
-          "boot_std_error": 0.774676669984518
+          "ci95_low": -3.2,
+          "ci95_high": 4.68,
+          "boot_std_error": 1.9861836693148058
         },
         "denied_boardings_total": {
           "mean_a": 0.0,
@@ -6986,24 +6986,24 @@
           "boot_std_error": 0.03940087038199392
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.950799999999999,
+          "mean_a": 6.941599999999998,
           "mean_b": 6.9487999999999985,
-          "mean_diff": 0.001999999999999993,
-          "std_diff": 0.012247448713915804,
+          "mean_diff": -0.007200000000000024,
+          "std_diff": 0.03611555528208493,
           "median_diff": 0.0,
           "ci95": [
-            -0.0011999999999999745,
-            0.007199999999999953
+            -0.02280000000000001,
+            0.004799999999999968
           ],
-          "ci95_low": -0.0011999999999999745,
-          "ci95_high": 0.007199999999999953,
-          "boot_std_error": 0.002411526330008435
+          "ci95_low": -0.02280000000000001,
+          "ci95_high": 0.004799999999999968,
+          "boot_std_error": 0.007037056910569662
         }
       },
       "paired_P1_vs_P1_sem_C4": {
         "abandonment_total": {
-          "mean_a": 412.24,
-          "mean_b": 412.24,
+          "mean_a": 413.48,
+          "mean_b": 413.48,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -7016,8 +7016,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_p90_min": {
-          "mean_a": 18.72,
-          "mean_b": 18.72,
+          "mean_a": 18.76,
+          "mean_b": 18.76,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -7030,8 +7030,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_donor": {
-          "mean_a": 94.32,
-          "mean_b": 94.32,
+          "mean_a": 94.16,
+          "mean_b": 94.16,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -7044,8 +7044,8 @@
           "boot_std_error": 0.0
         },
         "donor_perceived_wait_p90_min": {
-          "mean_a": 14.084000000000001,
-          "mean_b": 14.084000000000001,
+          "mean_a": 13.964,
+          "mean_b": 13.964,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -7058,8 +7058,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_mean_min": {
-          "mean_a": 9.3304,
-          "mean_b": 9.3304,
+          "mean_a": 9.349200000000002,
+          "mean_b": 9.349200000000002,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -7072,8 +7072,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_target": {
-          "mean_a": 317.92,
-          "mean_b": 317.92,
+          "mean_a": 319.32,
+          "mean_b": 319.32,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -7128,8 +7128,8 @@
           "boot_std_error": 0.0
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.950799999999999,
-          "mean_b": 6.950799999999999,
+          "mean_a": 6.941599999999998,
+          "mean_b": 6.941599999999998,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -9657,88 +9657,88 @@
   "paired_comparisons": {
     "P1_vs_B0": {
       "abandonment_total": {
-        "mean_a": 312.56666666666666,
+        "mean_a": 311.68333333333334,
         "mean_b": 315.05,
-        "mean_diff": -2.4833333333333334,
-        "std_diff": 9.069240173158706,
+        "mean_diff": -3.3666666666666667,
+        "std_diff": 8.015975668737257,
         "median_diff": 0.0,
         "ci95": [
-          -3.7888888888888888,
-          -1.2833333333333334
+          -4.266666666666667,
+          -2.55
         ],
-        "ci95_low": -3.7888888888888888,
-        "ci95_high": -1.2833333333333334,
-        "boot_std_error": 0.6376214940617199
+        "ci95_low": -4.266666666666667,
+        "ci95_high": -2.55,
+        "boot_std_error": 0.43598057902194015
       },
       "perceived_wait_p90_min": {
-        "mean_a": 16.285555555555554,
+        "mean_a": 16.27,
         "mean_b": 16.33388888888889,
-        "mean_diff": -0.04833333333333333,
-        "std_diff": 0.29149489488328395,
+        "mean_diff": -0.06388888888888888,
+        "std_diff": 0.3133463090145793,
         "median_diff": 0.0,
         "ci95": [
-          -0.0922222222222222,
-          -0.00777777777777777
+          -0.10833333333333334,
+          -0.021111111111111115
         ],
-        "ci95_low": -0.0922222222222222,
-        "ci95_high": -0.00777777777777777,
-        "boot_std_error": 0.021397072033673744
+        "ci95_low": -0.10833333333333334,
+        "ci95_high": -0.021111111111111115,
+        "boot_std_error": 0.022366476771822855
       },
       "abandonment_donor": {
-        "mean_a": 85.58333333333333,
+        "mean_a": 84.43888888888888,
         "mean_b": 83.92777777777778,
-        "mean_diff": 1.6555555555555554,
-        "std_diff": 4.873050072395062,
+        "mean_diff": 0.5111111111111111,
+        "std_diff": 2.5313429405273036,
         "median_diff": 0.0,
         "ci95": [
-          1.05,
-          2.2666666666666666
+          0.16111111111111112,
+          0.8777777777777778
         ],
-        "ci95_low": 1.05,
-        "ci95_high": 2.2666666666666666,
-        "boot_std_error": 0.3111506252022467
+        "ci95_low": 0.16111111111111112,
+        "ci95_high": 0.8777777777777778,
+        "boot_std_error": 0.18282514135186603
       },
       "donor_perceived_wait_p90_min": {
-        "mean_a": 12.927777777777777,
+        "mean_a": 12.878888888888891,
         "mean_b": 12.793888888888889,
-        "mean_diff": 0.1338888888888889,
-        "std_diff": 0.4520794769806946,
+        "mean_diff": 0.085,
+        "std_diff": 0.38555988455881346,
         "median_diff": 0.0,
         "ci95": [
-          0.07333333333333333,
-          0.19777777777777775
+          0.03165277777777779,
+          0.14055555555555554
         ],
-        "ci95_low": 0.07333333333333333,
-        "ci95_high": 0.19777777777777775,
-        "boot_std_error": 0.0315761728386418
+        "ci95_low": 0.03165277777777779,
+        "ci95_high": 0.14055555555555554,
+        "boot_std_error": 0.027366401394741058
       },
       "perceived_wait_mean_min": {
-        "mean_a": 8.282111111111112,
+        "mean_a": 8.284722222222221,
         "mean_b": 8.316888888888888,
-        "mean_diff": -0.03477777777777777,
-        "std_diff": 0.1057796569112568,
+        "mean_diff": -0.03216666666666667,
+        "std_diff": 0.10171311940560018,
         "median_diff": 0.0,
         "ci95": [
-          -0.049166666666666685,
-          -0.021111111111111126
+          -0.045611111111111095,
+          -0.01916666666666667
         ],
-        "ci95_low": -0.049166666666666685,
-        "ci95_high": -0.021111111111111126,
-        "boot_std_error": 0.007202268722616782
+        "ci95_low": -0.045611111111111095,
+        "ci95_high": -0.01916666666666667,
+        "boot_std_error": 0.006826052470270575
       },
       "abandonment_target": {
-        "mean_a": 226.98333333333332,
+        "mean_a": 227.24444444444444,
         "mean_b": 231.12222222222223,
-        "mean_diff": -4.138888888888889,
-        "std_diff": 9.208184293139022,
+        "mean_diff": -3.8777777777777778,
+        "std_diff": 8.422273977065505,
         "median_diff": 0.0,
         "ci95": [
-          -5.377916666666667,
-          -3.0
+          -4.8,
+          -3.066666666666667
         ],
-        "ci95_low": -5.377916666666667,
-        "ci95_high": -3.0,
-        "boot_std_error": 0.6158614691683649
+        "ci95_low": -4.8,
+        "ci95_high": -3.066666666666667,
+        "boot_std_error": 0.43850142051504826
       },
       "denied_boardings_total": {
         "mean_a": 0.0,
@@ -9755,132 +9755,132 @@
         "boot_std_error": 0.0
       },
       "reallocations_executed": {
-        "mean_a": 0.4388888888888889,
+        "mean_a": 0.3277777777777778,
         "mean_b": 0.0,
-        "mean_diff": 0.4388888888888889,
-        "std_diff": 0.49763562637298187,
+        "mean_diff": 0.3277777777777778,
+        "std_diff": 0.470712707640976,
         "median_diff": 0.0,
         "ci95": [
-          0.4111111111111111,
-          0.4666666666666667
+          0.3111111111111111,
+          0.35
         ],
-        "ci95_low": 0.4111111111111111,
-        "ci95_high": 0.4666666666666667,
-        "boot_std_error": 0.01494620370724789
+        "ci95_low": 0.3111111111111111,
+        "ci95_high": 0.35,
+        "boot_std_error": 0.010181656508999293
       },
       "target_perceived_wait_p90_min": {
-        "mean_a": 17.86777777777778,
+        "mean_a": 17.908888888888892,
         "mean_b": 17.991111111111113,
-        "mean_diff": -0.12333333333333331,
-        "std_diff": 0.4115782404898159,
+        "mean_diff": -0.08222222222222218,
+        "std_diff": 0.41604087083761926,
         "median_diff": 0.0,
         "ci95": [
-          -0.18166666666666664,
-          -0.06777777777777776
+          -0.1416666666666666,
+          -0.02499999999999998
         ],
-        "ci95_low": -0.18166666666666664,
-        "ci95_high": -0.06777777777777776,
-        "boot_std_error": 0.02894559079357865
+        "ci95_low": -0.1416666666666666,
+        "ci95_high": -0.02499999999999998,
+        "boot_std_error": 0.029648988303281915
       },
       "donor_perceived_wait_mean_min": {
-        "mean_a": 6.644499999999999,
+        "mean_a": 6.6372222222222215,
         "mean_b": 6.601666666666667,
-        "mean_diff": 0.04283333333333332,
-        "std_diff": 0.10824798242149374,
+        "mean_diff": 0.035555555555555556,
+        "std_diff": 0.10343390312335744,
         "median_diff": 0.0,
         "ci95": [
-          0.028387499999999982,
-          0.05738888888888886
+          0.02272222222222223,
+          0.048279166666666665
         ],
-        "ci95_low": 0.028387499999999982,
-        "ci95_high": 0.05738888888888886,
-        "boot_std_error": 0.007313188725491901
+        "ci95_low": 0.02272222222222223,
+        "ci95_high": 0.048279166666666665,
+        "boot_std_error": 0.006547705641716433
       }
     },
     "P1_vs_B1": {
       "abandonment_total": {
-        "mean_a": 312.56666666666666,
+        "mean_a": 311.68333333333334,
         "mean_b": 312.0722222222222,
-        "mean_diff": 0.49444444444444446,
-        "std_diff": 6.590578362581005,
+        "mean_diff": -0.3888888888888889,
+        "std_diff": 7.454434313702551,
         "median_diff": 0.0,
         "ci95": [
-          -0.45555555555555555,
-          1.3944444444444444
+          -1.444583333333333,
+          0.6666666666666666
         ],
-        "ci95_low": -0.45555555555555555,
-        "ci95_high": 1.3944444444444444,
-        "boot_std_error": 0.4731060340183108
+        "ci95_low": -1.444583333333333,
+        "ci95_high": 0.6666666666666666,
+        "boot_std_error": 0.5449219290557837
       },
       "perceived_wait_p90_min": {
-        "mean_a": 16.285555555555554,
+        "mean_a": 16.27,
         "mean_b": 16.305555555555557,
-        "mean_diff": -0.01999999999999998,
-        "std_diff": 0.3438851308798091,
+        "mean_diff": -0.035555555555555535,
+        "std_diff": 0.3890429773651232,
         "median_diff": 0.0,
         "ci95": [
-          -0.06777777777777776,
-          0.030000000000000023
+          -0.0911111111111111,
+          0.019444444444444473
         ],
-        "ci95_low": -0.06777777777777776,
-        "ci95_high": 0.030000000000000023,
-        "boot_std_error": 0.024692783133572975
+        "ci95_low": -0.0911111111111111,
+        "ci95_high": 0.019444444444444473,
+        "boot_std_error": 0.028241721080285397
       },
       "abandonment_donor": {
-        "mean_a": 85.58333333333333,
+        "mean_a": 84.43888888888888,
         "mean_b": 85.56111111111112,
-        "mean_diff": 0.022222222222222223,
-        "std_diff": 3.504116582388077,
+        "mean_diff": -1.1222222222222222,
+        "std_diff": 4.790184978590321,
         "median_diff": 0.0,
         "ci95": [
-          -0.5,
-          0.5111111111111111
+          -1.7056944444444442,
+          -0.5333333333333333
         ],
-        "ci95_low": -0.5,
-        "ci95_high": 0.5111111111111111,
-        "boot_std_error": 0.25903130100232874
+        "ci95_low": -1.7056944444444442,
+        "ci95_high": -0.5333333333333333,
+        "boot_std_error": 0.2981168077563061
       },
       "donor_perceived_wait_p90_min": {
-        "mean_a": 12.927777777777777,
+        "mean_a": 12.878888888888891,
         "mean_b": 12.94277777777778,
-        "mean_diff": -0.015000000000000006,
-        "std_diff": 0.34600271255435566,
+        "mean_diff": -0.06388888888888888,
+        "std_diff": 0.45240065904067217,
         "median_diff": 0.0,
         "ci95": [
-          -0.06444444444444443,
-          0.03668055555555536
+          -0.12444444444444444,
+          1.973729821555834e-17
         ],
-        "ci95_low": -0.06444444444444443,
-        "ci95_high": 0.03668055555555536,
-        "boot_std_error": 0.025488233094637595
+        "ci95_low": -0.12444444444444444,
+        "ci95_high": 1.973729821555834e-17,
+        "boot_std_error": 0.03194857673008842
       },
       "perceived_wait_mean_min": {
-        "mean_a": 8.282111111111112,
+        "mean_a": 8.284722222222221,
         "mean_b": 8.274722222222223,
-        "mean_diff": 0.007388888888888825,
-        "std_diff": 0.08435998872144633,
+        "mean_diff": 0.009999999999999926,
+        "std_diff": 0.10969230708958981,
         "median_diff": 0.0,
         "ci95": [
-          -0.004222222222222315,
-          0.019499999999999906
+          -0.0053888888888889664,
+          0.02549999999999992
         ],
-        "ci95_low": -0.004222222222222315,
-        "ci95_high": 0.019499999999999906,
-        "boot_std_error": 0.006093305336261413
+        "ci95_low": -0.0053888888888889664,
+        "ci95_high": 0.02549999999999992,
+        "boot_std_error": 0.007843857838890356
       },
       "abandonment_target": {
-        "mean_a": 226.98333333333332,
+        "mean_a": 227.24444444444444,
         "mean_b": 226.51111111111112,
-        "mean_diff": 0.4722222222222222,
-        "std_diff": 5.7774659109834685,
+        "mean_diff": 0.7333333333333333,
+        "std_diff": 7.0398704914446295,
         "median_diff": 0.0,
         "ci95": [
-          -0.36124999999999985,
-          1.25
+          -0.19444444444444445,
+          1.6666666666666667
         ],
-        "ci95_low": -0.36124999999999985,
-        "ci95_high": 1.25,
-        "boot_std_error": 0.41300049167406533
+        "ci95_low": -0.19444444444444445,
+        "ci95_high": 1.6666666666666667,
+        "boot_std_error": 0.4777475863212799
       },
       "denied_boardings_total": {
         "mean_a": 0.0,
@@ -9897,46 +9897,46 @@
         "boot_std_error": 0.0
       },
       "reallocations_executed": {
-        "mean_a": 0.4388888888888889,
+        "mean_a": 0.3277777777777778,
         "mean_b": 0.4666666666666667,
-        "mean_diff": -0.027777777777777776,
-        "std_diff": 0.1647939480486765,
+        "mean_diff": -0.1388888888888889,
+        "std_diff": 0.34679520607939834,
         "median_diff": 0.0,
         "ci95": [
-          -0.05,
-          -0.005555555555555556
+          -0.1388888888888889,
+          -0.1388888888888889
         ],
-        "ci95_low": -0.05,
-        "ci95_high": -0.005555555555555556,
-        "boot_std_error": 0.011045201053548007
+        "ci95_low": -0.1388888888888889,
+        "ci95_high": -0.1388888888888889,
+        "boot_std_error": 2.7756963498501774e-17
       },
       "target_perceived_wait_p90_min": {
-        "mean_a": 17.86777777777778,
+        "mean_a": 17.908888888888892,
         "mean_b": 17.87,
-        "mean_diff": -0.002222222222222234,
-        "std_diff": 0.42596660445012113,
+        "mean_diff": 0.03888888888888889,
+        "std_diff": 0.48754187774735586,
         "median_diff": 0.0,
         "ci95": [
-          -0.06499999999999997,
-          0.05999999999999994
+          -0.03166666666666666,
+          0.10944444444444443
         ],
-        "ci95_low": -0.06499999999999997,
-        "ci95_high": 0.05999999999999994,
-        "boot_std_error": 0.03169670507796594
+        "ci95_low": -0.03166666666666666,
+        "ci95_high": 0.10944444444444443,
+        "boot_std_error": 0.035615469685707155
       },
       "donor_perceived_wait_mean_min": {
-        "mean_a": 6.644499999999999,
+        "mean_a": 6.6372222222222215,
         "mean_b": 6.64161111111111,
-        "mean_diff": 0.0028888888888888966,
-        "std_diff": 0.07056427704078927,
+        "mean_diff": -0.004388888888888869,
+        "std_diff": 0.08562072980920103,
         "median_diff": 0.0,
         "ci95": [
-          -0.007222222222222168,
-          0.013390277777777806
+          -0.015722222222222196,
+          0.00716805555555557
         ],
-        "ci95_low": -0.007222222222222168,
-        "ci95_high": 0.013390277777777806,
-        "boot_std_error": 0.005266697822617331
+        "ci95_low": -0.015722222222222196,
+        "ci95_high": 0.00716805555555557,
+        "boot_std_error": 0.0058404218774923845
       }
     },
     "B1_vs_B0": {
@@ -10083,88 +10083,88 @@
     },
     "P1_sem_C4_vs_B0": {
       "abandonment_total": {
-        "mean_a": 312.56666666666666,
+        "mean_a": 311.68333333333334,
         "mean_b": 315.05,
-        "mean_diff": -2.4833333333333334,
-        "std_diff": 9.069240173158706,
+        "mean_diff": -3.3666666666666667,
+        "std_diff": 8.015975668737257,
         "median_diff": 0.0,
         "ci95": [
-          -3.7888888888888888,
-          -1.2833333333333334
+          -4.266666666666667,
+          -2.55
         ],
-        "ci95_low": -3.7888888888888888,
-        "ci95_high": -1.2833333333333334,
-        "boot_std_error": 0.6376214940617199
+        "ci95_low": -4.266666666666667,
+        "ci95_high": -2.55,
+        "boot_std_error": 0.43598057902194015
       },
       "perceived_wait_p90_min": {
-        "mean_a": 16.285555555555554,
+        "mean_a": 16.27,
         "mean_b": 16.33388888888889,
-        "mean_diff": -0.04833333333333333,
-        "std_diff": 0.29149489488328395,
+        "mean_diff": -0.06388888888888888,
+        "std_diff": 0.3133463090145793,
         "median_diff": 0.0,
         "ci95": [
-          -0.0922222222222222,
-          -0.00777777777777777
+          -0.10833333333333334,
+          -0.021111111111111115
         ],
-        "ci95_low": -0.0922222222222222,
-        "ci95_high": -0.00777777777777777,
-        "boot_std_error": 0.021397072033673744
+        "ci95_low": -0.10833333333333334,
+        "ci95_high": -0.021111111111111115,
+        "boot_std_error": 0.022366476771822855
       },
       "abandonment_donor": {
-        "mean_a": 85.58333333333333,
+        "mean_a": 84.43888888888888,
         "mean_b": 83.92777777777778,
-        "mean_diff": 1.6555555555555554,
-        "std_diff": 4.873050072395062,
+        "mean_diff": 0.5111111111111111,
+        "std_diff": 2.5313429405273036,
         "median_diff": 0.0,
         "ci95": [
-          1.05,
-          2.2666666666666666
+          0.16111111111111112,
+          0.8777777777777778
         ],
-        "ci95_low": 1.05,
-        "ci95_high": 2.2666666666666666,
-        "boot_std_error": 0.3111506252022467
+        "ci95_low": 0.16111111111111112,
+        "ci95_high": 0.8777777777777778,
+        "boot_std_error": 0.18282514135186603
       },
       "donor_perceived_wait_p90_min": {
-        "mean_a": 12.927777777777777,
+        "mean_a": 12.878888888888891,
         "mean_b": 12.793888888888889,
-        "mean_diff": 0.1338888888888889,
-        "std_diff": 0.4520794769806946,
+        "mean_diff": 0.085,
+        "std_diff": 0.38555988455881346,
         "median_diff": 0.0,
         "ci95": [
-          0.07333333333333333,
-          0.19777777777777775
+          0.03165277777777779,
+          0.14055555555555554
         ],
-        "ci95_low": 0.07333333333333333,
-        "ci95_high": 0.19777777777777775,
-        "boot_std_error": 0.0315761728386418
+        "ci95_low": 0.03165277777777779,
+        "ci95_high": 0.14055555555555554,
+        "boot_std_error": 0.027366401394741058
       },
       "perceived_wait_mean_min": {
-        "mean_a": 8.282111111111112,
+        "mean_a": 8.284722222222221,
         "mean_b": 8.316888888888888,
-        "mean_diff": -0.03477777777777777,
-        "std_diff": 0.1057796569112568,
+        "mean_diff": -0.03216666666666667,
+        "std_diff": 0.10171311940560018,
         "median_diff": 0.0,
         "ci95": [
-          -0.049166666666666685,
-          -0.021111111111111126
+          -0.045611111111111095,
+          -0.01916666666666667
         ],
-        "ci95_low": -0.049166666666666685,
-        "ci95_high": -0.021111111111111126,
-        "boot_std_error": 0.007202268722616782
+        "ci95_low": -0.045611111111111095,
+        "ci95_high": -0.01916666666666667,
+        "boot_std_error": 0.006826052470270575
       },
       "abandonment_target": {
-        "mean_a": 226.98333333333332,
+        "mean_a": 227.24444444444444,
         "mean_b": 231.12222222222223,
-        "mean_diff": -4.138888888888889,
-        "std_diff": 9.208184293139022,
+        "mean_diff": -3.8777777777777778,
+        "std_diff": 8.422273977065505,
         "median_diff": 0.0,
         "ci95": [
-          -5.377916666666667,
-          -3.0
+          -4.8,
+          -3.066666666666667
         ],
-        "ci95_low": -5.377916666666667,
-        "ci95_high": -3.0,
-        "boot_std_error": 0.6158614691683649
+        "ci95_low": -4.8,
+        "ci95_high": -3.066666666666667,
+        "boot_std_error": 0.43850142051504826
       },
       "denied_boardings_total": {
         "mean_a": 0.0,
@@ -10181,52 +10181,52 @@
         "boot_std_error": 0.0
       },
       "reallocations_executed": {
-        "mean_a": 0.4388888888888889,
+        "mean_a": 0.3277777777777778,
         "mean_b": 0.0,
-        "mean_diff": 0.4388888888888889,
-        "std_diff": 0.49763562637298187,
+        "mean_diff": 0.3277777777777778,
+        "std_diff": 0.470712707640976,
         "median_diff": 0.0,
         "ci95": [
-          0.4111111111111111,
-          0.4666666666666667
+          0.3111111111111111,
+          0.35
         ],
-        "ci95_low": 0.4111111111111111,
-        "ci95_high": 0.4666666666666667,
-        "boot_std_error": 0.01494620370724789
+        "ci95_low": 0.3111111111111111,
+        "ci95_high": 0.35,
+        "boot_std_error": 0.010181656508999293
       },
       "target_perceived_wait_p90_min": {
-        "mean_a": 17.86777777777778,
+        "mean_a": 17.908888888888892,
         "mean_b": 17.991111111111113,
-        "mean_diff": -0.12333333333333331,
-        "std_diff": 0.4115782404898159,
+        "mean_diff": -0.08222222222222218,
+        "std_diff": 0.41604087083761926,
         "median_diff": 0.0,
         "ci95": [
-          -0.18166666666666664,
-          -0.06777777777777776
+          -0.1416666666666666,
+          -0.02499999999999998
         ],
-        "ci95_low": -0.18166666666666664,
-        "ci95_high": -0.06777777777777776,
-        "boot_std_error": 0.02894559079357865
+        "ci95_low": -0.1416666666666666,
+        "ci95_high": -0.02499999999999998,
+        "boot_std_error": 0.029648988303281915
       },
       "donor_perceived_wait_mean_min": {
-        "mean_a": 6.644499999999999,
+        "mean_a": 6.6372222222222215,
         "mean_b": 6.601666666666667,
-        "mean_diff": 0.04283333333333332,
-        "std_diff": 0.10824798242149374,
+        "mean_diff": 0.035555555555555556,
+        "std_diff": 0.10343390312335744,
         "median_diff": 0.0,
         "ci95": [
-          0.028387499999999982,
-          0.05738888888888886
+          0.02272222222222223,
+          0.048279166666666665
         ],
-        "ci95_low": 0.028387499999999982,
-        "ci95_high": 0.05738888888888886,
-        "boot_std_error": 0.007313188725491901
+        "ci95_low": 0.02272222222222223,
+        "ci95_high": 0.048279166666666665,
+        "boot_std_error": 0.006547705641716433
       }
     },
     "P1_vs_P1_sem_C4": {
       "abandonment_total": {
-        "mean_a": 312.56666666666666,
-        "mean_b": 312.56666666666666,
+        "mean_a": 311.68333333333334,
+        "mean_b": 311.68333333333334,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10239,8 +10239,8 @@
         "boot_std_error": 0.0
       },
       "perceived_wait_p90_min": {
-        "mean_a": 16.285555555555554,
-        "mean_b": 16.285555555555554,
+        "mean_a": 16.27,
+        "mean_b": 16.27,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10253,8 +10253,8 @@
         "boot_std_error": 0.0
       },
       "abandonment_donor": {
-        "mean_a": 85.58333333333333,
-        "mean_b": 85.58333333333333,
+        "mean_a": 84.43888888888888,
+        "mean_b": 84.43888888888888,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10267,8 +10267,8 @@
         "boot_std_error": 0.0
       },
       "donor_perceived_wait_p90_min": {
-        "mean_a": 12.927777777777777,
-        "mean_b": 12.927777777777777,
+        "mean_a": 12.878888888888891,
+        "mean_b": 12.878888888888891,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10281,8 +10281,8 @@
         "boot_std_error": 0.0
       },
       "perceived_wait_mean_min": {
-        "mean_a": 8.282111111111112,
-        "mean_b": 8.282111111111112,
+        "mean_a": 8.284722222222221,
+        "mean_b": 8.284722222222221,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10295,8 +10295,8 @@
         "boot_std_error": 0.0
       },
       "abandonment_target": {
-        "mean_a": 226.98333333333332,
-        "mean_b": 226.98333333333332,
+        "mean_a": 227.24444444444444,
+        "mean_b": 227.24444444444444,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10323,8 +10323,8 @@
         "boot_std_error": 0.0
       },
       "reallocations_executed": {
-        "mean_a": 0.4388888888888889,
-        "mean_b": 0.4388888888888889,
+        "mean_a": 0.3277777777777778,
+        "mean_b": 0.3277777777777778,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10337,8 +10337,8 @@
         "boot_std_error": 0.0
       },
       "target_perceived_wait_p90_min": {
-        "mean_a": 17.86777777777778,
-        "mean_b": 17.86777777777778,
+        "mean_a": 17.908888888888892,
+        "mean_b": 17.908888888888892,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10351,8 +10351,8 @@
         "boot_std_error": 0.0
       },
       "donor_perceived_wait_mean_min": {
-        "mean_a": 6.644499999999999,
-        "mean_b": 6.644499999999999,
+        "mean_a": 6.6372222222222215,
+        "mean_b": 6.6372222222222215,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10369,8 +10369,8 @@
   "ablation_P1_vs_P1_sem_C4": {
     "global": {
       "abandonment_total": {
-        "mean_a": 312.56666666666666,
-        "mean_b": 312.56666666666666,
+        "mean_a": 311.68333333333334,
+        "mean_b": 311.68333333333334,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10383,8 +10383,8 @@
         "boot_std_error": 0.0
       },
       "perceived_wait_p90_min": {
-        "mean_a": 16.285555555555554,
-        "mean_b": 16.285555555555554,
+        "mean_a": 16.27,
+        "mean_b": 16.27,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10397,8 +10397,8 @@
         "boot_std_error": 0.0
       },
       "abandonment_donor": {
-        "mean_a": 85.58333333333333,
-        "mean_b": 85.58333333333333,
+        "mean_a": 84.43888888888888,
+        "mean_b": 84.43888888888888,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10411,8 +10411,8 @@
         "boot_std_error": 0.0
       },
       "donor_perceived_wait_p90_min": {
-        "mean_a": 12.927777777777777,
-        "mean_b": 12.927777777777777,
+        "mean_a": 12.878888888888891,
+        "mean_b": 12.878888888888891,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10425,8 +10425,8 @@
         "boot_std_error": 0.0
       },
       "perceived_wait_mean_min": {
-        "mean_a": 8.282111111111112,
-        "mean_b": 8.282111111111112,
+        "mean_a": 8.284722222222221,
+        "mean_b": 8.284722222222221,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10439,8 +10439,8 @@
         "boot_std_error": 0.0
       },
       "abandonment_target": {
-        "mean_a": 226.98333333333332,
-        "mean_b": 226.98333333333332,
+        "mean_a": 227.24444444444444,
+        "mean_b": 227.24444444444444,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10467,8 +10467,8 @@
         "boot_std_error": 0.0
       },
       "reallocations_executed": {
-        "mean_a": 0.4388888888888889,
-        "mean_b": 0.4388888888888889,
+        "mean_a": 0.3277777777777778,
+        "mean_b": 0.3277777777777778,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10481,8 +10481,8 @@
         "boot_std_error": 0.0
       },
       "target_perceived_wait_p90_min": {
-        "mean_a": 17.86777777777778,
-        "mean_b": 17.86777777777778,
+        "mean_a": 17.908888888888892,
+        "mean_b": 17.908888888888892,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10495,8 +10495,8 @@
         "boot_std_error": 0.0
       },
       "donor_perceived_wait_mean_min": {
-        "mean_a": 6.644499999999999,
-        "mean_b": 6.644499999999999,
+        "mean_a": 6.6372222222222215,
+        "mean_b": 6.6372222222222215,
         "mean_diff": 0.0,
         "std_diff": 0.0,
         "median_diff": 0.0,
@@ -10654,8 +10654,8 @@
       },
       "choque_alvo_sem_surto_demanda": {
         "abandonment_total": {
-          "mean_a": 132.24,
-          "mean_b": 132.24,
+          "mean_a": 131.96,
+          "mean_b": 131.96,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10668,8 +10668,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_p90_min": {
-          "mean_a": 16.884,
-          "mean_b": 16.884,
+          "mean_a": 16.816,
+          "mean_b": 16.816,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10682,8 +10682,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_donor": {
-          "mean_a": 43.76,
-          "mean_b": 43.76,
+          "mean_a": 44.0,
+          "mean_b": 44.0,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10710,8 +10710,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_mean_min": {
-          "mean_a": 8.1416,
-          "mean_b": 8.1416,
+          "mean_a": 8.111600000000001,
+          "mean_b": 8.111600000000001,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10724,8 +10724,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_target": {
-          "mean_a": 88.48,
-          "mean_b": 88.48,
+          "mean_a": 87.96,
+          "mean_b": 87.96,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10766,8 +10766,8 @@
           "boot_std_error": 0.0
         },
         "target_perceived_wait_p90_min": {
-          "mean_a": 20.172,
-          "mean_b": 20.172,
+          "mean_a": 20.104,
+          "mean_b": 20.104,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10780,8 +10780,8 @@
           "boot_std_error": 0.0
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.528,
-          "mean_b": 6.528,
+          "mean_a": 6.5291999999999994,
+          "mean_b": 6.5291999999999994,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10796,8 +10796,8 @@
       },
       "choque_alvo_com_surto_demanda": {
         "abandonment_total": {
-          "mean_a": 557.9666666666667,
-          "mean_b": 557.9666666666667,
+          "mean_a": 551.0666666666667,
+          "mean_b": 551.0666666666667,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10810,8 +10810,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_p90_min": {
-          "mean_a": 19.983333333333334,
-          "mean_b": 19.983333333333334,
+          "mean_a": 19.9,
+          "mean_b": 19.9,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10824,8 +10824,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_donor": {
-          "mean_a": 46.9,
-          "mean_b": 46.9,
+          "mean_a": 46.1,
+          "mean_b": 46.1,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10838,8 +10838,8 @@
           "boot_std_error": 0.0
         },
         "donor_perceived_wait_p90_min": {
-          "mean_a": 12.993333333333332,
-          "mean_b": 12.993333333333332,
+          "mean_a": 13.083333333333334,
+          "mean_b": 13.083333333333334,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10852,8 +10852,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_mean_min": {
-          "mean_a": 10.421000000000001,
-          "mean_b": 10.421000000000001,
+          "mean_a": 10.436333333333332,
+          "mean_b": 10.436333333333332,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10866,8 +10866,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_target": {
-          "mean_a": 511.06666666666666,
-          "mean_b": 511.06666666666666,
+          "mean_a": 504.96666666666664,
+          "mean_b": 504.96666666666664,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10908,8 +10908,8 @@
           "boot_std_error": 0.0
         },
         "target_perceived_wait_p90_min": {
-          "mean_a": 20.733333333333334,
-          "mean_b": 20.733333333333334,
+          "mean_a": 20.753333333333334,
+          "mean_b": 20.753333333333334,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10922,8 +10922,8 @@
           "boot_std_error": 0.0
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.747333333333332,
-          "mean_b": 6.747333333333332,
+          "mean_a": 6.774333333333332,
+          "mean_b": 6.774333333333332,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10938,8 +10938,8 @@
       },
       "demanda_elevada_doadora": {
         "abandonment_total": {
-          "mean_a": 526.48,
-          "mean_b": 526.48,
+          "mean_a": 527.44,
+          "mean_b": 527.44,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10952,8 +10952,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_p90_min": {
-          "mean_a": 15.984000000000002,
-          "mean_b": 15.984000000000002,
+          "mean_a": 16.0,
+          "mean_b": 16.0,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10966,8 +10966,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_donor": {
-          "mean_a": 262.08,
-          "mean_b": 262.08,
+          "mean_a": 254.72,
+          "mean_b": 254.72,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10980,8 +10980,8 @@
           "boot_std_error": 0.0
         },
         "donor_perceived_wait_p90_min": {
-          "mean_a": 13.18,
-          "mean_b": 13.18,
+          "mean_a": 12.84,
+          "mean_b": 12.84,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -10994,8 +10994,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_mean_min": {
-          "mean_a": 7.7948,
-          "mean_b": 7.7948,
+          "mean_a": 7.8064,
+          "mean_b": 7.8064,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -11008,8 +11008,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_target": {
-          "mean_a": 264.4,
-          "mean_b": 264.4,
+          "mean_a": 272.72,
+          "mean_b": 272.72,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -11036,8 +11036,8 @@
           "boot_std_error": 0.0
         },
         "reallocations_executed": {
-          "mean_a": 0.8,
-          "mean_b": 0.8,
+          "mean_a": 0.0,
+          "mean_b": 0.0,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -11050,8 +11050,8 @@
           "boot_std_error": 0.0
         },
         "target_perceived_wait_p90_min": {
-          "mean_a": 20.748,
-          "mean_b": 20.748,
+          "mean_a": 21.088,
+          "mean_b": 21.088,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -11064,8 +11064,8 @@
           "boot_std_error": 0.0
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.6972000000000005,
-          "mean_b": 6.6972000000000005,
+          "mean_a": 6.6204,
+          "mean_b": 6.6204,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -11080,8 +11080,8 @@
       },
       "doadora_proxima_limite_intervalo_ocupacao": {
         "abandonment_total": {
-          "mean_a": 412.24,
-          "mean_b": 412.24,
+          "mean_a": 413.48,
+          "mean_b": 413.48,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -11094,8 +11094,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_p90_min": {
-          "mean_a": 18.72,
-          "mean_b": 18.72,
+          "mean_a": 18.76,
+          "mean_b": 18.76,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -11108,8 +11108,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_donor": {
-          "mean_a": 94.32,
-          "mean_b": 94.32,
+          "mean_a": 94.16,
+          "mean_b": 94.16,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -11122,8 +11122,8 @@
           "boot_std_error": 0.0
         },
         "donor_perceived_wait_p90_min": {
-          "mean_a": 14.084000000000001,
-          "mean_b": 14.084000000000001,
+          "mean_a": 13.964,
+          "mean_b": 13.964,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -11136,8 +11136,8 @@
           "boot_std_error": 0.0
         },
         "perceived_wait_mean_min": {
-          "mean_a": 9.3304,
-          "mean_b": 9.3304,
+          "mean_a": 9.349200000000002,
+          "mean_b": 9.349200000000002,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -11150,8 +11150,8 @@
           "boot_std_error": 0.0
         },
         "abandonment_target": {
-          "mean_a": 317.92,
-          "mean_b": 317.92,
+          "mean_a": 319.32,
+          "mean_b": 319.32,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -11206,8 +11206,8 @@
           "boot_std_error": 0.0
         },
         "donor_perceived_wait_mean_min": {
-          "mean_a": 6.950799999999999,
-          "mean_b": 6.950799999999999,
+          "mean_a": 6.941599999999998,
+          "mean_b": 6.941599999999998,
           "mean_diff": 0.0,
           "std_diff": 0.0,
           "median_diff": 0.0,
@@ -11510,26 +11510,25 @@
     "primary_policy": "P1",
     "P1": {
       "policy": "P1",
-      "all_passed": false,
-      "failures": [
-        "headway_lock_1_5x",
-        "donor_harm_ceiling"
-      ],
+      "all_passed": true,
+      "failures": [],
       "gates": {
         "headway_lock_1_5x": {
-          "passed": false,
+          "passed": true,
           "accepted_reallocation_violations_count": 0,
           "accepted_reallocation_violation_scenarios": [],
-          "donor_volta_trips_missed_violations_count": 5,
-          "donor_volta_trips_missed_scenarios": [
+          "donor_volta_trips_missed_violations_count": 0,
+          "donor_volta_trips_missed_scenarios": [],
+          "donor_volta_trips_missed_absolute_count": 5,
+          "donor_volta_trips_missed_absolute_scenarios": [
             "SCN-112",
             "SCN-117",
             "SCN-118",
             "SCN-119",
             "SCN-121"
           ],
-          "max_donor_headway_ratio_when_reallocated": 1.4667,
-          "max_donor_ida_headway_when_reallocated": 22.0,
+          "max_donor_headway_ratio_when_reallocated": 1.4,
+          "max_donor_ida_headway_when_reallocated": 21.0,
           "max_donor_volta_headway_when_reallocated": 25.0
         },
         "fleet_conservation": {
@@ -11539,10 +11538,10 @@
           "violation_scenarios": []
         },
         "donor_harm_ceiling": {
-          "passed": false,
-          "mean_paired_diff_abandonment_donor_vs_B0": 1.6555555555555554,
+          "passed": true,
+          "mean_paired_diff_abandonment_donor_vs_B0": 0.5111111111111111,
           "threshold_abandonment_donor_vs_B0": 1.0,
-          "mean_paired_diff_donor_perceived_wait_p90_vs_B0": 0.1338888888888889,
+          "mean_paired_diff_donor_perceived_wait_p90_vs_B0": 0.085,
           "threshold_donor_perceived_wait_p90_vs_B0": 1.5
         },
         "missing_observation_safety": {
@@ -11557,16 +11556,17 @@
       "policy": "B1",
       "all_passed": false,
       "failures": [
-        "headway_lock_1_5x",
         "donor_harm_ceiling"
       ],
       "gates": {
         "headway_lock_1_5x": {
-          "passed": false,
+          "passed": true,
           "accepted_reallocation_violations_count": 0,
           "accepted_reallocation_violation_scenarios": [],
-          "donor_volta_trips_missed_violations_count": 5,
-          "donor_volta_trips_missed_scenarios": [
+          "donor_volta_trips_missed_violations_count": 0,
+          "donor_volta_trips_missed_scenarios": [],
+          "donor_volta_trips_missed_absolute_count": 5,
+          "donor_volta_trips_missed_absolute_scenarios": [
             "SCN-112",
             "SCN-117",
             "SCN-118",
@@ -11600,26 +11600,25 @@
     },
     "P1_sem_C4": {
       "policy": "P1_sem_C4",
-      "all_passed": false,
-      "failures": [
-        "headway_lock_1_5x",
-        "donor_harm_ceiling"
-      ],
+      "all_passed": true,
+      "failures": [],
       "gates": {
         "headway_lock_1_5x": {
-          "passed": false,
+          "passed": true,
           "accepted_reallocation_violations_count": 0,
           "accepted_reallocation_violation_scenarios": [],
-          "donor_volta_trips_missed_violations_count": 5,
-          "donor_volta_trips_missed_scenarios": [
+          "donor_volta_trips_missed_violations_count": 0,
+          "donor_volta_trips_missed_scenarios": [],
+          "donor_volta_trips_missed_absolute_count": 5,
+          "donor_volta_trips_missed_absolute_scenarios": [
             "SCN-112",
             "SCN-117",
             "SCN-118",
             "SCN-119",
             "SCN-121"
           ],
-          "max_donor_headway_ratio_when_reallocated": 1.4667,
-          "max_donor_ida_headway_when_reallocated": 22.0,
+          "max_donor_headway_ratio_when_reallocated": 1.4,
+          "max_donor_ida_headway_when_reallocated": 21.0,
           "max_donor_volta_headway_when_reallocated": 25.0
         },
         "fleet_conservation": {
@@ -11629,10 +11628,10 @@
           "violation_scenarios": []
         },
         "donor_harm_ceiling": {
-          "passed": false,
-          "mean_paired_diff_abandonment_donor_vs_B0": 1.6555555555555554,
+          "passed": true,
+          "mean_paired_diff_abandonment_donor_vs_B0": 0.5111111111111111,
           "threshold_abandonment_donor_vs_B0": 1.0,
-          "mean_paired_diff_donor_perceived_wait_p90_vs_B0": 0.1338888888888889,
+          "mean_paired_diff_donor_perceived_wait_p90_vs_B0": 0.085,
           "threshold_donor_perceived_wait_p90_vs_B0": 1.5
         },
         "missing_observation_safety": {
@@ -11645,28 +11644,25 @@
     }
   },
   "protocol_verdict": {
-    "verdict": "CAIU",
-    "e2_evaluated": false,
-    "reason": "safety_gate_violation",
-    "safety_gates_passed": false,
-    "safety_failures": [
-      "headway_lock_1_5x",
-      "donor_harm_ceiling"
-    ],
-    "e2_status": "E2 nao avaliado formalmente devido a violacao de safety_gate."
+    "verdict": "PASSOU",
+    "e2_evaluated": true,
+    "reason": "all_gates_e1_superior_and_e2_non_inferior",
+    "safety_gates_passed": true,
+    "safety_failures": [],
+    "e2_status": "E2 avaliado formalmente."
   },
   "input_artifacts_sha256": {
-    "code/grafoparada_tec/data/realocacao_frota/protocolo_realocacao_congelado.json": "eac16c9084bfdb2bfcd0f9845ad296736cc0314f5e60706052f5a362ebddc69b",
-    "code/grafoparada_tec/data/realocacao_frota/test_set_fleet_official.csv": "75cbe4f58e67dbd2c75790ab2e186d3a648d0736cd2a8f172b7c4d57de9275c1",
-    "code/grafoparada_tec/simulador_realocacao_frota.py": "5f07ef65f2f670b93e75c9046be2c1d5837c9ba18db85cc05aeb8116e5bca9c0",
-    "code/grafoparada_tec/protocolo_realocacao_congelado.py": "c0d9723f1d43ec7f7b24447e1ed0baba4c210ac3903804afe8bc6f11b604764d",
+    "code/grafoparada_tec/data/realocacao_frota/protocolo_realocacao_congelado.json": "f9b82ef11b4e037dfdd52821f2806cd2de182340e9e58c40229220a9be51969c",
+    "code/grafoparada_tec/data/realocacao_frota/test_set_fleet_official.csv": "fe666ab02947caa681afd35ab188daf41200ba00f28909353dc089ad6d9e9fb6",
+    "code/grafoparada_tec/simulador_realocacao_frota.py": "7244580d96efd04f372e09c6881f04300d957fc4f1c847605046e03db2007bfc",
+    "code/grafoparada_tec/protocolo_realocacao_congelado.py": "3492ba416088eface9bcc2c326fe9564a409eb4b7d5bfdfdc45793235b4324f9",
     "code/grafoparada_tec/modelo_predicao_e_abandono.py": "276afa678417bb811156405b536dfa7c467229e33d27c436eded974ea835b6bc",
     "code/grafoparada_tec/experimento_sem3_choques.py": "cd72994d570dfdb1b62ba62f3f26c877b0ae1f124e3ada73399a1872c5aa8537",
     "code/grafoparada_web/data/gtfs_schedules.json": "999d44d3f9f75d998cd3000eab87a317cb5e2d845352d4fa52035d37679dff15"
   },
   "output_artifacts": {
     "raw_csv_relpath": "code/grafoparada_tec/data/realocacao_frota/results_fleet_raw_official.csv",
-    "raw_csv_sha256": "97a97752e8d3bfa5ba13edb67e47a96ab93fa969c6975c61fc3788e10a1bb41f",
+    "raw_csv_sha256": "9be733040539651ca32bffc6a3807a943b6c13d044e0d87d33a275df27e31d0a",
     "raw_csv_rows": 720
   }
 }

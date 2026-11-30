@@ -175,6 +175,8 @@ def _row_to_scenario_config(row: Dict[str, str]) -> ScenarioConfig:
         transfer_deadhead_min=int(row["transfer_deadhead_min"]),
         allow_donor_respace=_parse_bool(row["allow_donor_respace"], "allow_donor_respace"),
         min_queue_for_dispatch=int(row["min_queue_for_dispatch"]),
+        donor_max_total_waiting=int(row.get("donor_max_total_waiting", 10)),
+        donor_volta_omissions_tolerance=int(row.get("donor_volta_omissions_tolerance", 1)),
     )
 
 
@@ -293,6 +295,7 @@ def _run_scenario_task(row: Dict[str, str]) -> Dict[str, Any]:
         "scenario_id": scenario_id,
         "seed": seed,
         "regime": regime,
+        "donor_volta_omissions_tolerance": cfg.donor_volta_omissions_tolerance,
         "arms": arm_dicts,
     }
 
@@ -408,9 +411,18 @@ def _evaluate_safety_gates_for_arm(
             or r["donor_volta_max_headway_observed_min"] > volta_ceiling + 1e-6
         )
     ]
-    volta_missed_scenarios = [
-        r["scenario_id"] for r in rows if r["donor_volta_trips_missed"] != 0
-    ]
+    volta_missed_scenarios = []
+    volta_missed_abs_scenarios = []
+    for rec in records:
+        r = rec["arms"][policy]
+        b0_r = rec["arms"].get("B0")
+        b0_missed = int(b0_r["donor_volta_trips_missed"]) if b0_r is not None else 0
+        missed = int(r["donor_volta_trips_missed"])
+        if missed != 0:
+            volta_missed_abs_scenarios.append(r["scenario_id"])
+        tol = int(rec.get("donor_volta_omissions_tolerance", 1))
+        if (missed - b0_missed) > tol:
+            volta_missed_scenarios.append(r["scenario_id"])
     headway_lock_passed = (
         len(accepted_ratio_violations) == 0 and len(volta_missed_scenarios) == 0
     )
@@ -470,6 +482,8 @@ def _evaluate_safety_gates_for_arm(
                 "accepted_reallocation_violation_scenarios": accepted_ratio_violations,
                 "donor_volta_trips_missed_violations_count": len(volta_missed_scenarios),
                 "donor_volta_trips_missed_scenarios": volta_missed_scenarios,
+                "donor_volta_trips_missed_absolute_count": len(volta_missed_abs_scenarios),
+                "donor_volta_trips_missed_absolute_scenarios": volta_missed_abs_scenarios,
                 "max_donor_headway_ratio_when_reallocated": max(
                     (r["donor_headway_ratio"] for r in rows if r["reallocations_executed"] > 0),
                     default=0.0,

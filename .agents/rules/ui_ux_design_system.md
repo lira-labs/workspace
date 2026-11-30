@@ -1,21 +1,19 @@
 ---
-description: Diretrizes obrigatórias de UI/UX e prevenção de AI Slop para o front-end do GrafoParada.
+description: Diretrizes obrigatórias de UI/UX, Anti-AI-Slop e execução enxuta para o front-end do GrafoParada.
 ---
 
 # GrafoParada UI/UX Director Rules
 
 Antes de editar ou criar telas em `code/grafoparada_web/`:
 
-1. **Consultar Referências:** Leia `design-references/README.md` e `design-references/ui-tokens.json`.
+1. **Consultar Referências com Economia:** Leia `design-references/README.md` e `design-references/ui-tokens.json`; em `index.html` e `real_transit_engine.js`, busque com `rg` e leia só os blocos necessários.
 2. **Separação de Contexto (3 Ambientes):**
-   - Nunca misturar botões acadêmicos/UFRPE/PPTX dentro da UI do passageiro (`#app-shell` e barra principal do passageiro). Tudo de pesquisa/banca vive exclusivamente no ambiente **Laboratório (`lab`)**.
-   - A Central CTM vive no ambiente **Central CTM (`ctm`)** com foco em KPIs operacionais, alocação de frota por faixa horária e confiança da previsão.
-3. **Proibição de AI Slop:**
-   - **Zero emojis como ícones corporativos/UI** em abas, chips de barra, títulos de cards e botões de ação: use ícones SVG vetoriais (`1.75px` stroke).
-   - **Zero cards dentro de cards** com bordas redundantes e sombras pesadas.
-   - **Zero gradientes decorativos aleatórios** em botões comuns ou cabeçalhos secundários.
-   - **Zero placeholders `--` ou `-- min` soltos:** todo dado ausente ou pendente deve apresentar estado explícito (carregando GPS, GPS negado com seleção manual, ou sem ônibus ao vivo com consulta de grade).
+   - Nunca misturar botões acadêmicos/UFRPE/PPTX dentro da UI do passageiro (`#app-shell` e barra principal do passageiro). Tudo de pesquisa/banca vive no ambiente **Laboratório (`lab`)**.
+   - A **Central CTM (`ctm`)** foca em KPIs operacionais, alocação de frota e confiança da previsão.
+3. **Proibição de AI Slop & 5 Estados:**
+   - Zero emojis como ícones de UI (use `.gp-svg`), zero cards aninhados redundantes, zero gradientes decorativos sem função, zero `-- min` soltos (tratar loading, sucesso, vazio, erro e parcial).
 4. **Transparência Semântica Obrigatória:**
-   - Toda métrica exibida ao usuário ou gestor deve deixar claro se é **Dado Real** (verde `#059669`), **Previsão ST-GCN** (roxo `#7C3AED`) ou **Simulação** (âmbar `#D97706`).
-5. **Execução Multiagente Automática (Sem `/teamwork` ou `/plan`):**
-   - Sempre que houver tarefa em `code/grafoparada_web/`, o agente coordenador DEVE seguir a skill `.agents/skills/develop-frontend-feature/SKILL.md` acionando os subagentes de `.agents/agents/` via `invoke_subagent` automaticamente: `ux-spec-planner` (Explore/Spec/Mobbin) → `frontend-layout-ui` / `frontend-map-engine` (Execução) → `qa-gatekeeper` (`pre_flight_check.py` + `pytest`) → `visual-design-critic` (auditoria visual em `390x844` e `1280x800`).
+   - Diferencie **Dado Real** (`#059669`), **Previsão ST-GCN** (`#7C3AED`) e **Simulação** (`#D97706`).
+5. **Execução Enxuta com Qualidade Integral:**
+   - Siga `.agents/skills/develop-frontend-feature/SKILL.md` diretamente no agente principal (inspeção + mini-spec mental/curta + implementação + `pre_flight_check.py`/`npm test`/`pytest` + `audit_ui_cdp.py` em `390x844` e `1280x800`).
+   - Acione subagentes (`frontend-engineer`, `visual-design-critic`) apenas quando houver ganho real de paralelismo ou revisão visual independente em mudança grande de layout.

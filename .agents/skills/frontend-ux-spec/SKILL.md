@@ -25,4 +25,4 @@ Antes de editar código, redija uma especificação curta (máx. 25 linhas) resp
   5. `Partial`: GPS desligado ou ônibus sem telemetria ao vivo -> fallback para grade GTFS.
 
 ## 3. Plan & Critérios de Reprovação
-Liste os arquivos exatos que serão tocados, seletores/IDs preservados pelos testes e critérios visuais que o `visual-design-critic` deverá validar em `390x844` e `1280x800`.
+Liste os arquivos exatos que serão tocados, seletores/IDs preservados pelos testes e critérios visuais a validar na auditoria CDP em `390x844` e `1280x800`.

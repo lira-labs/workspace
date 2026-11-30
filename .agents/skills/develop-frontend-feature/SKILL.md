@@ -1,24 +1,23 @@
 ---
 name: develop-frontend-feature
-description: Orquestra o ciclo completo de interface do GrafoParada (Explore -> Spec/Design -> Execute -> Verify -> Visual Review) acionando automaticamente os subagentes especializados de .agents/agents/. Use ao criar ou refatorar qualquer tela em code/grafoparada_web/.
+description: Ciclo enxuto de interface do GrafoParada (Explore -> Spec curta -> Implementação -> Testes -> Auditoria Visual CDP) preservando qualidade máxima sem desperdício de quota.
 ---
 
-# Pipeline Multiagente de Frontend · GrafoParada
+# Pipeline Enxuto de Frontend · GrafoParada
 
-Orquestre este ciclo de 5 etapas sem pular a especificação visual nem a revisão independente:
+Execute estas 5 etapas mantendo rigor total e economia de contexto:
 
-1. **Explore & Spec (`ux-spec-planner`)**
-   - Carregue `frontend-ux-spec`.
-   - Leia `design-references/README.md`, `ui-tokens.json`, `contracts/api-contract.yaml` e consulte referências no **Mobbin** ou **Figma** antes de desenhar.
-   - Entregue mini-spec com ambiente (`passenger` | `ctm` | `lab`), ação primária, 5 estados e critérios de reprovação.
-2. **Execução Isolada (`frontend-layout-ui` + `frontend-map-engine`)**
-   - Carregue `frontend-grafoparada-ui`.
-   - `frontend-layout-ui` implementa HTML/CSS, `.gp-svg` e `.gp-badge-*` em `code/grafoparada_web/index.html`.
-   - `frontend-map-engine` implementa Leaflet/GTFS/Laya/XSS-safe DOM em `code/grafoparada_web/real_transit_engine.js`.
-3. **Verificação Técnica (`qa-gatekeeper`)**
-   - Execute `pre_flight_check.py` (40/40) e `pytest` (26/26). Nunca declare conclusão sem evidência executada.
-4. **Crítica Visual Independente (`visual-design-critic`)**
-   - Carregue `visual-critic-audit` e execute `.agents/skills/visual-critic-audit/scripts/audit_ui_cdp.py` em `390x844` e `1280x800`.
-   - Abra os PNGs gerados e valide contraste, overflow zero, ausência de AI slop e separação real vs. simulação. Itere se houver qualquer defeito.
-5. **Handoff & Deploy Contínuo**
-   - Atualize `HANDOFF.md`, faça commit em `feature/grafoparada-dev`, promova via `--no-ff` para `main` e confirme o deploy automático em `https://grafoparadaweb.vercel.app`.
+1. **Explore & Spec Curta (direto):**
+   - Consulte `design-references/README.md`, `ui-tokens.json` e `contracts/api-contract.yaml`.
+   - Localize os trechos em `index.html` e `real_transit_engine.js` com `rg` (nunca leia os arquivos inteiros).
+   - Defina ambiente (`passenger` | `ctm` | `lab`), ação primária, 5 estados e IDs preservados.
+2. **Implementação:**
+   - Aplique HTML/CSS (`.gp-svg`, `.gp-badge-*`) e lógica JS XSS-safe (`escapeHtml`/`textContent`).
+   - Use `frontend-engineer` como subagente apenas se precisar rodar em paralelo com o `backend-engineer`.
+3. **Verificação Técnica (direto):**
+   - Rode da raiz: `pre_flight_check.py`, `npm --prefix code/grafoparada_web test` e as suítes `pytest` aplicáveis.
+4. **Auditoria Visual (`390x844` e `1280x800`):**
+   - Rode `.agents/skills/visual-critic-audit/scripts/audit_ui_cdp.py` e inspecione os PNGs gerados (`overflowX === 0`, `consoleErrors === 0`, zero AI slop).
+   - Em refatorações grandes de layout, pode delegar a revisão final ao `visual-design-critic`.
+5. **Handoff Enxuto:**
+   - Atualize `HANDOFF.md` (mantendo `<= 100 linhas`, podando itens antigos) e faça commit na branch `feature/grafoparada-*` antes de promover à `main`.

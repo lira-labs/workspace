@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 data/gtfs.zip
 data/gtfs_granderecife/
+
+data/gtfs_rt_benchmark/cache/

@@ -1,18 +1,14 @@
-# Protocolo Automático de Continuidade e Sincronização (Auto-Handoff)
+# Protocolo Automático de Continuidade e Enxugamento (`HANDOFF.md`)
 
-Este projeto é desenvolvido alternando entre dois ambientes físicos (Notebook e Desktop), utilizando o GitHub (`lira-labs/workspace`) como repositório central.
+Este projeto alterna entre máquinas (Linux Mint, Notebook Windows, Desktop Windows) usando `lira-labs/workspace` no GitHub.
 
-## Regras Obrigatórias para o Antigravity
+## Regras Obrigatórias
 
-1. **Pre-flight Automático (Abertura de Sessão)**:
-   - Na primeira interação de qualquer sessão nesta pasta, execute silenciosamente a sincronização com o GitHub (`git pull origin <branch>` ou `.\core\tools\handoff.ps1 -Pull`).
-   - Leia o arquivo `HANDOFF.md` na raiz do workspace.
-   - Informe ao usuário o estado recebido da outra máquina (última atualização, branch e próximos passos recomendados).
+1. **Abertura de Sessão (`Pull`):**
+   - Execute `git pull` (ou `core\tools\handoff.ps1 -Pull` no Windows) e leia `HANDOFF.md`.
+   - Reporte o estado atual e próximos passos de forma breve.
 
-2. **Post-flight Automático (Fechamento / Conclusão de Tarefa)**:
-   - Ao concluir uma solicitação, tarefa de desenvolvimento, marco de pesquisa ou quando o usuário sinalizar encerramento ("concluí", "vou pro notebook", "até mais", etc.):
-     - Atualize os campos de metadados em `HANDOFF.md` com a data/hora local atual e branch ativo.
-     - Documente as alterações e itens concluídos na seção correspondente de `HANDOFF.md`.
-     - Liste os próximos passos práticos para quando a sessão for retomada na outra máquina.
-     - Execute o commit das alterações com mensagem padronizada (ex: `feat: ...`, `fix: ...`, `docs: handoff sync`).
-     - Realize o `git push` para o GitHub (`.\core\tools\handoff.ps1 -Push -Message "..."`).
+2. **Atualização Contínua & Poda Obrigatória (`<= 100 linhas`):**
+   - Sempre que concluir uma entrega ou encerrar a sessão, atualize `HANDOFF.md` (`Última Atualização`, `Branch Ativo`, resumo enxuto da entrega e próximos passos).
+   - **Nunca acumule histórico antigo em `HANDOFF.md`:** substitua itens já superados e, se algum marco precisar ser preservado, mova-o para `docs/HANDOFF_ARCHIVE.md`. Mantenha `HANDOFF.md` com no máximo ~100 linhas para economizar contexto e quota.
+   - Faça commit padronizado (`feat:`, `fix:`, `docs:`, `chore:`) e `git push` (ou `handoff.ps1 -Push` no Windows) quando solicitado ou ao concluir marco.
