@@ -1,8 +1,12 @@
 {
-  "protocol_version": "1.0-t30-pe60",
+  "protocol_version": "1.1-t30-pe60-calibrated",
   "mode": "full",
   "total_scenarios": 300,
   "alert_threshold_min": 25.0,
+  "train_calibrated_alphas": {
+    "alpha_15": 0.6382,
+    "alpha_30": 0.25
+  },
   "trava_triggers": 159,
   "models": {
     "Persistencia": {
@@ -20,11 +24,25 @@
       "normal_fpr_pct": 0.0
     },
     "STGCN_Trava_Hibrida": {
-      "mae_t15_min": 4.592,
-      "mae_t30_min": 6.787,
-      "rmse_t30_min": 9.455,
+      "mae_t15_min": 4.282,
+      "mae_t30_min": 2.805,
+      "rmse_t30_min": 3.501,
       "early_shock_recall_pct": 100.0,
       "normal_fpr_pct": 0.0
     }
+  },
+  "paired_bootstrap_95_ci": {
+    "stgcn_hyb_minus_ols_mae_t15_ci95": [
+      -0.481,
+      0.995
+    ],
+    "stgcn_hyb_minus_ols_mae_t30_ci95": [
+      -0.265,
+      0.35
+    ],
+    "stgcn_hyb_minus_persist_mae_t30_ci95": [
+      -8.684,
+      -6.049
+    ]
   }
 }

@@ -89,8 +89,8 @@ def simulate_corridor_future_episode(seed: int, regime: str) -> dict[str, Any]:
     }
 
 
-def fit_t30_models(l_mat: np.ndarray, n_train: int = 200) -> tuple[np.ndarray, STGCN, float, float]:
-    """Treina OLS tabular e ST-GCN multi-horizonte (t+15, t+30) sem vazamento."""
+def fit_t30_models(l_mat: np.ndarray, n_train: int = 200) -> tuple[np.ndarray, STGCN, float, float, float, float]:
+    """Treina OLS tabular, ST-GCN multi-horizonte e calibra decaimento da Trava no treino (sem vazamento)."""
     torch.manual_seed(42)
     np.random.seed(42)
     regimes = ("choque", "medio", "normal")
@@ -116,7 +116,7 @@ def fit_t30_models(l_mat: np.ndarray, n_train: int = 200) -> tuple[np.ndarray, S
             ])
     w_ols, *_ = np.linalg.lstsq(np.array(feats, dtype=np.float32), np.array(targets, dtype=np.float32), rcond=None)
 
-    # ST-GCN (out_horizon=2 -> [t+15, t+30])
+    # ST-GCN (out_horizon=2 -> [t+15, t+30]) com CosineAnnealingLR
     x_t = torch.tensor((all_x - train_mean) / train_std, dtype=torch.float32).unsqueeze(1)  # (B, 1, 12, 20)
     y_t = torch.tensor(
         np.stack([np.stack([ep["y_t15"], ep["y_t30"]], axis=0) for ep in episodes], axis=0),
@@ -125,24 +125,58 @@ def fit_t30_models(l_mat: np.ndarray, n_train: int = 200) -> tuple[np.ndarray, S
     y_tz = (y_t - train_mean) / train_std
     l_tensor = l_mat.clone().detach().float() if isinstance(l_mat, torch.Tensor) else torch.tensor(l_mat, dtype=torch.float32)
 
+    epochs = 180
     model = STGCN(num_nodes=NUM_NODES, in_channels=1, out_horizon=2)
-    opt = torch.optim.Adam(model.parameters(), lr=0.01)
+    opt = torch.optim.Adam(model.parameters(), lr=0.015, weight_decay=1e-4)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
     loss_fn = nn.MSELoss()
     model.train()
-    for _ in range(90):
+    for _ in range(epochs):
         opt.zero_grad()
         pred = model(x_t, l_tensor)
         loss = loss_fn(pred, y_tz)
         loss.backward()
         opt.step()
+        sched.step()
     model.eval()
-    return w_ols, model, train_mean, train_std
+
+    # Calibração estrita no TREINO para a Trava Híbrida (sem tocar no conjunto de teste)
+    with torch.no_grad():
+        pred_train = np.clip(model(x_t, l_tensor).numpy() * train_std + train_mean, 1.0, 65.0)
+    ratios_15: list[float] = []
+    ratios_30: list[float] = []
+    for i, ep in enumerate(episodes):
+        tgt = ep["target_node"]
+        up_obs = float(np.max(ep["x_hist"][-1, max(0, tgt - 5) : tgt + 1]))
+        if (up_obs - float(pred_train[i, 1, tgt])) > 12.0 and up_obs > ALERT_THRESHOLD_MIN:
+            ratios_15.append(float(ep["y_t15"][tgt]) / up_obs)
+            ratios_30.append(float(ep["y_t30"][tgt]) / up_obs)
+    alpha_15 = float(np.clip(np.median(ratios_15), 0.35, 0.85)) if ratios_15 else 0.62
+    alpha_30 = float(np.clip(np.median(ratios_30), 0.25, 0.70)) if ratios_30 else 0.42
+    return w_ols, model, train_mean, train_std, alpha_15, alpha_30
+
+
+def _paired_bootstrap_diff_ci(
+    vals_a: list[float], vals_b: list[float], n_boot: int = 1000, seed: int = 20261130
+) -> list[float]:
+    """IC 95% via bootstrap pareado para (mean(vals_a) - mean(vals_b))."""
+    if not vals_a or len(vals_a) != len(vals_b):
+        return [0.0, 0.0]
+    rng = np.random.default_rng(seed)
+    diffs = np.asarray(vals_a, dtype=np.float64) - np.asarray(vals_b, dtype=np.float64)
+    n = len(diffs)
+    idx = rng.integers(0, n, size=(n_boot, n))
+    boot_means = diffs[idx].mean(axis=1)
+    lo, hi = np.percentile(boot_means, [2.5, 97.5])
+    return [round(float(lo), 3), round(float(hi), 3)]
 
 
 def run_t30_experiment(mode: str = "full", out_dir: Path = OUT_DIR) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     l_mat = build_corridor_laplacian()
-    w_ols, stgcn, train_mean, train_std = fit_t30_models(l_mat, n_train=45 if mode == "smoke" else 200)
+    w_ols, stgcn, train_mean, train_std, alpha_15, alpha_30 = fit_t30_models(
+        l_mat, n_train=45 if mode == "smoke" else 200
+    )
     l_tensor = l_mat.clone().detach().float() if isinstance(l_mat, torch.Tensor) else torch.tensor(l_mat, dtype=torch.float32)
 
     n_per_group = 4 if mode == "smoke" else 100
@@ -179,8 +213,8 @@ def run_t30_experiment(mode: str = "full", out_dir: Path = OUT_DIR) -> dict[str,
 
         upstream_obs = float(np.max(x_hist[-1, max(0, tgt - 5) : tgt + 1]))
         trava = (upstream_obs - stgcn_30) > 12.0 and upstream_obs > ALERT_THRESHOLD_MIN
-        hyb_15 = max(stgcn_15, 0.62 * upstream_obs) if trava else stgcn_15
-        hyb_30 = max(stgcn_30, 0.45 * upstream_obs) if trava else stgcn_30
+        hyb_15 = max(stgcn_15, alpha_15 * upstream_obs) if trava else stgcn_15
+        hyb_30 = max(stgcn_30, alpha_30 * upstream_obs) if trava else stgcn_30
 
         rows.append(
             {
@@ -231,16 +265,28 @@ def run_t30_experiment(mode: str = "full", out_dir: Path = OUT_DIR) -> dict[str,
             "normal_fpr_pct": round(fpr, 2),
         }
 
+    err_hyb_15 = [abs(r["stgcn_hyb_t15"] - r["true_t15"]) for r in rows]
+    err_ols_15 = [abs(r["ols_t15"] - r["true_t15"]) for r in rows]
+    err_hyb_30 = [abs(r["stgcn_hyb_t30"] - r["true_t30"]) for r in rows]
+    err_ols_30 = [abs(r["ols_t30"] - r["true_t30"]) for r in rows]
+    err_per_30 = [abs(r["persist_t30"] - r["true_t30"]) for r in rows]
+
     report = {
-        "protocol_version": "1.0-t30-pe60",
+        "protocol_version": "1.1-t30-pe60-calibrated",
         "mode": mode,
         "total_scenarios": len(rows),
         "alert_threshold_min": ALERT_THRESHOLD_MIN,
+        "train_calibrated_alphas": {"alpha_15": round(alpha_15, 4), "alpha_30": round(alpha_30, 4)},
         "trava_triggers": sum(1 for r in rows if r["trava_triggered"]),
         "models": {
             "Persistencia": _metrics("persist_t15", "persist_t30"),
             "OLS_Tabular": _metrics("ols_t15", "ols_t30"),
             "STGCN_Trava_Hibrida": _metrics("stgcn_hyb_t15", "stgcn_hyb_t30"),
+        },
+        "paired_bootstrap_95_ci": {
+            "stgcn_hyb_minus_ols_mae_t15_ci95": _paired_bootstrap_diff_ci(err_hyb_15, err_ols_15),
+            "stgcn_hyb_minus_ols_mae_t30_ci95": _paired_bootstrap_diff_ci(err_hyb_30, err_ols_30),
+            "stgcn_hyb_minus_persist_mae_t30_ci95": _paired_bootstrap_diff_ci(err_hyb_30, err_per_30),
         },
     }
     report_path = out_dir / f"evaluation_report{suffix}.json"
