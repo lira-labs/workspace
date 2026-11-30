@@ -1280,3 +1280,65 @@ class TestLocalResearchServerBE02BE09:
             "/api/live/stgcn-corridor",
         ):
             assert "403" in local_spec["paths"][ep]["get"]["responses"]
+
+
+class TestTriagemFeedbackLaya:
+    """Valida triagem determinística de laya_query_feedback sem vazamento de PII."""
+
+    def test_triage_classifies_intents_filters_pii_and_writes_json(self, tmp_path):
+        from triar_feedback_laya import triage_laya_learning_gaps
+
+        gaps_summary = {
+            "total_feedback_events": 5,
+            "total_learning_gaps": 4,
+            "unique_gap_queries": 4,
+            "top_queries": [
+                {
+                    "query": "Que horas sai o 139 hoje?",
+                    "occurrences": 4,
+                    "last_seen_at": "2026-11-30T18:00:00Z",
+                    "route_codes": [],
+                    "reasons": ["no_route_match"],
+                    "channels": ["voice"],
+                },
+                {
+                    "query": "Qual ônibus passa no TI Joana Bezerra?",
+                    "occurrences": 2,
+                    "last_seen_at": "2026-11-30T17:50:00Z",
+                    "route_codes": [],
+                    "reasons": ["low_confidence"],
+                    "channels": ["text"],
+                },
+                {
+                    "query": "Onde tem parada segura iluminada?",
+                    "occurrences": 2,
+                    "last_seen_at": "2026-11-30T17:40:00Z",
+                    "route_codes": [],
+                    "reasons": ["unknown_intent"],
+                    "channels": ["voice"],
+                },
+                {
+                    "query": "Meu email e teste@example.com e CPF 123.456.789-00",
+                    "occurrences": 1,
+                    "last_seen_at": "2026-11-30T17:30:00Z",
+                    "route_codes": [],
+                    "reasons": ["unknown_intent"],
+                    "channels": ["text"],
+                },
+            ],
+        }
+        out_file = tmp_path / "laya_learning_candidates.json"
+        report = triage_laya_learning_gaps(gaps_summary, output_path=out_file)
+
+        assert out_file.is_file()
+        assert report["pii_filtered_count"] == 1
+        assert report["candidates_count"] == 3
+        assert report["regression_cases_count"] == 3
+
+        by_query = {c["query"]: c for c in report["alias_candidates"]}
+        assert by_query["Que horas sai o 139 hoje?"]["candidate_intent"] == "route_schedule_lookup"
+        assert "139" in by_query["Que horas sai o 139 hoje?"]["suggested_route_codes"]
+        assert by_query["Qual ônibus passa no TI Joana Bezerra?"]["candidate_intent"] == "place_or_terminal_alias"
+        assert len(by_query["Qual ônibus passa no TI Joana Bezerra?"]["suggested_route_codes"]) >= 1
+        assert by_query["Onde tem parada segura iluminada?"]["candidate_intent"] == "safe_stop"
+        assert all("teste@example.com" not in c["query"] for c in report["alias_candidates"])

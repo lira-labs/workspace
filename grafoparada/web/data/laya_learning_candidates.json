@@ -1,0 +1,12 @@
+{
+  "generated_at": "2026-11-30T21:27:51Z",
+  "total_feedback_events": 0,
+  "total_learning_gaps": 0,
+  "unique_gap_queries": 0,
+  "pii_filtered_count": 0,
+  "candidates_count": 0,
+  "regression_cases_count": 0,
+  "intent_breakdown": {},
+  "alias_candidates": [],
+  "regression_cases": []
+}

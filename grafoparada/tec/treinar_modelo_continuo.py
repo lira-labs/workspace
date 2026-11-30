@@ -31,6 +31,7 @@ if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
 from stgcn_official import STConvBlock, STGCN, compute_normalized_laplacian  # noqa: E402
+from triar_feedback_laya import triage_laya_learning_gaps  # noqa: E402
 
 try:
     from db_manager import (
@@ -1027,6 +1028,7 @@ def run_continuous_training() -> dict[str, Any]:
     ti_hubs_indexed = int(mesh_report.get("ti_hubs_indexed", 0))
     gtfs_prior_enabled = ti_hubs_indexed > 0
     knowledge_lines_covered = mesh_report["lines_covered"]
+    kdata: dict[str, Any] | None = None
     if KNOWLEDGE_JSON.is_file():
         try:
             with open(KNOWLEDGE_JSON, encoding="utf-8") as f:
@@ -1034,6 +1036,12 @@ def run_continuous_training() -> dict[str, Any]:
             knowledge_lines_covered = int(kdata.get("total_lines", len(kdata.get("lines", {}))))
         except Exception:
             pass
+
+    laya_triage_report = triage_laya_learning_gaps(
+        db_data.get("laya_learning_gaps"),
+        knowledge=kdata,
+        generated_at=trained_at_utc,
+    )
 
     status_payload = {
         "lines_covered": mesh_report["lines_covered"],
@@ -1068,6 +1076,12 @@ def run_continuous_training() -> dict[str, Any]:
         "trava_hibrida_triggers": metrics["trava_hibrida_triggers"],
         "db_connected": db_connected,
         "db_rows_integrated": db_rows_used,
+        "laya_triage": {
+            "total_learning_gaps": laya_triage_report["total_learning_gaps"],
+            "candidates_count": laya_triage_report["candidates_count"],
+            "regression_cases_count": laya_triage_report["regression_cases_count"],
+            "pii_filtered_count": laya_triage_report["pii_filtered_count"],
+        },
         "validation_393_passed": True,
     }
 

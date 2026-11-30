@@ -2,8 +2,8 @@
 > Arquivo vivo e enxuto (**limite máximo: 100 linhas**). Marcos antigos ficam em [`docs/HANDOFF_ARCHIVE.md`](docs/HANDOFF_ARCHIVE.md).
 
 ## 📌 Metadados da Última Sessão
-- **Última Atualização:** 30/11/2026 18:06
-- **Branch Ativo:** `main` (Jarvis Laya `/api/laya` + modo contínuo + GTFS-RT GPS projection)
+- **Última Atualização:** 30/11/2026 18:25
+- **Branch Ativo:** `main` (Triagem `laya_query_feedback` + Jarvis Laya `/api/laya` + GTFS-RT GPS projection)
 - **Repositório:** [lira-labs/workspace](https://github.com/lira-labs/workspace.git) · **Deploy Prod:** `https://grafoparadaweb.vercel.app`
 - **Contratos & Roadmap:** [`grafoparada/contracts/api-contract.yaml`](grafoparada/contracts/api-contract.yaml) · [`grafoparada/docs/ROADMAP_CONCLUSAO_CODIGO.md`](grafoparada/docs/ROADMAP_CONCLUSAO_CODIGO.md)
 
@@ -19,8 +19,14 @@
 - **Treino & Benchmark de Escala `100k vs 1M` (`treinar_benchmark_escala_sintetica.py`):** GraphNet (393 linhas + Laplaciana + Conformal 90%) em split `70/15/15`: em `100k` fez MAE `2,112 min` (`0,75s` treino, `82 MB`, cobertura `89,83%`); em `1M` caiu para **`1,608 min`** (`7,20s` treino, `395,5 MB`, `0,21 ms/1k` inferência, cobertura **`90,04%`**, abandono MAE `0,0720` vs `0,0893` OLS).
 - **Jarvis Laya (`grafoparada/web/api/laya.js` + `index.html` + `contracts/api-contract.yaml`):** Modo conversacional multi-turno *grounded* no GTFS/ST-GCN com ações na UI (`load_route`, `focus_map`, `open_routine`, `open_safe_stop`), botão `#btn-laya-handsfree` (*Jarvis: Contínuo* / *Manual*) e fallback offline silencioso para regras locais.
 - **GTFS-RT GPS Projection (`benchmark_gtfs_rt_bide_eta.py`):** Adicionada projeção causal GPS no trecho (`MedAE 1,352 min`, `+4,4 pp` em `±2 min`).
+- **Loop `laya_query_feedback` (`triar_feedback_laya.py`):** Integrado ao `treinar_modelo_continuo.py`, filtrando PII e gerando candidatos revisáveis + casos de regressão em `grafoparada/web/data/laya_learning_candidates.json`.
+
+## ⚠️ Ação Obrigatória no Outro Computador (Onde está a `GEMINI_API_KEY`)
+1. **Atualizar Vercel (`Root Directory`):** No painel da Vercel, mudar `Root Directory` de `code/grafoparada_web` para **`grafoparada/web`** e conferir em `Settings -> Environment Variables` se **`GEMINI_API_KEY`** e **`GRAFOPARADA_SYNC_TOKEN`** estão ativas em **Production**.
+2. **Validar Jarvis Laya + TTS ao vivo com a `GEMINI_API_KEY`:**
+   - Localmente (com `GEMINI_API_KEY` no shell/`.env`): testar `POST /api/laya` e `POST /api/tts` para confirmar resposta real do Gemini (`gemini-2.5-flash`) sem fallback `501`.
+   - Em produção (`https://grafoparadaweb.vercel.app`): abrir o modal da Laya, ativar **"Jarvis: Contínuo"** e validar conversa multi-turno por voz e execução de ações na UI (`load_route`, `focus_map`, `open_routine`, `open_safe_stop`).
 
 ## 🎯 Próximos Passos Imediatos
-1. **Vercel Root Directory:** Atualizar no painel da Vercel `Root Directory` de `code/grafoparada_web` para `grafoparada/web` (e espelhar `GRAFOPARADA_SYNC_TOKEN` em `Production`).
-2. **Evoluir Benchmark `GTFS-RT` (Fase 2):** adicionar canal de projeção GPS no trecho ao `ST-GCN` em `grafoparada/tec/benchmark_gtfs_rt_bide_eta.py` e fechar loop `laya_query_feedback`.
-3. **SEM3 / Artigo:** converter resultados de Realocação v2 (`PASSOU`) + GTFS-RT para os slides/artigo.
+1. **Executar o checklist acima no outro PC** (Vercel `Root Directory` + validação ao vivo com `GEMINI_API_KEY`).
+2. **SEM3 / Artigo:** converter resultados de Realocação v2 (`PASSOU`), escala `1M` e GTFS-RT para os slides/artigo (`grafoparada/apresentacoes/`, `grafoparada/artigo/`).
