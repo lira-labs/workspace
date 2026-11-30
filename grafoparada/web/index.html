@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>GrafoParada · Ônibus Seguro no Grande Recife</title>
-  <meta name="theme-color" content="#059669" />
+  <meta name="theme-color" content="#1D3557" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" href="img/icon_grafoparada.png" />
   <link rel="apple-touch-icon" href="img/icon_grafoparada.png" />
@@ -24,7 +24,12 @@
       --brand-green-bg: #ecfdf5;
       --brand-green-border: #a7f3d0;
 
-      --blue-accent: #0284c7;
+      --recife-navy: #1D3557;
+      --recife-coral: #F07151;
+      --recife-cyan: #00B4D8;
+      --recife-gold: #FFB703;
+
+      --blue-accent: #00B4D8;
       --blue-bg: #f0f9ff;
       --blue-border: #bae6fd;
 
@@ -1371,10 +1376,10 @@
     .btn-primary {
       width: 100%;
       min-height: 48px;
-      background: var(--brand-green);
+      background: linear-gradient(135deg, var(--recife-cyan) 0%, var(--recife-navy) 100%);
       color: #ffffff;
       border: none;
-      border-radius: 14px;
+      border-radius: 999px;
       font-size: 15px;
       font-weight: 800;
       cursor: pointer;
@@ -1382,20 +1387,35 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 4px 16px rgba(5, 150, 105, 0.3);
+      box-shadow: 0 6px 18px rgba(29, 53, 87, 0.28);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
 
     .btn-secondary {
       width: 100%;
       min-height: 42px;
-      background: transparent;
-      color: var(--text-secondary);
-      border: 1.5px solid var(--border-color);
-      border-radius: 14px;
+      background: #ffffff;
+      color: var(--recife-navy);
+      border: 2px solid var(--recife-navy);
+      border-radius: 999px;
       font-size: 13.5px;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
       margin-top: 8px;
+    }
+
+    .btn-recife-accent {
+      background: var(--recife-coral) !important;
+      color: #ffffff !important;
+      border-radius: 999px !important;
+      box-shadow: 0 6px 16px rgba(240, 113, 81, 0.28);
+    }
+
+    .btn-recife-bright {
+      background: var(--recife-gold) !important;
+      color: var(--recife-navy) !important;
+      border-radius: 999px !important;
+      font-weight: 800;
     }
 
     /* STOP NODE ON MAP */
@@ -3879,7 +3899,7 @@
   <!-- DESKTOP TOP BAR (OUTSIDE SMARTPHONE FRAME · SEPARAÇÃO 3 AMBIENTES) -->
   <div class="desktop-outer-bar">
     <div class="badge-title">
-      <img src="img/logo_pc_horizontal.svg" alt="GrafoParada · Menos Espera, Mais Cidade" style="height:34px; background:rgba(255,255,255,0.96); padding:4px 10px; border-radius:10px; vertical-align:middle; box-shadow:0 2px 8px rgba(0,0,0,0.2);" />
+      <img src="img/logo_pc_horizontal.png" alt="GrafoParada · Identidade Recifense" style="height:36px; background:rgba(255,255,255,0.97); padding:3px 12px; border-radius:999px; vertical-align:middle; box-shadow:0 2px 10px rgba(0,0,0,0.22); object-fit:contain;" />
       <span class="gp-badge gp-badge-real">GTFS RMR · 393 Linhas</span>
     </div>
 
@@ -4619,8 +4639,8 @@
       <!-- PASSO 1: CADASTRO LEVE LGPD -->
       <div id="onboarding-step-register" class="modal-card gp-onb-card">
         <div class="gp-onb-step-head">
-          <div class="gp-onb-icon-badge" aria-hidden="true">
-            <svg class="gp-svg gp-svg-lg" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <div class="gp-onb-icon-badge" aria-hidden="true" style="background:#ffffff; border:1.5px solid #e2e8f0; box-shadow:0 3px 10px rgba(29,53,87,0.12);">
+            <img src="img/icon_grafoparada.png" alt="" style="width:30px; height:30px; object-fit:contain;" />
           </div>
           <div>
             <span class="gp-badge gp-badge-real">Passo 1 de 2 · Cadastro</span>
@@ -5449,7 +5469,7 @@
       <div class="home-shell">
         <div class="home-top-bar">
           <span class="home-brand-pill">
-            <span class="pulse-dot"></span>
+            <img src="img/icon_grafoparada.png" alt="" style="width:18px; height:18px; object-fit:contain; flex-shrink:0;" />
             <span>GrafoParada · RMR</span>
           </span>
           <button type="button" class="screen-back-btn" onclick="openProfileModal()" title="Perfil e Configurações">
