@@ -43,7 +43,8 @@ jobs:
             grafoparada/tec/teste_rotinas_e_realocacao.py \
             grafoparada/tec/test_e2e_e_motor.py \
             grafoparada/tec/test_base_sintetica_100k.py \
-            grafoparada/tec/test_benchmark_gtfs_rt.py
+            grafoparada/tec/test_benchmark_gtfs_rt.py \
+            grafoparada/tec/test_benchmark_escala_sintetica.py
 
   mlp-viewer:
     runs-on: ubuntu-latest

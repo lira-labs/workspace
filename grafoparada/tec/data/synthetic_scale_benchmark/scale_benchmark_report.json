@@ -1,0 +1,158 @@
+{
+  "benchmark_version": "1.0-synthetic-scale",
+  "generated_at_utc": "2026-11-30T19:54:39.086137+00:00",
+  "provenance": "DEMANDA_SINTETICA_100K_VS_1M_SCALE_BENCHMARK",
+  "synthetic": true,
+  "graph_lines_nodes": 393,
+  "split_policy": "deterministic_70_15_15_zero_leakage",
+  "cohorts": {
+    "100k": {
+      "cohort_label": "100k",
+      "provenance": "DEMANDA_SINTETICA_100K",
+      "synthetic": true,
+      "total_rows": 100000,
+      "split_counts": {
+        "train": 70000,
+        "calibration": 15000,
+        "test": 15000
+      },
+      "timing_and_memory": {
+        "ingestion_sec": 5.558,
+        "train_sec": 0.745,
+        "inference_sec": 0.0042,
+        "inference_ms_per_1k_users": 0.2795,
+        "peak_tracemalloc_mb": 82.1
+      },
+      "models_test_metrics": {
+        "baseline_media": {
+          "mae_wait_min": 8.1641,
+          "rmse_wait_min": 11.3084,
+          "mae_aband_prob": 0.2884
+        },
+        "ols_tabular": {
+          "mae_wait_min": 2.6614,
+          "rmse_wait_min": 4.1761,
+          "mae_aband_prob": 0.0968
+        },
+        "grafoparada_graph_net": {
+          "mae_wait_min": 2.1123,
+          "rmse_wait_min": 4.6914,
+          "mae_aband_prob": 0.1192,
+          "conformal_p90_margin_min": 6.0552,
+          "conformal_coverage_90_pct": 89.83
+        }
+      },
+      "by_time_band": {
+        "madrugada_cedinho": {
+          "n_test": 2071,
+          "mae_wait_min": 1.4403,
+          "mae_aband_prob": 0.1396
+        },
+        "pico_manha": {
+          "n_test": 4201,
+          "mae_wait_min": 2.7425,
+          "mae_aband_prob": 0.1199
+        },
+        "entrepico": {
+          "n_test": 3505,
+          "mae_wait_min": 1.0142,
+          "mae_aband_prob": 0.1181
+        },
+        "pico_tarde": {
+          "n_test": 3507,
+          "mae_wait_min": 3.0016,
+          "mae_aband_prob": 0.1156
+        },
+        "noite": {
+          "n_test": 1716,
+          "mae_wait_min": 1.8057,
+          "mae_aband_prob": 0.1026
+        }
+      },
+      "by_transfer": {
+        "direto": {
+          "n_test": 9439,
+          "mae_wait_min": 1.9968
+        },
+        "integracao_ti": {
+          "n_test": 5561,
+          "mae_wait_min": 2.3082
+        }
+      }
+    },
+    "1m": {
+      "cohort_label": "1m",
+      "provenance": "DEMANDA_SINTETICA_1M",
+      "synthetic": true,
+      "total_rows": 1000000,
+      "split_counts": {
+        "train": 700000,
+        "calibration": 150000,
+        "test": 150000
+      },
+      "timing_and_memory": {
+        "ingestion_sec": 62.42,
+        "train_sec": 7.198,
+        "inference_sec": 0.0308,
+        "inference_ms_per_1k_users": 0.2052,
+        "peak_tracemalloc_mb": 395.51
+      },
+      "models_test_metrics": {
+        "baseline_media": {
+          "mae_wait_min": 6.2655,
+          "rmse_wait_min": 9.1144,
+          "mae_aband_prob": 0.2369
+        },
+        "ols_tabular": {
+          "mae_wait_min": 2.2067,
+          "rmse_wait_min": 3.4188,
+          "mae_aband_prob": 0.0893
+        },
+        "grafoparada_graph_net": {
+          "mae_wait_min": 1.6076,
+          "rmse_wait_min": 3.8007,
+          "mae_aband_prob": 0.072,
+          "conformal_p90_margin_min": 5.2361,
+          "conformal_coverage_90_pct": 90.04
+        }
+      },
+      "by_time_band": {
+        "madrugada_cedinho": {
+          "n_test": 17351,
+          "mae_wait_min": 0.7703,
+          "mae_aband_prob": 0.0434
+        },
+        "pico_manha": {
+          "n_test": 41964,
+          "mae_wait_min": 2.1958,
+          "mae_aband_prob": 0.0907
+        },
+        "entrepico": {
+          "n_test": 36998,
+          "mae_wait_min": 0.6423,
+          "mae_aband_prob": 0.039
+        },
+        "pico_tarde": {
+          "n_test": 37671,
+          "mae_wait_min": 2.4025,
+          "mae_aband_prob": 0.0989
+        },
+        "noite": {
+          "n_test": 16016,
+          "mae_wait_min": 1.334,
+          "mae_aband_prob": 0.067
+        }
+      },
+      "by_transfer": {
+        "direto": {
+          "n_test": 92032,
+          "mae_wait_min": 1.4892
+        },
+        "integracao_ti": {
+          "n_test": 57968,
+          "mae_wait_min": 1.7956
+        }
+      }
+    }
+  }
+}
