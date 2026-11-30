@@ -274,6 +274,62 @@ def build_causal_graph_features(
     return feat
 
 
+def estimate_causal_gps_delay_min(
+    lat: Optional[float],
+    lon: Optional[float],
+    stops: Sequence[Dict[str, Any]],
+    cur_ord: int,
+    ahora: float,
+    max_corridor_dist_m: float = 250.0,
+) -> Optional[float]:
+    """
+    Projeta a coordenada GPS (lat, lon) observada em `ahora` sobre os segmentos
+    consecutivos de paradas ao redor de `cur_ord` para estimar o atraso causal
+    (min) sem depender apenas de cruzamentos ja concluidos.
+    """
+    if lat is None or lon is None or len(stops) < 2:
+        return None
+    lat_f, lon_f = float(lat), float(lon)
+    cos_lat = math.cos(math.radians(lat_f))
+    m_per_deg_lat = 111320.0
+    m_per_deg_lon = 111320.0 * max(0.2, cos_lat)
+
+    # Janela local de segmentos ao redor da parada atual
+    lo_idx = max(0, cur_ord - 4)
+    hi_idx = min(len(stops) - 1, cur_ord + 2)
+    best_dist2 = float("inf")
+    best_sched: Optional[float] = None
+
+    for i in range(lo_idx, hi_idx):
+        s0, s1 = stops[i], stops[i + 1]
+        if (
+            s0.get("lat") is None or s0.get("lon") is None
+            or s1.get("lat") is None or s1.get("lon") is None
+            or s0.get("arr") is None or s1.get("arr") is None
+        ):
+            continue
+        ax, ay = (float(s0["lon"]) - lon_f) * m_per_deg_lon, (float(s0["lat"]) - lat_f) * m_per_deg_lat
+        bx, by = (float(s1["lon"]) - lon_f) * m_per_deg_lon, (float(s1["lat"]) - lat_f) * m_per_deg_lat
+        dx, dy = bx - ax, by - ay
+        seg_len2 = dx * dx + dy * dy
+        if seg_len2 < 1.0:
+            t_proj = 0.0
+        else:
+            t_proj = max(0.0, min(1.0, -(ax * dx + ay * dy) / seg_len2))
+        px, py = ax + t_proj * dx, ay + t_proj * dy
+        d2 = px * px + py * py
+        if d2 < best_dist2:
+            best_dist2 = d2
+            best_sched = float(s0["arr"]) + t_proj * (float(s1["arr"]) - float(s0["arr"]))
+
+    if best_sched is None or best_dist2 > (max_corridor_dist_m * max_corridor_dist_m):
+        return None
+    delay_min = (float(ahora) - best_sched) / 60.0
+    if abs(delay_min) > 45.0:
+        return None
+    return delay_min
+
+
 def apply_hybrid_lock(
     pred_delay_min: float,
     current_gps_delay_min: float,
@@ -576,21 +632,31 @@ def _build_samples_from_bide_eta_cache(
 
                 stops = viaje["stops"]
                 cur_ord = int(e["order"])
-                # Estimativa causal estrita do atraso atual usando apenas passagens <= ahora
-                cur_delay_min = 0.0
-                for prev_st in reversed(stops):
-                    p_seq = int(prev_st["seq"])
-                    if p_seq >= cur_ord or prev_st["arr"] is None:
-                        continue
-                    p_actual = empirical_passages.get((str(e["vehicleRef"]), str(clave), p_seq))
-                    if p_actual is not None and p_actual <= ahora:
-                        cur_delay_min = (p_actual - float(prev_st["arr"])) / 60.0
-                        break
+                # Estimativa causal estrita do atraso atual:
+                # 1) Projecao GPS no segmento (se fresca e dentro do corredor <= 250 m)
+                # 2) Fallback para ultima passagem empirica <= ahora
                 gps_age_sec = (
                     max(0.0, ahora - float(e["locationSeconds"]))
                     if e.get("locationSeconds") is not None
                     else 999.0
                 )
+                gps_proj_delay = (
+                    estimate_causal_gps_delay_min(
+                        e.get("lat"), e.get("lon"), stops, cur_ord, ahora
+                    )
+                    if gps_age_sec <= STALE_GPS_AGE_SEC
+                    else None
+                )
+                cur_delay_min = gps_proj_delay if gps_proj_delay is not None else 0.0
+                if gps_proj_delay is None:
+                    for prev_st in reversed(stops):
+                        p_seq = int(prev_st["seq"])
+                        if p_seq >= cur_ord or prev_st["arr"] is None:
+                            continue
+                        p_actual = empirical_passages.get((str(e["vehicleRef"]), str(clave), p_seq))
+                        if p_actual is not None and p_actual <= ahora:
+                            cur_delay_min = (p_actual - float(prev_st["arr"])) / 60.0
+                            break
                 freshness = 1.0 if gps_age_sec <= STALE_GPS_AGE_SEC else 0.0
 
                 # Atualiza janela causal local do veiculo usando apenas o instante <= ahora

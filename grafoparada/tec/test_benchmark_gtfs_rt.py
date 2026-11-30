@@ -16,6 +16,7 @@ from benchmark_gtfs_rt_bide_eta import (  # noqa: E402
     build_corridor_laplacian,
     decode_gtfs_rt_pb_to_observations,
     encode_observations_to_gtfs_rt_pb,
+    estimate_causal_gps_delay_min,
     reconstruct_empirical_stop_passages,
     run_offline_gtfs_rt_fixture_benchmark,
 )
@@ -95,3 +96,17 @@ def test_offline_gtfs_rt_fixture_benchmark_runs_cleanly():
     g = res["global_metrics"]
     assert set(g.keys()) == {"horario_gtfs", "persistencia", "bide_eta", "grafoparada_stgcn"}
     assert g["grafoparada_stgcn"]["mae_min"] < g["horario_gtfs"]["mae_min"]
+
+
+def test_causal_gps_projection_on_and_off_route():
+    stops = [
+        {"seq": 1, "lat": -8.100, "lon": -34.900, "arr": 36000},
+        {"seq": 2, "lat": -8.104, "lon": -34.900, "arr": 36180},
+        {"seq": 3, "lat": -8.108, "lon": -34.900, "arr": 36360},
+    ]
+    # Exatamente no meio entre parada 1 e 2 (sched=36090), mas agora=36210 -> +2.0 min atraso
+    d_on = estimate_causal_gps_delay_min(-8.102, -34.900, stops, cur_ord=2, ahora=36210.0)
+    assert d_on is not None and abs(d_on - 2.0) < 0.05
+    # Muito fora do corredor (> 250 m) -> retorna None
+    d_off = estimate_causal_gps_delay_min(-8.102, -34.920, stops, cur_ord=2, ahora=36210.0)
+    assert d_off is None
