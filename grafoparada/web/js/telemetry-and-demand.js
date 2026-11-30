@@ -169,6 +169,30 @@
     });
   }
 
+  let _layaCandidatesPromise = null;
+  function loadLayaLearningCandidates() {
+    const el = document.getElementById("lab-laya-curation-line");
+    if (!el) return Promise.resolve(null);
+    if (!_layaCandidatesPromise) {
+      _layaCandidatesPromise = fetch("data/laya_learning_candidates.json")
+        .then(function(resp) { return resp.ok ? resp.json() : null; })
+        .then(function(data) {
+          if (!data) return null;
+          el.textContent = "Curadoria Laya (laya_query_feedback): " +
+            (Number(data.total_learning_gaps) || 0) + " lacunas · " +
+            (Number(data.candidates_count) || 0) + " candidatos · " +
+            (Number(data.regression_cases_count) || 0) + " casos de regressão · " +
+            (Number(data.pii_filtered_count) || 0) + " PII filtrados.";
+          return data;
+        })
+        .catch(function() {
+          _layaCandidatesPromise = null;
+          return null;
+        });
+    }
+    return _layaCandidatesPromise;
+  }
+
   global.refreshCloudTelemetryUI = refreshCloudTelemetryUI;
   global.gpFmtDemand0 = gpFmtDemand0;
   global.gpFmtDemand1 = gpFmtDemand1;
@@ -176,4 +200,5 @@
   global.loadSyntheticDemand1m = loadSyntheticDemand1m;
   global.loadSyntheticDemand100k = loadSyntheticDemand1m;
   global.syncAppModeLabels = syncAppModeLabels;
+  global.loadLayaLearningCandidates = loadLayaLearningCandidates;
 })(window);
