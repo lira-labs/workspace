@@ -193,6 +193,72 @@
     return _layaCandidatesPromise;
   }
 
+  let _liveAlertsCache = null;
+  let _liveAlertsPromise = null;
+
+  async function fetchLiveRecifeAlerts() {
+    if (_liveAlertsCache) return _liveAlertsCache;
+    if (_liveAlertsPromise) return _liveAlertsPromise;
+    const isHttp = typeof global !== "undefined" && String((global.location && global.location.protocol) || "").startsWith("http");
+    if (!isHttp || typeof fetch !== "function") return null;
+
+    _liveAlertsPromise = (async function() {
+      const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(function() { ctrl.abort(); }, 2500) : null;
+      try {
+        const resp = await fetch("/api/alerts", { signal: ctrl ? ctrl.signal : undefined });
+        if (!resp || !resp.ok) return null;
+        const data = await resp.json();
+        if (data && data.ok) {
+          _liveAlertsCache = data;
+          return data;
+        }
+        return null;
+      } catch (_err) {
+        return null;
+      } finally {
+        if (timer) clearTimeout(timer);
+        _liveAlertsPromise = null;
+      }
+    })();
+    return _liveAlertsPromise;
+  }
+
+  function buildMultimodalAdvice(alerts, opts) {
+    const options = opts || {};
+    const rt = global.RealTransit || null;
+    const code = String(options.activeCode || (rt && rt.activeRouteCode) || "199");
+    const route = rt && rt.activeRoute ? rt.activeRoute : null;
+    const tiName = (route && Array.isArray(route.ti_hubs) && route.ti_hubs.length > 0)
+      ? route.ti_hubs[0]
+      : ((route && route.dest_place && String(route.dest_place).startsWith("TI ")) ? route.dest_place : "Terminal Integrado SEI mais próximo");
+
+    const weather = alerts && alerts.weather ? alerts.weather : null;
+    const news = (alerts && Array.isArray(alerts.news_alerts) && alerts.news_alerts.length > 0) ? alerts.news_alerts[0] : null;
+    const hasRain = Boolean(weather && weather.is_raining);
+    const severe = Boolean(alerts && (alerts.multimodal_recommended || alerts.disruption_level === "severe"));
+    const lockActive = Boolean(options.travaAtiva || global._gpTravaHibridaAtiva);
+
+    if (!severe && !lockActive && !options.explicitAsk && !hasRain && !news) {
+      return null;
+    }
+
+    const parts = [];
+    if (weather && weather.is_raining) parts.push(weather.summary);
+    if (news && news.title) parts.push("Alerta recente: " + news.title);
+    if (lockActive) parts.push("Trava Híbrida [?] ativa no corredor");
+
+    const reasonPrefix = parts.length > 0 ? (parts.join(" · ") + ". ") : "";
+    const tipText = "E aí! " + reasonPrefix + "Se o ônibus da linha " + code + " estiver demorando, pegar um Uber/99 rápido até o " + tiName + " e embarcar direto no terminal costuma economizar bastante tempo de espera.";
+    return {
+      terminal_sei: tiName,
+      route_code: code,
+      summary: tipText,
+      weather_summary: weather ? weather.summary : null,
+      top_news_title: news ? news.title : null
+    };
+  }
+
   global.refreshCloudTelemetryUI = refreshCloudTelemetryUI;
   global.gpFmtDemand0 = gpFmtDemand0;
   global.gpFmtDemand1 = gpFmtDemand1;
@@ -201,4 +267,6 @@
   global.loadSyntheticDemand100k = loadSyntheticDemand1m;
   global.syncAppModeLabels = syncAppModeLabels;
   global.loadLayaLearningCandidates = loadLayaLearningCandidates;
+  global.fetchLiveRecifeAlerts = fetchLiveRecifeAlerts;
+  global.buildMultimodalAdvice = buildMultimodalAdvice;
 })(window);

@@ -1528,6 +1528,18 @@ class TestRealBrowserE2E:
                     })
                     return
 
+                if clean_path == "/api/alerts":
+                    self._send_json(200, {
+                        "ok": True,
+                        "available": False,
+                        "cached": False,
+                        "weather": None,
+                        "news_alerts": [],
+                        "disruption_level": "normal",
+                        "multimodal_recommended": False,
+                    })
+                    return
+
                 super().do_GET()
 
             def do_POST(self):

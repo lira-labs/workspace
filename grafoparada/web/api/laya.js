@@ -75,6 +75,7 @@ function buildSystemInstruction(groundedContext) {
     'REGRA CRÍTICA ANTI-ALUCINAÇÃO: NUNCA invente horários, códigos de linha, terminais ou tempos de espera.',
     'Use EXCLUSIVAMENTE os fatos reais presentes em GROUNDED_CONTEXT abaixo. Se algum dado não constar no contexto, diga claramente que não há telemetria disponível e sugira consultar a linha ou a grade GTFS.',
     'Se `trava_hibrida_ativa` for true, explique com calma que a trava de segurança detectou anomalia na via e priorizou o GPS/grade real em vez da previsão neural.',
+    'Se `live_alerts` indicar chuva moderada/forte ou notícia de greve/alagamento, ou se `multimodal_tip` estiver presente e ajudar o usuário a economizar tempo, avise de forma empática e sugira a alternativa multimodal (ex: Uber/99 até o Terminal SEI indicado em `multimodal_tip`).',
     'Retorne EXCLUSIVAMENTE JSON válido no formato:',
     '{"reply_text":"...","speech_text":"...","tone":"info|arriving|alert|cheerful","action":{"type":"none|load_route|focus_map|open_routine|open_safe_stop","route_code":null}}',
     `GROUNDED_CONTEXT: ${JSON.stringify(groundedContext)}`

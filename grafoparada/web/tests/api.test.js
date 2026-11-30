@@ -4531,3 +4531,70 @@ describe('/api/laya — Jarvis Conversacional Grounded', () => {
     }
   });
 });
+
+describe('/api/alerts — Clima Recife (Open-Meteo) e Notícias RMR (RSS)', () => {
+  it('responde 204 OPTIONS, 405 em POST, 200 com chuva+greve e degrada offline sem falhar', async () => {
+    const alerts = require('../api/alerts');
+    alerts.resetAlertsCacheForTest();
+
+    const rOpt = createMockRes();
+    await alerts({ method: 'OPTIONS', headers: { origin: 'https://grafoparadaweb.vercel.app' } }, rOpt);
+    assert.equal(rOpt.statusCode, 204);
+
+    const rPost = createMockRes();
+    await alerts({ method: 'POST', headers: { origin: 'https://grafoparadaweb.vercel.app' } }, rPost);
+    assert.equal(rPost.statusCode, 405);
+
+    const prevFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = async (url) => {
+        if (String(url).includes('open-meteo')) {
+          return {
+            ok: true,
+            json: async () => ({
+              current: { precipitation: 9.2, rain: 9.2, weather_code: 65, temperature_2m: 26.4 }
+            })
+          };
+        }
+        return {
+          ok: true,
+          text: async () => `
+            <rss><channel>
+              <item><title><![CDATA[Greve de ônibus afeta terminais do Grande Recife]]></title><source>Portal RMR</source><pubDate>Mon, 30 Nov 2026 19:00:00 GMT</pubDate></item>
+              <item><title>Receita de bolo de rolo</title><source>Outro</source></item>
+            </channel></rss>
+          `
+        };
+      };
+
+      const rLive = createMockRes();
+      await alerts({ method: 'GET', headers: { origin: 'https://grafoparadaweb.vercel.app' } }, rLive);
+      assert.equal(rLive.statusCode, 200);
+      assert.equal(rLive.json().available, true);
+      assert.equal(rLive.json().weather.is_raining, true);
+      assert.equal(rLive.json().weather.rain_severity, 'heavy');
+      assert.equal(rLive.json().news_alerts.length, 1);
+      assert.equal(rLive.json().disruption_level, 'severe');
+      assert.equal(rLive.json().multimodal_recommended, true);
+
+      // Segunda chamada usa cache em memória
+      const rCached = createMockRes();
+      await alerts({ method: 'GET', headers: { origin: 'https://grafoparadaweb.vercel.app' } }, rCached);
+      assert.equal(rCached.statusCode, 200);
+      assert.equal(rCached.json().cached, true);
+
+      // Offline / falha upstream -> degrada com 200 available:false
+      alerts.resetAlertsCacheForTest();
+      globalThis.fetch = async () => { throw new Error('network down'); };
+      const rOff = createMockRes();
+      await alerts({ method: 'GET', headers: { origin: 'https://grafoparadaweb.vercel.app' } }, rOff);
+      assert.equal(rOff.statusCode, 200);
+      assert.equal(rOff.json().ok, true);
+      assert.equal(rOff.json().available, false);
+      assert.equal(rOff.json().disruption_level, 'normal');
+    } finally {
+      alerts.resetAlertsCacheForTest();
+      globalThis.fetch = prevFetch;
+    }
+  });
+});

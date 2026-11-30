@@ -12650,7 +12650,16 @@
         }
       }
 
-      // 2. Tenta modo Jarvis Conversacional Grounded via POST /api/laya (com degradação silenciosa)
+      // 2. Consulta clima/notícias RMR (/api/alerts) e tenta modo Jarvis Conversacional Grounded
+      let liveAlerts = null;
+      if (typeof fetchLiveRecifeAlerts === "function") {
+        try { liveAlerts = await fetchLiveRecifeAlerts(); } catch (_e) {}
+      }
+      const asksMultimodal = /\b(uber|99|chuva|chovendo|greve|paralis|alag|transito|trânsito|atras|demor)\b/i.test(String(text || ""));
+      const multimodalTip = (typeof buildMultimodalAdvice === "function")
+        ? buildMultimodalAdvice(liveAlerts, { activeCode: activeCode, travaAtiva: Boolean(window._gpTravaHibridaAtiva), explicitAsk: asksMultimodal })
+        : null;
+
       let jarvisReply = null;
       if (typeof fetch === "function") {
         const controller = typeof AbortController === "function" ? new AbortController() : null;
@@ -12663,7 +12672,13 @@
             active_eta_min: activeEta,
             trava_hibrida_ativa: Boolean(window._gpTravaHibridaAtiva),
             matched_route_code: res && res.routeCode ? res.routeCode : null,
-            matched_facts: res && res.speech ? String(res.speech).slice(0, 500) : null
+            matched_facts: res && res.speech ? String(res.speech).slice(0, 500) : null,
+            live_alerts: liveAlerts ? {
+              disruption_level: liveAlerts.disruption_level,
+              weather: liveAlerts.weather,
+              news_alerts: Array.isArray(liveAlerts.news_alerts) ? liveAlerts.news_alerts.slice(0, 2) : []
+            } : null,
+            multimodal_tip: multimodalTip ? multimodalTip.summary : null
           };
           const apiRes = await fetch("/api/laya", {
             method: "POST",
@@ -12709,14 +12724,22 @@
       }
 
       if (res) {
-        appendLayaChatMessage(res.html, "bot", { speech: res.speech || "" });
-        _speakAndMaybeContinueJarvis(res.speech, res.speechTone || "info", res.clipId || null);
+        const extraTipHtml = (multimodalTip && (asksMultimodal || (liveAlerts && liveAlerts.multimodal_recommended)))
+          ? `<div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:#fff7ed; border:1px solid #fdba74; color:#9a3412; font-size:12px;"><strong>Dica Multimodal:</strong> ${_escapeLayaHtml(multimodalTip.summary)}</div>`
+          : "";
+        const speechOut = (multimodalTip && (asksMultimodal || (liveAlerts && liveAlerts.multimodal_recommended)))
+          ? ((res.speech ? res.speech + " " : "") + multimodalTip.summary)
+          : (res.speech || "");
+        appendLayaChatMessage(res.html + extraTipHtml, "bot", { speech: speechOut });
+        _speakAndMaybeContinueJarvis(speechOut, (multimodalTip && liveAlerts && liveAlerts.disruption_level === "severe") ? "alert" : (res.speechTone || "info"), res.clipId || null);
         return;
       }
 
-      const fallbackReply = "Entendi sua mensagem! Posso buscar linhas GTFS de origem a destino nas 393 linhas reais e 26 Terminais SEI (ex: Camela até UFRPE) ou checar o próximo ônibus.";
-      appendLayaChatMessage(fallbackReply, "bot");
-      _speakAndMaybeContinueJarvis(fallbackReply, "info", null);
+      const fallbackReply = (multimodalTip && multimodalTip.summary)
+        ? multimodalTip.summary
+        : "Entendi sua mensagem! Posso buscar linhas GTFS de origem a destino nas 393 linhas reais e 26 Terminais SEI (ex: Camela até UFRPE) ou checar o próximo ônibus.";
+      appendLayaChatMessage(_escapeLayaHtml(fallbackReply), "bot");
+      _speakAndMaybeContinueJarvis(fallbackReply, multimodalTip ? "alert" : "info", null);
     }
 
     window.navigateToScreen = navigateToScreen;

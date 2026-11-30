@@ -901,6 +901,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/LayaFallbackResponse'
 
+  /api/alerts:
+    options:
+      tags: [Laya]
+      summary: Preflight HTTP para /api/alerts
+      responses:
+        '204':
+          description: Métodos permitidos em `/api/alerts`.
+          headers:
+            Allow:
+              schema:
+                type: string
+                example: "GET, OPTIONS"
+    get:
+      tags: [Laya]
+      summary: Clima atual no Recife (Open-Meteo) e notícias públicas de greve/alagamento (RSS)
+      responses:
+        '200':
+          description: Resumo contextual de chuva e ocorrências na RMR (com degradação offline segura).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertsResponse'
+
 components:
   securitySchemes:
     cookieAuth:
@@ -1751,3 +1774,55 @@ components:
           enum: [local_rules]
         reason:
           type: string
+
+    AlertsWeather:
+      type: object
+      properties:
+        is_raining:
+          type: boolean
+        rain_severity:
+          type: string
+          enum: [none, light, moderate, heavy]
+        rain_mm:
+          type: number
+        temperature_c:
+          type: number
+          nullable: true
+        summary:
+          type: string
+
+    AlertsNewsItem:
+      type: object
+      properties:
+        title:
+          type: string
+        source:
+          type: string
+        published_at:
+          type: string
+
+    AlertsResponse:
+      type: object
+      required: [ok, available, cached, fetched_at, news_alerts, disruption_level, multimodal_recommended]
+      properties:
+        ok:
+          type: boolean
+        available:
+          type: boolean
+        cached:
+          type: boolean
+        fetched_at:
+          type: string
+          format: date-time
+        weather:
+          $ref: '#/components/schemas/AlertsWeather'
+          nullable: true
+        news_alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlertsNewsItem'
+        disruption_level:
+          type: string
+          enum: [normal, attention, severe]
+        multimodal_recommended:
+          type: boolean
