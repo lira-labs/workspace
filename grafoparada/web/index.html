@@ -2933,7 +2933,7 @@
       min-width: 0;
     }
     .laya-modal-header {
-      background: #0F766E;
+      background: linear-gradient(135deg, var(--recife-navy) 0%, #0f2942 58%, #0077b6 100%);
       color: #ffffff;
       padding: 8px 12px;
       display: flex;
@@ -2941,6 +2941,11 @@
       align-items: stretch;
       gap: 6px;
       flex-shrink: 0;
+    }
+    #btn-laya-sentinel[aria-pressed="true"] {
+      background: var(--recife-coral);
+      border-color: var(--recife-coral);
+      color: #ffffff;
     }
     .laya-header-top-row {
       display: flex;
@@ -5448,6 +5453,7 @@
 
         <!-- QUICK PROMPTS CARROSSEL 1 LINHA (CONTEXTUAL: ROTA/PARADA/ROTINA) -->
         <div class="laya-quick-prompts-row" id="laya-quick-prompts-row">
+          <button type="button" class="laya-quick-cmd" onclick="askLayaQuick('Chuva ou atraso hoje, vale pegar Uber até o terminal?')" style="background:#fff7ed; color:#9a3412; border-color:#fdba74; font-weight:800;">Chuva / Vale Uber?</button>
           <button type="button" class="laya-quick-cmd" onclick="askLayaQuick('Como ir de Camela para a UFRPE?')">Camela → UFRPE</button>
           <button type="button" class="laya-quick-cmd" onclick="askLayaQuick('Estou perdido no centro à noite, como volto pra Camela?')" style="background:#fef3c7; color:#92400e; border-color:#fde68a; font-weight:800;">Perdido no Centro à noite</button>
           <button type="button" class="laya-quick-cmd" onclick="askLayaQuick('O 199 está lotado agora?')">O 199 está lotado?</button>
@@ -5491,6 +5497,16 @@
         </div>
 
         <div id="home-recovery-banner" class="gp-sync-notice" style="display:none; margin-top:10px; margin-bottom:4px;" role="status" aria-live="polite"></div>
+
+        <div id="home-live-alert-banner" style="display:none; margin-top:10px; margin-bottom:8px; padding:10px 12px; border-radius:14px; background:#fff7ed; border:1.5px solid #fdba74; color:#9a3412;" role="status" aria-live="polite">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div style="min-width:0; flex:1;">
+              <div id="home-live-alert-title" style="font-size:12px; font-weight:800;">Alerta na RMR</div>
+              <div id="home-live-alert-desc" style="font-size:11.5px; color:#7c2d12; margin-top:2px; line-height:1.35;"></div>
+            </div>
+            <button type="button" class="btn-recife-accent" onclick="openLayaModal(); setTimeout(function(){ if(typeof handleLayaCommand==='function') handleLayaCommand('Chuva ou atraso no corredor, vale pegar Uber até o terminal?'); }, 180);" style="border:none; padding:7px 12px; font-size:11.5px; font-weight:800; cursor:pointer; white-space:nowrap;">Uber + TI</button>
+          </div>
+        </div>
 
         <!-- HERO CARD ÚNICO DE EMBARQUE (5 ESTADOS REAIS · ZERO MÉTRICAS FALSAS) -->
         <div class="home-hero-boarding" id="home-active-summary">

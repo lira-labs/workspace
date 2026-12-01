@@ -259,6 +259,40 @@
     };
   }
 
+  async function refreshHomeAlertsBanner() {
+    const banner = document.getElementById("home-live-alert-banner");
+    const titleEl = document.getElementById("home-live-alert-title");
+    const descEl = document.getElementById("home-live-alert-desc");
+    if (!banner || !titleEl || !descEl) return null;
+    const alerts = await fetchLiveRecifeAlerts();
+    if (!alerts || !alerts.available) {
+      banner.style.display = "none";
+      return alerts;
+    }
+    const weather = alerts.weather || null;
+    const news = (Array.isArray(alerts.news_alerts) && alerts.news_alerts.length > 0) ? alerts.news_alerts[0] : null;
+    const hasRain = Boolean(weather && weather.is_raining);
+    if (!hasRain && !news && alerts.disruption_level === "normal") {
+      banner.style.display = "none";
+      return alerts;
+    }
+    const titleParts = [];
+    if (hasRain) titleParts.push(weather.summary);
+    if (news) titleParts.push("Ocorrência RMR");
+    titleEl.textContent = titleParts.join(" · ") || "Atenção no trânsito da RMR";
+    descEl.textContent = news
+      ? news.title
+      : "Chuva no Recife pode atrasar corredores. Veja se vale pegar Uber até o Terminal SEI.";
+    banner.style.display = "block";
+    return alerts;
+  }
+
+  if (typeof global !== "undefined" && global.addEventListener) {
+    global.addEventListener("load", function() {
+      setTimeout(function() { refreshHomeAlertsBanner().catch(function() {}); }, 900);
+    });
+  }
+
   global.refreshCloudTelemetryUI = refreshCloudTelemetryUI;
   global.gpFmtDemand0 = gpFmtDemand0;
   global.gpFmtDemand1 = gpFmtDemand1;
@@ -269,4 +303,5 @@
   global.loadLayaLearningCandidates = loadLayaLearningCandidates;
   global.fetchLiveRecifeAlerts = fetchLiveRecifeAlerts;
   global.buildMultimodalAdvice = buildMultimodalAdvice;
+  global.refreshHomeAlertsBanner = refreshHomeAlertsBanner;
 })(window);
