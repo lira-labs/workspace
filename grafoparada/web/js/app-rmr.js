@@ -860,14 +860,15 @@
       corridors.forEach((c) => {
         const risk = typeof rt.getStopSafetyRisk === 'function' ? rt.getStopSafetyRisk(c.name, c.lat, c.lon) : { riskyNow: false };
         const bg = risk.riskyNow ? '#DC2626' : '#D97706';
+        const warnSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
         const icon = L.divIcon({
           className: '',
-          html: `<div style="background:${bg};color:#fff;font-weight:800;font-size:11px;padding:3px 7px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.28);white-space:nowrap;">⚠️ ${risk.riskyNow ? 'Alerta agora' : c.windowsLabel}</div>`,
+          html: `<div style="background:${bg};color:#fff;font-weight:800;font-size:11px;padding:3px 8px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.28);white-space:nowrap;display:inline-flex;align-items:center;">${warnSvg}${risk.riskyNow ? 'Alerta agora' : esc(c.windowsLabel)}</div>`,
           iconSize: null,
-          iconAnchor: [38, 12]
+          iconAnchor: [42, 12]
         });
         L.marker([c.lat, c.lon], { icon })
-          .bindPopup(`<strong>⚠️ ${esc(c.name)}</strong><br/><span style="font-size:0.8rem;">Horário crítico: ${esc(c.windowsLabel)}</span><br/><span style="font-size:0.78rem;color:#475569;">${esc(c.tip)}</span>`)
+          .bindPopup(`<strong>${esc(c.name)}</strong><br/><span style="font-size:0.8rem;">Horário crítico: ${esc(c.windowsLabel)}</span><br/><span style="font-size:0.78rem;color:#475569;">${esc(c.tip)}</span>`)
           .addTo(this.mapLandmarksLayer);
       });
     },
@@ -918,12 +919,29 @@
       }
     },
 
-    getLineColor(code) {
-      const palette = ['#2563EB', '#4F46E5', '#0D9488', '#7C3AED', '#0284C7', '#4338CA'];
+    getLineColor(code, dir = 'ida') {
+      if (dir === 'volta') return '#7C3AED';
+      const palette = ['#2563EB', '#0284C7', '#0D9488', '#1456C2', '#4338CA'];
       const s = String(code || '199');
       let sum = 0;
       for (let i = 0; i < s.length; i++) sum += s.charCodeAt(i);
       return palette[sum % palette.length];
+    },
+
+    createMapStopSvg(dir, isTerminal, color, size = 18) {
+      if (isTerminal) {
+        return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 2px 4px rgba(10,61,145,0.35));"><rect x="2" y="2" width="20" height="20" rx="7" fill="#FFD100" stroke="#0A3D91" stroke-width="2.2"/><path d="M7 15V9.5C7 8.4 7.9 7.5 9 7.5H15C16.1 7.5 17 8.4 17 9.5V15" stroke="#0A3D91" stroke-width="1.8" stroke-linecap="round"/><path d="M7 12.5H17" stroke="#0A3D91" stroke-width="1.6"/><circle cx="9.5" cy="15.5" r="1.1" fill="#0A3D91"/><circle cx="14.5" cy="15.5" r="1.1" fill="#0A3D91"/></svg>`;
+      }
+      const arrow = dir === 'volta'
+        ? '<path d="M13.5 8.5L10 12L13.5 15.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
+        : '<path d="M10.5 8.5L14 12L10.5 15.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 1px 3px rgba(15,23,42,0.3));"><circle cx="12" cy="12" r="9.5" fill="${color}" stroke="#FFFFFF" stroke-width="2.4"/>${arrow}</svg>`;
+    },
+
+    createMapBusPinHtml(code, eta, bearingDeg, color) {
+      const arrowSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="#FFD100" style="transform:rotate(${bearingDeg}deg);flex-shrink:0;"><path d="M12 2L20 20L12 16L4 20L12 2Z"/></svg>`;
+      const busSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><rect x="4" y="4" width="16" height="14" rx="3"/><path d="M4 11H20"/><circle cx="8" cy="15" r="1" fill="#FFFFFF"/><circle cx="16" cy="15" r="1" fill="#FFFFFF"/></svg>';
+      return `<div class="rmr-bus-pin" style="background:${color};color:#fff;border:2px solid #fff;display:inline-flex;align-items:center;gap:4px;">${arrowSvg}${busSvg}<span>${esc(code)} · ${eta}m</span></div>`;
     },
 
     renderMapInteractive() {
@@ -933,17 +951,50 @@
       const code = rt.activeRouteCode;
       const lineObj = code && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
       if (!code || !lineObj) return;
-      const dirData = rt.getDirectionData ? rt.getDirectionData(lineObj, rt.activeDirection || 'ida') : { stops: [], polyline: [] };
+
+      const activeDir = rt.activeDirection || 'ida';
+      const otherDir = activeDir === 'ida' ? 'volta' : 'ida';
+      const dirData = rt.getDirectionData ? rt.getDirectionData(lineObj, activeDir) : { stops: [], polyline: [] };
+      const otherData = rt.getDirectionData ? rt.getDirectionData(lineObj, otherDir) : { stops: [], polyline: [] };
       const stops = dirData.stops || [];
       const poly = Array.isArray(dirData.polyline) ? dirData.polyline : [];
-      const lineColor = this.getLineColor(code);
-      const legendDot = document.getElementById('legend-line-dot');
-      if (legendDot) legendDot.style.background = lineColor;
+      const otherStops = otherData.stops || [];
+      const otherPoly = Array.isArray(otherData.polyline) ? otherData.polyline : [];
+
+      const activeColor = this.getLineColor(code, activeDir);
+      const otherColor = this.getLineColor(code, otherDir);
+      const legendIdaDot = document.getElementById('legend-line-dot');
+      if (legendIdaDot) legendIdaDot.style.background = this.getLineColor(code, 'ida');
 
       const zoom = this.map ? this.map.getZoom() : 12;
-      const rawBusStopIdx = stops.length ? Math.min(stops.length - 1, Math.max(0, Math.floor(stops.length * 0.25))) : 0;
+      const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, activeDir) : null;
+      const eta = est && Number.isFinite(est.waitMin) ? Math.max(1, Math.round(est.waitMin)) : 6;
 
-      // Calcula embarque do usuário (sem colidir com o ônibus)
+      // 1) Desenha o sentido oposto (Ida ou Volta) em traçado secundário para diferenciar paradas indo e voltando
+      if (otherPoly.length >= 2) {
+        L.polyline(otherPoly, { color: '#FFFFFF', weight: 7, opacity: 0.65 }).addTo(this.mapBusLayer);
+        L.polyline(otherPoly, { color: otherColor, weight: 3.5, opacity: 0.52, dashArray: '6, 6' }).addTo(this.mapBusLayer);
+      }
+      if (zoom >= 13 && otherStops.length) {
+        otherStops.forEach((st, idx) => {
+          if (!Number.isFinite(st.lat) || !Number.isFinite(st.lon)) return;
+          const label = this.humanizeStopName(st.name, st.lat, st.lon);
+          const isTerm = /\b(ti |terminal|estacao)\b/i.test(label) || idx === 0 || idx === otherStops.length - 1;
+          if (isTerm) return;
+          const icon = L.divIcon({
+            className: '',
+            html: this.createMapStopSvg(otherDir, false, otherColor, 14),
+            iconSize: [14, 14],
+            iconAnchor: [7, 7]
+          });
+          const m = L.marker([st.lat, st.lon], { icon, opacity: 0.82 }).addTo(this.mapBusLayer);
+          m.bindPopup(`<strong>${esc(label)}</strong><br/>Linha ${esc(code)} · <strong>Sentido ${otherDir.toUpperCase()}</strong>`);
+          m.on('click', () => this.showStopInMapCard(label, [code], `Sentido ${otherDir.toUpperCase()} · Parada #${idx + 1}`, st.lat, st.lon));
+        });
+      }
+
+      // 2) Calcula embarque do usuário (sem colidir com o ônibus)
+      const rawBusStopIdx = stops.length ? Math.min(stops.length - 1, Math.max(0, Math.floor(stops.length * 0.25))) : 0;
       let boardingIdx = -1;
       const loc = rt.userLocation || (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? rt.userAdaptState : null);
       if (this.navState && this.navState.active && Number.isInteger(this.navState.boardingIndex)) {
@@ -961,44 +1012,48 @@
         busStopIdx = boardingIdx >= 2 ? boardingIdx - 2 : Math.min(stops.length - 1, boardingIdx + 2);
       }
 
+      // 3) Desenha o sentido ativo com casing branco, trecho percorrido apagado e restante vibrante
       if (poly.length >= 2) {
         const splitIdx = Math.min(poly.length - 1, Math.max(1, Math.floor((busStopIdx / Math.max(1, stops.length - 1)) * (poly.length - 1))));
         L.polyline(poly, { color: '#FFFFFF', weight: 11, opacity: 0.95 }).addTo(this.mapBusLayer);
         if (splitIdx > 0) {
-          L.polyline(poly.slice(0, splitIdx + 1), { color: lineColor, weight: 5.5, opacity: 0.34, dashArray: '4, 6' }).addTo(this.mapBusLayer);
+          L.polyline(poly.slice(0, splitIdx + 1), { color: activeColor, weight: 5.5, opacity: 0.32, dashArray: '4, 6' }).addTo(this.mapBusLayer);
         }
-        L.polyline(poly.slice(splitIdx), { color: lineColor, weight: 6, opacity: 0.96 }).addTo(this.mapBusLayer);
+        L.polyline(poly.slice(splitIdx), { color: activeColor, weight: 6, opacity: 0.96 }).addTo(this.mapBusLayer);
       }
-      const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, rt.activeDirection || 'ida') : null;
-      const eta = est && Number.isFinite(est.waitMin) ? Math.max(1, Math.round(est.waitMin)) : 6;
 
+      // 4) Paradas com ícones SVG próprios (sem emoji), diferenciando terminal e sentido Ida/Volta
       stops.forEach((st, idx) => {
         if (!Number.isFinite(st.lat) || !Number.isFinite(st.lon)) return;
         const label = this.humanizeStopName(st.name, st.lat, st.lon);
         const isTerminal = /\b(ti |terminal|estacao)\b/i.test(label) || idx === 0 || idx === stops.length - 1;
         if (zoom < 12 && !isTerminal) return;
-        const m = L.circleMarker([st.lat, st.lon], {
-          radius: isTerminal ? 8 : (zoom >= 14 ? 5 : 3.5),
-          color: isTerminal ? '#0A3D91' : '#FFFFFF',
-          fillColor: isTerminal ? '#FFD100' : lineColor,
-          fillOpacity: 1,
-          weight: isTerminal ? 2.5 : 2
-        }).addTo(this.mapBusLayer);
-        m.bindPopup(`<strong>${isTerminal ? '🚉 ' : ''}${esc(label)}</strong><br/>Linha ${esc(code)} · ~${eta} min`);
-        m.on('click', () => this.showStopInMapCard(label, [code], `Parada #${idx + 1} · Próximo em ~${eta} min`, st.lat, st.lon));
+        const sz = isTerminal ? 24 : (zoom >= 14 ? 18 : 14);
+        const icon = L.divIcon({
+          className: '',
+          html: this.createMapStopSvg(activeDir, isTerminal, activeColor, sz),
+          iconSize: [sz, sz],
+          iconAnchor: [sz / 2, sz / 2]
+        });
+        const m = L.marker([st.lat, st.lon], { icon, zIndexOffset: isTerminal ? 120 : 60 }).addTo(this.mapBusLayer);
+        m.bindPopup(`<strong>${esc(label)}</strong><br/>Linha ${esc(code)} · <strong>Sentido ${activeDir.toUpperCase()}</strong> · ~${eta} min`);
+        m.on('click', () => this.showStopInMapCard(label, [code], `Sentido ${activeDir.toUpperCase()} · Parada #${idx + 1} · ~${eta} min`, st.lat, st.lon));
       });
 
+      // 5) Marcador "Seu Embarque" em SVG próprio sem sobrepor o ônibus
       if (boardingIdx >= 0 && stops[boardingIdx] && Number.isFinite(stops[boardingIdx].lat)) {
         const bSt = stops[boardingIdx];
+        const pinSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="#FFD100" style="flex-shrink:0;"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
         const bIcon = L.divIcon({
           className: '',
-          html: `<div style="background:#0A3D91;color:#fff;font-weight:800;font-size:11px;padding:3px 8px;border-radius:999px;border:2px solid #FFD100;box-shadow:0 3px 10px rgba(10,61,145,0.3);white-space:nowrap;">📍 Seu Embarque</div>`,
+          html: `<div style="background:#0A3D91;color:#fff;font-weight:800;font-size:11px;padding:3px 8px;border-radius:999px;border:2px solid #FFD100;box-shadow:0 3px 10px rgba(10,61,145,0.3);white-space:nowrap;display:inline-flex;align-items:center;gap:4px;">${pinSvg}Seu Embarque</div>`,
           iconSize: null,
-          iconAnchor: [48, -6]
+          iconAnchor: [52, -8]
         });
-        L.marker([bSt.lat, bSt.lon], { icon: bIcon, zIndexOffset: 200 }).addTo(this.mapBusLayer);
+        L.marker([bSt.lat, bSt.lon], { icon: bIcon, zIndexOffset: 220 }).addTo(this.mapBusLayer);
       }
 
+      // 6) Marcador do ônibus com ícone SVG e seta direcional
       const busStop = stops[busStopIdx];
       if (busStop && Number.isFinite(busStop.lat) && Number.isFinite(busStop.lon)) {
         const nextStop = stops[Math.min(stops.length - 1, busStopIdx + 1)] || busStop;
@@ -1008,12 +1063,12 @@
         const bearingDeg = Math.round((Math.atan2(dx, dy) * 180) / Math.PI);
         const icon = L.divIcon({
           className: '',
-          html: `<div class="rmr-bus-pin" style="background:${lineColor};color:#fff;border:2px solid #fff;"><span style="display:inline-block;transform:rotate(${bearingDeg - 90}deg);margin-right:3px;">➤</span>🚌 ${esc(code)} · ${eta}m</div>`,
-          iconSize: [96, 28],
-          iconAnchor: [48, 30]
+          html: this.createMapBusPinHtml(code, eta, bearingDeg, activeColor),
+          iconSize: [104, 28],
+          iconAnchor: [52, 32]
         });
         L.marker([busStop.lat, busStop.lon], { icon, zIndexOffset: 300 })
-          .bindPopup(`<strong>Linha ${esc(code)}</strong><br/>Previsão: ~${eta} min · Velocidade ~22 km/h`)
+          .bindPopup(`<strong>Linha ${esc(code)} (${activeDir.toUpperCase()})</strong><br/>Previsão: ~${eta} min · Velocidade ~22 km/h`)
           .addTo(this.mapBusLayer);
       }
     },
