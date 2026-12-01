@@ -105,6 +105,8 @@
         attribution: '&copy; OpenStreetMap'
       }).addTo(this.map);
       this.mapExtraLayer = L.layerGroup().addTo(this.map);
+      this.mapBusLayer = L.layerGroup().addTo(this.map);
+      this.map.on('click', (ev) => this.handleMapClick(ev.latlng));
     },
 
     toast(msg) {
@@ -148,7 +150,9 @@
           if (window.RealTransit && typeof window.RealTransit.fitActiveBounds === 'function') {
             window.RealTransit.fitActiveBounds();
           }
+          this.renderMapInteractive();
           this.updateMapCard();
+          this.updateMapTrafficPill();
         }, 70);
       } else if (viewName === 'favoritos') {
         this.renderFavorites();
@@ -494,21 +498,128 @@
         const hubs = (window.RealTransit.networkData && window.RealTransit.networkData.hub_graph) || [];
         hubs.slice(0, 35).forEach((h) => {
           if (!Number.isFinite(h.lat) || !Number.isFinite(h.lon)) return;
-          L.circleMarker([h.lat, h.lon], { radius: 6, color: '#0A3D91', fillColor: '#FFD100', fillOpacity: 0.95, weight: 2 })
-            .bindPopup(`<strong>${esc(h.name)}</strong>`)
+          const marker = L.circleMarker([h.lat, h.lon], { radius: 7, color: '#0A3D91', fillColor: '#FFD100', fillOpacity: 0.95, weight: 2 })
+            .bindPopup(`<strong>${esc(h.name)}</strong><br/>${(h.lines || []).slice(0, 5).map(esc).join(' · ')}`)
             .addTo(this.mapExtraLayer);
+          marker.on('click', () => this.showStopInMapCard(h.name, h.lines || []));
         });
       } else if (filter === 'pontos') {
         const center = this.map ? this.map.getCenter() : { lat: -8.0578, lng: -34.8829 };
         const stops = typeof window.RealTransit.getStopsForPlace === 'function'
-          ? window.RealTransit.getStopsForPlace(center.lat, center.lng, '', 12)
+          ? window.RealTransit.getStopsForPlace(center.lat, center.lng, '', 14)
           : [];
         stops.forEach((st) => {
           if (!Number.isFinite(st.lat) || !Number.isFinite(st.lon)) return;
-          L.circleMarker([st.lat, st.lon], { radius: 5, color: '#059669', fillColor: '#10B981', fillOpacity: 0.9, weight: 1.5 })
-            .bindPopup(`<strong>${esc(st.stop_name || st.name)}</strong>`)
+          const label = st.stop_name || st.name || 'Parada RMR';
+          const marker = L.circleMarker([st.lat, st.lon], { radius: 6, color: '#FFFFFF', fillColor: '#059669', fillOpacity: 0.95, weight: 2 })
+            .bindPopup(`<strong>${esc(label)}</strong>`)
             .addTo(this.mapExtraLayer);
+          marker.on('click', () => this.showStopInMapCard(label, st.lines || []));
         });
+      } else {
+        this.renderMapInteractive();
+      }
+    },
+
+    renderMapInteractive() {
+      const rt = window.RealTransit;
+      if (!this.mapBusLayer || !rt || typeof L === 'undefined') return;
+      this.mapBusLayer.clearLayers();
+      const code = rt.activeRouteCode;
+      const lineObj = code && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
+      if (!code || !lineObj) return;
+      const dirData = rt.getDirectionData ? rt.getDirectionData(lineObj, rt.activeDirection || 'ida') : { stops: [], polyline: [] };
+      const stops = dirData.stops || [];
+      const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, rt.activeDirection || 'ida') : null;
+      const eta = est && Number.isFinite(est.eta_min) ? Math.max(1, Math.round(est.eta_min)) : 6;
+
+      stops.forEach((st, idx) => {
+        if (!Number.isFinite(st.lat) || !Number.isFinite(st.lon)) return;
+        const isFirstOrLast = idx === 0 || idx === stops.length - 1;
+        const m = L.circleMarker([st.lat, st.lon], {
+          radius: isFirstOrLast ? 7 : 4.5,
+          color: '#0A3D91',
+          fillColor: isFirstOrLast ? '#FFD100' : '#FFFFFF',
+          fillOpacity: 1,
+          weight: 2
+        }).addTo(this.mapBusLayer);
+        m.bindPopup(`<strong>${esc(st.name || 'Parada')}</strong><br/>Linha ${esc(code)} · ~${eta} min`);
+        m.on('click', () => this.showStopInMapCard(st.name || 'Parada da linha', [code], `Parada #${idx + 1} · Próximo em ~${eta} min`));
+      });
+
+      const busStop = stops[Math.min(stops.length - 1, Math.max(0, Math.floor(stops.length * 0.25)))];
+      if (busStop && Number.isFinite(busStop.lat) && Number.isFinite(busStop.lon)) {
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="rmr-bus-pin">🚌 ${esc(code)} · ${eta}m</div>`,
+          iconSize: [84, 28],
+          iconAnchor: [42, 14]
+        });
+        L.marker([busStop.lat, busStop.lon], { icon })
+          .bindPopup(`<strong>Linha ${esc(code)}</strong><br/>Previsão: ~${eta} min · Velocidade ~22 km/h`)
+          .addTo(this.mapBusLayer);
+      }
+    },
+
+    handleMapClick(latlng) {
+      if (!latlng || !window.RealTransit || !this.mapExtraLayer || typeof L === 'undefined') return;
+      this.mapExtraLayer.clearLayers();
+      L.circleMarker([latlng.lat, latlng.lng], {
+        radius: 7,
+        color: '#FFFFFF',
+        fillColor: '#0A3D91',
+        fillOpacity: 0.95,
+        weight: 2.5
+      }).addTo(this.mapExtraLayer);
+
+      const stops = typeof window.RealTransit.getStopsForPlace === 'function'
+        ? window.RealTransit.getStopsForPlace(latlng.lat, latlng.lng, '', 3)
+        : [];
+      if (!stops.length) {
+        this.showStopInMapCard('Ponto selecionado no mapa', [], 'Nenhuma parada cadastrada num raio próximo.');
+        return;
+      }
+      const nearest = stops[0];
+      const stopName = nearest.stop_name || nearest.name || 'Parada próxima';
+      this.showStopInMapCard(stopName, nearest.lines || [], 'Toque em uma linha abaixo para acompanhar');
+    },
+
+    showStopInMapCard(title, lines, subtitle) {
+      const titleEl = document.getElementById('map-active-title');
+      const subEl = document.getElementById('map-active-sub');
+      const linesEl = document.getElementById('map-card-lines');
+      if (titleEl) titleEl.textContent = title;
+      if (subEl) subEl.textContent = subtitle || 'Parada selecionada no mapa';
+      if (linesEl) {
+        const list = Array.isArray(lines) ? lines.slice(0, 6) : [];
+        linesEl.innerHTML = list
+          .map((c) => `<button class="map-mini-line-btn" type="button" onclick="RmrApp.selectLineOnMap('${esc(c)}')">Linha ${esc(c)}</button>`)
+          .join('');
+      }
+    },
+
+    selectLineOnMap(code) {
+      if (window.RealTransit && typeof window.RealTransit.loadRoute === 'function') {
+        window.RealTransit.loadRoute(String(code), { fit: true });
+      }
+      this.renderMapInteractive();
+      this.updateMapCard();
+    },
+
+    updateMapTrafficPill() {
+      const dotEl = document.getElementById('map-traffic-dot');
+      const textEl = document.getElementById('map-traffic-text');
+      const speedEl = document.getElementById('map-speed-badge');
+      if (!textEl) return;
+      const weather = this.alertsData && this.alertsData.weather;
+      if (weather && weather.is_raining) {
+        if (dotEl) dotEl.classList.add('warn');
+        textEl.textContent = `${weather.summary || 'Chuva na RMR'} · Trânsito moderado`;
+        if (speedEl) speedEl.textContent = '~19 km/h';
+      } else {
+        if (dotEl) dotEl.classList.remove('warn');
+        textEl.textContent = 'Trânsito RMR · Fluxo regular nos corredores';
+        if (speedEl) speedEl.textContent = '~23 km/h';
       }
     },
 
@@ -516,6 +627,7 @@
       const rt = window.RealTransit;
       const titleEl = document.getElementById('map-active-title');
       const subEl = document.getElementById('map-active-sub');
+      const linesEl = document.getElementById('map-card-lines');
       if (!rt || !titleEl || !subEl) return;
       const code = rt.activeRouteCode;
       const info = code && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
@@ -523,8 +635,9 @@
       titleEl.textContent = `Linha ${code} · ${info.name}`;
       const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, rt.activeDirection || 'ida') : null;
       subEl.textContent = est && Number.isFinite(est.eta_min)
-        ? `Próximo ônibus em ~${Math.max(1, Math.round(est.eta_min))} min · Sentido ${(rt.activeDirection || 'ida').toUpperCase()}`
-        : `Sentido ${(rt.activeDirection || 'ida').toUpperCase()}`;
+        ? `Próximo ônibus em ~${Math.max(1, Math.round(est.eta_min))} min · Toque nas paradas ou no mapa`
+        : `Sentido ${(rt.activeDirection || 'ida').toUpperCase()} · Toque nas paradas ou no mapa`;
+      if (linesEl) linesEl.innerHTML = '';
     },
 
     appendChatBubble(role, text) {

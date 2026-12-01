@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=3" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=4" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js"></script>
@@ -208,6 +208,13 @@
       </div>
 
       <div class="map-wrapper">
+        <div class="map-traffic-pill">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+            <span id="map-traffic-dot" class="traffic-dot"></span>
+            <span id="map-traffic-text" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Trânsito RMR · Operação normal</span>
+          </div>
+          <span id="map-speed-badge" style="color:#FFD100; white-space:nowrap;">~22 km/h</span>
+        </div>
         <div id="rmr-map"></div>
         <div class="map-overlay-controls">
           <button class="map-fab" type="button" aria-label="Minha localização" onclick="RmrApp.requestGps()">◎</button>
@@ -223,8 +230,9 @@
       </div>
 
       <div id="map-active-card" class="card" style="padding:12px 14px;">
-        <div style="font-weight:700; font-size:0.9rem;" id="map-active-title">Selecione uma linha para ver o trajeto</div>
-        <div class="line-meta" id="map-active-sub">Toque em "Detalhes" para ver os próximos horários.</div>
+        <div style="font-weight:700; font-size:0.9rem;" id="map-active-title">Toque em qualquer ponto ou parada no mapa</div>
+        <div class="line-meta" id="map-active-sub">Veja horários, linhas próximas e condições de trânsito.</div>
+        <div id="map-card-lines" class="map-mini-lines"></div>
       </div>
     </section>
 
@@ -392,6 +400,6 @@
     </nav>
   </div>
 
-  <script src="js/app-rmr.js?v=3"></script>
+  <script src="js/app-rmr.js?v=4"></script>
 </body>
 </html>
