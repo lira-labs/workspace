@@ -1507,6 +1507,24 @@
       }
     },
 
+    pickNaturalPtBrVoice() {
+      if (!('speechSynthesis' in window) || typeof window.speechSynthesis.getVoices !== 'function') return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+      const ptVoices = voices.filter((v) => /^pt[-_]?br/i.test(v.lang || '') || /portugu[eê]s/i.test(v.name || ''));
+      const pool = ptVoices.length ? ptVoices : voices;
+      const rank = (v) => {
+        const n = String(v.name || '').toLowerCase();
+        if (n.includes('google') && n.includes('brasil')) return 100;
+        if (n.includes('natural') || n.includes('neural') || n.includes('online')) return 90;
+        if (n.includes('microsoft') || n.includes('daniel') || n.includes('francisca') || n.includes('antonio')) return 80;
+        if (n.includes('luciana') || n.includes('felipe') || n.includes('maria')) return 70;
+        if (!v.localService) return 50;
+        return 20;
+      };
+      return pool.slice().sort((a, b) => rank(b) - rank(a))[0] || null;
+    },
+
     async speakGalo(text, tone = 'info') {
       const clean = String(text || '').trim();
       if (!clean) {
@@ -1521,39 +1539,67 @@
         }
       };
 
-      try {
-        const res = await fetch('/api/tts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            text: clean.slice(0, 320),
-            voice_preset: 'galo_recife',
-            tone: tone || 'info'
-          })
-        });
-        if (res.ok) {
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          const audio = new Audio(url);
-          audio.onplay = () => this.setGaloMood('talking');
-          audio.onended = () => {
-            URL.revokeObjectURL(url);
-            finishSpeaking();
-          };
-          audio.onerror = () => {
-            URL.revokeObjectURL(url);
-            finishSpeaking();
-          };
-          this.setGaloMood('talking');
-          await audio.play();
+      this._ttsCache = this._ttsCache || new Map();
+      const cacheKey = `${tone || 'info'}:${clean.slice(0, 320)}`;
+      const playBlobUrl = async (url, revokeOnEnd) => {
+        const audio = new Audio(url);
+        audio.onplay = () => this.setGaloMood('talking');
+        audio.onended = () => {
+          if (revokeOnEnd) URL.revokeObjectURL(url);
+          finishSpeaking();
+        };
+        audio.onerror = () => {
+          if (revokeOnEnd) URL.revokeObjectURL(url);
+          finishSpeaking();
+        };
+        this.setGaloMood('talking');
+        await audio.play();
+      };
+
+      if (this._ttsCache.has(cacheKey)) {
+        try {
+          await playBlobUrl(this._ttsCache.get(cacheKey), false);
           return;
-        }
-      } catch (_) {}
+        } catch (_) {}
+      }
+
+      for (const preset of ['galo_recife', 'ptbr_warm']) {
+        try {
+          const res = await fetch('/api/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              text: clean.slice(0, 320),
+              voice_preset: preset,
+              tone: tone || 'info'
+            })
+          });
+          if (res.ok) {
+            const blob = await res.blob();
+            if (blob && blob.size > 0) {
+              const url = URL.createObjectURL(blob);
+              if (this._ttsCache.size >= 25) {
+                const firstKey = this._ttsCache.keys().next().value;
+                const oldUrl = this._ttsCache.get(firstKey);
+                this._ttsCache.delete(firstKey);
+                if (oldUrl) URL.revokeObjectURL(oldUrl);
+              }
+              this._ttsCache.set(cacheKey, url);
+              await playBlobUrl(url, false);
+              return;
+            }
+          }
+        } catch (_) {}
+      }
 
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(clean);
         utt.lang = 'pt-BR';
+        const bestVoice = this.pickNaturalPtBrVoice();
+        if (bestVoice) utt.voice = bestVoice;
+        utt.rate = 1.02;
+        utt.pitch = 1.04;
         utt.onstart = () => this.setGaloMood('talking');
         utt.onend = () => finishSpeaking();
         utt.onerror = () => finishSpeaking();

@@ -20,7 +20,7 @@ const {
 } = require('./_db');
 
 const MAX_TEXT_LENGTH = 600;
-const UPSTREAM_TIMEOUT_MS = 6000;
+const UPSTREAM_TIMEOUT_MS = 8500;
 const DEFAULT_PCM_SAMPLE_RATE = 24000;
 const DEFAULT_VOICE_PRESET = 'ptbr_warm';
 const DEFAULT_TONE = 'info';
