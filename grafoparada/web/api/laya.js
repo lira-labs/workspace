@@ -23,7 +23,7 @@ const MAX_MESSAGE_LENGTH = 800;
 const MAX_HISTORY_TURNS = 6;
 const MAX_HISTORY_TEXT_LENGTH = 500;
 const UPSTREAM_TIMEOUT_MS = 7500;
-const DEFAULT_LLM_MODEL = 'gemini-2.5-flash';
+const DEFAULT_LLM_MODEL = 'gemini-3.8-flash';
 
 const ALLOWED_TONES = new Set(['info', 'arriving', 'alert', 'cheerful']);
 const ALLOWED_ACTIONS = new Set([
