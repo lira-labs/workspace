@@ -68,20 +68,24 @@
           <rect x="5" y="15" width="2" height="1" fill="#EF4444"/>
         </g>
 
-        <!-- Patinhas -->
-        <rect x="9" y="18" width="1" height="3" fill="#F97316"/>
-        <rect x="8" y="21" width="3" height="1" fill="#EA580C"/>
-        <rect x="13" y="18" width="1" height="3" fill="#F97316"/>
-        <rect x="12" y="21" width="3" height="1" fill="#EA580C"/>
+        <!-- Patinhas animadas -->
+        <g class="galo-leg-left">
+          <rect x="9" y="18" width="1" height="3" fill="#F97316"/>
+          <rect x="8" y="21" width="3" height="1" fill="#EA580C"/>
+        </g>
+        <g class="galo-leg-right">
+          <rect x="13" y="18" width="1" height="3" fill="#F97316"/>
+          <rect x="12" y="21" width="3" height="1" fill="#EA580C"/>
+        </g>
       </svg>
     `;
   }
 
   function setGaloMood(mood) {
-    const valid = ['idle', 'listening', 'thinking', 'talking'].includes(mood) ? mood : 'idle';
+    const valid = ['idle', 'listening', 'thinking', 'talking', 'walking'].includes(mood) ? mood : 'idle';
     if (typeof document === 'undefined') return;
     document.querySelectorAll('.galo-mascot-wrap').forEach((el) => {
-      el.classList.remove('mood-idle', 'mood-listening', 'mood-thinking', 'mood-talking');
+      el.classList.remove('mood-idle', 'mood-listening', 'mood-thinking', 'mood-talking', 'mood-walking');
       el.classList.add(`mood-${valid}`);
     });
     const statusEl = document.getElementById('galo-live-status');
@@ -90,7 +94,8 @@
         idle: 'Pronto para ajudar na RMR',
         listening: 'Ouvindo você agora…',
         thinking: 'Consultando linhas e rotas…',
-        talking: 'Falando com você…'
+        talking: 'Falando com você…',
+        walking: 'Acompanhando sua viagem…'
       };
       statusEl.textContent = labels[valid];
     }

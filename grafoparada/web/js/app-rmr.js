@@ -82,6 +82,12 @@
       this.renderHomeNearby();
       this.renderHomeJarvisCard();
       this.renderFavorites();
+      setTimeout(() => this.playGaloStageWalk(), 900);
+      setInterval(() => {
+        if (!document.hidden && (this.activeView === 'inicio' || this.activeView === 'mapa')) {
+          this.playGaloStageWalk();
+        }
+      }, 55000);
       this.refreshTrackView();
       this.unlockGaloAudioOnGesture();
       this.loadAlerts();
@@ -133,9 +139,34 @@
       const fab = document.getElementById('galo-fab-sprite');
       const hero = document.getElementById('galo-hero-sprite');
       const home = document.getElementById('home-galo-sprite');
+      const homeJarvis = document.getElementById('home-jarvis-galo-sprite');
+      const walker = document.getElementById('galo-stage-walker');
       if (fab) fab.innerHTML = window.GalinhoSprite.createSvg(58);
       if (hero) hero.innerHTML = window.GalinhoSprite.createSvg(66);
       if (home) home.innerHTML = window.GalinhoSprite.createSvg(48);
+      if (homeJarvis) homeJarvis.innerHTML = window.GalinhoSprite.createSvg(36);
+      if (walker) walker.innerHTML = `<span class="galo-mascot-wrap mood-walking">${window.GalinhoSprite.createSvg(46)}</span>`;
+    },
+
+    playGaloStageWalk() {
+      const walker = document.getElementById('galo-stage-walker');
+      if (!walker || !window.GalinhoSprite) return;
+      if (!walker.innerHTML) {
+        walker.innerHTML = `<span class="galo-mascot-wrap mood-walking">${window.GalinhoSprite.createSvg(46)}</span>`;
+      }
+      walker.style.transition = 'none';
+      walker.style.transform = 'translateX(0px)';
+      walker.classList.add('active');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const dist = Math.min(window.innerWidth || 390, 460) + 90;
+          walker.style.transition = 'transform 4.2s linear, opacity 0.35s ease';
+          walker.style.transform = `translateX(${dist}px)`;
+        });
+      });
+      setTimeout(() => {
+        walker.classList.remove('active');
+      }, 4300);
     },
 
     setGaloMood(mood) {
@@ -1465,9 +1496,12 @@
     showProactiveGaloBar(title, body, actionsHtml) {
       const bar = document.getElementById('galo-proactive-bar');
       if (!bar) return;
+      const spriteHtml = window.GalinhoSprite
+        ? `<span class="galo-mascot-wrap mood-talking" style="flex-shrink:0;height:28px;">${window.GalinhoSprite.createSvg(28)}</span>`
+        : '';
       bar.innerHTML =
         `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">` +
-        `<div><strong style="color:#FFD100;">🐓 ${esc(title)}</strong><div style="margin-top:2px;">${esc(body)}</div></div>` +
+        `<div style="display:flex;align-items:flex-start;gap:8px;">${spriteHtml}<div><strong style="color:#FFD100;">${esc(title)}</strong><div style="margin-top:2px;">${esc(body)}</div></div></div>` +
         `<button type="button" aria-label="Fechar aviso" onclick="RmrApp.dismissProactiveGaloBar()" style="background:transparent;border:none;color:#94A3B8;font-size:1rem;cursor:pointer;padding:0 2px;">✕</button>` +
         `</div>` +
         (actionsHtml ? `<div class="galo-proactive-actions">${actionsHtml}</div>` : '');

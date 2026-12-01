@@ -1245,6 +1245,25 @@ html, body {
   animation: galoBounceTalk 0.45s ease-in-out infinite;
 }
 
+.galo-mascot-wrap.mood-walking {
+  animation: galoWalkBob 0.36s ease-in-out infinite;
+}
+
+.galo-mascot-wrap.mood-walking .galo-leg-left {
+  transform-origin: 9.5px 18px;
+  animation: galoStepLeft 0.36s ease-in-out infinite;
+}
+
+.galo-mascot-wrap.mood-walking .galo-leg-right {
+  transform-origin: 13.5px 18px;
+  animation: galoStepRight 0.36s ease-in-out infinite;
+}
+
+.galo-mascot-wrap.mood-walking .galo-wing {
+  transform-origin: 7px 13px;
+  animation: galoWingFlap 0.36s ease-in-out infinite;
+}
+
 .galo-mascot-wrap .galo-eyes {
   transform-origin: center 7px;
   animation: galoBlink 4.2s infinite;
@@ -1294,6 +1313,35 @@ html, body {
 @keyframes galoWingFlap {
   0%, 100% { transform: rotate(0deg); }
   50% { transform: rotate(-10deg); }
+}
+
+@keyframes galoWalkBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes galoStepLeft {
+  0%, 100% { transform: rotate(-14deg); }
+  50% { transform: rotate(14deg); }
+}
+
+@keyframes galoStepRight {
+  0%, 100% { transform: rotate(14deg); }
+  50% { transform: rotate(-14deg); }
+}
+
+.galo-stage-walker {
+  position: fixed;
+  bottom: 72px;
+  left: -64px;
+  z-index: 41;
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 4.2s linear, opacity 0.35s ease;
+}
+
+.galo-stage-walker.active {
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

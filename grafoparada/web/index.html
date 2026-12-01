@@ -17,11 +17,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=27" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=31" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js?v=26"></script>
-  <script src="js/galo-sprite.js?v=8"></script>
+  <script src="js/galo-sprite.js?v=9"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -57,7 +57,10 @@
       <!-- Card Vivo do Galo (Jarvis Zero-Clique & Inclusivo) -->
       <div id="home-galo-jarvis-card" class="card" style="padding:14px; border:1.5px solid #BFDBFE; background:linear-gradient(135deg, rgba(239,246,255,0.96), rgba(255,255,255,0.96));">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
-          <strong style="font-size:0.94rem; color:#0A3D91;">🐓 Galo · Guia automático</strong>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="home-jarvis-galo-sprite" class="galo-mascot-wrap mood-idle" style="height:36px;"></span>
+            <strong style="font-size:0.94rem; color:#0A3D91;">Galo · Guia automático</strong>
+          </div>
           <span id="home-jarvis-city-pill" class="rmr-pill" style="background:#DBEAFE; color:#0A3D91;">RMR</span>
         </div>
         <p id="home-jarvis-insight" class="line-meta" style="color:#1E293B; font-size:0.86rem; line-height:1.4; margin-bottom:10px;">
@@ -442,6 +445,9 @@
       </button>
     </nav>
 
+    <!-- Galinho Animado Caminhando na Apresentação / Cenas -->
+    <div id="galo-stage-walker" class="galo-stage-walker" aria-hidden="true"></div>
+
     <!-- Galo Proativo & Coletor Discreto de Demanda Censurada -->
     <div id="galo-proactive-bar" class="galo-proactive-bar" role="status" aria-live="polite"></div>
 
@@ -489,6 +495,6 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=30"></script>
+  <script src="js/app-rmr.js?v=31"></script>
 </body>
 </html>
