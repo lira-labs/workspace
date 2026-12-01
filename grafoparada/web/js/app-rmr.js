@@ -1029,7 +1029,38 @@
         this.toast('Selecione uma linha com paradas para iniciar a navegação.');
         return;
       }
-      this.navState = { active: true, stopIndex: 0, stops, code, alarmOn: false, alarmTriggered: false, alarmWatchId: null };
+      let boardingIndex = 0;
+      const loc = rt.userLocation || (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? rt.userAdaptState : null);
+      if (loc && Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lon)) && typeof rt.haversineKm === 'function') {
+        let bestDist = Infinity;
+        stops.forEach((st, idx) => {
+          const d = rt.haversineKm(Number(loc.lat), Number(loc.lon), Number(st.lat), Number(st.lon));
+          if (d < bestDist) {
+            bestDist = d;
+            boardingIndex = idx;
+          }
+        });
+      } else if (Number.isInteger(rt.selectedStopIndex) && rt.selectedStopIndex >= 0 && rt.selectedStopIndex < stops.length) {
+        boardingIndex = rt.selectedStopIndex;
+      }
+
+      const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, rt.activeDirection || 'ida') : null;
+      const busWaitMin = est && Number.isFinite(est.waitMin) ? Math.max(1, Math.round(est.waitMin)) : 6;
+      const busDistKm = Number((busWaitMin * 0.35).toFixed(1));
+
+      this.navState = {
+        active: true,
+        phase: 'waiting_bus',
+        boardingIndex,
+        stopIndex: boardingIndex,
+        stops,
+        code,
+        busWaitMin,
+        busDistKm,
+        alarmOn: false,
+        alarmTriggered: false,
+        alarmWatchId: null
+      };
       const hud = document.getElementById('nav-hud-card');
       const btn = document.getElementById('btn-map-nav-toggle');
       const alarmBtn = document.getElementById('btn-nav-alarm');
@@ -1127,6 +1158,14 @@
 
     advanceNavStep() {
       if (!this.navState || !this.navState.active) return;
+      if (this.navState.phase === 'waiting_bus') {
+        this.navState.phase = 'on_board';
+        const nextIdx = Math.min(this.navState.boardingIndex + 1, this.navState.stops.length - 1);
+        this.navState.stopIndex = nextIdx;
+        this.renderNavStep();
+        if (this.voiceEnabled) this.speakNavStep();
+        return;
+      }
       if (this.navState.stopIndex < this.navState.stops.length - 1) {
         this.navState.stopIndex += 1;
         this.renderNavStep();
@@ -1140,24 +1179,59 @@
     renderNavStep() {
       if (!this.navState || !this.navState.active || !this.mapNavLayer || typeof L === 'undefined') return;
       this.mapNavLayer.clearLayers();
-      const { stops, stopIndex, code } = this.navState;
+      const { stops, stopIndex, boardingIndex = 0, phase = 'on_board', code, busWaitMin = 6, busDistKm = 2.1 } = this.navState;
       const cur = stops[stopIndex];
-      const remaining = Math.max(0, stops.length - 1 - stopIndex);
-      const pct = stops.length > 1 ? Math.round(((stopIndex + 1) / stops.length) * 100) : 100;
-      const etaMin = Math.max(1, remaining * 2);
-
       const curName = this.humanizeStopName(cur && cur.name, cur && cur.lat, cur && cur.lon);
       const badgeEl = document.getElementById('nav-step-badge');
       const titleEl = document.getElementById('nav-hud-title');
       const subEl = document.getElementById('nav-hud-sub');
       const etaEl = document.getElementById('nav-hud-eta');
       const fillEl = document.getElementById('nav-progress-fill');
+      const primaryBtn = document.getElementById('btn-nav-primary');
 
-      if (badgeEl) badgeEl.textContent = `LINHA ${code} · PARADA ${stopIndex + 1} DE ${stops.length}`;
-      if (titleEl) titleEl.textContent = stopIndex === 0 ? `Embarque: ${curName}` : `Próxima: ${curName}`;
+      if (phase === 'waiting_bus') {
+        const busDistText = busDistKm < 1 ? `${Math.round(busDistKm * 1000)} m` : `${busDistKm.toFixed(1).replace('.', ',')} km`;
+        if (badgeEl) badgeEl.textContent = `LINHA ${code} · AGUARDANDO EMBARQUE`;
+        if (titleEl) titleEl.textContent = `Sua parada: ${curName}`;
+        if (subEl) subEl.textContent = `Ônibus a ~${busDistText} de distância · Embarque aqui e toque quando subir`;
+        if (etaEl) etaEl.textContent = `~${busWaitMin} min`;
+        if (fillEl) fillEl.style.width = '12%';
+        if (primaryBtn) primaryBtn.textContent = '🚌 Já peguei o ônibus';
+
+        if (cur && Number.isFinite(cur.lat) && Number.isFinite(cur.lon)) {
+          const pulseIcon = L.divIcon({ className: 'rmr-pulse-stop', iconSize: [18, 18], iconAnchor: [9, 9] });
+          L.marker([cur.lat, cur.lon], { icon: pulseIcon }).addTo(this.mapNavLayer);
+          const busIdx = Math.max(0, stopIndex - 2);
+          const busStop = stops[busIdx];
+          if (busStop && busIdx !== stopIndex && Number.isFinite(busStop.lat) && Number.isFinite(busStop.lon)) {
+            const busIcon = L.divIcon({
+              className: '',
+              html: `<div style="background:#FFD100;color:#072F73;font-weight:800;font-size:11px;padding:3px 7px;border-radius:999px;border:2px solid #0A3D91;box-shadow:0 2px 8px rgba(0,0,0,0.28);white-space:nowrap;">🚌 ${esc(code)} (~${busWaitMin} min)</div>`,
+              iconSize: null,
+              iconAnchor: [34, 12]
+            });
+            L.marker([busStop.lat, busStop.lon], { icon: busIcon }).addTo(this.mapNavLayer);
+          }
+          if (this.map) {
+            this.map.setView([cur.lat, cur.lon], 15, { animate: true });
+          }
+          this.showStopInMapCard(curName, [code], `Aguardando embarque · Ônibus em ~${busWaitMin} min (${busDistText})`, cur.lat, cur.lon);
+        }
+        return;
+      }
+
+      const tripTotal = Math.max(1, stops.length - 1 - boardingIndex);
+      const tripDone = Math.max(0, stopIndex - boardingIndex);
+      const remaining = Math.max(0, stops.length - 1 - stopIndex);
+      const pct = Math.min(100, Math.round((tripDone / tripTotal) * 100));
+      const etaMin = Math.max(1, remaining * 2);
+
+      if (badgeEl) badgeEl.textContent = `LINHA ${code} · A BORDO (${tripDone}/${tripTotal} PARADAS)`;
+      if (titleEl) titleEl.textContent = remaining === 0 ? `Desembarque: ${curName}` : `Próxima: ${curName}`;
       if (subEl) subEl.textContent = remaining === 0 ? 'Última parada do trajeto!' : `Faltam ${remaining} parada(s) até o final`;
       if (etaEl) etaEl.textContent = remaining === 0 ? 'Chegada' : `~${etaMin} min`;
       if (fillEl) fillEl.style.width = `${pct}%`;
+      if (primaryBtn) primaryBtn.textContent = remaining === 0 ? '✓ Finalizar viagem' : 'Próxima parada →';
 
       if (cur && Number.isFinite(cur.lat) && Number.isFinite(cur.lon)) {
         const pulseIcon = L.divIcon({ className: 'rmr-pulse-stop', iconSize: [18, 18], iconAnchor: [9, 9] });
@@ -1165,7 +1239,7 @@
         if (this.map) {
           this.map.setView([cur.lat, cur.lon], 15, { animate: true });
         }
-        this.showStopInMapCard(curName, [code], `Navegação ativa · Parada ${stopIndex + 1} de ${stops.length}`, cur.lat, cur.lon);
+        this.showStopInMapCard(curName, [code], `A bordo · Faltam ${remaining} parada(s)`, cur.lat, cur.lon);
       }
 
       if (this.prefs && this.prefs.vibration && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -1181,15 +1255,15 @@
 
     speakNavStep() {
       if (!this.navState || !this.navState.active) return;
-      const { stops, stopIndex, code } = this.navState;
+      const { stops, stopIndex, phase = 'on_board', code, busWaitMin = 6 } = this.navState;
       const cur = stops[stopIndex];
       const curName = this.humanizeStopName(cur && cur.name, cur && cur.lat, cur && cur.lon);
       const remaining = Math.max(0, stops.length - 1 - stopIndex);
-      const msg = stopIndex === 0
-        ? `Navegação iniciada na linha ${code}. Embarque em ${curName}.`
+      const msg = phase === 'waiting_bus'
+        ? `Aguardando a linha ${code} em ${curName}. Previsão de chegada em cerca de ${busWaitMin} minutos.`
         : remaining === 0
           ? `Atenção, chegada na parada final: ${curName}.`
-          : `Próxima parada: ${curName}. Faltam ${remaining} paradas.`;
+          : `Você está a bordo da linha ${code}. Próxima parada: ${curName}. Faltam ${remaining} paradas.`;
       this.speakGalo(msg);
     },
 
