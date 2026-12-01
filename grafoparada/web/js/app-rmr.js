@@ -357,12 +357,13 @@
         return;
       }
 
-      const baseEta = Number.isFinite(est.eta_min) ? Math.max(1, Math.round(est.eta_min)) : 8;
-      const headway = Number.isFinite(est.headway_min) && est.headway_min > 0 ? Math.round(est.headway_min) : 14;
+      const baseEta = Number.isFinite(est.waitMin) ? Math.max(1, Math.round(est.waitMin)) : 8;
+      const headway = Number.isFinite(est.headwayMin) && est.headwayMin > 0 ? Math.round(est.headwayMin) : 14;
+      const upcoming = Array.isArray(est.upcomingFormatted) ? est.upcomingFormatted : [];
       const arrivals = [
-        { min: baseEta, label: est.departure_str ? `Saída ${est.departure_str}` : 'Próximo horário' },
-        { min: baseEta + headway, label: 'Horário seguinte' },
-        { min: baseEta + headway * 2, label: 'Previsão programada' }
+        { min: baseEta, label: est.nextDepFormatted ? `Saída ${est.nextDepFormatted}` : 'Próximo horário' },
+        { min: baseEta + headway, label: upcoming[1] ? `Saída ${upcoming[1]}` : 'Horário seguinte' },
+        { min: baseEta + headway * 2, label: upcoming[2] ? `Saída ${upcoming[2]}` : 'Previsão programada' }
       ];
 
       etaList.innerHTML = arrivals
@@ -372,7 +373,7 @@
               <div class="eta-time">Em ${item.min} min</div>
               <div class="eta-sub">${esc(item.label)}</div>
             </div>
-            <span class="eta-sub">${esc(est.service_day || 'Operação')}</span>
+            <span class="eta-sub">${esc(est.serviceDay || 'Operação')}</span>
           </div>
         `)
         .join('');
@@ -467,7 +468,8 @@
         this.toast('Informe o destino para buscar rotas.');
         return;
       }
-      if (!originText || norm(originText).includes('minha localizacao')) {
+      const origNorm = norm(originText);
+      if (!originText || origNorm === 'atual' || origNorm === 'aqui' || origNorm === 'localizacao atual' || origNorm.includes('minha localizacao') || origNorm.includes('minha posicao')) {
         originText = (window.RealTransit.userAdaptState && window.RealTransit.userAdaptState.stopName) || 'Recife';
       }
 
@@ -569,6 +571,22 @@
         if (best && bestKm <= 2.5) {
           return `Parada perto de ${best.name}`;
         }
+        if (typeof window.RealTransit.getSemanticCorridors === 'function') {
+          const corridors = window.RealTransit.getSemanticCorridors() || [];
+          let bestCorr = null;
+          let bestCorrKm = Infinity;
+          corridors.forEach((c) => {
+            if (!Number.isFinite(c.lat) || !Number.isFinite(c.lon)) return;
+            const d = window.RealTransit.haversineKm(lat, lon, c.lat, c.lon);
+            if (d < bestCorrKm) {
+              bestCorrKm = d;
+              bestCorr = c;
+            }
+          });
+          if (bestCorr && bestCorrKm <= 5.0) {
+            return `Parada · ${bestCorr.label}`;
+          }
+        }
         return 'Ponto de ônibus na via';
       }
       return clean || 'Ponto de ônibus';
@@ -655,7 +673,7 @@
       const dirData = rt.getDirectionData ? rt.getDirectionData(lineObj, rt.activeDirection || 'ida') : { stops: [], polyline: [] };
       const stops = dirData.stops || [];
       const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, rt.activeDirection || 'ida') : null;
-      const eta = est && Number.isFinite(est.eta_min) ? Math.max(1, Math.round(est.eta_min)) : 6;
+      const eta = est && Number.isFinite(est.waitMin) ? Math.max(1, Math.round(est.waitMin)) : 6;
 
       stops.forEach((st, idx) => {
         if (!Number.isFinite(st.lat) || !Number.isFinite(st.lon)) return;
@@ -874,8 +892,8 @@
       if (thumbEl) thumbEl.textContent = '🚌';
       if (svWrap) svWrap.innerHTML = '';
       const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, rt.activeDirection || 'ida') : null;
-      subEl.textContent = est && Number.isFinite(est.eta_min)
-        ? `Próximo ônibus em ~${Math.max(1, Math.round(est.eta_min))} min · Toque nas paradas ou em Navegar`
+      subEl.textContent = est && Number.isFinite(est.waitMin)
+        ? `Próximo ônibus em ~${Math.max(1, Math.round(est.waitMin))} min (${est.nextDepFormatted || 'GTFS'}) · Toque nas paradas ou em Navegar`
         : `Sentido ${(rt.activeDirection || 'ida').toUpperCase()} · Toque nas paradas ou em Navegar`;
       if (linesEl) linesEl.innerHTML = '';
     },
@@ -955,11 +973,30 @@
       this.setGaloMood('thinking');
 
       const rt = window.RealTransit;
+      const activeCode = (rt && rt.activeRouteCode) || null;
+      const activeEst = (activeCode && rt && typeof rt.getScheduledEstimate === 'function')
+        ? rt.getScheduledEstimate(activeCode, (rt && rt.activeDirection) || 'ida')
+        : null;
+      const mentionedCodeMatch = query.match(/\b(\d{2,4})\b/);
+      const reqCode = mentionedCodeMatch ? mentionedCodeMatch[1] : null;
+      const reqLineObj = (reqCode && rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[reqCode]) || null;
+      const reqEst = (reqCode && rt && typeof rt.getScheduledEstimate === 'function')
+        ? rt.getScheduledEstimate(reqCode, 'ida')
+        : null;
+
       const grounded = {
         active_view: this.activeView,
-        active_route_code: (rt && rt.activeRouteCode) || null,
+        active_route_code: activeCode,
+        active_line_eta_min: activeEst && Number.isFinite(activeEst.waitMin) ? activeEst.waitMin : null,
         active_direction: (rt && rt.activeDirection) || 'ida',
         active_stop_name: (rt && rt.userAdaptState && rt.userAdaptState.stopName) || null,
+        requested_line: reqCode && reqLineObj ? {
+          code: reqCode,
+          name: reqLineObj.name,
+          wait_min: reqEst && Number.isFinite(reqEst.waitMin) ? reqEst.waitMin : null,
+          next_dep: reqEst && reqEst.nextDepFormatted ? reqEst.nextDepFormatted : null,
+          service_day: reqEst && reqEst.serviceDay ? reqEst.serviceDay : null
+        } : null,
         favorites: this.favorites.slice(0, 8),
         nav_active: Boolean(this.navState && this.navState.active),
         user_name: this.userName || null,
