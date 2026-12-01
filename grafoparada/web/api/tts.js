@@ -155,6 +155,15 @@ function extractInlineAudio(upstreamBody) {
   return null;
 }
 
+const FALLBACK_TTS_MODELS = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts'];
+
+function buildCandidateVoice(modelName, baseVoice) {
+  if (modelName.startsWith('gemini-2.5-') && baseVoice === 'pt-br-assistant-6') {
+    return 'Aoede';
+  }
+  return baseVoice;
+}
+
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     handleOptions(res, 'GET, POST, OPTIONS', req);
@@ -259,64 +268,70 @@ module.exports = async function handler(req, res) {
     : toneDirection;
 
   const prompt = buildTtsPrompt(rawText, effectiveDirection);
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(preset.model)}:generateContent`;
+  const candidateModels = [preset.model, ...FALLBACK_TTS_MODELS.filter((m) => m !== preset.model)];
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
 
   try {
-    const upstreamRes = await fetch(endpoint, {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: {
-                voiceName: preset.voice
+    for (const modelName of candidateModels) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
+      const voiceName = buildCandidateVoice(modelName, preset.voice);
+      let upstreamRes;
+      try {
+        upstreamRes = await fetch(endpoint, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: {
+                    voiceName
+                  }
+                }
               }
             }
-          }
-        }
-      })
-    });
+          })
+        });
+      } catch (err) {
+        if (err && err.name === 'AbortError') throw err;
+        continue;
+      }
 
-    if (upstreamRes.status === 429 || !upstreamRes.ok) {
-      sendJsonFallback(res, 503, 'upstream_unavailable');
+      if (upstreamRes.status === 429 || !upstreamRes.ok) {
+        continue;
+      }
+
+      const upstreamJson = await upstreamRes.json();
+      const inlineAudio = extractInlineAudio(upstreamJson);
+      if (!inlineAudio) continue;
+
+      const rawBuffer = Buffer.from(inlineAudio.data, 'base64');
+      if (!rawBuffer.length) continue;
+
+      const wavBuffer = isWavBuffer(rawBuffer)
+        ? rawBuffer
+        : wrapPcmL16AsWav(rawBuffer, parsePcmSampleRate(inlineAudio.mimeType));
+
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'audio/wav');
+      res.setHeader('Content-Length', String(wavBuffer.length));
+      res.setHeader('Cache-Control', 'no-store');
+      applySecurityHeaders(res);
+      res.setHeader('X-Laya-TTS-Provider', modelName);
+      res.setHeader('X-Laya-TTS-Voice', voiceName);
+      res.end(wavBuffer);
       return;
     }
 
-    const upstreamJson = await upstreamRes.json();
-    const inlineAudio = extractInlineAudio(upstreamJson);
-    if (!inlineAudio) {
-      sendJsonFallback(res, 503, 'upstream_unavailable');
-      return;
-    }
-
-    const rawBuffer = Buffer.from(inlineAudio.data, 'base64');
-    if (!rawBuffer.length) {
-      sendJsonFallback(res, 503, 'upstream_unavailable');
-      return;
-    }
-
-    const wavBuffer = isWavBuffer(rawBuffer)
-      ? rawBuffer
-      : wrapPcmL16AsWav(rawBuffer, parsePcmSampleRate(inlineAudio.mimeType));
-
-    res.statusCode = 200;
-    res.setHeader('Content-Type', 'audio/wav');
-    res.setHeader('Content-Length', String(wavBuffer.length));
-    res.setHeader('Cache-Control', 'no-store');
-    applySecurityHeaders(res);
-    res.setHeader('X-Laya-TTS-Provider', preset.model);
-    res.setHeader('X-Laya-TTS-Voice', preset.voice);
-    res.end(wavBuffer);
+    sendJsonFallback(res, 503, 'upstream_unavailable');
   } catch (_) {
     sendJsonFallback(res, 503, 'upstream_unavailable');
   } finally {

@@ -2452,7 +2452,7 @@
 
       // Mantém exclusivamente a voz masculina do Galinho ('galo_recife') em todo o app
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 2200) : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 5200) : null;
       try {
         const res = await fetch('/api/tts', {
           method: 'POST',
