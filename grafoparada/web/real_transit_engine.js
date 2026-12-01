@@ -295,13 +295,14 @@
       this.map = leafletMap || null;
       console.log('[RealTransit] Inicializando engine com dados reais do Grande Recife...');
 
-      const [networkData, schedulesData, trainingStatus, calibrationPriors, routeKnowledge, syntheticDemand] = await Promise.all([
+      const [networkData, schedulesData, trainingStatus, calibrationPriors, routeKnowledge, syntheticDemand, informalAliases] = await Promise.all([
         this._safeFetchJson('data/gtfs_real_network.json'),
         this._safeFetchJson('data/gtfs_schedules.json'),
         this._safeFetchJson('data/model_training_status.json'),
         this._safeFetchJson('data/stgcn_calibration_priors.json'),
         this._safeFetchJson('data/laya_route_knowledge.json'),
-        this._safeFetchJson('data/rmr_synthetic_demand_100k.json')
+        this._safeFetchJson('data/rmr_synthetic_demand_100k.json'),
+        this._safeFetchJson('data/rmr_informal_aliases.json')
       ]);
 
       this.schedulesData = schedulesData || null;
@@ -309,6 +310,7 @@
       this.calibrationPriors = (calibrationPriors && typeof calibrationPriors === 'object') ? calibrationPriors : null;
       this.routeKnowledge = (routeKnowledge && typeof routeKnowledge === 'object') ? routeKnowledge : null;
       this.syntheticDemand = (syntheticDemand && typeof syntheticDemand === 'object') ? syntheticDemand : null;
+      this.informalAliases = (informalAliases && typeof informalAliases === 'object') ? informalAliases : null;
 
       if (!networkData) {
         console.error('[RealTransit] Erro ao carregar gtfs_real_network.json (modo offline ou indisponível).');
@@ -1919,9 +1921,10 @@
     normalizeInformalPlaceQuery(rawQuery) {
       let q = this.normalizeText(rawQuery);
       if (!q) return '';
-      // Remove preposições coloquiais de localização ("na frente do...", "perto da...", "no...")
+      // Remove frases e preposições coloquiais de localização ("tô na frente do...", "quero ir pro...", "pegar o buzu pra...")
       q = q
-        .replace(/^(?:na\s+frente\s+(?:do|da|dos|das|de)|em\s+frente\s+(?:ao|a|do|da|de)|perto\s+(?:do|da|dos|das|de)|proximo\s+(?:ao|a|do|da|de)|prox\s+(?:do|da|de)|ao\s+lado\s+(?:do|da|de)|atras\s+(?:do|da|de)|descendo\s+(?:no|na|em)|indo\s+(?:pro|pra|para)\s+(?:o|a)?|pro\s+|pra\s+|para\s+(?:o|a)?|no\s+|na\s+|em\s+)\s*/i, '')
+        .replace(/^(?:(?:eu\s+)?(?:estou|to)\s+(?:aqui\s+)?(?:na\s+frente|em\s+frente|perto|proximo|prox|ao\s+lado|no\s+ponto)|(?:eu\s+)?quero\s+ir|me\s+leva|como\s+(?:chego|ir|vou)|pegar\s+(?:o\s+)?(?:buzu|onibus|bus)|qual\s+(?:o\s+)?(?:buzu|onibus|linha)\s+(?:passa|vai|chega)|descendo|indo)\s+/i, '')
+        .replace(/^(?:na\s+frente\s+(?:do|da|dos|das|de)|em\s+frente\s+(?:ao|a|do|da|de)|perto\s+(?:do|da|dos|das|de)|proximo\s+(?:ao|a|do|da|de)|prox\s+(?:do|da|de)|ao\s+lado\s+(?:do|da|de)|atras\s+(?:do|da|de)|no\s+ponto\s+(?:do|da|de)|descendo\s+(?:no|na|em)|indo\s+(?:pro|pra|para)\s+(?:o|a)?|ate\s+(?:o|a)?|pro\s+|pra\s+|para\s+(?:o|a)?|no\s+|na\s+|em\s+)\s*/i, '')
         .trim();
       const abbr = {
         'hr': 'hospital da restauracao',
@@ -3667,6 +3670,40 @@
         }
       }
       if (exactCorridor) return exactCorridor;
+
+      // 1.5 Match em apelidos populares georreferenciados (rmr_informal_aliases.json)
+      const aliasList = (this.informalAliases && Array.isArray(this.informalAliases.aliases))
+        ? this.informalAliases.aliases
+        : [];
+      if (aliasList.length) {
+        let bestAlias = null;
+        let bestAliasScore = 0;
+        for (let i = 0; i < aliasList.length; i++) {
+          const item = aliasList[i];
+          if (!item || !item.alias || !Number.isFinite(Number(item.lat)) || !Number.isFinite(Number(item.lon))) continue;
+          const aNorm = this.normalizeText(item.alias);
+          if (!aNorm) continue;
+          let sc = 0;
+          if (pInformal === aNorm || pNorm === aNorm) sc = 2000 + aNorm.length;
+          else if (aNorm.length >= 4 && (pInformal.includes(aNorm) || pNorm.includes(aNorm))) sc = 1000 + aNorm.length;
+          else if (pInformal.length >= 4 && aNorm.includes(pInformal)) sc = 500 + pInformal.length;
+          if (sc > bestAliasScore) {
+            bestAliasScore = sc;
+            bestAlias = item;
+          }
+        }
+        if (bestAlias) {
+          const label = bestAlias.target || bestAlias.alias;
+          return {
+            key: this.normalizeText(bestAlias.alias),
+            label,
+            lat: Number(bestAlias.lat),
+            lon: Number(bestAlias.lon),
+            stopName: label,
+            city: bestAlias.city || 'Recife'
+          };
+        }
+      }
 
       // 2. Match nos Hubs do Grafo SEI ou Terminais SEI do GTFS
       if (this.networkData && Array.isArray(this.networkData.hub_graph)) {
