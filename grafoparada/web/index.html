@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=12" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=13" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js"></script>
@@ -52,6 +52,16 @@
           <span id="home-location-label">Detectar minha localização</span>
         </button>
         <button id="btn-home-go-home" class="location-chip" type="button" style="display:none; margin-top:8px;" onclick="RmrApp.goHome()">🏠 Ir para Casa</button>
+      </div>
+
+      <div id="home-nearby-card" class="card" style="padding:14px;">
+        <div class="section-header" style="margin-bottom:8px;">
+          <strong style="font-size:0.94rem;">Na sua parada agora</strong>
+          <button class="btn-secondary" type="button" style="padding:4px 10px; font-size:0.76rem;" onclick="RmrApp.renderHomeNearby()">Atualizar</button>
+        </div>
+        <div id="home-nearby-list" class="list-stack" style="gap:8px;">
+          <div class="line-meta">Carregando próximos ônibus perto de você…</div>
+        </div>
       </div>
 
       <div class="home-grid">
@@ -224,6 +234,7 @@
         </div>
         <div class="nav-hud-actions">
           <button class="nav-hud-btn primary" type="button" onclick="RmrApp.advanceNavStep()">Próxima parada →</button>
+          <button id="btn-nav-alarm" class="nav-hud-btn ghost" type="button" aria-pressed="false" onclick="RmrApp.toggleDestinationAlarm()">🔔 Me avise</button>
           <button class="nav-hud-btn ghost" type="button" onclick="RmrApp.speakNavStep()">🔊 Ouvir</button>
           <button class="nav-hud-btn ghost" type="button" onclick="RmrApp.stopNavigation()">Encerrar</button>
         </div>
@@ -445,6 +456,6 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=12"></script>
+  <script src="js/app-rmr.js?v=13"></script>
 </body>
 </html>

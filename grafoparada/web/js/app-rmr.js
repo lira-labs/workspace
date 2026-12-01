@@ -79,6 +79,7 @@
       }
 
       this.renderLinesCatalog();
+      this.renderHomeNearby();
       this.renderFavorites();
       this.refreshTrackView();
       this.loadAlerts();
@@ -253,6 +254,7 @@
             this.map.setView([lat, lon], 15);
           }
           this.updateGreeting();
+          this.renderHomeNearby();
           this.toast('Localização atualizada.');
         },
         () => {
@@ -319,6 +321,75 @@
           </button>
         `)
         .join('');
+    },
+
+    renderHomeNearby() {
+      const container = document.getElementById('home-nearby-list');
+      const rt = window.RealTransit;
+      if (!container || !rt || !rt.networkData) return;
+
+      const lat = (rt.userLocation && Number.isFinite(rt.userLocation.lat))
+        ? rt.userLocation.lat
+        : (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? Number(rt.userAdaptState.lat) : -8.0631);
+      const lon = (rt.userLocation && Number.isFinite(rt.userLocation.lon))
+        ? rt.userLocation.lon
+        : (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lon)) ? Number(rt.userAdaptState.lon) : -34.8711);
+
+      let nearLines = typeof rt.getLinesNearPoint === 'function' ? rt.getLinesNearPoint(lat, lon, 1.0) : [];
+      if (!nearLines.length) {
+        nearLines = this.favorites.map((c) => ({ code: c, name: (rt.networkData.popular_lines[c] && rt.networkData.popular_lines[c].name) || 'Linha RMR' }));
+      }
+
+      const items = [];
+      const seen = new Set();
+      nearLines.slice(0, 10).forEach((entry) => {
+        const code = String(entry.code || '').trim();
+        if (!code || seen.has(code)) return;
+        seen.add(code);
+        const info = rt.networkData.popular_lines && rt.networkData.popular_lines[code];
+        if (!info) return;
+        const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, 'ida') : null;
+        if (!est || !Number.isFinite(est.waitMin)) return;
+        items.push({
+          code,
+          name: info.name || code,
+          waitMin: Math.max(1, Math.round(est.waitMin)),
+          dep: est.nextDepFormatted || '',
+          isLastTrip: Boolean(est.lastDep && est.nextDepFormatted === est.lastDep)
+        });
+      });
+
+      items.sort((a, b) => a.waitMin - b.waitMin);
+      const top = items.slice(0, 3);
+      if (!top.length) {
+        container.innerHTML = '<div class="line-meta">Toque em "Detectar minha localização" ou busque uma linha.</div>';
+        return;
+      }
+
+      container.innerHTML = top
+        .map((it) => `
+          <div class="eta-row" style="padding:10px 12px; gap:10px;">
+            <button type="button" onclick="RmrApp.openLine('${esc(it.code)}')" style="display:flex; align-items:center; gap:10px; flex:1; min-width:0; border:none; background:transparent; text-align:left; cursor:pointer; font-family:inherit; padding:0;">
+              <span class="line-code-badge" style="min-width:50px;">${esc(it.code)}</span>
+              <div style="min-width:0; flex:1;">
+                <div class="line-name" style="font-size:0.86rem;">${esc(it.name)}</div>
+                <div class="eta-sub">${it.dep ? `Saída ${esc(it.dep)}` : 'Grade oficial'}${it.isLastTrip ? ' · <strong style="color:#DC2626;">Última viagem!</strong>' : ''}</div>
+              </div>
+            </button>
+            <button type="button" onclick="RmrApp.startLineNavFromHome('${esc(it.code)}')" style="border:none; background:var(--rmr-blue); color:#fff; border-radius:10px; padding:7px 10px; font-weight:800; font-size:0.78rem; cursor:pointer; white-space:nowrap;">
+              ${it.waitMin} min ▶
+            </button>
+          </div>
+        `)
+        .join('');
+    },
+
+    startLineNavFromHome(code) {
+      if (window.RealTransit && typeof window.RealTransit.loadRoute === 'function') {
+        window.RealTransit.loadRoute(String(code), { fit: true });
+      }
+      this.navigate('mapa');
+      setTimeout(() => this.startNavigation(), 120);
     },
 
     openLine(code) {
@@ -786,13 +857,100 @@
         this.toast('Selecione uma linha com paradas para iniciar a navegação.');
         return;
       }
-      this.navState = { active: true, stopIndex: 0, stops, code };
+      this.navState = { active: true, stopIndex: 0, stops, code, alarmOn: false, alarmTriggered: false, alarmWatchId: null };
       const hud = document.getElementById('nav-hud-card');
       const btn = document.getElementById('btn-map-nav-toggle');
+      const alarmBtn = document.getElementById('btn-nav-alarm');
       if (hud) hud.classList.add('active');
       if (btn) btn.textContent = '⏹ Parar';
+      if (alarmBtn) {
+        alarmBtn.textContent = '🔔 Me avise';
+        alarmBtn.setAttribute('aria-pressed', 'false');
+        alarmBtn.style.background = '';
+        alarmBtn.style.color = '';
+      }
       this.renderNavStep();
       this.speakNavStep();
+    },
+
+    toggleDestinationAlarm() {
+      if (!this.navState || !this.navState.active) {
+        this.toast('Inicie a navegação primeiro para ativar o alarme.');
+        return;
+      }
+      this.navState.alarmOn = !this.navState.alarmOn;
+      this.navState.alarmTriggered = false;
+      const alarmBtn = document.getElementById('btn-nav-alarm');
+      if (alarmBtn) {
+        alarmBtn.setAttribute('aria-pressed', this.navState.alarmOn ? 'true' : 'false');
+        alarmBtn.textContent = this.navState.alarmOn ? '🔔 Alarme ativo' : '🔔 Me avise';
+        alarmBtn.style.background = this.navState.alarmOn ? '#FFD100' : '';
+        alarmBtn.style.color = this.navState.alarmOn ? '#072F73' : '';
+      }
+      if (this.navState.alarmOn) {
+        this.startAlarmWatch();
+        this.toast('Alarme ligado! Vou te avisar antes da sua parada.');
+      } else {
+        this.stopAlarmWatch();
+        this.toast('Alarme de desembarque desativado.');
+      }
+    },
+
+    startAlarmWatch() {
+      if (typeof navigator === 'undefined' || !navigator.geolocation || typeof navigator.geolocation.watchPosition !== 'function') return;
+      this.stopAlarmWatch();
+      this.navState.alarmWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          if (!this.navState || !this.navState.active || !this.navState.alarmOn || this.navState.alarmTriggered) return;
+          const destStop = this.navState.stops[this.navState.stops.length - 1];
+          if (!destStop || !window.RealTransit) return;
+          const distKm = window.RealTransit.haversineKm(pos.coords.latitude, pos.coords.longitude, destStop.lat, destStop.lon);
+          if (distKm <= 0.55) {
+            const destName = this.humanizeStopName(destStop.name, destStop.lat, destStop.lon);
+            this.triggerArrivalAlarm(destName);
+          }
+        },
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 5000 }
+      );
+    },
+
+    stopAlarmWatch() {
+      if (this.navState && this.navState.alarmWatchId != null && typeof navigator !== 'undefined' && navigator.geolocation) {
+        navigator.geolocation.clearWatch(this.navState.alarmWatchId);
+        this.navState.alarmWatchId = null;
+      }
+    },
+
+    playArrivalChime() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        [660, 880].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.18 + 0.28);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.18);
+          osc.stop(ctx.currentTime + i * 0.18 + 0.3);
+        });
+      } catch (_) {}
+    },
+
+    triggerArrivalAlarm(destName) {
+      if (!this.navState || this.navState.alarmTriggered) return;
+      this.navState.alarmTriggered = true;
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate([260, 90, 260, 90, 260]);
+      }
+      this.playArrivalChime();
+      this.toast(`🔔 Prepara para descer! Chegando em ${destName}`);
+      this.speakGalo(`Ei! Prepara para descer, você está chegando em ${destName}!`, 'arriving');
     },
 
     advanceNavStep() {
@@ -842,6 +1000,11 @@
         if (remaining === 0) navigator.vibrate([260, 90, 260]);
         else if (remaining <= 2) navigator.vibrate([120, 70, 120]);
       }
+      if (this.navState.alarmOn && !this.navState.alarmTriggered && remaining <= 1) {
+        const destStop = stops[stops.length - 1];
+        const destName = this.humanizeStopName(destStop && destStop.name, destStop && destStop.lat, destStop && destStop.lon);
+        this.triggerArrivalAlarm(destName);
+      }
     },
 
     speakNavStep() {
@@ -859,7 +1022,8 @@
     },
 
     stopNavigation() {
-      this.navState = { active: false, stopIndex: 0, stops: [], code: null };
+      this.stopAlarmWatch();
+      this.navState = { active: false, stopIndex: 0, stops: [], code: null, alarmOn: false, alarmTriggered: false, alarmWatchId: null };
       if (this.mapNavLayer) this.mapNavLayer.clearLayers();
       const hud = document.getElementById('nav-hud-card');
       const btn = document.getElementById('btn-map-nav-toggle');
