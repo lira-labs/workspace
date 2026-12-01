@@ -2,8 +2,8 @@
 > Arquivo vivo e enxuto (**limite máximo: 100 linhas**). Marcos antigos ficam em [`docs/HANDOFF_ARCHIVE.md`](docs/HANDOFF_ARCHIVE.md).
 
 ## 📌 Metadados da Última Sessão
-- **Última Atualização:** 30/11/2026 18:45
-- **Branch Ativo:** `main` (Choques v2 `PASSOU` + Central CTM 1M/v2 + Modularização `D-01` + Jarvis Laya)
+- **Última Atualização:** 30/11/2026 21:35
+- **Branch Ativo:** `main` (Cofre `secrets.vault.enc` + `/api/alerts` + Sentinela Laya + `t+30` + Marca Recifense)
 - **Repositório:** [lira-labs/workspace](https://github.com/lira-labs/workspace.git) · **Deploy Prod:** `https://grafoparadaweb.vercel.app`
 - **Contratos & Roadmap:** [`grafoparada/contracts/api-contract.yaml`](grafoparada/contracts/api-contract.yaml) · [`grafoparada/docs/ROADMAP_CONCLUSAO_CODIGO.md`](grafoparada/docs/ROADMAP_CONCLUSAO_CODIGO.md)
 
@@ -24,10 +24,17 @@
 - **Central CTM + Modularização (`D-01`):** `index.html` atualizado para `DEMANDA_SINTETICA_1M`, card interativo `Realocação v2 PASSOU` (`178 ← 139`) + `Benchmark GTFS-RT`, e extração de `grafoparada/web/js/telemetry-and-demand.js`.
 - **SEM3 & Artigo:** `grafoparada/apresentacoes/sem3.md` e `grafoparada/artigo/resultados_experimentais_v2.md` atualizados com todos os resultados v2.
 
-## ⚠️ Ação Obrigatória no Outro Computador (Onde está a `GEMINI_API_KEY`)
+## 🔐 Cofre Criptografado de Informações Sensíveis (`secrets.vault.enc`)
+- **Onde ficam as chaves:** todas as chaves de API e configurações sensíveis compartilhadas entre notebook e desktop ficam criptografadas (`AES-256-GCM` + `PBKDF2`) em [`secrets.vault.enc`](secrets.vault.enc) na raiz do repositório (a senha **nunca** é salva no Git).
+- **Como usar em qualquer máquina:**
+  - Ler tudo: `node scripts/vault.mjs unlock`
+  - Salvar/atualizar chave: `node scripts/vault.mjs set NOME_DA_CHAVE "VALOR"` (e commitar `secrets.vault.enc`)
+  - Gerar `.env.local` local (ignorado pelo Git): `node scripts/vault.mjs export-env`
+
+## ⚠️ Ação Obrigatória no Outro Computador (Vercel)
 1. **Atualizar Vercel (`Root Directory`):** No painel da Vercel, mudar `Root Directory` de `code/grafoparada_web` para **`grafoparada/web`** e conferir em `Settings -> Environment Variables` se **`GEMINI_API_KEY`** e **`GRAFOPARADA_SYNC_TOKEN`** estão ativas em **Production**.
 2. **Validar Jarvis Laya + TTS ao vivo com a `GEMINI_API_KEY`:**
-   - Localmente (com `GEMINI_API_KEY` no shell/`.env`): testar `POST /api/laya` e `POST /api/tts` para confirmar resposta real do Gemini (`gemini-2.5-flash`) sem fallback `501`.
+   - Localmente (após rodar `node scripts/vault.mjs export-env`): testar `POST /api/laya` (`gemini-3.8-flash`) e `POST /api/tts` sem fallback `501`.
    - Em produção (`https://grafoparadaweb.vercel.app`): abrir o modal da Laya, ativar **"Jarvis: Contínuo"** e validar conversa multi-turno por voz e execução de ações na UI (`load_route`, `focus_map`, `open_routine`, `open_safe_stop`).
 
 ## 🎯 Próximos Passos Imediatos
