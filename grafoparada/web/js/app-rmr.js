@@ -82,6 +82,7 @@
       this.renderHomeNearby();
       this.renderFavorites();
       this.refreshTrackView();
+      this.unlockGaloAudioOnGesture();
       this.loadAlerts();
       this.checkSession();
     },
@@ -1564,6 +1565,24 @@
       }
     },
 
+    unlockGaloAudioOnGesture() {
+      if (this._galoAudioUnlocked || typeof document === 'undefined') return;
+      const unlock = () => {
+        if (!this._galoAudio) {
+          this._galoAudio = new Audio();
+          this._galoAudio.preload = 'auto';
+        }
+        try {
+          if (typeof this._galoAudio.load === 'function') this._galoAudio.load();
+        } catch (_) {}
+        this._galoAudioUnlocked = true;
+        document.removeEventListener('pointerdown', unlock, true);
+        document.removeEventListener('keydown', unlock, true);
+      };
+      document.addEventListener('pointerdown', unlock, true);
+      document.addEventListener('keydown', unlock, true);
+    },
+
     pickNaturalPtBrVoice() {
       if (!('speechSynthesis' in window) || typeof window.speechSynthesis.getVoices !== 'function') return null;
       const voices = window.speechSynthesis.getVoices() || [];
@@ -1572,10 +1591,10 @@
       const pool = ptVoices.length ? ptVoices : voices;
       const rank = (v) => {
         const n = String(v.name || '').toLowerCase();
+        if (n.includes('antonio') || n.includes('daniel') || n.includes('felipe')) return 110;
         if (n.includes('google') && n.includes('brasil')) return 100;
         if (n.includes('natural') || n.includes('neural') || n.includes('online')) return 90;
-        if (n.includes('microsoft') || n.includes('daniel') || n.includes('francisca') || n.includes('antonio')) return 80;
-        if (n.includes('luciana') || n.includes('felipe') || n.includes('maria')) return 70;
+        if (n.includes('microsoft')) return 80;
         if (!v.localService) return 50;
         return 20;
       };
@@ -1588,7 +1607,18 @@
         this.setGaloMood('idle');
         return;
       }
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+      if (!this._galoAudio) {
+        this._galoAudio = new Audio();
+        this._galoAudio.preload = 'auto';
+      } else {
+        try { this._galoAudio.pause(); } catch (_) {}
+      }
+      const speechSeq = (this._galoSpeechSeq = (this._galoSpeechSeq || 0) + 1);
       const finishSpeaking = () => {
+        if (this._galoSpeechSeq !== speechSeq) return;
         if (this.voiceLoopActive) {
           this.toggleMic(true);
         } else {
@@ -1598,37 +1628,34 @@
 
       this._ttsCache = this._ttsCache || new Map();
       const cacheKey = `${tone || 'info'}:${clean.slice(0, 320)}`;
-      const playBlobUrl = async (url, revokeOnEnd) => {
-        const audio = new Audio(url);
-        audio.onplay = () => this.setGaloMood('talking');
-        audio.onended = () => {
-          if (revokeOnEnd) URL.revokeObjectURL(url);
-          finishSpeaking();
-        };
-        audio.onerror = () => {
-          if (revokeOnEnd) URL.revokeObjectURL(url);
-          finishSpeaking();
-        };
+      const playBlobUrl = async (url) => {
+        if (this._galoSpeechSeq !== speechSeq) return;
+        const audio = this._galoAudio;
+        audio.src = url;
+        audio.onplay = () => { if (this._galoSpeechSeq === speechSeq) this.setGaloMood('talking'); };
+        audio.onended = () => finishSpeaking();
+        audio.onerror = () => finishSpeaking();
         this.setGaloMood('talking');
         await audio.play();
       };
 
       if (this._ttsCache.has(cacheKey)) {
         try {
-          await playBlobUrl(this._ttsCache.get(cacheKey), false);
+          await playBlobUrl(this._ttsCache.get(cacheKey));
           return;
         } catch (_) {}
       }
 
-      // Mantém exclusivamente a voz do Galinho ('galo_recife') em todas as funções, sem trocar para voz feminina
-      for (const preset of ['galo_recife', 'galo_recife']) {
+      // Mantém exclusivamente a voz masculina do Galinho ('galo_recife') em todo o app
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (this._galoSpeechSeq !== speechSeq) return;
         try {
           const res = await fetch('/api/tts', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               text: clean.slice(0, 320),
-              voice_preset: preset,
+              voice_preset: 'galo_recife',
               tone: tone || 'info'
             })
           });
@@ -1643,13 +1670,17 @@
                 if (oldUrl) URL.revokeObjectURL(oldUrl);
               }
               this._ttsCache.set(cacheKey, url);
-              await playBlobUrl(url, false);
+              await playBlobUrl(url);
               return;
             }
           }
         } catch (_) {}
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 320));
+        }
       }
 
+      if (this._galoSpeechSeq !== speechSeq) return;
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(clean);
@@ -1657,7 +1688,7 @@
         const bestVoice = this.pickNaturalPtBrVoice();
         if (bestVoice) utt.voice = bestVoice;
         utt.rate = 1.02;
-        utt.pitch = 1.04;
+        utt.pitch = 0.94;
         utt.onstart = () => this.setGaloMood('talking');
         utt.onend = () => finishSpeaking();
         utt.onerror = () => finishSpeaking();
