@@ -1747,6 +1747,10 @@
         window.showFloatingVoicePill(text);
       }
 
+      if (typeof window !== 'undefined' && window.RmrApp && typeof window.RmrApp.speakGalo === 'function') {
+        return window.RmrApp.speakGalo(text, 'arriving');
+      }
+
       if (typeof window !== 'undefined' && window.LayaVoice && typeof window.LayaVoice.speak === 'function') {
         if (typeof window.LayaVoice.isMuted === 'function' && window.LayaVoice.isMuted() && typeof window.LayaVoice.setMuted === 'function') {
           window.LayaVoice.setMuted(false);
@@ -1757,23 +1761,9 @@
         return window.LayaVoice.speak(text, {
           explicit: true,
           tone: 'arriving',
+          voicePreset: 'galo_recife',
           clipId: String(code) === '199' && eta <= 5 ? 'chegada_199' : null
         });
-      }
-
-      const UtteranceCtor = (typeof window !== 'undefined' && window.SpeechSynthesisUtterance) ||
-        (typeof SpeechSynthesisUtterance !== 'undefined' ? SpeechSynthesisUtterance : null);
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis && UtteranceCtor) {
-        try {
-          window.speechSynthesis.cancel();
-          const utterance = new UtteranceCtor(text);
-          utterance.lang = 'pt-BR';
-          utterance.rate = 1.03;
-          utterance.pitch = 1.04;
-          window.speechSynthesis.speak(utterance);
-        } catch (_err) {
-          // Protegido contra erro em navegadores headless sem speechSynthesis ativo
-        }
       }
     },
 

@@ -325,6 +325,8 @@
       }
 
       const est = (rt && typeof rt.getScheduledEstimate === 'function') ? rt.getScheduledEstimate(code, dir) : null;
+      const isNextDay = Boolean(est && (est.isNextDay || (Number.isFinite(est.waitMin) && est.waitMin > 90)));
+      const nextDepFormatted = (est && est.nextDepFormatted) || '';
       const lineObj = rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
       const waitMin = est && Number.isFinite(est.waitMin) ? Math.max(1, Math.round(est.waitMin)) : 6;
       const xai = (rt && typeof rt.explainPrediction === 'function') ? rt.explainPrediction(code, '') : '';
@@ -333,6 +335,8 @@
         dir,
         name: (lineObj && lineObj.name) || `Linha ${code}`,
         waitMin,
+        isNextDay,
+        nextDepFormatted,
         reason,
         xai,
         city: this.getActiveRmrCity()
@@ -349,7 +353,10 @@
       const ant = this.getGaloAnticipation();
       this._lastJarvisAnticipation = ant;
       if (cityPill) cityPill.textContent = ant.city;
-      insightEl.textContent = `Linha ${ant.code} (${ant.dir.toUpperCase()}) · ${ant.name} sai em ~${ant.waitMin} min (${ant.reason}). ${ant.xai}`;
+      const whenTxt = ant.isNextDay
+        ? `já encerrou hoje${ant.nextDepFormatted ? ` · próxima saída às ${ant.nextDepFormatted}` : ''}`
+        : `sai em ~${ant.waitMin} min`;
+      insightEl.textContent = `Linha ${ant.code} (${ant.dir.toUpperCase()}) · ${ant.name} ${whenTxt} (${ant.reason}). ${ant.xai}`;
       if (goBtn) goBtn.textContent = `▶ Ir de ${ant.code} agora`;
       if (voiceBtn) {
         const on = Boolean(this.prefs && this.prefs.voiceAuto);
@@ -650,17 +657,18 @@
       const baseEta = Number.isFinite(est.waitMin) ? Math.max(1, Math.round(est.waitMin)) : 8;
       const headway = Number.isFinite(est.headwayMin) && est.headwayMin > 0 ? Math.round(est.headwayMin) : 14;
       const upcoming = Array.isArray(est.upcomingFormatted) ? est.upcomingFormatted : [];
+      const isNextDay = Boolean(est.isNextDay || baseEta > 90);
       const arrivals = [
-        { min: baseEta, label: est.nextDepFormatted ? `Saída ${est.nextDepFormatted}` : 'Próximo horário' },
-        { min: baseEta + headway, label: upcoming[1] ? `Saída ${upcoming[1]}` : 'Horário seguinte' },
-        { min: baseEta + headway * 2, label: upcoming[2] ? `Saída ${upcoming[2]}` : 'Previsão programada' }
+        { min: baseEta, label: est.nextDepFormatted ? `Saída ${est.nextDepFormatted}` : 'Próximo horário', nextDay: isNextDay },
+        { min: baseEta + headway, label: upcoming[1] ? `Saída ${upcoming[1]}` : 'Horário seguinte', nextDay: isNextDay || (baseEta + headway > 90) },
+        { min: baseEta + headway * 2, label: upcoming[2] ? `Saída ${upcoming[2]}` : 'Previsão programada', nextDay: isNextDay || (baseEta + headway * 2 > 90) }
       ];
 
       etaList.innerHTML = arrivals
         .map((item) => `
           <div class="eta-row">
             <div>
-              <div class="eta-time">Em ${item.min} min</div>
+              <div class="eta-time">${item.nextDay ? 'Amanhã' : `Em ${item.min} min`}</div>
               <div class="eta-sub">${esc(item.label)}</div>
             </div>
             <span class="eta-sub">${esc(est.serviceDay || 'Operação')}</span>
@@ -1469,9 +1477,11 @@
 
       const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
       const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, dir) : null;
+      const isNextDay = Boolean(est && (est.isNextDay || (Number.isFinite(est.waitMin) && est.waitMin > 90)));
+      const nextDepFormatted = (est && est.nextDepFormatted) || '';
       const rawWait = est && Number.isFinite(est.waitMin) ? Math.max(1, Math.round(est.waitMin)) : 6;
-      const busWaitMin = Math.max(1, Math.round(rawWait * delayFactor));
-      const busDistKm = Number((busWaitMin * 0.35).toFixed(1));
+      const busWaitMin = isNextDay ? null : Math.max(1, Math.round(rawWait * delayFactor));
+      const busDistKm = isNextDay ? null : Math.min(12, Number((busWaitMin * 0.35).toFixed(1)));
 
       this.navState = {
         active: true,
@@ -1482,6 +1492,8 @@
         code,
         busWaitMin,
         busDistKm,
+        isNextDay,
+        nextDepFormatted,
         alarmOn: false,
         alarmTriggered: false,
         alarmWatchId: null
@@ -1743,7 +1755,7 @@
     renderNavStep() {
       if (!this.navState || !this.navState.active || !this.mapNavLayer || typeof L === 'undefined') return;
       this.mapNavLayer.clearLayers();
-      const { stops, stopIndex, boardingIndex = 0, phase = 'on_board', code, busWaitMin = 6, busDistKm = 2.1 } = this.navState;
+      const { stops, stopIndex, boardingIndex = 0, phase = 'on_board', code, busWaitMin = 6, busDistKm = 2.1, isNextDay = false, nextDepFormatted = '' } = this.navState;
       const cur = stops[stopIndex];
       const curName = this.humanizeStopName(cur && cur.name, cur && cur.lat, cur && cur.lon);
       const badgeEl = document.getElementById('nav-step-badge');
@@ -1754,11 +1766,17 @@
       const primaryBtn = document.getElementById('btn-nav-primary');
 
       if (phase === 'waiting_bus') {
-        const busDistText = busDistKm < 1 ? `${Math.round(busDistKm * 1000)} m` : `${busDistKm.toFixed(1).replace('.', ',')} km`;
-        if (badgeEl) badgeEl.textContent = `LINHA ${code} · AGUARDANDO EMBARQUE`;
+        const busDistText = busDistKm == null
+          ? 'no terminal/garagem'
+          : (busDistKm < 1 ? `${Math.round(busDistKm * 1000)} m` : `${busDistKm.toFixed(1).replace('.', ',')} km`);
+        if (badgeEl) badgeEl.textContent = isNextDay ? `LINHA ${code} · OPERAÇÃO ENCERRADA` : `LINHA ${code} · AGUARDANDO EMBARQUE`;
         if (titleEl) titleEl.textContent = `Sua parada: ${curName}`;
-        if (subEl) subEl.textContent = `Ônibus a ~${busDistText} de distância · Embarque aqui e toque quando subir`;
-        if (etaEl) etaEl.textContent = `~${busWaitMin} min`;
+        if (subEl) {
+          subEl.textContent = isNextDay
+            ? `Viagens de hoje encerradas${nextDepFormatted ? ` · Próxima saída às ${nextDepFormatted}` : ''}`
+            : `Ônibus a ~${busDistText} de distância · Embarque aqui e toque quando subir`;
+        }
+        if (etaEl) etaEl.textContent = isNextDay ? (nextDepFormatted ? `Amanhã ${nextDepFormatted}` : 'Amanhã') : `~${busWaitMin} min`;
         if (fillEl) fillEl.style.width = '12%';
         if (primaryBtn) primaryBtn.textContent = '🚌 Já peguei o ônibus';
 
@@ -1767,7 +1785,7 @@
           L.marker([cur.lat, cur.lon], { icon: pulseIcon }).addTo(this.mapNavLayer);
           const busIdx = Math.max(0, stopIndex - 2);
           const busStop = stops[busIdx];
-          if (busStop && busIdx !== stopIndex && Number.isFinite(busStop.lat) && Number.isFinite(busStop.lon)) {
+          if (!isNextDay && busStop && busIdx !== stopIndex && Number.isFinite(busStop.lat) && Number.isFinite(busStop.lon)) {
             const busIcon = L.divIcon({
               className: '',
               html: `<div style="background:#FFD100;color:#072F73;font-weight:800;font-size:11px;padding:3px 7px;border-radius:999px;border:2px solid #0A3D91;box-shadow:0 2px 8px rgba(0,0,0,0.28);white-space:nowrap;">🚌 ${esc(code)} (~${busWaitMin} min)</div>`,
@@ -1779,7 +1797,10 @@
           if (this.map) {
             this.map.setView([cur.lat, cur.lon], 15, { animate: true });
           }
-          this.showStopInMapCard(curName, [code], `Aguardando embarque · Ônibus em ~${busWaitMin} min (${busDistText})`, cur.lat, cur.lon);
+          const cardSub = isNextDay
+            ? `Operação encerrada hoje${nextDepFormatted ? ` · Próxima saída às ${nextDepFormatted}` : ''}`
+            : `Aguardando embarque · Ônibus em ~${busWaitMin} min (${busDistText})`;
+          this.showStopInMapCard(curName, [code], cardSub, cur.lat, cur.lon);
         }
         return;
       }
@@ -1820,12 +1841,14 @@
 
     speakNavStep() {
       if (!this.navState || !this.navState.active) return;
-      const { stops, stopIndex, phase = 'on_board', code, busWaitMin = 6 } = this.navState;
+      const { stops, stopIndex, phase = 'on_board', code, busWaitMin = 6, isNextDay = false, nextDepFormatted = '' } = this.navState;
       const cur = stops[stopIndex];
       const curName = this.humanizeStopName(cur && cur.name, cur && cur.lat, cur && cur.lon);
       const remaining = Math.max(0, stops.length - 1 - stopIndex);
       const msg = phase === 'waiting_bus'
-        ? `Aguardando a linha ${code} em ${curName}. Previsão de chegada em cerca de ${busWaitMin} minutos.`
+        ? (isNextDay
+            ? `A linha ${code} em ${curName} já encerrou as viagens de hoje.${nextDepFormatted ? ` Próxima saída prevista às ${nextDepFormatted}.` : ''}`
+            : `Aguardando a linha ${code} em ${curName}. Previsão de chegada em cerca de ${busWaitMin} minutos.`)
         : remaining === 0
           ? `Atenção, chegada na parada final: ${curName}.`
           : `Você está a bordo da linha ${code}. Próxima parada: ${curName}. Faltam ${remaining} paradas.`;
@@ -2444,53 +2467,49 @@
         } catch (_) {}
       }
 
-      const inCooldown = Boolean(this._ttsCooldownUntil && Date.now() < this._ttsCooldownUntil);
-      if (inCooldown) {
-        this.speakWithWebSpeech(clean, speechSeq, finishSpeaking);
-        return;
-      }
-
-      // Mantém exclusivamente a voz masculina do Galinho ('galo_recife') em todo o app
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 9500) : null;
-      try {
-        const res = await fetch('/api/tts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: ctrl ? ctrl.signal : undefined,
-          body: JSON.stringify({
-            text: clean.slice(0, 320),
-            voice_preset: 'galo_recife',
-            tone: tone || 'info'
-          })
-        });
-        if (timer) clearTimeout(timer);
-        if (res.ok) {
-          const blob = await res.blob();
-          if (blob && blob.size > 0) {
-            const url = URL.createObjectURL(blob);
-            if (this._ttsCache.size >= 25) {
-              const firstKey = this._ttsCache.keys().next().value;
-              const oldUrl = this._ttsCache.get(firstKey);
-              this._ttsCache.delete(firstKey);
-              if (oldUrl) URL.revokeObjectURL(oldUrl);
+      // Mantém exclusivamente a voz masculina do Galinho ('galo_recife') em todo o app — sem fallback robótico
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (this._galoSpeechSeq !== speechSeq) return;
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 9500) : null;
+        try {
+          const res = await fetch('/api/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: ctrl ? ctrl.signal : undefined,
+            body: JSON.stringify({
+              text: clean.slice(0, 320),
+              voice_preset: 'galo_recife',
+              tone: tone || 'info'
+            })
+          });
+          if (timer) clearTimeout(timer);
+          if (res.ok) {
+            const blob = await res.blob();
+            if (blob && blob.size > 0) {
+              const url = URL.createObjectURL(blob);
+              if (this._ttsCache.size >= 25) {
+                const firstKey = this._ttsCache.keys().next().value;
+                const oldUrl = this._ttsCache.get(firstKey);
+                this._ttsCache.delete(firstKey);
+                if (oldUrl) URL.revokeObjectURL(oldUrl);
+              }
+              this._ttsCache.set(cacheKey, url);
+              await playBlobUrl(url);
+              return;
             }
-            this._ttsCache.set(cacheKey, url);
-            await playBlobUrl(url);
-            return;
           }
-        } else if (res.status === 501 || res.status === 503 || res.status === 429) {
-          this._ttsCooldownUntil = Date.now() + 180000;
+        } catch (_) {
+          if (timer) clearTimeout(timer);
         }
-      } catch (err) {
-        if (timer) clearTimeout(timer);
-        if (!err || err.name !== 'AbortError') {
-          this._ttsCooldownUntil = Date.now() + 30000;
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 250));
         }
       }
 
       if (this._galoSpeechSeq !== speechSeq) return;
-      this.speakWithWebSpeech(clean, speechSeq, finishSpeaking);
+      this.toast(clean.slice(0, 120));
+      finishSpeaking();
     },
 
     toggleVoiceConversation() {

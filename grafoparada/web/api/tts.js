@@ -24,7 +24,7 @@ const UPSTREAM_TIMEOUT_MS = 9500;
 const FAILED_MODEL_TTL_MS = 10 * 60 * 1000;
 const failedModelsUntil = new Map();
 const DEFAULT_PCM_SAMPLE_RATE = 24000;
-const DEFAULT_VOICE_PRESET = 'ptbr_warm';
+const DEFAULT_VOICE_PRESET = 'galo_recife';
 const DEFAULT_TONE = 'info';
 
 const VOICE_PRESETS = Object.freeze({
@@ -41,11 +41,11 @@ const VOICE_PRESETS = Object.freeze({
     voice: 'Vindemiatrix'
   }),
   galo_recife: Object.freeze({
-    model: 'gemini-3.8-flash-tts',
+    model: 'gemini-2.5-flash-preview-tts',
     voice: 'Puck'
   }),
   galo_orus: Object.freeze({
-    model: 'gemini-3.8-flash-tts',
+    model: 'gemini-2.5-flash-preview-tts',
     voice: 'Orus'
   })
 });
