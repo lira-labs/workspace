@@ -1,0 +1,11 @@
+{
+  "fetched_at": "2026-12-01T11:26:52.587139",
+  "source": "dados.recife.pe.gov.br",
+  "datasets": [
+    {
+      "title": "Chamados de Sinistros (Acidentes) de Trânsito com e sem vitimas 2015 a 2024",
+      "name": "acidentes-de-transito-com-e-sem-vitimas",
+      "num_resources": 11
+    }
+  ]
+}

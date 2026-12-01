@@ -19,7 +19,7 @@
   "conformal_p90_margin_min": 2.1829,
   "conformal_coverage_90_pct": 90.0,
   "weights_hash": "75a80f7982f2f6c8",
-  "trained_at_utc": "2026-12-01T14:24:32Z",
+  "trained_at_utc": "2026-12-01T14:28:08Z",
   "dataset_rows": 562,
   "train_windows": 393,
   "test_windows": 154,
