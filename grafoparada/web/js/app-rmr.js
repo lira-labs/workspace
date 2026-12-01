@@ -105,7 +105,10 @@
         attribution: '&copy; OpenStreetMap'
       }).addTo(this.map);
       this.mapExtraLayer = L.layerGroup().addTo(this.map);
+      this.mapLandmarksLayer = L.layerGroup().addTo(this.map);
       this.mapBusLayer = L.layerGroup().addTo(this.map);
+      this.mapNavLayer = L.layerGroup().addTo(this.map);
+      this.navState = { active: false, stopIndex: 0, stops: [], code: null };
       this.map.on('click', (ev) => this.handleMapClick(ev.latlng));
     },
 
@@ -147,9 +150,10 @@
       if (viewName === 'mapa' && this.map) {
         setTimeout(() => {
           this.map.invalidateSize();
-          if (window.RealTransit && typeof window.RealTransit.fitActiveBounds === 'function') {
+          if (window.RealTransit && typeof window.RealTransit.fitActiveBounds === 'function' && !(this.navState && this.navState.active)) {
             window.RealTransit.fitActiveBounds();
           }
+          this.renderLandmarksLayer();
           this.renderMapInteractive();
           this.updateMapCard();
           this.updateMapTrafficPill();
@@ -486,6 +490,97 @@
       this.map.setZoom(this.map.getZoom() + delta);
     },
 
+    getRmrLandmarks() {
+      return [
+        { name: 'Marco Zero', icon: '🏛️', lat: -8.0631, lon: -34.8711, hub: false, query: 'Marco Zero' },
+        { name: 'Praça do Derby', icon: '🌳', lat: -8.0558, lon: -34.8950, hub: true, query: 'Derby' },
+        { name: 'Shopping Recife', icon: '🏬', lat: -8.1190, lon: -34.9045, hub: false, query: 'Shopping Recife' },
+        { name: 'Shopping RioMar', icon: '🏬', lat: -8.0861, lon: -34.8942, hub: false, query: 'Shopping RioMar' },
+        { name: 'Shopping Tacaruna', icon: '🏬', lat: -8.0378, lon: -34.8722, hub: false, query: 'Tacaruna' },
+        { name: 'Shopping Patteo', icon: '🏬', lat: -7.9918, lon: -34.8415, hub: false, query: 'Patteo Olinda' },
+        { name: 'UFPE (CDU)', icon: '🎓', lat: -8.0518, lon: -34.9502, hub: true, query: 'UFPE' },
+        { name: 'IFPE Recife', icon: '🎓', lat: -8.0596, lon: -34.9511, hub: false, query: 'IFPE Recife' },
+        { name: 'UFRPE', icon: '🎓', lat: -8.0164, lon: -34.9497, hub: false, query: 'UFRPE' },
+        { name: 'Hosp. Restauração', icon: '🏥', lat: -8.0528, lon: -34.8955, hub: false, query: 'Hospital da Restauração' },
+        { name: 'IMIP', icon: '🏥', lat: -8.0680, lon: -34.8920, hub: false, query: 'IMIP' },
+        { name: 'Aeroporto', icon: '✈️', lat: -8.1264, lon: -34.9228, hub: true, query: 'Aeroporto' },
+        { name: 'Arena Pernambuco', icon: '⚽', lat: -8.0406, lon: -35.0081, hub: true, query: 'Arena de Pernambuco' },
+        { name: 'TI Joana Bezerra', icon: '🚉', lat: -8.0689, lon: -34.8958, hub: true, query: 'TI Joana Bezerra' },
+        { name: 'TI Barro', icon: '🚉', lat: -8.0882, lon: -34.9459, hub: true, query: 'TI Barro' },
+        { name: 'TI Camaragibe', icon: '🚉', lat: -8.0235, lon: -34.9788, hub: true, query: 'TI Camaragibe' },
+        { name: 'TI Cabo', icon: '🚉', lat: -8.2851, lon: -35.0324, hub: true, query: 'TI Cabo' },
+        { name: 'TI Pelópidas', icon: '🚉', lat: -7.9408, lon: -34.8732, hub: true, query: 'TI Pelópidas' },
+        { name: 'TI Macaxeira', icon: '🚉', lat: -8.0061, lon: -34.9298, hub: true, query: 'TI Macaxeira' }
+      ];
+    },
+
+    getStopIcon(name) {
+      const n = norm(name);
+      if (/\b(ti |terminal|estacao|metro)\b/.test(n)) return '🚉';
+      if (/\b(shopping|riomar|tacaruna|patteo)\b/.test(n)) return '🏬';
+      if (/\b(ufpe|ifpe|ufrpe|universidade|faculdade)\b/.test(n)) return '🎓';
+      if (/\b(hospital|imip|restauracao|upa)\b/.test(n)) return '🏥';
+      if (/\b(aeroporto)\b/.test(n)) return '✈️';
+      if (/\b(arena)\b/.test(n)) return '⚽';
+      if (/\b(marco zero|praca|cais)\b/.test(n)) return '🏛️';
+      return '🚏';
+    },
+
+    humanizeStopName(rawName, lat, lon) {
+      let clean = String(rawName || '').trim();
+      const isPureNumeric = /^(?:parada|ponto|stop)?\s*#?\d{4,8}$/i.test(clean);
+      clean = clean.replace(/^(?:parada|ponto)\s*#?\d{4,8}\s*[-·:]*\s*/i, '').trim();
+      if ((!clean || isPureNumeric) && Number.isFinite(lat) && Number.isFinite(lon) && window.RealTransit) {
+        const landmarks = this.getRmrLandmarks();
+        let best = null;
+        let bestKm = Infinity;
+        landmarks.forEach((lm) => {
+          const d = window.RealTransit.haversineKm(lat, lon, lm.lat, lm.lon);
+          if (d < bestKm) {
+            bestKm = d;
+            best = lm;
+          }
+        });
+        if (best && bestKm <= 2.5) {
+          return `Parada perto de ${best.name}`;
+        }
+        return 'Ponto de ônibus na via';
+      }
+      return clean || 'Ponto de ônibus';
+    },
+
+    renderLandmarksLayer() {
+      if (!this.mapLandmarksLayer || typeof L === 'undefined') return;
+      this.mapLandmarksLayer.clearLayers();
+      const landmarks = this.getRmrLandmarks();
+      landmarks.forEach((lm) => {
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="rmr-landmark-pin${lm.hub ? ' hub' : ''}">${lm.icon} ${esc(lm.name)}</div>`,
+          iconSize: null,
+          iconAnchor: [48, 12]
+        });
+        const marker = L.marker([lm.lat, lm.lon], { icon }).addTo(this.mapLandmarksLayer);
+        marker.bindPopup(
+          `<strong>${lm.icon} ${esc(lm.name)}</strong><br/>` +
+          `<button type="button" onclick="RmrApp.routeToLandmark('${esc(lm.query)}')" style="margin-top:6px;background:#0A3D91;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer;">Ir para cá</button>`
+        );
+        marker.on('click', () => {
+          const near = window.RealTransit && typeof window.RealTransit.getLinesNearPoint === 'function'
+            ? window.RealTransit.getLinesNearPoint(lm.lat, lm.lon, 0.9).slice(0, 6).map((x) => x.code)
+            : [];
+          this.showStopInMapCard(`${lm.icon} ${lm.name}`, near, 'Ponto de referência na RMR', lm.lat, lm.lon);
+        });
+      });
+    },
+
+    routeToLandmark(destQuery) {
+      const destEl = document.getElementById('route-dest-input');
+      if (destEl) destEl.value = destQuery;
+      this.navigate('rotas');
+      this.findRoutes();
+    },
+
     setMapFilter(filter, btnEl) {
       this.mapFilter = filter;
       document.querySelectorAll('[data-mapfilter]').forEach((b) => {
@@ -494,14 +589,17 @@
       if (!this.mapExtraLayer || !window.RealTransit || typeof L === 'undefined') return;
       this.mapExtraLayer.clearLayers();
 
-      if (filter === 'terminais') {
+      if (filter === 'referencias') {
+        this.renderLandmarksLayer();
+        if (this.map) this.map.setView([-8.063, -34.915], 12);
+      } else if (filter === 'terminais') {
         const hubs = (window.RealTransit.networkData && window.RealTransit.networkData.hub_graph) || [];
         hubs.slice(0, 35).forEach((h) => {
           if (!Number.isFinite(h.lat) || !Number.isFinite(h.lon)) return;
           const marker = L.circleMarker([h.lat, h.lon], { radius: 7, color: '#0A3D91', fillColor: '#FFD100', fillOpacity: 0.95, weight: 2 })
-            .bindPopup(`<strong>${esc(h.name)}</strong><br/>${(h.lines || []).slice(0, 5).map(esc).join(' · ')}`)
+            .bindPopup(`<strong>🚉 ${esc(h.name)}</strong><br/>${(h.lines || []).slice(0, 5).map(esc).join(' · ')}`)
             .addTo(this.mapExtraLayer);
-          marker.on('click', () => this.showStopInMapCard(h.name, h.lines || []));
+          marker.on('click', () => this.showStopInMapCard(h.name, h.lines || [], 'Terminal Integrado SEI', h.lat, h.lon));
         });
       } else if (filter === 'pontos') {
         const center = this.map ? this.map.getCenter() : { lat: -8.0578, lng: -34.8829 };
@@ -510,13 +608,14 @@
           : [];
         stops.forEach((st) => {
           if (!Number.isFinite(st.lat) || !Number.isFinite(st.lon)) return;
-          const label = st.stop_name || st.name || 'Parada RMR';
+          const label = this.humanizeStopName(st.stop_name || st.name, st.lat, st.lon);
           const marker = L.circleMarker([st.lat, st.lon], { radius: 6, color: '#FFFFFF', fillColor: '#059669', fillOpacity: 0.95, weight: 2 })
             .bindPopup(`<strong>${esc(label)}</strong>`)
             .addTo(this.mapExtraLayer);
-          marker.on('click', () => this.showStopInMapCard(label, st.lines || []));
+          marker.on('click', () => this.showStopInMapCard(label, st.lines || [], 'Ponto próximo ao centro do mapa', st.lat, st.lon));
         });
       } else {
+        this.renderLandmarksLayer();
         this.renderMapInteractive();
       }
     },
@@ -535,16 +634,17 @@
 
       stops.forEach((st, idx) => {
         if (!Number.isFinite(st.lat) || !Number.isFinite(st.lon)) return;
+        const label = this.humanizeStopName(st.name, st.lat, st.lon);
         const isFirstOrLast = idx === 0 || idx === stops.length - 1;
         const m = L.circleMarker([st.lat, st.lon], {
-          radius: isFirstOrLast ? 7 : 4.5,
+          radius: isFirstOrLast ? 7.5 : 5,
           color: '#0A3D91',
           fillColor: isFirstOrLast ? '#FFD100' : '#FFFFFF',
           fillOpacity: 1,
           weight: 2
         }).addTo(this.mapBusLayer);
-        m.bindPopup(`<strong>${esc(st.name || 'Parada')}</strong><br/>Linha ${esc(code)} · ~${eta} min`);
-        m.on('click', () => this.showStopInMapCard(st.name || 'Parada da linha', [code], `Parada #${idx + 1} · Próximo em ~${eta} min`));
+        m.bindPopup(`<strong>${esc(label)}</strong><br/>Linha ${esc(code)} · ~${eta} min`);
+        m.on('click', () => this.showStopInMapCard(label, [code], `Parada #${idx + 1} · Próximo em ~${eta} min`, st.lat, st.lon));
       });
 
       const busStop = stops[Math.min(stops.length - 1, Math.max(0, Math.floor(stops.length * 0.25)))];
@@ -576,26 +676,137 @@
         ? window.RealTransit.getStopsForPlace(latlng.lat, latlng.lng, '', 3)
         : [];
       if (!stops.length) {
-        this.showStopInMapCard('Ponto selecionado no mapa', [], 'Nenhuma parada cadastrada num raio próximo.');
+        this.showStopInMapCard('Ponto selecionado no mapa', [], 'Nenhuma parada cadastrada num raio próximo.', latlng.lat, latlng.lng);
         return;
       }
       const nearest = stops[0];
-      const stopName = nearest.stop_name || nearest.name || 'Parada próxima';
-      this.showStopInMapCard(stopName, nearest.lines || [], 'Toque em uma linha abaixo para acompanhar');
+      const stopName = this.humanizeStopName(nearest.stop_name || nearest.name, nearest.lat, nearest.lon);
+      this.showStopInMapCard(stopName, nearest.lines || [], 'Toque em uma linha abaixo para acompanhar', nearest.lat, nearest.lon);
     },
 
-    showStopInMapCard(title, lines, subtitle) {
+    showStopInMapCard(title, lines, subtitle, lat, lon) {
       const titleEl = document.getElementById('map-active-title');
       const subEl = document.getElementById('map-active-sub');
       const linesEl = document.getElementById('map-card-lines');
+      const thumbEl = document.getElementById('map-card-thumb');
+      const svWrap = document.getElementById('map-streetview-wrap');
+
       if (titleEl) titleEl.textContent = title;
       if (subEl) subEl.textContent = subtitle || 'Parada selecionada no mapa';
+      if (thumbEl) thumbEl.textContent = this.getStopIcon(title);
+      if (svWrap) {
+        if (Number.isFinite(lat) && Number.isFinite(lon)) {
+          const svUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}`;
+          svWrap.innerHTML = `<a class="stop-streetview-link" href="${svUrl}" target="_blank" rel="noopener noreferrer">📷 Ver fachada da parada no Street View</a>`;
+        } else {
+          svWrap.innerHTML = '';
+        }
+      }
       if (linesEl) {
         const list = Array.isArray(lines) ? lines.slice(0, 6) : [];
         linesEl.innerHTML = list
           .map((c) => `<button class="map-mini-line-btn" type="button" onclick="RmrApp.selectLineOnMap('${esc(c)}')">Linha ${esc(c)}</button>`)
           .join('');
       }
+    },
+
+    toggleNavigation() {
+      if (this.navState && this.navState.active) {
+        this.stopNavigation();
+      } else {
+        this.startNavigation();
+      }
+    },
+
+    startNavigation() {
+      const rt = window.RealTransit;
+      if (!rt) return;
+      const code = rt.activeRouteCode || '199';
+      const lineObj = rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
+      const dirData = rt.getDirectionData ? rt.getDirectionData(lineObj, rt.activeDirection || 'ida') : { stops: [] };
+      const stops = dirData.stops || [];
+      if (!stops.length) {
+        this.toast('Selecione uma linha com paradas para iniciar a navegação.');
+        return;
+      }
+      this.navState = { active: true, stopIndex: 0, stops, code };
+      const hud = document.getElementById('nav-hud-card');
+      const btn = document.getElementById('btn-map-nav-toggle');
+      if (hud) hud.classList.add('active');
+      if (btn) btn.textContent = '⏹ Parar';
+      this.renderNavStep();
+      this.speakNavStep();
+    },
+
+    advanceNavStep() {
+      if (!this.navState || !this.navState.active) return;
+      if (this.navState.stopIndex < this.navState.stops.length - 1) {
+        this.navState.stopIndex += 1;
+        this.renderNavStep();
+        if (this.voiceEnabled) this.speakNavStep();
+      } else {
+        this.toast('Você chegou ao destino final desta linha!');
+        this.stopNavigation();
+      }
+    },
+
+    renderNavStep() {
+      if (!this.navState || !this.navState.active || !this.mapNavLayer || typeof L === 'undefined') return;
+      this.mapNavLayer.clearLayers();
+      const { stops, stopIndex, code } = this.navState;
+      const cur = stops[stopIndex];
+      const remaining = Math.max(0, stops.length - 1 - stopIndex);
+      const pct = stops.length > 1 ? Math.round(((stopIndex + 1) / stops.length) * 100) : 100;
+      const etaMin = Math.max(1, remaining * 2);
+
+      const curName = this.humanizeStopName(cur && cur.name, cur && cur.lat, cur && cur.lon);
+      const badgeEl = document.getElementById('nav-step-badge');
+      const titleEl = document.getElementById('nav-hud-title');
+      const subEl = document.getElementById('nav-hud-sub');
+      const etaEl = document.getElementById('nav-hud-eta');
+      const fillEl = document.getElementById('nav-progress-fill');
+
+      if (badgeEl) badgeEl.textContent = `LINHA ${code} · PARADA ${stopIndex + 1} DE ${stops.length}`;
+      if (titleEl) titleEl.textContent = stopIndex === 0 ? `Embarque: ${curName}` : `Próxima: ${curName}`;
+      if (subEl) subEl.textContent = remaining === 0 ? 'Última parada do trajeto!' : `Faltam ${remaining} parada(s) até o final`;
+      if (etaEl) etaEl.textContent = remaining === 0 ? 'Chegada' : `~${etaMin} min`;
+      if (fillEl) fillEl.style.width = `${pct}%`;
+
+      if (cur && Number.isFinite(cur.lat) && Number.isFinite(cur.lon)) {
+        const pulseIcon = L.divIcon({ className: 'rmr-pulse-stop', iconSize: [18, 18], iconAnchor: [9, 9] });
+        L.marker([cur.lat, cur.lon], { icon: pulseIcon }).addTo(this.mapNavLayer);
+        if (this.map) {
+          this.map.setView([cur.lat, cur.lon], 15, { animate: true });
+        }
+        this.showStopInMapCard(curName, [code], `Navegação ativa · Parada ${stopIndex + 1} de ${stops.length}`, cur.lat, cur.lon);
+      }
+    },
+
+    speakNavStep() {
+      if (!this.navState || !this.navState.active) return;
+      const { stops, stopIndex, code } = this.navState;
+      const cur = stops[stopIndex];
+      const curName = this.humanizeStopName(cur && cur.name, cur && cur.lat, cur && cur.lon);
+      const remaining = Math.max(0, stops.length - 1 - stopIndex);
+      const msg = stopIndex === 0
+        ? `Navegação iniciada na linha ${code}. Embarque em ${curName}.`
+        : remaining === 0
+          ? `Atenção, chegada na parada final: ${curName}.`
+          : `Próxima parada: ${curName}. Faltam ${remaining} paradas.`;
+      this.speakGalo(msg);
+    },
+
+    stopNavigation() {
+      this.navState = { active: false, stopIndex: 0, stops: [], code: null };
+      if (this.mapNavLayer) this.mapNavLayer.clearLayers();
+      const hud = document.getElementById('nav-hud-card');
+      const btn = document.getElementById('btn-map-nav-toggle');
+      if (hud) hud.classList.remove('active');
+      if (btn) btn.textContent = '▶ Navegar';
+      if (window.RealTransit && typeof window.RealTransit.fitActiveBounds === 'function') {
+        window.RealTransit.fitActiveBounds();
+      }
+      this.updateMapCard();
     },
 
     selectLineOnMap(code) {
@@ -628,15 +839,19 @@
       const titleEl = document.getElementById('map-active-title');
       const subEl = document.getElementById('map-active-sub');
       const linesEl = document.getElementById('map-card-lines');
+      const thumbEl = document.getElementById('map-card-thumb');
+      const svWrap = document.getElementById('map-streetview-wrap');
       if (!rt || !titleEl || !subEl) return;
       const code = rt.activeRouteCode;
       const info = code && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
       if (!code || !info) return;
       titleEl.textContent = `Linha ${code} · ${info.name}`;
+      if (thumbEl) thumbEl.textContent = '🚌';
+      if (svWrap) svWrap.innerHTML = '';
       const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, rt.activeDirection || 'ida') : null;
       subEl.textContent = est && Number.isFinite(est.eta_min)
-        ? `Próximo ônibus em ~${Math.max(1, Math.round(est.eta_min))} min · Toque nas paradas ou no mapa`
-        : `Sentido ${(rt.activeDirection || 'ida').toUpperCase()} · Toque nas paradas ou no mapa`;
+        ? `Próximo ônibus em ~${Math.max(1, Math.round(est.eta_min))} min · Toque nas paradas ou em Navegar`
+        : `Sentido ${(rt.activeDirection || 'ida').toUpperCase()} · Toque nas paradas ou em Navegar`;
       if (linesEl) linesEl.innerHTML = '';
     },
 
