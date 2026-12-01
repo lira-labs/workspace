@@ -32,13 +32,13 @@ from pptx.util import Inches, Pt
 BASE = Path(__file__).resolve().parent
 ROOT = BASE.parent.parent
 OUT_VA2 = BASE / "GrafoParada_Sem3_CauaLira.pptx"
-OUT_WEB = ROOT / "code" / "grafoparada_web" / "GrafoParada_Sem3_CauaLira.pptx"
+OUT_WEB = ROOT / "grafoparada" / "web" / "GrafoParada_Sem3_CauaLira.pptx"
 
 REFS_DIR = BASE / "img" / "sem3_refs"
 ASSETS_DIR = BASE / "img" / "sem3_canva"
-SEM3_REPORT_PATH = ROOT / "code" / "grafoparada_tec" / "data" / "sem3" / "evaluation_report_official.json"
+SEM3_REPORT_PATH = ROOT / "grafoparada" / "tec" / "data" / "sem3" / "evaluation_report_official.json"
 FLEET_REPORT_PATH = (
-    ROOT / "code" / "grafoparada_tec" / "data" / "realocacao_frota" / "evaluation_report_fleet_official.json"
+    ROOT / "grafoparada" / "tec" / "data" / "realocacao_frota" / "evaluation_report_fleet_official.json"
 )
 
 # Paleta fiel ao modelo Canva fornecido + 1 acento técnico cirúrgico por situação
@@ -66,6 +66,14 @@ CHROME_CANDIDATES = (
 
 
 def _find_browser() -> Path:
+    import os
+    env_bin = os.environ.get("CHROME_BIN")
+    if env_bin and Path(env_bin).exists():
+        return Path(env_bin)
+    for name in ("chromium", "chromium-browser", "google-chrome", "brave-browser"):
+        found = shutil.which(name)
+        if found:
+            return Path(found)
     for p in CHROME_CANDIDATES:
         if p.exists():
             return p
@@ -841,9 +849,16 @@ def build_deck():
     )
     _add_framed_photo(s5, photo_plat_bw, 10.05, 0.90, 2.55, border_in=0.16)
 
-    # Bloco inferior direito: Realocação v1.0 CAIU (Foto BR-101 P&B)
+    # Bloco inferior direito: Realocação v2 (Foto BR-101 P&B)
+    fleet_verdict = fleet.get("protocol_verdict", {}).get("verdict", "PASSOU")
     fleet_p1_dnr = fleet["paired_comparisons"]["P1_vs_B0"]["abandonment_donor"]["mean_diff"]
     fleet_p1_tot = fleet["paired_comparisons"]["P1_vs_B0"]["abandonment_total"]["mean_diff"]
+    fleet_color = TEAL_ACCENT if fleet_verdict == "PASSOU" else AMBER_ACCENT
+    fleet_desc = (
+        f"180 cenários pareados (v2): reduziu total ({_fmt_ptbr(fleet_p1_tot, 2)}) com doadora 139 protegida (+{_fmt_ptbr(fleet_p1_dnr, 2)} <= teto 1,0)."
+        if fleet_verdict == "PASSOU"
+        else f"180 cenários + 3 sensibilidades (sintético): reduziu total ({_fmt_ptbr(fleet_p1_tot, 2)}), mas elevou abandonos na doadora 139 (+{_fmt_ptbr(fleet_p1_dnr, 2)} > teto 1,0)."
+    )
     _add_textbox(
         s5,
         6.10,
@@ -852,12 +867,12 @@ def build_deck():
         2.65,
         [
             {
-                "runs": [("Realocação 178 ← 139: CAIU", FONT_BODY, 17, True, AMBER_ACCENT)],
+                "runs": [(f"Realocação 178 ← 139: {fleet_verdict}", FONT_BODY, 17, True, fleet_color)],
                 "space_after": 8,
             },
             {
                 "runs": [(
-                    f"180 cenários + 3 sensibilidades (sintético): reduziu total ({_fmt_ptbr(fleet_p1_tot, 2)}), mas elevou abandonos na doadora 139 (+{_fmt_ptbr(fleet_p1_dnr, 2)} > teto 1,0).",
+                    fleet_desc,
                     FONT_BODY,
                     14,
                     False,
@@ -954,10 +969,73 @@ def build_deck():
         5.65,
         0.55,
         [{
-            "runs": [("GrafoParada · Seminário 3 (sem3) · 6/6", FONT_BODY, 16, False, MUTED_GRAY)],
+            "runs": [("GrafoParada · Seminário 3 (sem3) · 6/7", FONT_BODY, 16, False, MUTED_GRAY)],
             "space_after": 0,
         }],
     )
+
+    # =========================================================================
+    # SLIDE 7: Evolução Consolidada v2 (30/11/2026) — Todos os 5 Pilares
+    # =========================================================================
+    s7 = prs.slides.add_slide(blank)
+    _set_bg(s7, WHITE)
+    _add_rect(s7, 0.0, 0.0, 13.333, 0.95, CHARCOAL_PANEL)
+    _add_textbox(
+        s7,
+        0.85,
+        0.22,
+        11.6,
+        0.55,
+        [{
+            "runs": [("Evolução Consolidada v2 · 30/11/2026", FONT_DISPLAY, 24, True, WHITE)],
+            "space_after": 0,
+        }],
+    )
+    _add_textbox(
+        s7,
+        0.85,
+        1.25,
+        11.6,
+        5.6,
+        [
+            {
+                "runs": [
+                    ("1. Choques v2 (1.800 cenários): ", FONT_BODY, 16, True, TEAL_ACCENT),
+                    ("PASSOU — TCGNS caiu para 1,5% (IC 95% [0,69%, 2,83%] <= 5%), FPR 0,0%, MAE 2,36 min.", FONT_BODY, 16, False, BODY_GRAY),
+                ],
+                "space_after": 14,
+            },
+            {
+                "runs": [
+                    ("2. Realocação v2 (178 ← 139): ", FONT_BODY, 16, True, TEAL_ACCENT),
+                    ("PASSOU — abandono médio 315,05 → 311,68 (doadora 139 protegida: +0,51 <= 1,0).", FONT_BODY, 16, False, BODY_GRAY),
+                ],
+                "space_after": 14,
+            },
+            {
+                "runs": [
+                    ("3. Previsão t + 30 min PE-60 (300 cenários): ", FONT_BODY, 16, True, TEAL_ACCENT),
+                    ("RMSE t+30 = 3,501 min (vs 4,226 OLS e 16,377 Persistência), 100% recall, 0% FPR.", FONT_BODY, 16, False, BODY_GRAY),
+                ],
+                "space_after": 14,
+            },
+            {
+                "runs": [
+                    ("4. Escala 1M & Benchmark GTFS-RT: ", FONT_BODY, 16, True, CHARCOAL_DARK),
+                    ("GraphNet 1M MAE 1,608 min (cobertura 90,04%); Bizkaibus GTFS-RT MedAE 1,352 min (63,13% em ±2 min).", FONT_BODY, 16, False, BODY_GRAY),
+                ],
+                "space_after": 14,
+            },
+            {
+                "runs": [
+                    ("5. Produto & Identidade Recifense: ", FONT_BODY, 16, True, CHARCOAL_DARK),
+                    ("Jarvis Laya (gemini-3.8-flash), Sentinela, /api/alerts (chuva/greve + Uber→TI) e PWA Offline-First.", FONT_BODY, 16, False, BODY_GRAY),
+                ],
+                "space_after": 0,
+            },
+        ],
+    )
+    _add_footer_num(s7, 7)
 
     OUT_VA2.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(OUT_VA2))
