@@ -146,14 +146,10 @@
     initMap() {
       if (typeof L === 'undefined' || !document.getElementById('rmr-map')) return;
       this.map = L.map('rmr-map', { zoomControl: false }).setView([-8.0578, -34.8829], 12);
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-        maxNativeZoom: 16,
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
+        subdomains: 'abcd',
         maxZoom: 19,
-        attribution: '&copy; Esri &copy; OpenStreetMap'
-      }).addTo(this.map);
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-        maxNativeZoom: 16,
-        maxZoom: 19
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
       }).addTo(this.map);
       this.mapCorridorsLayer = L.layerGroup().addTo(this.map);
       this.mapExtraLayer = L.layerGroup().addTo(this.map);
@@ -162,7 +158,10 @@
       this.mapNavLayer = L.layerGroup().addTo(this.map);
       this.navState = { active: false, stopIndex: 0, stops: [], code: null };
       this.map.on('click', (ev) => this.handleMapClick(ev.latlng));
-      this.map.on('zoomend', () => this.renderLandmarksLayer());
+      this.map.on('zoomend', () => {
+        this.renderLandmarksLayer();
+        this.renderMapInteractive();
+      });
       this.map.on('moveend', () => this.renderLandmarksLayer());
     },
 
@@ -919,6 +918,14 @@
       }
     },
 
+    getLineColor(code) {
+      const palette = ['#2563EB', '#4F46E5', '#0D9488', '#7C3AED', '#0284C7', '#4338CA'];
+      const s = String(code || '199');
+      let sum = 0;
+      for (let i = 0; i < s.length; i++) sum += s.charCodeAt(i);
+      return palette[sum % palette.length];
+    },
+
     renderMapInteractive() {
       const rt = window.RealTransit;
       if (!this.mapBusLayer || !rt || typeof L === 'undefined') return;
@@ -929,9 +936,38 @@
       const dirData = rt.getDirectionData ? rt.getDirectionData(lineObj, rt.activeDirection || 'ida') : { stops: [], polyline: [] };
       const stops = dirData.stops || [];
       const poly = Array.isArray(dirData.polyline) ? dirData.polyline : [];
+      const lineColor = this.getLineColor(code);
+      const legendDot = document.getElementById('legend-line-dot');
+      if (legendDot) legendDot.style.background = lineColor;
+
+      const zoom = this.map ? this.map.getZoom() : 12;
+      const rawBusStopIdx = stops.length ? Math.min(stops.length - 1, Math.max(0, Math.floor(stops.length * 0.25))) : 0;
+
+      // Calcula embarque do usuário (sem colidir com o ônibus)
+      let boardingIdx = -1;
+      const loc = rt.userLocation || (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? rt.userAdaptState : null);
+      if (this.navState && this.navState.active && Number.isInteger(this.navState.boardingIndex)) {
+        boardingIdx = this.navState.boardingIndex;
+      } else if (loc && Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lon)) && stops.length && typeof rt.haversineKm === 'function') {
+        let bestD = Infinity;
+        stops.forEach((st, idx) => {
+          const d = rt.haversineKm(Number(loc.lat), Number(loc.lon), Number(st.lat), Number(st.lon));
+          if (d < bestD) { bestD = d; boardingIdx = idx; }
+        });
+      }
+
+      let busStopIdx = rawBusStopIdx;
+      if (stops.length > 2 && boardingIdx >= 0 && Math.abs(busStopIdx - boardingIdx) <= 1) {
+        busStopIdx = boardingIdx >= 2 ? boardingIdx - 2 : Math.min(stops.length - 1, boardingIdx + 2);
+      }
+
       if (poly.length >= 2) {
-        L.polyline(poly, { color: '#FFFFFF', weight: 8, opacity: 0.9 }).addTo(this.mapBusLayer);
-        L.polyline(poly, { color: '#1456C2', weight: 4.5, opacity: 0.95 }).addTo(this.mapBusLayer);
+        const splitIdx = Math.min(poly.length - 1, Math.max(1, Math.floor((busStopIdx / Math.max(1, stops.length - 1)) * (poly.length - 1))));
+        L.polyline(poly, { color: '#FFFFFF', weight: 11, opacity: 0.95 }).addTo(this.mapBusLayer);
+        if (splitIdx > 0) {
+          L.polyline(poly.slice(0, splitIdx + 1), { color: lineColor, weight: 5.5, opacity: 0.34, dashArray: '4, 6' }).addTo(this.mapBusLayer);
+        }
+        L.polyline(poly.slice(splitIdx), { color: lineColor, weight: 6, opacity: 0.96 }).addTo(this.mapBusLayer);
       }
       const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, rt.activeDirection || 'ida') : null;
       const eta = est && Number.isFinite(est.waitMin) ? Math.max(1, Math.round(est.waitMin)) : 6;
@@ -939,27 +975,44 @@
       stops.forEach((st, idx) => {
         if (!Number.isFinite(st.lat) || !Number.isFinite(st.lon)) return;
         const label = this.humanizeStopName(st.name, st.lat, st.lon);
-        const isFirstOrLast = idx === 0 || idx === stops.length - 1;
+        const isTerminal = /\b(ti |terminal|estacao)\b/i.test(label) || idx === 0 || idx === stops.length - 1;
+        if (zoom < 12 && !isTerminal) return;
         const m = L.circleMarker([st.lat, st.lon], {
-          radius: isFirstOrLast ? 7.5 : 5,
-          color: '#0A3D91',
-          fillColor: isFirstOrLast ? '#FFD100' : '#FFFFFF',
+          radius: isTerminal ? 8 : (zoom >= 14 ? 5 : 3.5),
+          color: isTerminal ? '#0A3D91' : '#FFFFFF',
+          fillColor: isTerminal ? '#FFD100' : lineColor,
           fillOpacity: 1,
-          weight: 2
+          weight: isTerminal ? 2.5 : 2
         }).addTo(this.mapBusLayer);
-        m.bindPopup(`<strong>${esc(label)}</strong><br/>Linha ${esc(code)} · ~${eta} min`);
+        m.bindPopup(`<strong>${isTerminal ? '🚉 ' : ''}${esc(label)}</strong><br/>Linha ${esc(code)} · ~${eta} min`);
         m.on('click', () => this.showStopInMapCard(label, [code], `Parada #${idx + 1} · Próximo em ~${eta} min`, st.lat, st.lon));
       });
 
-      const busStop = stops[Math.min(stops.length - 1, Math.max(0, Math.floor(stops.length * 0.25)))];
+      if (boardingIdx >= 0 && stops[boardingIdx] && Number.isFinite(stops[boardingIdx].lat)) {
+        const bSt = stops[boardingIdx];
+        const bIcon = L.divIcon({
+          className: '',
+          html: `<div style="background:#0A3D91;color:#fff;font-weight:800;font-size:11px;padding:3px 8px;border-radius:999px;border:2px solid #FFD100;box-shadow:0 3px 10px rgba(10,61,145,0.3);white-space:nowrap;">📍 Seu Embarque</div>`,
+          iconSize: null,
+          iconAnchor: [48, -6]
+        });
+        L.marker([bSt.lat, bSt.lon], { icon: bIcon, zIndexOffset: 200 }).addTo(this.mapBusLayer);
+      }
+
+      const busStop = stops[busStopIdx];
       if (busStop && Number.isFinite(busStop.lat) && Number.isFinite(busStop.lon)) {
+        const nextStop = stops[Math.min(stops.length - 1, busStopIdx + 1)] || busStop;
+        const prevStop = stops[Math.max(0, busStopIdx - 1)] || busStop;
+        const dy = (nextStop.lat - prevStop.lat) || 0;
+        const dx = (nextStop.lon - prevStop.lon) || 0;
+        const bearingDeg = Math.round((Math.atan2(dx, dy) * 180) / Math.PI);
         const icon = L.divIcon({
           className: '',
-          html: `<div class="rmr-bus-pin">🚌 ${esc(code)} · ${eta}m</div>`,
-          iconSize: [84, 28],
-          iconAnchor: [42, 14]
+          html: `<div class="rmr-bus-pin" style="background:${lineColor};color:#fff;border:2px solid #fff;"><span style="display:inline-block;transform:rotate(${bearingDeg - 90}deg);margin-right:3px;">➤</span>🚌 ${esc(code)} · ${eta}m</div>`,
+          iconSize: [96, 28],
+          iconAnchor: [48, 30]
         });
-        L.marker([busStop.lat, busStop.lon], { icon })
+        L.marker([busStop.lat, busStop.lon], { icon, zIndexOffset: 300 })
           .bindPopup(`<strong>Linha ${esc(code)}</strong><br/>Previsão: ~${eta} min · Velocidade ~22 km/h`)
           .addTo(this.mapBusLayer);
       }
