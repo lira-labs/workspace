@@ -17,10 +17,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=18" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=26" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
-  <script src="real_transit_engine.js?v=21"></script>
+  <script src="real_transit_engine.js?v=26"></script>
   <script src="js/galo-sprite.js?v=8"></script>
 </head>
 <body>
@@ -209,6 +209,7 @@
         <button class="btn-secondary" type="button" onclick="RmrApp.refreshTrackView()">Atualizar</button>
       </div>
       <div id="track-eta-list" class="list-stack"></div>
+      <div id="track-xai-explain" class="card" style="display:none; margin-top:4px; background:#EFF6FF; border-color:#BFDBFE;"></div>
       <div id="track-places-card" class="card" style="display:none; margin-top:4px;"></div>
     </section>
 
@@ -425,6 +426,9 @@
       </button>
     </nav>
 
+    <!-- Galo Proativo & Coletor Discreto de Demanda Censurada -->
+    <div id="galo-proactive-bar" class="galo-proactive-bar" role="status" aria-live="polite"></div>
+
     <!-- Bonequinho Flutuante Animado do Galinho -->
     <button id="btn-galo-jarvis-fab" class="galo-jarvis-fab" type="button" aria-label="Conversar com o Galinho" onclick="RmrApp.openJarvis()">
       <span id="galo-fab-sprite" class="galo-mascot-wrap mood-idle"></span>
@@ -469,6 +473,6 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=25"></script>
+  <script src="js/app-rmr.js?v=26"></script>
 </body>
 </html>

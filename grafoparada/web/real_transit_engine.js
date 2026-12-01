@@ -2078,6 +2078,67 @@
       return { count: baseUsers, level, label };
     },
 
+    explainPrediction(lineCode, stopName, opts = {}) {
+      const code = String(lineCode || this.activeRouteCode || '199');
+      const h = new Date().getHours();
+      const reasons = [];
+
+      const priors = this.calibrationPriors && this.calibrationPriors.hourly_multipliers;
+      const mult = priors && Number.isFinite(Number(priors[String(h)])) ? Number(priors[String(h)]) : 1.0;
+      if (mult >= 1.12 || (h >= 6 && h <= 8) || (h >= 17 && h <= 19)) {
+        reasons.push('essa linha costuma demorar mais nesse horário de pico');
+      }
+
+      const waitEst = this.getStopWaitingEstimate(stopName || '', code);
+      if (waitEst && waitEst.level === 'alto') {
+        reasons.push('essa parada está com demanda alta');
+      } else if (waitEst && waitEst.level === 'baixo' && (h >= 20 || h < 6)) {
+        reasons.push('há menor oferta de viagens neste horário');
+      }
+
+      const sdLine = this.syntheticDemand && this.syntheticDemand.by_line && this.syntheticDemand.by_line[code];
+      if (sdLine && Number(sdLine.abandonment_risk_pct) >= 75) {
+        reasons.push('o histórico mostra espera elevada com baixa oferta relativa');
+      }
+
+      const delayFactor = Number(opts.delayFactor || 1.0);
+      if (delayFactor >= 1.3) {
+        reasons.push('há chuva forte ou ocorrência severa nos corredores da RMR');
+      } else if (delayFactor >= 1.15) {
+        reasons.push('há trânsito intenso ou ocorrência reportada na RMR');
+      }
+
+      if (!reasons.length) {
+        return `Previsão regular para a linha ${code} neste horário, com fluxo estável na parada.`;
+      }
+      const first = reasons[0].charAt(0).toUpperCase() + reasons[0].slice(1);
+      const tail = reasons.slice(1, 3);
+      return tail.length ? `${first}, e ${tail.join(' e ')}.` : `${first}.`;
+    },
+
+    findProactiveFasterAlternative(lineCode, lat, lon) {
+      const code = String(lineCode || '');
+      if (!code || !Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) return null;
+      const curEst = typeof this.getScheduledEstimate === 'function' ? this.getScheduledEstimate(code, 'ida') : null;
+      const curWait = curEst && Number.isFinite(curEst.waitMin) ? Math.round(curEst.waitMin) : 14;
+      const nearby = typeof this.getLinesNearPoint === 'function' ? this.getLinesNearPoint(Number(lat), Number(lon), 0.75) : [];
+      for (let i = 0; i < nearby.length; i++) {
+        const cand = nearby[i];
+        if (!cand || cand.code === code) continue;
+        const altEst = typeof this.getScheduledEstimate === 'function' ? this.getScheduledEstimate(cand.code, 'ida') : null;
+        const altWait = altEst && Number.isFinite(altEst.waitMin) ? Math.round(altEst.waitMin) : null;
+        if (altWait !== null && altWait <= curWait - 4) {
+          return {
+            altCode: cand.code,
+            altName: cand.name || cand.code,
+            altWaitMin: altWait,
+            curWaitMin: curWait
+          };
+        }
+      }
+      return null;
+    },
+
     searchRmrPlaces(query, limit = 8, opts = {}) {
       const rawNorm = this.normalizeText(query);
       const qNorm = this.normalizeInformalPlaceQuery(query) || rawNorm;

@@ -479,6 +479,15 @@
         `)
         .join('');
 
+      const xaiEl = document.getElementById('track-xai-explain');
+      if (xaiEl && typeof rt.explainPrediction === 'function') {
+        const stopHint = (rt.userAdaptState && rt.userAdaptState.stopName) || (dirData && dirData.headsign) || '';
+        const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
+        const whyTxt = rt.explainPrediction(code, stopHint, { delayFactor });
+        xaiEl.style.display = 'block';
+        xaiEl.innerHTML = `<div style="font-weight:800; font-size:0.86rem; color:#0A3D91; margin-bottom:3px;">🧠 Por que essa previsão?</div><div class="line-meta" style="color:#1E3A8A;">${esc(whyTxt)}</div>`;
+      }
+
       const placesCard = document.getElementById('track-places-card');
       if (placesCard) {
         const kn = rt.routeKnowledge && rt.routeKnowledge.lines && rt.routeKnowledge.lines[code];
@@ -1192,6 +1201,137 @@
       }
       this.renderNavStep();
       this.speakNavStep();
+      const bStop = stops[boardingIndex];
+      if (bStop) {
+        const bName = this.humanizeStopName(bStop.name, bStop.lat, bStop.lon);
+        this.startWaitMonitor(code, bName, bStop.lat, bStop.lon);
+        this.evaluateProactiveGaloTip(code, bStop.lat, bStop.lon);
+      }
+    },
+
+    showProactiveGaloBar(title, body, actionsHtml) {
+      const bar = document.getElementById('galo-proactive-bar');
+      if (!bar) return;
+      bar.innerHTML =
+        `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">` +
+        `<div><strong style="color:#FFD100;">🐓 ${esc(title)}</strong><div style="margin-top:2px;">${esc(body)}</div></div>` +
+        `<button type="button" aria-label="Fechar aviso" onclick="RmrApp.dismissProactiveGaloBar()" style="background:transparent;border:none;color:#94A3B8;font-size:1rem;cursor:pointer;padding:0 2px;">✕</button>` +
+        `</div>` +
+        (actionsHtml ? `<div class="galo-proactive-actions">${actionsHtml}</div>` : '');
+      bar.classList.add('visible');
+    },
+
+    dismissProactiveGaloBar() {
+      const bar = document.getElementById('galo-proactive-bar');
+      if (bar) {
+        bar.classList.remove('visible');
+        bar.innerHTML = '';
+      }
+    },
+
+    recordCensoredDemand(outcome, reason = null) {
+      const ws = this._waitSession || {};
+      const waitMin = ws.startTs ? Math.max(1, Math.round((Date.now() - ws.startTs) / 60000)) : 0;
+      const entry = {
+        line_code: ws.lineCode || (window.RealTransit && window.RealTransit.activeRouteCode) || '199',
+        stop_name: ws.stopName || 'Parada RMR',
+        wait_min: waitMin,
+        outcome,
+        reason,
+        lat: Number.isFinite(Number(ws.lat)) ? Number(ws.lat) : null,
+        lon: Number.isFinite(Number(ws.lon)) ? Number(ws.lon) : null,
+        ts: Date.now()
+      };
+      const list = safeJsonParse(localStorage.getItem('grafoparada_censored_demand') || '[]', []);
+      const next = Array.isArray(list) ? list.slice(-49) : [];
+      next.push(entry);
+      try { localStorage.setItem('grafoparada_censored_demand', JSON.stringify(next)); } catch (_) {}
+
+      if (typeof fetch === 'function') {
+        fetch('/api/telemetry', {
+          method: 'POST',
+          keepalive: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ event_type: 'censored_demand', ...entry })
+        }).catch(() => {});
+      }
+
+      if (outcome === 'boarded' && this.navState && this.navState.active && this.navState.phase === 'waiting_bus') {
+        this.advanceNavStep();
+      } else if (outcome === 'abandoned') {
+        this.stopWaitMonitor();
+      }
+      this.dismissProactiveGaloBar();
+      this.toast('Valeu! Isso ajuda o Galo a aprender a demora real dessa parada.');
+    },
+
+    stopWaitMonitor() {
+      if (this._waitTimerId) {
+        clearInterval(this._waitTimerId);
+        this._waitTimerId = null;
+      }
+      if (this._waitGeoId != null && typeof navigator !== 'undefined' && navigator.geolocation) {
+        navigator.geolocation.clearWatch(this._waitGeoId);
+        this._waitGeoId = null;
+      }
+      this._waitSession = null;
+    },
+
+    startWaitMonitor(lineCode, stopName, lat, lon) {
+      this.stopWaitMonitor();
+      this._waitSession = { lineCode, stopName, lat, lon, startTs: Date.now(), promptedLongWait: false, promptedLeftStop: false };
+
+      this._waitTimerId = setInterval(() => {
+        if (!this._waitSession || !this.navState || !this.navState.active || this.navState.phase !== 'waiting_bus') return;
+        const mins = Math.round((Date.now() - this._waitSession.startTs) / 60000);
+        if (mins >= 20 && !this._waitSession.promptedLongWait) {
+          this._waitSession.promptedLongWait = true;
+          this.showProactiveGaloBar(
+            `Esperando a linha ${lineCode}`,
+            `Faz ${mins} min que você está aqui. Ainda está esperando o ${lineCode}?`,
+            `<button class="galo-proactive-btn" type="button" onclick="RmrApp.recordCensoredDemand('still_waiting')">Sim, esperando</button>` +
+            `<button class="galo-proactive-btn ghost" type="button" onclick="RmrApp.recordCensoredDemand('boarded')">Já subi</button>` +
+            `<button class="galo-proactive-btn ghost" type="button" onclick="RmrApp.recordCensoredDemand('abandoned','delay')">Desisti</button>`
+          );
+        }
+      }, 60000);
+
+      if (typeof navigator !== 'undefined' && navigator.geolocation && typeof navigator.geolocation.watchPosition === 'function' && Number.isFinite(Number(lat)) && Number.isFinite(Number(lon))) {
+        this._waitGeoId = navigator.geolocation.watchPosition((pos) => {
+          if (!this._waitSession || !this.navState || !this.navState.active || this.navState.phase !== 'waiting_bus') return;
+          if (this._waitSession.promptedLeftStop || !window.RealTransit) return;
+          const elapsedS = (Date.now() - this._waitSession.startTs) / 1000;
+          if (elapsedS < 90) return;
+          const distKm = window.RealTransit.haversineKm(pos.coords.latitude, pos.coords.longitude, Number(lat), Number(lon));
+          if (distKm >= 0.28) {
+            this._waitSession.promptedLeftStop = true;
+            this.showProactiveGaloBar(
+              `Saiu da parada do ${lineCode}?`,
+              'Você desistiu de esperar? Foi por demora, lotação ou pegou outro?',
+              `<button class="galo-proactive-btn" type="button" onclick="RmrApp.recordCensoredDemand('abandoned','delay')">Demorou muito</button>` +
+              `<button class="galo-proactive-btn ghost" type="button" onclick="RmrApp.recordCensoredDemand('abandoned','crowded')">Veio lotado</button>` +
+              `<button class="galo-proactive-btn ghost" type="button" onclick="RmrApp.recordCensoredDemand('abandoned','other')">Peguei outro</button>`
+            );
+          }
+        }, () => {}, { enableHighAccuracy: false, maximumAge: 15000 });
+      }
+    },
+
+    evaluateProactiveGaloTip(lineCode, lat, lon) {
+      const rt = window.RealTransit;
+      if (!rt || typeof rt.findProactiveFasterAlternative !== 'function') return;
+      const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
+      const sdLine = rt.syntheticDemand && rt.syntheticDemand.by_line && rt.syntheticDemand.by_line[String(lineCode)];
+      const highRisk = sdLine && Number(sdLine.abandonment_risk_pct) >= 75;
+      if (delayFactor <= 1.1 && !highRisk) return;
+      const alt = rt.findProactiveFasterAlternative(lineCode, lat, lon);
+      if (!alt) return;
+      this.showProactiveGaloBar(
+        'Dica proativa do Galo',
+        `Hoje o ${lineCode} está demorando mais que o normal; a linha ${alt.altCode} passa aí perto em ~${alt.altWaitMin} min.`,
+        `<button class="galo-proactive-btn" type="button" onclick="RmrApp.selectLineOnMap('${esc(alt.altCode)}');RmrApp.dismissProactiveGaloBar();">Ver linha ${esc(alt.altCode)}</button>` +
+        `<button class="galo-proactive-btn ghost" type="button" onclick="RmrApp.dismissProactiveGaloBar()">Continuar no ${esc(lineCode)}</button>`
+      );
     },
 
     toggleDestinationAlarm() {
@@ -1278,6 +1418,8 @@
       if (!this.navState || !this.navState.active) return;
       if (this.navState.phase === 'waiting_bus') {
         this.navState.phase = 'on_board';
+        this.stopWaitMonitor();
+        this.dismissProactiveGaloBar();
         const nextIdx = Math.min(this.navState.boardingIndex + 1, this.navState.stops.length - 1);
         this.navState.stopIndex = nextIdx;
         this.renderNavStep();
@@ -1388,6 +1530,8 @@
 
     stopNavigation() {
       this.stopAlarmWatch();
+      this.stopWaitMonitor();
+      this.dismissProactiveGaloBar();
       this.navState = { active: false, stopIndex: 0, stops: [], code: null, alarmOn: false, alarmTriggered: false, alarmWatchId: null };
       if (this.mapNavLayer) this.mapNavLayer.clearLayers();
       const hud = document.getElementById('nav-hud-card');

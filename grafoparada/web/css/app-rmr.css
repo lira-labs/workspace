@@ -1417,3 +1417,49 @@ html, body {
   font-size: 0.88rem;
   padding: 20px 12px;
 }
+
+.galo-proactive-bar {
+  display: none;
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 132px;
+  width: min(calc(100% - 28px), 440px);
+  z-index: 42;
+  background: rgba(15, 23, 42, 0.96);
+  color: #F8FAFC;
+  border: 1.5px solid #FFD100;
+  border-radius: 16px;
+  padding: 10px 12px;
+  box-shadow: 0 12px 28px rgba(7, 23, 56, 0.35);
+  font-size: 0.82rem;
+  line-height: 1.38;
+}
+
+.galo-proactive-bar.visible {
+  display: block;
+}
+
+.galo-proactive-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.galo-proactive-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  background: #FFD100;
+  color: #072F73;
+}
+
+.galo-proactive-btn.ghost {
+  background: rgba(255, 255, 255, 0.14);
+  color: #F8FAFC;
+}
