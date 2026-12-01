@@ -241,6 +241,7 @@
         </div>
         <div class="nav-hud-actions">
           <button id="btn-nav-primary" class="nav-hud-btn primary" type="button" onclick="RmrApp.advanceNavStep()">🚌 Já peguei o ônibus</button>
+          <button class="nav-hud-btn ghost" type="button" onclick="RmrApp.invertNavigationDirection()">⇄ Inverter sentido</button>
           <button id="btn-nav-alarm" class="nav-hud-btn ghost" type="button" aria-pressed="false" onclick="RmrApp.toggleDestinationAlarm()">🔔 Me avise</button>
           <button class="nav-hud-btn ghost" type="button" onclick="RmrApp.speakNavStep()">🔊 Ouvir</button>
           <button class="nav-hud-btn ghost" type="button" onclick="RmrApp.stopNavigation()">Encerrar</button>
@@ -468,6 +469,6 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=21"></script>
+  <script src="js/app-rmr.js?v=22"></script>
 </body>
 </html>

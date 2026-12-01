@@ -1032,34 +1032,76 @@
       }
     },
 
+    invertNavigationDirection() {
+      const rt = window.RealTransit;
+      if (!rt) return;
+      if (typeof rt.toggleDirection === 'function') {
+        rt.toggleDirection();
+      } else {
+        rt.activeDirection = (rt.activeDirection === 'volta') ? 'ida' : 'volta';
+      }
+      this.refreshTrackView();
+      if (this.navState && this.navState.active) {
+        this.startNavigation();
+        this.toast(`Sentido invertido para ${(rt.activeDirection || 'ida').toUpperCase()}.`);
+      }
+    },
+
     startNavigation() {
       const rt = window.RealTransit;
       if (!rt) return;
       const code = rt.activeRouteCode || '199';
       const lineObj = rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
-      const dirData = rt.getDirectionData ? rt.getDirectionData(lineObj, rt.activeDirection || 'ida') : { stops: [] };
-      const stops = dirData.stops || [];
+      let dir = rt.activeDirection || 'ida';
+      let dirData = rt.getDirectionData ? rt.getDirectionData(lineObj, dir) : { stops: [] };
+      let stops = dirData.stops || [];
       if (!stops.length) {
         this.toast('Selecione uma linha com paradas para iniciar a navegação.');
         return;
       }
-      let boardingIndex = 0;
-      const loc = rt.userLocation || (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? rt.userAdaptState : null);
-      if (loc && Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lon)) && typeof rt.haversineKm === 'function') {
-        let bestDist = Infinity;
-        stops.forEach((st, idx) => {
-          const d = rt.haversineKm(Number(loc.lat), Number(loc.lon), Number(st.lat), Number(st.lon));
-          if (d < bestDist) {
-            bestDist = d;
-            boardingIndex = idx;
+      const findNearestStopIdx = (stopList) => {
+        const loc = rt.userLocation || (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? rt.userAdaptState : null);
+        if (loc && Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lon)) && typeof rt.haversineKm === 'function') {
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          stopList.forEach((st, idx) => {
+            const d = rt.haversineKm(Number(loc.lat), Number(loc.lon), Number(st.lat), Number(st.lon));
+            if (d < bestDist) {
+              bestDist = d;
+              bestIdx = idx;
+            }
+          });
+          return bestIdx;
+        }
+        if (Number.isInteger(rt.selectedStopIndex) && rt.selectedStopIndex >= 0 && rt.selectedStopIndex < stopList.length) {
+          return rt.selectedStopIndex;
+        }
+        return 0;
+      };
+
+      let boardingIndex = findNearestStopIdx(stops);
+      // Se o usuário está na última parada do sentido atual, inverte automaticamente para o sentido de saída
+      if (boardingIndex >= stops.length - 1 && stops.length > 1) {
+        const otherDir = dir === 'ida' ? 'volta' : 'ida';
+        const otherData = rt.getDirectionData ? rt.getDirectionData(lineObj, otherDir) : { stops: [] };
+        const otherStops = otherData.stops || [];
+        if (otherStops.length > 1) {
+          const otherIdx = findNearestStopIdx(otherStops);
+          if (otherIdx < otherStops.length - 1) {
+            dir = otherDir;
+            stops = otherStops;
+            boardingIndex = otherIdx;
+            if (typeof rt.loadRoute === 'function') {
+              rt.loadRoute(code, { dir: otherDir, fit: false });
+            }
           }
-        });
-      } else if (Number.isInteger(rt.selectedStopIndex) && rt.selectedStopIndex >= 0 && rt.selectedStopIndex < stops.length) {
-        boardingIndex = rt.selectedStopIndex;
+        }
       }
 
-      const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, rt.activeDirection || 'ida') : null;
-      const busWaitMin = est && Number.isFinite(est.waitMin) ? Math.max(1, Math.round(est.waitMin)) : 6;
+      const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
+      const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, dir) : null;
+      const rawWait = est && Number.isFinite(est.waitMin) ? Math.max(1, Math.round(est.waitMin)) : 6;
+      const busWaitMin = Math.max(1, Math.round(rawWait * delayFactor));
       const busDistKm = Number((busWaitMin * 0.35).toFixed(1));
 
       this.navState = {
@@ -1238,7 +1280,8 @@
       const tripDone = Math.max(0, stopIndex - boardingIndex);
       const remaining = Math.max(0, stops.length - 1 - stopIndex);
       const pct = Math.min(100, Math.round((tripDone / tripTotal) * 100));
-      const etaMin = Math.max(1, remaining * 2);
+      const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
+      const etaMin = Math.max(1, Math.round(remaining * 2 * delayFactor));
 
       if (badgeEl) badgeEl.textContent = `LINHA ${code} · A BORDO (${tripDone}/${tripTotal} PARADAS)`;
       if (titleEl) titleEl.textContent = remaining === 0 ? `Desembarque: ${curName}` : `Próxima: ${curName}`;
@@ -1577,7 +1620,8 @@
         } catch (_) {}
       }
 
-      for (const preset of ['galo_recife', 'ptbr_warm']) {
+      // Mantém exclusivamente a voz do Galinho ('galo_recife') em todas as funções, sem trocar para voz feminina
+      for (const preset of ['galo_recife', 'galo_recife']) {
         try {
           const res = await fetch('/api/tts', {
             method: 'POST',
@@ -1699,7 +1743,15 @@
         const data = await res.json();
         this.alertsData = data;
         const weather = data.weather && data.weather.summary ? data.weather.summary : 'Operação normal no Recife';
+        const trafficSummary = data.traffic_summary || 'Trânsito normal na RMR';
         const news = Array.isArray(data.news_alerts) ? data.news_alerts : [];
+        const mapTrafficEl = document.getElementById('map-traffic-text');
+        const mapSpeedEl = document.getElementById('map-speed-badge');
+        if (mapTrafficEl) mapTrafficEl.textContent = trafficSummary;
+        if (mapSpeedEl) {
+          const speed = data.disruption_level === 'severe' ? '~14 km/h' : (data.disruption_level === 'attention' ? '~18 km/h' : '~22 km/h');
+          mapSpeedEl.textContent = speed;
+        }
         if (sumEl) {
           sumEl.textContent = news.length ? `${weather} · ${news.length} aviso(s) na RMR` : weather;
         }

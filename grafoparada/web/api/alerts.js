@@ -17,7 +17,7 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 const OPEN_METEO_URL =
   'https://api.open-meteo.com/v1/forecast?latitude=-8.0476&longitude=-34.8770&current=precipitation,rain,weather_code,temperature_2m&timezone=America%2FRecife';
 const NEWS_RSS_URL =
-  'https://news.google.com/rss/search?q=Recife+%28%C3%B4nibus+OR+greve+OR+paralisa%C3%A7%C3%A3o+OR+alagamento%29&hl=pt-BR&gl=BR&ceid=BR:pt-419';
+  'https://news.google.com/rss/search?q=Recife+%28%C3%B4nibus+OR+tr%C3%A2nsito+OR+acidente+OR+colis%C3%A3o+OR+greve+OR+alagamento+OR+CTTU+OR+BR-101+OR+BR-232%29&hl=pt-BR&gl=BR&ceid=BR:pt-419';
 
 const DISRUPTION_KEYWORDS = [
   'greve',
@@ -34,7 +34,21 @@ const DISRUPTION_KEYWORDS = [
   'terminal',
   'transito',
   'trânsito',
-  'bloqueio'
+  'bloqueio',
+  'acidente',
+  'colisao',
+  'colisão',
+  'batida',
+  'sinistro',
+  'engarrafamento',
+  'congestionamento',
+  'retencao',
+  'retenção',
+  'cttu',
+  'br-101',
+  'br-232',
+  'pe-15',
+  'agamenon'
 ];
 
 let _alertsCache = null;
@@ -158,15 +172,31 @@ async function handler(req, res) {
 
   const severeNews = newsAlerts.some((n) => {
     const t = n.title.toLowerCase();
-    return t.includes('greve') || t.includes('paralis') || t.includes('alag');
+    return t.includes('greve') || t.includes('paralis') || t.includes('alag') || t.includes('bloqueio') || t.includes('interdit');
+  });
+  const accidentNews = newsAlerts.some((n) => {
+    const t = n.title.toLowerCase();
+    return t.includes('acidente') || t.includes('colis') || t.includes('batida') || t.includes('sinistro') || t.includes('engarraf') || t.includes('congestion');
   });
 
   let disruptionLevel = 'normal';
   if ((weather && weather.rain_severity === 'heavy') || severeNews) {
     disruptionLevel = 'severe';
-  } else if ((weather && weather.rain_severity === 'moderate') || newsAlerts.length > 0) {
+  } else if ((weather && weather.rain_severity === 'moderate') || accidentNews || newsAlerts.length > 0) {
     disruptionLevel = 'attention';
   }
+
+  let delayFactor = 1.0;
+  if (disruptionLevel === 'severe') delayFactor = 1.35;
+  else if (disruptionLevel === 'attention') delayFactor = 1.18;
+
+  const trafficSummary = disruptionLevel === 'severe'
+    ? 'Ocorrência severa/alagamento na RMR · previsão +35% no tempo'
+    : (accidentNews
+      ? 'Trânsito intenso / batida reportada na RMR · previsão +18% no tempo'
+      : (disruptionLevel === 'attention'
+        ? 'Atenção no trânsito da RMR · previsão +18% no tempo'
+        : 'Trânsito normal na RMR'));
 
   const payload = {
     ok: true,
@@ -176,6 +206,9 @@ async function handler(req, res) {
     weather,
     news_alerts: newsAlerts,
     disruption_level: disruptionLevel,
+    estimated_delay_factor: delayFactor,
+    traffic_summary: trafficSummary,
+    has_traffic_incident: accidentNews || severeNews,
     multimodal_recommended: disruptionLevel === 'severe' || (weather ? weather.rain_severity === 'moderate' : false)
   };
 
