@@ -361,7 +361,8 @@
     toggleInclusiveVoiceGuide() {
       this.prefs.voiceAuto = !this.prefs.voiceAuto;
       this.voiceEnabled = true;
-      this.applyAccessibilityPrefs();
+      this.saveAdaptivePrefs();
+      this.applyAdaptivePrefs();
       this.renderHomeJarvisCard();
       if (this.prefs.voiceAuto) {
         const ant = this._lastJarvisAnticipation || this.getGaloAnticipation();
@@ -2253,13 +2254,28 @@
 
     unlockGaloAudioOnGesture() {
       if (this._galoAudioUnlocked || typeof document === 'undefined') return;
+      const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
       const unlock = () => {
         if (!this._galoAudio) {
           this._galoAudio = new Audio();
           this._galoAudio.preload = 'auto';
         }
         try {
-          if (typeof this._galoAudio.load === 'function') this._galoAudio.load();
+          if (!this._galoAudio.src) {
+            this._galoAudio.src = SILENT_WAV;
+            this._galoAudio.muted = true;
+            const p = this._galoAudio.play();
+            if (p && typeof p.then === 'function') {
+              p.then(() => {
+                this._galoAudio.pause();
+                this._galoAudio.muted = false;
+              }).catch(() => {
+                this._galoAudio.muted = false;
+              });
+            } else {
+              this._galoAudio.muted = false;
+            }
+          }
         } catch (_) {}
         this._galoAudioUnlocked = true;
         document.removeEventListener('pointerdown', unlock, true);
