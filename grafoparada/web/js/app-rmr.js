@@ -100,9 +100,9 @@
     initMap() {
       if (typeof L === 'undefined' || !document.getElementById('rmr-map')) return;
       this.map = L.map('rmr-map', { zoomControl: false }).setView([-8.0578, -34.8829], 12);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution: '&copy; OpenStreetMap &copy; CARTO'
+        attribution: '&copy; OpenStreetMap'
       }).addTo(this.map);
       this.mapExtraLayer = L.layerGroup().addTo(this.map);
     },
