@@ -2270,6 +2270,9 @@
 
     unlockGaloAudioOnGesture() {
       if (this._galoAudioUnlocked || typeof document === 'undefined') return;
+      if ('speechSynthesis' in window && typeof window.speechSynthesis.getVoices === 'function') {
+        try { window.speechSynthesis.getVoices(); } catch (_) {}
+      }
       const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
       const unlock = () => {
         if (!this._galoAudio) {
@@ -2319,14 +2322,74 @@
       return pool.slice().sort((a, b) => rank(b) - rank(a))[0] || null;
     },
 
+    speakWithWebSpeech(clean, speechSeq, finishSpeaking) {
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+        this.toast(clean.slice(0, 120));
+        finishSpeaking();
+        return;
+      }
+      const synth = window.speechSynthesis;
+      const utt = new SpeechSynthesisUtterance(clean);
+      utt.lang = 'pt-BR';
+      const bestVoice = this.pickNaturalPtBrVoice();
+      if (bestVoice) utt.voice = bestVoice;
+      utt.rate = 1.02;
+      utt.pitch = 0.94;
+      this._activeUtterance = utt;
+
+      let started = false;
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        if (this._activeUtterance === utt) this._activeUtterance = null;
+        finishSpeaking();
+      };
+
+      utt.onstart = () => {
+        started = true;
+        if (this._galoSpeechSeq === speechSeq) this.setGaloMood('talking');
+      };
+      utt.onend = () => done();
+      utt.onerror = () => {
+        if (!started) this.toast(clean.slice(0, 120));
+        done();
+      };
+
+      const startSpeak = () => {
+        if (this._galoSpeechSeq !== speechSeq) return;
+        try {
+          if (synth.paused) synth.resume();
+          this.setGaloMood('talking');
+          synth.speak(utt);
+        } catch (_) {
+          this.toast(clean.slice(0, 120));
+          done();
+          return;
+        }
+        setTimeout(() => {
+          if (this._galoSpeechSeq !== speechSeq || settled || started) return;
+          if (!synth.speaking && !synth.pending) {
+            this.toast(clean.slice(0, 120));
+            done();
+          }
+        }, 900);
+      };
+
+      const needsCancel = Boolean(synth.speaking || synth.pending);
+      if (needsCancel) {
+        try { synth.cancel(); } catch (_) {}
+        setTimeout(startSpeak, 50);
+      } else {
+        startSpeak();
+      }
+    },
+
     async speakGalo(text, tone = 'info') {
       const clean = String(text || '').trim();
       if (!clean) {
         this.setGaloMood('idle');
         return;
-      }
-      if ('speechSynthesis' in window) {
-        try { window.speechSynthesis.cancel(); } catch (_) {}
       }
       if (!this._galoAudio) {
         this._galoAudio = new Audio();
@@ -2350,6 +2413,7 @@
         if (this._galoSpeechSeq !== speechSeq) return;
         const audio = this._galoAudio;
         audio.src = url;
+        audio.muted = false;
         audio.onplay = () => { if (this._galoSpeechSeq === speechSeq) this.setGaloMood('talking'); };
         audio.onended = () => finishSpeaking();
         audio.onerror = () => finishSpeaking();
@@ -2364,60 +2428,51 @@
         } catch (_) {}
       }
 
+      const inCooldown = Boolean(this._ttsCooldownUntil && Date.now() < this._ttsCooldownUntil);
+      if (inCooldown) {
+        this.speakWithWebSpeech(clean, speechSeq, finishSpeaking);
+        return;
+      }
+
       // Mantém exclusivamente a voz masculina do Galinho ('galo_recife') em todo o app
-      for (let attempt = 0; attempt < 2; attempt++) {
-        if (this._galoSpeechSeq !== speechSeq) return;
-        try {
-          const res = await fetch('/api/tts', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              text: clean.slice(0, 320),
-              voice_preset: 'galo_recife',
-              tone: tone || 'info'
-            })
-          });
-          if (res.ok) {
-            const blob = await res.blob();
-            if (blob && blob.size > 0) {
-              const url = URL.createObjectURL(blob);
-              if (this._ttsCache.size >= 25) {
-                const firstKey = this._ttsCache.keys().next().value;
-                const oldUrl = this._ttsCache.get(firstKey);
-                this._ttsCache.delete(firstKey);
-                if (oldUrl) URL.revokeObjectURL(oldUrl);
-              }
-              this._ttsCache.set(cacheKey, url);
-              await playBlobUrl(url);
-              return;
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 2200) : null;
+      try {
+        const res = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: ctrl ? ctrl.signal : undefined,
+          body: JSON.stringify({
+            text: clean.slice(0, 320),
+            voice_preset: 'galo_recife',
+            tone: tone || 'info'
+          })
+        });
+        if (timer) clearTimeout(timer);
+        if (res.ok) {
+          const blob = await res.blob();
+          if (blob && blob.size > 0) {
+            const url = URL.createObjectURL(blob);
+            if (this._ttsCache.size >= 25) {
+              const firstKey = this._ttsCache.keys().next().value;
+              const oldUrl = this._ttsCache.get(firstKey);
+              this._ttsCache.delete(firstKey);
+              if (oldUrl) URL.revokeObjectURL(oldUrl);
             }
+            this._ttsCache.set(cacheKey, url);
+            await playBlobUrl(url);
+            return;
           }
-        } catch (_) {}
-        if (attempt === 0) {
-          await new Promise((r) => setTimeout(r, 320));
+        } else if (res.status === 501 || res.status === 503 || res.status === 429) {
+          this._ttsCooldownUntil = Date.now() + 180000;
         }
+      } catch (_) {
+        if (timer) clearTimeout(timer);
+        this._ttsCooldownUntil = Date.now() + 60000;
       }
 
       if (this._galoSpeechSeq !== speechSeq) return;
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utt = new SpeechSynthesisUtterance(clean);
-        utt.lang = 'pt-BR';
-        const bestVoice = this.pickNaturalPtBrVoice();
-        if (bestVoice) utt.voice = bestVoice;
-        utt.rate = 1.02;
-        utt.pitch = 0.94;
-        utt.onstart = () => this.setGaloMood('talking');
-        utt.onend = () => finishSpeaking();
-        utt.onerror = () => finishSpeaking();
-        this.setGaloMood('talking');
-        window.speechSynthesis.speak(utt);
-        return;
-      }
-      if (this.prefs && this.prefs.voiceAuto) {
-        this.toast(clean.slice(0, 120));
-      }
-      finishSpeaking();
+      this.speakWithWebSpeech(clean, speechSeq, finishSpeaking);
     },
 
     toggleVoiceConversation() {
