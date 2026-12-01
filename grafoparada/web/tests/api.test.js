@@ -4526,6 +4526,50 @@ describe('/api/laya — Jarvis Conversacional Grounded', () => {
       assert.equal(rFail.statusCode, 503);
       assert.equal(rFail.json().fallback, 'local_rules');
       assert.equal(JSON.stringify(rFail.json()).includes(secret), false);
+
+      // Cascata de fallback 3.8 -> 3.7 -> 3.5-flash-lite em 503
+      const calledUrls = [];
+      globalThis.fetch = async (url) => {
+        calledUrls.push(String(url));
+        if (String(url).includes('gemini-3.8-flash') || String(url).includes('gemini-3.7-flash')) {
+          return { ok: false, status: 503 };
+        }
+        return {
+          ok: true,
+          status: 200,
+          async json() {
+            return {
+              candidates: [
+                {
+                  content: {
+                    parts: [
+                      {
+                        text: JSON.stringify({
+                          reply_text: 'Operação normal no Recife.',
+                          speech_text: 'Operação normal.',
+                          tone: 'info',
+                          action: { type: 'none' }
+                        })
+                      }
+                    ]
+                  }
+                }
+              ]
+            };
+          }
+        };
+      };
+      const rFallback = createMockRes();
+      await laya(
+        createAuthMutationReq({
+          method: 'POST',
+          body: { message: 'Status?' }
+        }),
+        rFallback
+      );
+      assert.equal(rFallback.statusCode, 200);
+      assert.equal(rFallback.json().model, 'gemini-3.5-flash-lite');
+      assert.equal(calledUrls.length, 3);
     } finally {
       globalThis.fetch = prevFetch;
     }

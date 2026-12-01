@@ -22,8 +22,10 @@ const {
 const MAX_MESSAGE_LENGTH = 800;
 const MAX_HISTORY_TURNS = 6;
 const MAX_HISTORY_TEXT_LENGTH = 500;
-const UPSTREAM_TIMEOUT_MS = 7500;
+const UPSTREAM_TIMEOUT_MS = 4500;
 const DEFAULT_LLM_MODEL = 'gemini-3.8-flash';
+const FALLBACK_LLM_MODELS = ['gemini-3.7-flash', 'gemini-3.5-flash-lite'];
+const RETRYABLE_UPSTREAM_STATUSES = new Set([429, 500, 502, 503, 504]);
 
 const ALLOWED_TONES = new Set(['info', 'arriving', 'alert', 'cheerful']);
 const ALLOWED_ACTIONS = new Set([
@@ -217,53 +219,62 @@ module.exports = async function handler(req, res) {
     { role: 'user', parts: [{ text: message }] }
   ];
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+  const candidateModels = [modelName, ...FALLBACK_LLM_MODELS.filter((m) => m !== modelName)];
+  const systemInstruction = buildSystemInstruction(groundedContext);
 
-  try {
-    const upstreamRes = await fetch(endpoint, {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey
-      },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: buildSystemInstruction(groundedContext) }]
+  for (const candidateModel of candidateModels) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent`;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+
+    try {
+      const upstreamRes = await fetch(endpoint, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
         },
-        contents,
-        generationConfig: {
-          temperature: 0.35,
-          maxOutputTokens: 320,
-          responseMimeType: 'application/json'
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: systemInstruction }]
+          },
+          contents,
+          generationConfig: {
+            temperature: 0.35,
+            maxOutputTokens: 320,
+            responseMimeType: 'application/json'
+          }
+        })
+      });
+
+      if (!upstreamRes.ok) {
+        if (RETRYABLE_UPSTREAM_STATUSES.has(upstreamRes.status)) {
+          continue;
         }
-      })
-    });
+        break;
+      }
 
-    if (upstreamRes.status === 429 || !upstreamRes.ok) {
-      sendLayaFallback(res, 503, 'upstream_unavailable');
+      const upstreamJson = await upstreamRes.json();
+      const rawReply = extractGeminiJsonText(upstreamJson);
+      const structured = parseStructuredLayaReply(rawReply);
+      if (!structured) {
+        continue;
+      }
+
+      sendJson(res, 200, {
+        ok: true,
+        mode: 'jarvis_gemini_grounded',
+        model: candidateModel,
+        ...structured
+      });
       return;
+    } catch (_) {
+      continue;
+    } finally {
+      clearTimeout(timeoutId);
     }
-
-    const upstreamJson = await upstreamRes.json();
-    const rawReply = extractGeminiJsonText(upstreamJson);
-    const structured = parseStructuredLayaReply(rawReply);
-    if (!structured) {
-      sendLayaFallback(res, 503, 'upstream_unavailable');
-      return;
-    }
-
-    sendJson(res, 200, {
-      ok: true,
-      mode: 'jarvis_gemini_grounded',
-      model: modelName,
-      ...structured
-    });
-  } catch (_) {
-    sendLayaFallback(res, 503, 'upstream_unavailable');
-  } finally {
-    clearTimeout(timeoutId);
   }
+
+  sendLayaFallback(res, 503, 'upstream_unavailable');
 };
