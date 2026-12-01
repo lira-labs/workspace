@@ -295,18 +295,20 @@
       this.map = leafletMap || null;
       console.log('[RealTransit] Inicializando engine com dados reais do Grande Recife...');
 
-      const [networkData, schedulesData, trainingStatus, calibrationPriors, routeKnowledge] = await Promise.all([
+      const [networkData, schedulesData, trainingStatus, calibrationPriors, routeKnowledge, syntheticDemand] = await Promise.all([
         this._safeFetchJson('data/gtfs_real_network.json'),
         this._safeFetchJson('data/gtfs_schedules.json'),
         this._safeFetchJson('data/model_training_status.json'),
         this._safeFetchJson('data/stgcn_calibration_priors.json'),
-        this._safeFetchJson('data/laya_route_knowledge.json')
+        this._safeFetchJson('data/laya_route_knowledge.json'),
+        this._safeFetchJson('data/rmr_synthetic_demand_100k.json')
       ]);
 
       this.schedulesData = schedulesData || null;
       this.modelTrainingStatus = trainingStatus || null;
       this.calibrationPriors = (calibrationPriors && typeof calibrationPriors === 'object') ? calibrationPriors : null;
       this.routeKnowledge = (routeKnowledge && typeof routeKnowledge === 'object') ? routeKnowledge : null;
+      this.syntheticDemand = (syntheticDemand && typeof syntheticDemand === 'object') ? syntheticDemand : null;
 
       if (!networkData) {
         console.error('[RealTransit] Erro ao carregar gtfs_real_network.json (modo offline ou indisponível).');
@@ -1992,6 +1994,88 @@
         distanceKm: Number.isFinite(bestDist) ? Number(bestDist.toFixed(2)) : null,
         source: 'coords'
       };
+    },
+
+    // Corredores e pontos críticos da RMR (base SDS-PE / Sindicato dos Rodoviários / Grande Recife)
+    getDangerousCorridorsCatalog() {
+      return [
+        { id: 'br101_sul', name: 'BR-101 Sul (Ibura / Prazeres / Jaboatão)', keywords: ['br-101', 'br 101', 'curva do s', 'ibura', 'prazeres'], lat: -8.1295, lon: -34.9485, radiusKm: 1.8, windows: [[5, 7], [18, 23]], windowsLabel: '05h–07h e 18h–23h', tip: 'Trecho rodoviário com pontos isolados à noite e madrugada; evite celular visível.' },
+        { id: 'br101_norte', name: 'BR-101 Norte (Macaxeira / Abreu e Lima / Igarassu)', keywords: ['macaxeira', 'abreu e lima', 'cruz de reboucas', 'igarassu'], lat: -7.9114, lon: -34.9025, radiusKm: 1.8, windows: [[5, 7], [18, 23]], windowsLabel: '05h–07h e 18h–23h', tip: 'Atenção redobrada nas paradas marginais da rodovia no início da manhã e à noite.' },
+        { id: 'pe15', name: 'Corredor PE-15 (Salgadinho / Ouro Preto / Paulista)', keywords: ['pe-15', 'pe 15', 'salgadinho', 'ouro preto', 'fragoso'], lat: -7.9912, lon: -34.8576, radiusKm: 1.5, windows: [[5, 6.5], [18, 23]], windowsLabel: '05h–06h30 e 18h–23h', tip: 'Alto fluxo de furtos rápidos de celulares em estações e paradas fora dos terminais.' },
+        { id: 'agamenon', name: 'Av. Agamenon Magalhães (Recife)', keywords: ['agamenon', 'derby', 'restauracao', 'santo amaro', 'tacaruna'], lat: -8.0495, lon: -34.8895, radiusKm: 1.3, windows: [[18, 23]], windowsLabel: '18h–23h', tip: 'Evite usar celular na borda da parada no início da noite; prefira pontos iluminados.' },
+        { id: 'conde_boa_vista', name: 'Av. Conde da Boa Vista (Centro do Recife)', keywords: ['conde da boa vista', 'boa vista', 'hospicio', 'soledade', 'ponte da boa vista'], lat: -8.0608, lon: -34.8862, radiusKm: 0.9, windows: [[17.5, 23]], windowsLabel: '17h30–23h', tip: 'Aglomeração no fim da tarde favorece furtos; mantenha bolsa e celular protegidos.' },
+        { id: 'caxanga', name: 'Corredor Av. Caxangá (Cordeiro / Iputinga / Várzea)', keywords: ['caxanga', 'getulio vargas', 'iputinga', 'torroes'], lat: -8.0468, lon: -34.9455, radiusKm: 1.5, windows: [[18, 22.5]], windowsLabel: '18h–22h30', tip: 'Atenção a abordagens rápidas de moto no corredor; aguarde próximo a comércios abertos.' },
+        { id: 'estrada_batalha', name: 'Estrada da Batalha (Prazeres / Piedade)', keywords: ['estrada da batalha', 'batalha', 'girador de prazeres'], lat: -8.1512, lon: -34.9228, radiusKm: 1.4, windows: [[5, 6.5], [18, 23]], windowsLabel: '05h–06h30 e 18h–23h', tip: 'Trecho fabril/comercial com baixa vigilância fora do horário comercial.' },
+        { id: 'pe60_suape', name: 'Rodovia PE-60 (Cabo / Suape / Ipojuca)', keywords: ['pe-60', 'pe 60', 'suape', 'ipojuca', 'camela'], lat: -8.3851, lon: -35.0424, radiusKm: 1.8, windows: [[5, 6.5], [18.5, 23]], windowsLabel: '05h–06h30 e 18h30–23h', tip: 'Trecho rodoviário com pouca iluminação à noite; dê preferência a paradas iluminadas.' }
+      ];
+    },
+
+    getStopSafetyRisk(stopName, lat, lon, customHour) {
+      const h = Number.isFinite(Number(customHour)) ? Number(customHour) : (new Date().getHours() + new Date().getMinutes() / 60);
+      const sNorm = this.normalizeText(stopName || '');
+      const nLat = Number(lat);
+      const nLon = Number(lon);
+      const catalog = this.getDangerousCorridorsCatalog();
+
+      let matched = null;
+      for (let i = 0; i < catalog.length; i++) {
+        const c = catalog[i];
+        const byKeyword = c.keywords.some((kw) => sNorm.includes(kw));
+        const byDist = Number.isFinite(nLat) && Number.isFinite(nLon) && this.haversineKm(nLat, nLon, c.lat, c.lon) <= c.radiusKm;
+        if (byKeyword || byDist) {
+          matched = c;
+          break;
+        }
+      }
+      if (!matched) {
+        const lateOrDawn = (h >= 21.5 || h < 5.5);
+        return {
+          riskyNow: false,
+          level: lateOrDawn ? 'caution' : 'normal',
+          corridor: null,
+          windowsLabel: lateOrDawn ? '21h30–05h30' : null,
+          tip: lateOrDawn ? 'Horário com menor movimento na RMR: aguarde em local iluminado.' : 'Sem alerta crítico específico para esta parada.'
+        };
+      }
+
+      const inWindow = matched.windows.some(([start, end]) => h >= start && h <= end);
+      return {
+        riskyNow: inWindow,
+        level: inWindow ? 'high' : 'caution',
+        corridor: matched.name,
+        windowsLabel: matched.windowsLabel,
+        tip: matched.tip
+      };
+    },
+
+    getStopWaitingEstimate(stopName, lineCode, lat, lon, customHour) {
+      const h = Number.isFinite(Number(customHour)) ? Number(customHour) : new Date().getHours();
+      const sNorm = this.normalizeText(stopName || '');
+      const code = String(lineCode || this.activeRouteCode || '199');
+      const sd = this.syntheticDemand;
+      const lineStats = sd && sd.by_line && sd.by_line[code];
+
+      let baseUsers = 6;
+      if (lineStats) {
+        if (h >= 5 && h < 9) baseUsers = Math.max(2, Math.round((lineStats.peak_morning_users || 20) / 5));
+        else if (h >= 17 && h < 20) baseUsers = Math.max(2, Math.round((lineStats.peak_evening_users || 20) / 5));
+        else if (h >= 20 || h < 5) baseUsers = Math.max(0, Math.round((lineStats.night_users || 4) / 6));
+        else baseUsers = Math.max(1, Math.round((lineStats.users || 40) / 14));
+      }
+
+      const isTerminal = /\b(ti |terminal|estacao|shopping|prazeres|pelopidas|cabo|derby)\b/.test(sNorm);
+      if (isTerminal) baseUsers = Math.max(baseUsers, Math.round(baseUsers * 1.8) + 4);
+      if (h >= 22 || h < 5) baseUsers = Math.max(0, Math.min(baseUsers, isTerminal ? 4 : 1));
+
+      let level = 'moderado';
+      if (baseUsers >= 10) level = 'alto';
+      else if (baseUsers <= 2) level = 'baixo';
+
+      const label = baseUsers <= 0
+        ? 'Parada possivelmente vazia agora (base sintética 100k)'
+        : `~${baseUsers} ${baseUsers === 1 ? 'pessoa esperando' : 'pessoas esperando'} agora (movimento ${level})`;
+
+      return { count: baseUsers, level, label };
     },
 
     searchRmrPlaces(query, limit = 8, opts = {}) {

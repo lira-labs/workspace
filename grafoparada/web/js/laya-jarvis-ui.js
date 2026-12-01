@@ -216,11 +216,19 @@
           : [];
         const knCode = (res && res.routeCode) || activeCode || null;
         const knLine = (knCode && rt && rt.routeKnowledge && rt.routeKnowledge.lines && rt.routeKnowledge.lines[knCode]) || null;
+        const activeStopWaiting = (rt && typeof rt.getStopWaitingEstimate === "function" && activeStopName)
+          ? rt.getStopWaitingEstimate(activeStopName, activeCode).label
+          : null;
+        const activeStopSafety = (rt && typeof rt.getStopSafetyRisk === "function" && activeStopName)
+          ? rt.getStopSafetyRisk(activeStopName)
+          : null;
         const groundedContext = {
           app_mode: (document.body && document.body.dataset.appMode) || "passenger",
           active_city: activeCity,
           local_landmarks: localLandmarks,
           active_route_code: activeCode,
+          active_stop_waiting: activeStopWaiting,
+          active_stop_safety: activeStopSafety,
           active_route_places: knLine ? {
             cities: knLine.cities || [],
             neighborhoods: (knLine.neighborhoods || []).slice(0, 6),

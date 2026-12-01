@@ -841,31 +841,25 @@
     renderLandmarksLayer() {
       if (!this.mapLandmarksLayer || typeof L === 'undefined') return;
       this.mapLandmarksLayer.clearLayers();
+      // Mantém o mapa visualmente limpo (sem excesso de pinos de lugares; o Galo conhece toda a base).
+      // Exibe apenas alertas discretos de segurança nos corredores críticos conforme filtro ou zoom.
+      const rt = window.RealTransit;
+      if (!rt || typeof rt.getDangerousCorridorsCatalog !== 'function') return;
       const zoom = this.map ? this.map.getZoom() : 12;
-      const activeCityNorm = norm(this.getActiveRmrCity());
-      const landmarks = this.getRmrLandmarks();
-      const visible = (this.mapFilter === 'referencias' || zoom >= 13)
-        ? landmarks
-        : landmarks.filter((lm) => lm.hub || norm(lm.city) === activeCityNorm);
-      visible.forEach((lm) => {
+      if (this.mapFilter !== 'referencias' && zoom < 13) return;
+      const corridors = rt.getDangerousCorridorsCatalog();
+      corridors.forEach((c) => {
+        const risk = typeof rt.getStopSafetyRisk === 'function' ? rt.getStopSafetyRisk(c.name, c.lat, c.lon) : { riskyNow: false };
+        const bg = risk.riskyNow ? '#DC2626' : '#D97706';
         const icon = L.divIcon({
           className: '',
-          html: `<div class="rmr-landmark-pin${lm.hub ? ' hub' : ''}">${lm.icon} ${esc(lm.name)}</div>`,
+          html: `<div style="background:${bg};color:#fff;font-weight:800;font-size:11px;padding:3px 7px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.28);white-space:nowrap;">⚠️ ${risk.riskyNow ? 'Alerta agora' : c.windowsLabel}</div>`,
           iconSize: null,
-          iconAnchor: [48, 12]
+          iconAnchor: [38, 12]
         });
-        const marker = L.marker([lm.lat, lm.lon], { icon }).addTo(this.mapLandmarksLayer);
-        marker.bindPopup(
-          `<strong>${lm.icon} ${esc(lm.name)}</strong><br/>` +
-          `<span style="font-size:0.78rem;color:#475569;">${esc(lm.city || 'RMR')}</span><br/>` +
-          `<button type="button" onclick="RmrApp.routeToLandmark('${esc(lm.query)}')" style="margin-top:6px;background:#0A3D91;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer;">Ir para cá</button>`
-        );
-        marker.on('click', () => {
-          const near = window.RealTransit && typeof window.RealTransit.getLinesNearPoint === 'function'
-            ? window.RealTransit.getLinesNearPoint(lm.lat, lm.lon, 0.9).slice(0, 6).map((x) => x.code)
-            : [];
-          this.showStopInMapCard(`${lm.icon} ${lm.name}`, near, `Ponto de referência · ${lm.city || 'RMR'}`, lm.lat, lm.lon);
-        });
+        L.marker([c.lat, c.lon], { icon })
+          .bindPopup(`<strong>⚠️ ${esc(c.name)}</strong><br/><span style="font-size:0.8rem;">Horário crítico: ${esc(c.windowsLabel)}</span><br/><span style="font-size:0.78rem;color:#475569;">${esc(c.tip)}</span>`)
+          .addTo(this.mapLandmarksLayer);
       });
     },
 
@@ -995,12 +989,32 @@
       if (subEl) subEl.textContent = subtitle || 'Parada selecionada no mapa';
       if (thumbEl) thumbEl.textContent = this.getStopIcon(title);
       if (svWrap) {
+        const rt = window.RealTransit;
+        const primaryCode = (Array.isArray(lines) && lines[0]) || (rt && rt.activeRouteCode) || '199';
+        const waitInfo = (rt && typeof rt.getStopWaitingEstimate === 'function')
+          ? rt.getStopWaitingEstimate(title, primaryCode, lat, lon)
+          : null;
+        const safetyInfo = (rt && typeof rt.getStopSafetyRisk === 'function')
+          ? rt.getStopSafetyRisk(title, lat, lon)
+          : null;
+
+        let extraHtml = '';
+        if (waitInfo) {
+          extraHtml += `<div style="margin-top:6px;font-size:0.8rem;font-weight:700;color:#0A3D91;">👥 ${esc(waitInfo.label)}</div>`;
+        }
+        if (safetyInfo && (safetyInfo.level === 'high' || safetyInfo.level === 'caution')) {
+          const badgeColor = safetyInfo.riskyNow ? '#B91C1C' : '#B45309';
+          const bgColor = safetyInfo.riskyNow ? '#FEF2F2' : '#FFFBEB';
+          const titleTxt = safetyInfo.riskyNow
+            ? `⚠️ Atenção neste horário (${safetyInfo.windowsLabel})`
+            : `🛡️ Alerta de horário (${safetyInfo.windowsLabel || 'noturno'})`;
+          extraHtml += `<div style="margin-top:6px;padding:6px 8px;border-radius:10px;background:${bgColor};color:${badgeColor};font-size:0.78rem;line-height:1.35;"><strong>${esc(titleTxt)}</strong>${safetyInfo.corridor ? ' · ' + esc(safetyInfo.corridor) : ''}<br/>${esc(safetyInfo.tip)}</div>`;
+        }
         if (Number.isFinite(lat) && Number.isFinite(lon)) {
           const svUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}`;
-          svWrap.innerHTML = `<a class="stop-streetview-link" href="${svUrl}" target="_blank" rel="noopener noreferrer">📷 Ver fachada da parada no Street View</a>`;
-        } else {
-          svWrap.innerHTML = '';
+          extraHtml += `<a class="stop-streetview-link" href="${svUrl}" target="_blank" rel="noopener noreferrer">📷 Ver fachada da parada no Street View</a>`;
         }
+        svWrap.innerHTML = extraHtml;
       }
       if (linesEl) {
         const list = Array.isArray(lines) ? lines.slice(0, 6) : [];

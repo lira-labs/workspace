@@ -49,6 +49,18 @@
     { "alias": "bomba do hemeterio", "target": "Bomba do Hemetério", "city": "Recife", "lat": -8.0185, "lon": -34.8925, "category": "apelido" },
     { "alias": "largo da paz", "target": "Largo da Paz (Afogados)", "city": "Recife", "lat": -8.0785, "lon": -34.9065, "category": "praca" },
     { "alias": "viaduto da tancredo", "target": "TI Tancredo Neves", "city": "Recife", "lat": -8.1220, "lon": -34.9125, "category": "apelido" },
-    { "alias": "lote 56", "target": "Lote 56 / Janga", "city": "Paulista", "lat": -7.9295, "lon": -34.8325, "category": "apelido" }
+    { "alias": "lote 56", "target": "Lote 56 / Janga", "city": "Paulista", "lat": -7.9295, "lon": -34.8325, "category": "apelido" },
+    { "alias": "praca pedro serafim", "target": "Praça Pedro Serafim (Centro de Camela)", "city": "Ipojuca", "lat": -8.5149, "lon": -35.1235, "category": "praca" },
+    { "alias": "rua do comercio camela", "target": "Rua do Comércio / SPA de Camela", "city": "Ipojuca", "lat": -8.5158, "lon": -35.1242, "category": "hospital" },
+    { "alias": "spa de camela", "target": "SPA / Policlínica de Camela (PE-051)", "city": "Ipojuca", "lat": -8.5162, "lon": -35.1228, "category": "hospital" },
+    { "alias": "escola pedro serafim", "target": "Escola Municipal Pedro Serafim (Camela)", "city": "Ipojuca", "lat": -8.5142, "lon": -35.1219, "category": "apelido" },
+    { "alias": "pe-051 camela", "target": "Rodovia PE-051 / Entrada de Camela", "city": "Ipojuca", "lat": -8.5125, "lon": -35.1210, "category": "apelido" },
+    { "alias": "nossa senhora do o", "target": "Nossa Senhora do Ó (Praça / Igreja)", "city": "Ipojuca", "lat": -8.4368, "lon": -35.0215, "category": "praca" },
+    { "alias": "mercado publico de abreu e lima", "target": "Mercado Público / Centro de Abreu e Lima", "city": "Abreu e Lima", "lat": -7.9114, "lon": -34.9025, "category": "feira" },
+    { "alias": "tiuma", "target": "Tiúma / Estrada de São Lourenço", "city": "São Lourenço da Mata", "lat": -8.0085, "lon": -35.0412, "category": "praca" },
+    { "alias": "mercadao de moreno", "target": "Mercadão / Centro de Moreno", "city": "Moreno", "lat": -8.1185, "lon": -35.0915, "category": "feira" },
+    { "alias": "igreja sao goncalo itapissuma", "target": "Igreja de São Gonçalo / Centro de Itapissuma", "city": "Itapissuma", "lat": -7.7755, "lon": -34.8925, "category": "praca" },
+    { "alias": "pilar itamaraca", "target": "Pilar / Centro de Itamaracá", "city": "Itamaracá", "lat": -7.7485, "lon": -34.8265, "category": "praca" },
+    { "alias": "feira de aracoiaba", "target": "Praça Central / Feira de Araçoiaba", "city": "Araçoiaba", "lat": -7.7912, "lon": -35.0912, "category": "feira" }
   ]
 }

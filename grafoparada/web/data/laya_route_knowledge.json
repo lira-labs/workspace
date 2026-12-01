@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T13:53:23Z",
+  "generated_at": "2026-12-01T14:10:13Z",
   "total_lines": 393,
   "lines": {
     "001": {
@@ -1039,13 +1039,15 @@
       ],
       "nearby_landmarks": [
         "Bonança / BR-232 (Moreno)",
-        "TI TIP (Curado) (Recife)"
+        "TI TIP (Curado) (Recife)",
+        "Mercadão / Centro de Moreno"
       ],
       "informal_aliases": [
         "bonanca",
-        "tip"
+        "tip",
+        "mercadao de moreno"
       ],
-      "place_highlights": "Cidades: Jaboatão dos Guararapes, Moreno · Bairros e polos: TI Tip, Estação Rodoviária, Jaboatão, Santo Aleixo, Terminal De Nossa Sra. Da Conceição, Curado IV · Referências próximas: Bonança / BR-232 (Moreno), TI TIP (Curado) (Recife) · Integração SEI: TI Tip, Terminal De Nossa Sra. Da Conceição",
+      "place_highlights": "Cidades: Jaboatão dos Guararapes, Moreno · Bairros e polos: TI Tip, Estação Rodoviária, Jaboatão, Santo Aleixo, Terminal De Nossa Sra. Da Conceição, Curado IV · Referências próximas: Bonança / BR-232 (Moreno), TI TIP (Curado) (Recife), Mercadão / Centro de Moreno · Integração SEI: TI Tip, Terminal De Nossa Sra. Da Conceição",
       "corridor_places": [
         "TI Tip",
         "Terminal De Nossa Sra. Da Conceição",
@@ -1056,7 +1058,7 @@
         "TI Tip",
         "Terminal De Nossa Sra. Da Conceição"
       ],
-      "search_text": "049 ti tip / moreno (br-232) ti tip moreno terminal de nossa sra. da conceição santo aleixo jaboatão dos guararapes estação rodoviária jaboatão curado iv terminal de moreno terminal curado i bonança / br-232 (moreno) ti tip (curado) (recife) bonanca tip"
+      "search_text": "049 ti tip / moreno (br-232) ti tip moreno terminal de nossa sra. da conceição santo aleixo jaboatão dos guararapes estação rodoviária jaboatão curado iv terminal de moreno terminal curado i bonança / br-232 (moreno) ti tip (curado) (recife) mercadão / centro de moreno bonanca tip mercadao de moreno"
     },
     "050": {
       "code": "050",
@@ -4561,13 +4563,15 @@
         "Centro / Sítio Histórico de Igarassu",
         "Shopping Igarassu / Cruz de Rebouças",
         "Cruz de Rebouças (Igarassu)",
-        "Centro de Araçoiaba"
+        "Centro de Araçoiaba",
+        "Praça Central / Feira de Araçoiaba"
       ],
       "informal_aliases": [
         "sitio historico de igarassu",
         "shopping igarassu",
         "cruz de reboucas",
-        "centro de aracoiaba"
+        "centro de aracoiaba",
+        "feira de aracoiaba"
       ],
       "place_highlights": "Cidades: Araçoiaba, Igarassu, Itapissuma · Bairros e polos: TI Igarassu, Terminal De Igarassu, Botafogo · Referências próximas: Centro / Sítio Histórico de Igarassu, Shopping Igarassu / Cruz de Rebouças, Cruz de Rebouças (Igarassu), Centro de Araçoiaba · Integração SEI: TI Igarassu",
       "corridor_places": [
@@ -4577,7 +4581,7 @@
       "ti_hubs": [
         "TI Igarassu"
       ],
-      "search_text": "1903 araçoiaba / ti igarassu araçoiaba ti igarassu igarassu itapissuma terminal de igarassu botafogo centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) centro de araçoiaba sitio historico de igarassu shopping igarassu cruz de reboucas centro de aracoiaba"
+      "search_text": "1903 araçoiaba / ti igarassu araçoiaba ti igarassu igarassu itapissuma terminal de igarassu botafogo centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) centro de araçoiaba praça central / feira de araçoiaba sitio historico de igarassu shopping igarassu cruz de reboucas centro de aracoiaba feira de aracoiaba"
     },
     "1904": {
       "code": "1904",
@@ -4640,14 +4644,16 @@
       "nearby_landmarks": [
         "Centro / Sítio Histórico de Igarassu",
         "Shopping Igarassu / Cruz de Rebouças",
-        "Cruz de Rebouças (Igarassu)"
+        "Cruz de Rebouças (Igarassu)",
+        "Mercado Público / Centro de Abreu e Lima"
       ],
       "informal_aliases": [
         "sitio historico de igarassu",
         "shopping igarassu",
-        "cruz de reboucas"
+        "cruz de reboucas",
+        "mercado publico de abreu e lima"
       ],
-      "place_highlights": "Cidades: Abreu e Lima, Igarassu · Bairros e polos: TI Abreu E Lima, TI Igarassu, Terminal De Igarassu, Estação Cruz De Rebouças, Nova Aurora, Lot. Bonfim · Referências próximas: Centro / Sítio Histórico de Igarassu, Shopping Igarassu / Cruz de Rebouças, Cruz de Rebouças (Igarassu) · Integração SEI: TI Abreu E Lima, TI Igarassu",
+      "place_highlights": "Cidades: Abreu e Lima, Igarassu · Bairros e polos: TI Abreu E Lima, TI Igarassu, Terminal De Igarassu, Estação Cruz De Rebouças, Nova Aurora, Lot. Bonfim · Referências próximas: Centro / Sítio Histórico de Igarassu, Shopping Igarassu / Cruz de Rebouças, Cruz de Rebouças (Igarassu), Mercado Público / Centro de Abreu e Lima · Integração SEI: TI Abreu E Lima, TI Igarassu",
       "corridor_places": [
         "TI Abreu E Lima",
         "TI Igarassu",
@@ -4657,7 +4663,7 @@
         "TI Abreu E Lima",
         "TI Igarassu"
       ],
-      "search_text": "1905 ti abreu e lima / ti igarassu ti abreu e lima ti igarassu estação cruz de rebouças abreu e lima igarassu terminal de igarassu nova aurora lot. bonfim centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) sitio historico de igarassu shopping igarassu cruz de reboucas"
+      "search_text": "1905 ti abreu e lima / ti igarassu ti abreu e lima ti igarassu estação cruz de rebouças abreu e lima igarassu terminal de igarassu nova aurora lot. bonfim centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) mercado público / centro de abreu e lima sitio historico de igarassu shopping igarassu cruz de reboucas mercado publico de abreu e lima"
     },
     "1906": {
       "code": "1906",
@@ -4986,12 +4992,14 @@
         "Caetés III"
       ],
       "nearby_landmarks": [
-        "Caetés I / II / III (Abreu e Lima)"
+        "Caetés I / II / III (Abreu e Lima)",
+        "Mercado Público / Centro de Abreu e Lima"
       ],
       "informal_aliases": [
-        "caetes"
+        "caetes",
+        "mercado publico de abreu e lima"
       ],
-      "place_highlights": "Cidades: Abreu e Lima, Paulista · Bairros e polos: TI Abreu E Lima, Caetés I, Nova Aurora, Terminal De Paratibe, Arthur Lundgren I, Caetés III · Referências próximas: Caetés I / II / III (Abreu e Lima) · Integração SEI: TI Abreu E Lima",
+      "place_highlights": "Cidades: Abreu e Lima, Paulista · Bairros e polos: TI Abreu E Lima, Caetés I, Nova Aurora, Terminal De Paratibe, Arthur Lundgren I, Caetés III · Referências próximas: Caetés I / II / III (Abreu e Lima), Mercado Público / Centro de Abreu e Lima · Integração SEI: TI Abreu E Lima",
       "corridor_places": [
         "Caetés I",
         "TI Abreu E Lima"
@@ -4999,7 +5007,7 @@
       "ti_hubs": [
         "TI Abreu E Lima"
       ],
-      "search_text": "1912 caetés i / ti abreu e lima caetés i ti abreu e lima abreu e lima paulista nova aurora terminal de paratibe arthur lundgren i caetés iii caetés i / ii / iii (abreu e lima) caetes"
+      "search_text": "1912 caetés i / ti abreu e lima caetés i ti abreu e lima abreu e lima paulista nova aurora terminal de paratibe arthur lundgren i caetés iii caetés i / ii / iii (abreu e lima) mercado público / centro de abreu e lima caetes mercado publico de abreu e lima"
     },
     "1913": {
       "code": "1913",
@@ -5073,9 +5081,13 @@
         "Terminal De Paratibe",
         "Arthur Lundgren I"
       ],
-      "nearby_landmarks": [],
-      "informal_aliases": [],
-      "place_highlights": "Cidades: Abreu e Lima, Paulista · Bairros e polos: TI Abreu E Lima, Caetés I, Nova Aurora, Terminal De Paratibe, Arthur Lundgren I · Integração SEI: TI Abreu E Lima",
+      "nearby_landmarks": [
+        "Mercado Público / Centro de Abreu e Lima"
+      ],
+      "informal_aliases": [
+        "mercado publico de abreu e lima"
+      ],
+      "place_highlights": "Cidades: Abreu e Lima, Paulista · Bairros e polos: TI Abreu E Lima, Caetés I, Nova Aurora, Terminal De Paratibe, Arthur Lundgren I · Referências próximas: Mercado Público / Centro de Abreu e Lima · Integração SEI: TI Abreu E Lima",
       "corridor_places": [
         "Caetés II",
         "TI Abreu E Lima",
@@ -5084,7 +5096,7 @@
       "ti_hubs": [
         "TI Abreu E Lima"
       ],
-      "search_text": "1917 caetés ii / ti abreu e lima caetés ii ti abreu e lima caetés i abreu e lima paulista nova aurora terminal de paratibe arthur lundgren i"
+      "search_text": "1917 caetés ii / ti abreu e lima caetés ii ti abreu e lima caetés i abreu e lima paulista nova aurora terminal de paratibe arthur lundgren i mercado público / centro de abreu e lima mercado publico de abreu e lima"
     },
     "1918": {
       "code": "1918",
@@ -5683,9 +5695,13 @@
         "TI Abreu E Lima",
         "Nova Aurora"
       ],
-      "nearby_landmarks": [],
-      "informal_aliases": [],
-      "place_highlights": "Cidades: Abreu e Lima, Paulista · Bairros e polos: TI Abreu E Lima, Nova Aurora · Integração SEI: TI Abreu E Lima",
+      "nearby_landmarks": [
+        "Mercado Público / Centro de Abreu e Lima"
+      ],
+      "informal_aliases": [
+        "mercado publico de abreu e lima"
+      ],
+      "place_highlights": "Cidades: Abreu e Lima, Paulista · Bairros e polos: TI Abreu E Lima, Nova Aurora · Referências próximas: Mercado Público / Centro de Abreu e Lima · Integração SEI: TI Abreu E Lima",
       "corridor_places": [
         "TI Abreu E Lima",
         "Nova Aurora"
@@ -5693,7 +5709,7 @@
       "ti_hubs": [
         "TI Abreu E Lima"
       ],
-      "search_text": "1937 ti abreu e lima / nova aurora ti abreu e lima nova aurora abreu e lima paulista"
+      "search_text": "1937 ti abreu e lima / nova aurora ti abreu e lima nova aurora abreu e lima paulista mercado público / centro de abreu e lima mercado publico de abreu e lima"
     },
     "1940": {
       "code": "1940",
@@ -5930,7 +5946,8 @@
         "TI Pelópidas Silveira (Paulista)",
         "Centro / Sítio Histórico de Igarassu",
         "Shopping Igarassu / Cruz de Rebouças",
-        "Cruz de Rebouças (Igarassu)"
+        "Cruz de Rebouças (Igarassu)",
+        "Mercado Público / Centro de Abreu e Lima"
       ],
       "informal_aliases": [
         "north way",
@@ -5939,7 +5956,8 @@
         "pelopidas",
         "sitio historico de igarassu",
         "shopping igarassu",
-        "cruz de reboucas"
+        "cruz de reboucas",
+        "mercado publico de abreu e lima"
       ],
       "place_highlights": "Cidades: Abreu e Lima, Igarassu, Olinda, Paulista, Recife · Bairros e polos: TI Abreu E Lima, TI Igarassu, Estação Cruz De Rebouças, Estação Nossa Senhora Do Carmo, Estação Complexo De Salgadinho, TI PE 15 · Referências próximas: Paulista North Way Shopping, TI Pelópidas Silveira (Paulista), Centro / Sítio Histórico de Igarassu, Shopping Igarassu / Cruz de Rebouças · Integração SEI: TI Igarassu, Estação Nossa Senhora Do Carmo, Estação Istmo Do Recife",
       "corridor_places": [
@@ -5978,7 +5996,7 @@
         "Estação Riachuelo",
         "Estação Praça Da República"
       ],
-      "search_text": "1946 ti igarassu (br-101) ti igarassu / estação nossa senhora do carmo ti igarassu estação nossa senhora do carmo estação istmo do recife estação forte do brum estação santa casa de misericórdia estação shopping tacaruna estação complexo de salgadinho estação kennedy estação mathias de albuquerque estação quartel ti pe 15 ti pelópidas estação araripina estação treze de maio estação riachuelo estação praça da república abreu e lima igarassu olinda paulista recife ti abreu e lima estação cruz de rebouças ti pe-15 cidade tabajara ti pelópidas silveira paulista north way shopping ti pelópidas silveira (paulista) centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) north way norte way paulista shopping pelopidas sitio historico de igarassu shopping igarassu cruz de reboucas"
+      "search_text": "1946 ti igarassu (br-101) ti igarassu / estação nossa senhora do carmo ti igarassu estação nossa senhora do carmo estação istmo do recife estação forte do brum estação santa casa de misericórdia estação shopping tacaruna estação complexo de salgadinho estação kennedy estação mathias de albuquerque estação quartel ti pe 15 ti pelópidas estação araripina estação treze de maio estação riachuelo estação praça da república abreu e lima igarassu olinda paulista recife ti abreu e lima estação cruz de rebouças ti pe-15 cidade tabajara ti pelópidas silveira paulista north way shopping ti pelópidas silveira (paulista) centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) mercado público / centro de abreu e lima north way norte way paulista shopping pelopidas sitio historico de igarassu shopping igarassu cruz de reboucas mercado publico de abreu e lima"
     },
     "1948": {
       "code": "1948",
@@ -6052,14 +6070,16 @@
         "Hospital Dom Hélder Câmara (Cabo de Santo Agostinho)",
         "Estrada da Batalha / Prazeres (Jaboatão dos Guararapes)",
         "Shopping Costa Dourada (Cabo de Santo Agostinho)",
-        "TI Tancredo Neves (Recife)"
+        "TI Tancredo Neves (Recife)",
+        "Nossa Senhora do Ó (Praça / Igreja) (Ipojuca)"
       ],
       "informal_aliases": [
         "dom helder",
         "hospital dom helder",
         "estrada da batalha",
         "costa dourada",
-        "viaduto da tancredo"
+        "viaduto da tancredo",
+        "nossa senhora do o"
       ],
       "place_highlights": "Cidades: Cabo de Santo Agostinho, Ipojuca, Jaboatão dos Guararapes, Recife · Bairros e polos: TI Cabo, Comportas, Trevo Principal de Ipojuca Centro (KM 20), P. De Galinhas, Estação Prazeres, TI Prazeres · Referências próximas: Hospital Dom Hélder Câmara (Cabo de Santo Agostinho), Estrada da Batalha / Prazeres (Jaboatão dos Guararapes), Shopping Costa Dourada (Cabo de Santo Agostinho), TI Tancredo Neves (Recife)",
       "corridor_places": [
@@ -6072,7 +6092,7 @@
         "Porto De Galinhas"
       ],
       "ti_hubs": [],
-      "search_text": "195 recife / porto de galinhas (opcional) recife porto de galinhas tp cais de sta. rita estação aeroporto estação prazeres trevo principal de ipojuca centro (km 20) p. de galinhas cabo de santo agostinho ipojuca jaboatão dos guararapes ti cabo comportas ti prazeres estação cajueiro seco ti cajueiro seco estação monte dos guararapes estação nossa senhora do carmo estação guararapes estação praça da república hospital dom hélder câmara (cabo de santo agostinho) estrada da batalha / prazeres (jaboatão dos guararapes) shopping costa dourada (cabo de santo agostinho) ti tancredo neves (recife) dom helder hospital dom helder estrada da batalha costa dourada viaduto da tancredo"
+      "search_text": "195 recife / porto de galinhas (opcional) recife porto de galinhas tp cais de sta. rita estação aeroporto estação prazeres trevo principal de ipojuca centro (km 20) p. de galinhas cabo de santo agostinho ipojuca jaboatão dos guararapes ti cabo comportas ti prazeres estação cajueiro seco ti cajueiro seco estação monte dos guararapes estação nossa senhora do carmo estação guararapes estação praça da república hospital dom hélder câmara (cabo de santo agostinho) estrada da batalha / prazeres (jaboatão dos guararapes) shopping costa dourada (cabo de santo agostinho) ti tancredo neves (recife) nossa senhora do ó (praça / igreja) (ipojuca) dom helder hospital dom helder estrada da batalha costa dourada viaduto da tancredo nossa senhora do o"
     },
     "1950": {
       "code": "1950",
@@ -6290,7 +6310,8 @@
         "Praça do Carmo (Olinda)",
         "Centro / Sítio Histórico de Igarassu",
         "Shopping Igarassu / Cruz de Rebouças",
-        "Cruz de Rebouças (Igarassu)"
+        "Cruz de Rebouças (Igarassu)",
+        "Mercado Público / Centro de Abreu e Lima"
       ],
       "informal_aliases": [
         "north way",
@@ -6300,7 +6321,8 @@
         "praca do carmo",
         "sitio historico de igarassu",
         "shopping igarassu",
-        "cruz de reboucas"
+        "cruz de reboucas",
+        "mercado publico de abreu e lima"
       ],
       "place_highlights": "Cidades: Abreu e Lima, Igarassu, Olinda, Paulista, Recife · Bairros e polos: TI Abreu E Lima, TI Igarassu, Terminal De Igarassu, Estação Cruz De Rebouças, Estação Nossa Senhora Do Carmo, Estação Complexo De Salgadinho · Referências próximas: Paulista North Way Shopping, TI Pelópidas Silveira (Paulista), Praça do Carmo (Olinda), Centro / Sítio Histórico de Igarassu",
       "corridor_places": [
@@ -6315,7 +6337,7 @@
         "Igarassu"
       ],
       "ti_hubs": [],
-      "search_text": "1956 igarassu (bacurau) tp cais de sta. rita / igarassu tp cais de sta. rita igarassu estação shopping tacaruna ti abreu e lima ti igarassu terminal de igarassu estação cruz de rebouças estação quartel estação santa casa de misericórdia abreu e lima olinda paulista recife estação nossa senhora do carmo estação complexo de salgadinho ti pe 15 ti pe-15 estação kennedy estação mathias de albuquerque cidade tabajara paulista north way shopping ti pelópidas silveira (paulista) praça do carmo (olinda) centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) north way norte way paulista shopping pelopidas praca do carmo sitio historico de igarassu shopping igarassu cruz de reboucas"
+      "search_text": "1956 igarassu (bacurau) tp cais de sta. rita / igarassu tp cais de sta. rita igarassu estação shopping tacaruna ti abreu e lima ti igarassu terminal de igarassu estação cruz de rebouças estação quartel estação santa casa de misericórdia abreu e lima olinda paulista recife estação nossa senhora do carmo estação complexo de salgadinho ti pe 15 ti pe-15 estação kennedy estação mathias de albuquerque cidade tabajara paulista north way shopping ti pelópidas silveira (paulista) praça do carmo (olinda) centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) mercado público / centro de abreu e lima north way norte way paulista shopping pelopidas praca do carmo sitio historico de igarassu shopping igarassu cruz de reboucas mercado publico de abreu e lima"
     },
     "1957": {
       "code": "1957",
@@ -6347,7 +6369,8 @@
         "Paulista North Way Shopping",
         "TI Pelópidas Silveira (Paulista)",
         "Praça do Carmo (Olinda)",
-        "Caetés I / II / III (Abreu e Lima)"
+        "Caetés I / II / III (Abreu e Lima)",
+        "Mercado Público / Centro de Abreu e Lima"
       ],
       "informal_aliases": [
         "north way",
@@ -6355,7 +6378,8 @@
         "paulista shopping",
         "pelopidas",
         "praca do carmo",
-        "caetes"
+        "caetes",
+        "mercado publico de abreu e lima"
       ],
       "place_highlights": "Cidades: Abreu e Lima, Olinda, Paulista, Recife · Bairros e polos: TI Abreu E Lima, Caetés I, Estação Nossa Senhora Do Carmo, Estação Complexo De Salgadinho, TI PE 15, TI PE-15 · Referências próximas: Paulista North Way Shopping, TI Pelópidas Silveira (Paulista), Praça do Carmo (Olinda), Caetés I / II / III (Abreu e Lima)",
       "corridor_places": [
@@ -6367,7 +6391,7 @@
         "Arthur Lundgren I"
       ],
       "ti_hubs": [],
-      "search_text": "1957 caetés i (bacurau) tp cais de sta. rita / caetés i tp cais de sta. rita caetés i estação shopping tacaruna terminal de paratibe ti abreu e lima arthur lundgren i abreu e lima olinda paulista recife estação nossa senhora do carmo estação complexo de salgadinho ti pe 15 ti pe-15 estação kennedy estação mathias de albuquerque estação quartel cidade tabajara ti pelópidas silveira ti pelópidas paulista north way shopping ti pelópidas silveira (paulista) praça do carmo (olinda) caetés i / ii / iii (abreu e lima) north way norte way paulista shopping pelopidas praca do carmo caetes"
+      "search_text": "1957 caetés i (bacurau) tp cais de sta. rita / caetés i tp cais de sta. rita caetés i estação shopping tacaruna terminal de paratibe ti abreu e lima arthur lundgren i abreu e lima olinda paulista recife estação nossa senhora do carmo estação complexo de salgadinho ti pe 15 ti pe-15 estação kennedy estação mathias de albuquerque estação quartel cidade tabajara ti pelópidas silveira ti pelópidas paulista north way shopping ti pelópidas silveira (paulista) praça do carmo (olinda) caetés i / ii / iii (abreu e lima) mercado público / centro de abreu e lima north way norte way paulista shopping pelopidas praca do carmo caetes mercado publico de abreu e lima"
     },
     "1958": {
       "code": "1958",
@@ -6432,14 +6456,16 @@
       "nearby_landmarks": [
         "Shopping Costa Dourada (Cabo de Santo Agostinho)",
         "Complexo de Suape (PE-60) (Ipojuca)",
-        "Complexo de Suape / RNEST (Ipojuca)"
+        "Complexo de Suape / RNEST (Ipojuca)",
+        "Nossa Senhora do Ó (Praça / Igreja) (Ipojuca)"
       ],
       "informal_aliases": [
         "costa dourada",
         "trevo de suape",
-        "refinaria"
+        "refinaria",
+        "nossa senhora do o"
       ],
-      "place_highlights": "Cidades: Cabo de Santo Agostinho, Ipojuca · Bairros e polos: TI Cabo, Estação Cabo, Trevo Principal de Ipojuca Centro (KM 20), P. De Galinhas, Terminal Do Cabo · Referências próximas: Shopping Costa Dourada (Cabo de Santo Agostinho), Complexo de Suape (PE-60) (Ipojuca), Complexo de Suape / RNEST (Ipojuca) · Integração SEI: TI Cabo",
+      "place_highlights": "Cidades: Cabo de Santo Agostinho, Ipojuca · Bairros e polos: TI Cabo, Estação Cabo, Trevo Principal de Ipojuca Centro (KM 20), P. De Galinhas, Terminal Do Cabo · Referências próximas: Shopping Costa Dourada (Cabo de Santo Agostinho), Complexo de Suape (PE-60) (Ipojuca), Complexo de Suape / RNEST (Ipojuca), Nossa Senhora do Ó (Praça / Igreja) (Ipojuca) · Integração SEI: TI Cabo",
       "corridor_places": [
         "TI Cabo",
         "Trevo Principal de Ipojuca Centro (KM 20)",
@@ -6449,7 +6475,7 @@
       "ti_hubs": [
         "TI Cabo"
       ],
-      "search_text": "196 ti cabo / p. de galinhas (n. sra. do ó) ti cabo p. de galinhas trevo principal de ipojuca centro (km 20) estação cabo cabo de santo agostinho ipojuca terminal do cabo shopping costa dourada (cabo de santo agostinho) complexo de suape (pe-60) (ipojuca) complexo de suape / rnest (ipojuca) costa dourada trevo de suape refinaria"
+      "search_text": "196 ti cabo / p. de galinhas (n. sra. do ó) ti cabo p. de galinhas trevo principal de ipojuca centro (km 20) estação cabo cabo de santo agostinho ipojuca terminal do cabo shopping costa dourada (cabo de santo agostinho) complexo de suape (pe-60) (ipojuca) complexo de suape / rnest (ipojuca) nossa senhora do ó (praça / igreja) (ipojuca) costa dourada trevo de suape refinaria nossa senhora do o"
     },
     "1960": {
       "code": "1960",
@@ -6525,7 +6551,8 @@
         "TI Pelópidas Silveira (Paulista)",
         "Centro / Sítio Histórico de Igarassu",
         "Shopping Igarassu / Cruz de Rebouças",
-        "Cruz de Rebouças (Igarassu)"
+        "Cruz de Rebouças (Igarassu)",
+        "Mercado Público / Centro de Abreu e Lima"
       ],
       "informal_aliases": [
         "north way",
@@ -6534,7 +6561,8 @@
         "pelopidas",
         "sitio historico de igarassu",
         "shopping igarassu",
-        "cruz de reboucas"
+        "cruz de reboucas",
+        "mercado publico de abreu e lima"
       ],
       "place_highlights": "Cidades: Abreu e Lima, Igarassu, Olinda, Paulista · Bairros e polos: TI Abreu E Lima, TI Igarassu, Terminal De Igarassu, Estação Cruz De Rebouças, TI PE 15, TI PE-15 · Referências próximas: Paulista North Way Shopping, TI Pelópidas Silveira (Paulista), Centro / Sítio Histórico de Igarassu, Shopping Igarassu / Cruz de Rebouças · Integração SEI: TI PE 15, TI Igarassu, TI Pelópidas",
       "corridor_places": [
@@ -6551,7 +6579,7 @@
         "TI Igarassu",
         "TI Pelópidas"
       ],
-      "search_text": "1963 ti pe-15 / ti igarassu (sítio histórico) ti pe-15 ti igarassu ti pe 15 ti pelópidas ti abreu e lima estação cruz de rebouças terminal de igarassu abreu e lima igarassu olinda paulista cidade tabajara ti pelópidas silveira paulista north way shopping ti pelópidas silveira (paulista) centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) north way norte way paulista shopping pelopidas sitio historico de igarassu shopping igarassu cruz de reboucas"
+      "search_text": "1963 ti pe-15 / ti igarassu (sítio histórico) ti pe-15 ti igarassu ti pe 15 ti pelópidas ti abreu e lima estação cruz de rebouças terminal de igarassu abreu e lima igarassu olinda paulista cidade tabajara ti pelópidas silveira paulista north way shopping ti pelópidas silveira (paulista) centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) mercado público / centro de abreu e lima north way norte way paulista shopping pelopidas sitio historico de igarassu shopping igarassu cruz de reboucas mercado publico de abreu e lima"
     },
     "1964": {
       "code": "1964",
@@ -6581,14 +6609,16 @@
       "nearby_landmarks": [
         "Centro / Sítio Histórico de Igarassu",
         "Shopping Igarassu / Cruz de Rebouças",
-        "Cruz de Rebouças (Igarassu)"
+        "Cruz de Rebouças (Igarassu)",
+        "Mercado Público / Centro de Abreu e Lima"
       ],
       "informal_aliases": [
         "sitio historico de igarassu",
         "shopping igarassu",
-        "cruz de reboucas"
+        "cruz de reboucas",
+        "mercado publico de abreu e lima"
       ],
-      "place_highlights": "Cidades: Abreu e Lima, Igarassu, Olinda, Paulista, Recife · Bairros e polos: TI Abreu E Lima, TI Igarassu, Estação Cruz De Rebouças, Terminal De Paratibe, TI Macaxeira, Terminal Largo Do Maracanã · Referências próximas: Centro / Sítio Histórico de Igarassu, Shopping Igarassu / Cruz de Rebouças, Cruz de Rebouças (Igarassu) · Integração SEI: TI Macaxeira, TI Igarassu",
+      "place_highlights": "Cidades: Abreu e Lima, Igarassu, Olinda, Paulista, Recife · Bairros e polos: TI Abreu E Lima, TI Igarassu, Estação Cruz De Rebouças, Terminal De Paratibe, TI Macaxeira, Terminal Largo Do Maracanã · Referências próximas: Centro / Sítio Histórico de Igarassu, Shopping Igarassu / Cruz de Rebouças, Cruz de Rebouças (Igarassu), Mercado Público / Centro de Abreu e Lima · Integração SEI: TI Macaxeira, TI Igarassu",
       "corridor_places": [
         "TI Igarassu",
         "TI Macaxeira",
@@ -6600,7 +6630,7 @@
         "TI Macaxeira",
         "TI Igarassu"
       ],
-      "search_text": "1964 ti igarassu / ti macaxeira ti igarassu ti macaxeira terminal de paratibe córrego do jenipapo estação cruz de rebouças abreu e lima igarassu olinda paulista recife ti abreu e lima terminal largo do maracanã terminal córrego do jenipapo terminal do córrego do jenipapo terminal de nova descoberta centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) sitio historico de igarassu shopping igarassu cruz de reboucas"
+      "search_text": "1964 ti igarassu / ti macaxeira ti igarassu ti macaxeira terminal de paratibe córrego do jenipapo estação cruz de rebouças abreu e lima igarassu olinda paulista recife ti abreu e lima terminal largo do maracanã terminal córrego do jenipapo terminal do córrego do jenipapo terminal de nova descoberta centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) mercado público / centro de abreu e lima sitio historico de igarassu shopping igarassu cruz de reboucas mercado publico de abreu e lima"
     },
     "1966": {
       "code": "1966",
@@ -6683,7 +6713,8 @@
         "Praça do Carmo (Olinda)",
         "Centro / Sítio Histórico de Igarassu",
         "Shopping Igarassu / Cruz de Rebouças",
-        "Cruz de Rebouças (Igarassu)"
+        "Cruz de Rebouças (Igarassu)",
+        "Mercado Público / Centro de Abreu e Lima"
       ],
       "informal_aliases": [
         "north way",
@@ -6693,7 +6724,8 @@
         "praca do carmo",
         "sitio historico de igarassu",
         "shopping igarassu",
-        "cruz de reboucas"
+        "cruz de reboucas",
+        "mercado publico de abreu e lima"
       ],
       "place_highlights": "Cidades: Abreu e Lima, Igarassu, Olinda, Paulista, Recife · Bairros e polos: TI Abreu E Lima, TI Igarassu, Terminal De Igarassu, Estação Cruz De Rebouças, Estação Nossa Senhora Do Carmo, Estação Complexo De Salgadinho · Referências próximas: Paulista North Way Shopping, TI Pelópidas Silveira (Paulista), Praça do Carmo (Olinda), Centro / Sítio Histórico de Igarassu · Integração SEI: TI Igarassu, Estação Istmo Do Recife, Estação Forte Do Brum",
       "corridor_places": [
@@ -6737,7 +6769,7 @@
         "Estação Nossa Senhora Do Carmo",
         "Estação Cruz De Rebouças"
       ],
-      "search_text": "1967 ti igarassu (sítio histórico) ti igarassu / tp cais de sta. rita ti igarassu tp cais de sta. rita estação istmo do recife estação forte do brum estação santa casa de misericórdia estação shopping tacaruna estação complexo de salgadinho estação kennedy estação mathias de albuquerque estação quartel ti pe 15 ti pelópidas estação araripina estação iep estação treze de maio estação riachuelo estação praça da república estação nossa senhora do carmo estação cruz de rebouças abreu e lima igarassu olinda paulista recife ti abreu e lima terminal de igarassu ti pe-15 cidade tabajara paulista north way shopping ti pelópidas silveira (paulista) praça do carmo (olinda) centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) north way norte way paulista shopping pelopidas praca do carmo sitio historico de igarassu shopping igarassu cruz de reboucas"
+      "search_text": "1967 ti igarassu (sítio histórico) ti igarassu / tp cais de sta. rita ti igarassu tp cais de sta. rita estação istmo do recife estação forte do brum estação santa casa de misericórdia estação shopping tacaruna estação complexo de salgadinho estação kennedy estação mathias de albuquerque estação quartel ti pe 15 ti pelópidas estação araripina estação iep estação treze de maio estação riachuelo estação praça da república estação nossa senhora do carmo estação cruz de rebouças abreu e lima igarassu olinda paulista recife ti abreu e lima terminal de igarassu ti pe-15 cidade tabajara paulista north way shopping ti pelópidas silveira (paulista) praça do carmo (olinda) centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) mercado público / centro de abreu e lima north way norte way paulista shopping pelopidas praca do carmo sitio historico de igarassu shopping igarassu cruz de reboucas mercado publico de abreu e lima"
     },
     "1968": {
       "code": "1968",
@@ -6760,13 +6792,17 @@
         "Centro / Sítio Histórico de Igarassu",
         "Forte Orange (Ilha de Itamaracá)",
         "Jaguaribe (Itamaracá)",
-        "Ponte / Centro de Itapissuma"
+        "Ponte / Centro de Itapissuma",
+        "Igreja de São Gonçalo / Centro de Itapissuma",
+        "Pilar / Centro de Itamaracá"
       ],
       "informal_aliases": [
         "sitio historico de igarassu",
         "forte orange",
         "jaguaribe itamaraca",
-        "ponte de itapissuma"
+        "ponte de itapissuma",
+        "igreja sao goncalo itapissuma",
+        "pilar itamaraca"
       ],
       "place_highlights": "Cidades: Igarassu, Itamaracá, Itapissuma · Bairros e polos: TI Igarassu, Terminal De Igarassu, Terminal Da Linha 1969 TI Igarassu / Itapissuma, Ilha De Itamaracá · Referências próximas: Centro / Sítio Histórico de Igarassu, Forte Orange (Ilha de Itamaracá), Jaguaribe (Itamaracá), Ponte / Centro de Itapissuma · Integração SEI: TI Igarassu",
       "corridor_places": [
@@ -6776,7 +6812,7 @@
       "ti_hubs": [
         "TI Igarassu"
       ],
-      "search_text": "1968 ilha de itamaracá / ti igarassu ilha de itamaracá ti igarassu igarassu itamaracá itapissuma terminal de igarassu terminal da linha 1969 ti igarassu / itapissuma centro / sítio histórico de igarassu forte orange (ilha de itamaracá) jaguaribe (itamaracá) ponte / centro de itapissuma sitio historico de igarassu forte orange jaguaribe itamaraca ponte de itapissuma"
+      "search_text": "1968 ilha de itamaracá / ti igarassu ilha de itamaracá ti igarassu igarassu itamaracá itapissuma terminal de igarassu terminal da linha 1969 ti igarassu / itapissuma centro / sítio histórico de igarassu forte orange (ilha de itamaracá) jaguaribe (itamaracá) ponte / centro de itapissuma igreja de são gonçalo / centro de itapissuma pilar / centro de itamaracá sitio historico de igarassu forte orange jaguaribe itamaraca ponte de itapissuma igreja sao goncalo itapissuma pilar itamaraca"
     },
     "1969": {
       "code": "1969",
@@ -6795,13 +6831,15 @@
       ],
       "nearby_landmarks": [
         "Centro / Sítio Histórico de Igarassu",
-        "Ponte / Centro de Itapissuma"
+        "Ponte / Centro de Itapissuma",
+        "Igreja de São Gonçalo / Centro de Itapissuma"
       ],
       "informal_aliases": [
         "sitio historico de igarassu",
-        "ponte de itapissuma"
+        "ponte de itapissuma",
+        "igreja sao goncalo itapissuma"
       ],
-      "place_highlights": "Cidades: Igarassu, Itapissuma · Bairros e polos: TI Igarassu, Terminal De Igarassu, Terminal Da Linha 1969 TI Igarassu / Itapissuma · Referências próximas: Centro / Sítio Histórico de Igarassu, Ponte / Centro de Itapissuma · Integração SEI: TI Igarassu, Terminal Da Linha 1969 TI Igarassu / Itapissuma",
+      "place_highlights": "Cidades: Igarassu, Itapissuma · Bairros e polos: TI Igarassu, Terminal De Igarassu, Terminal Da Linha 1969 TI Igarassu / Itapissuma · Referências próximas: Centro / Sítio Histórico de Igarassu, Ponte / Centro de Itapissuma, Igreja de São Gonçalo / Centro de Itapissuma · Integração SEI: TI Igarassu, Terminal Da Linha 1969 TI Igarassu / Itapissuma",
       "corridor_places": [
         "Itapissuma",
         "TI Igarassu",
@@ -6811,7 +6849,7 @@
         "TI Igarassu",
         "Terminal Da Linha 1969 TI Igarassu / Itapissuma"
       ],
-      "search_text": "1969 itapissuma / ti igarassu itapissuma ti igarassu terminal da linha 1969 ti igarassu / itapissuma igarassu terminal de igarassu centro / sítio histórico de igarassu ponte / centro de itapissuma sitio historico de igarassu ponte de itapissuma"
+      "search_text": "1969 itapissuma / ti igarassu itapissuma ti igarassu terminal da linha 1969 ti igarassu / itapissuma igarassu terminal de igarassu centro / sítio histórico de igarassu ponte / centro de itapissuma igreja de são gonçalo / centro de itapissuma sitio historico de igarassu ponte de itapissuma igreja sao goncalo itapissuma"
     },
     "1971": {
       "code": "1971",
@@ -7170,7 +7208,8 @@
         "TI Pelópidas Silveira (Paulista)",
         "Centro / Sítio Histórico de Igarassu",
         "Shopping Igarassu / Cruz de Rebouças",
-        "Cruz de Rebouças (Igarassu)"
+        "Cruz de Rebouças (Igarassu)",
+        "Mercado Público / Centro de Abreu e Lima"
       ],
       "informal_aliases": [
         "north way",
@@ -7179,7 +7218,8 @@
         "pelopidas",
         "sitio historico de igarassu",
         "shopping igarassu",
-        "cruz de reboucas"
+        "cruz de reboucas",
+        "mercado publico de abreu e lima"
       ],
       "place_highlights": "Cidades: Abreu e Lima, Igarassu, Olinda, Paulista · Bairros e polos: TI Abreu E Lima, TI Igarassu, Terminal De Igarassu, Estação Cruz De Rebouças, Cidade Tabajara, TI Pelópidas Silveira · Referências próximas: Paulista North Way Shopping, TI Pelópidas Silveira (Paulista), Centro / Sítio Histórico de Igarassu, Shopping Igarassu / Cruz de Rebouças · Integração SEI: Terminal De Igarassu",
       "corridor_places": [
@@ -7191,7 +7231,7 @@
       "ti_hubs": [
         "Terminal De Igarassu"
       ],
-      "search_text": "1980 igarassu / cidade tabajara igarassu cidade tabajara terminal de igarassu estação cruz de rebouças abreu e lima olinda paulista ti abreu e lima ti igarassu ti pelópidas silveira ti pelópidas lot. bonfim nova aurora arthur lundgren i paulista north way shopping ti pelópidas silveira (paulista) centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) north way norte way paulista shopping pelopidas sitio historico de igarassu shopping igarassu cruz de reboucas"
+      "search_text": "1980 igarassu / cidade tabajara igarassu cidade tabajara terminal de igarassu estação cruz de rebouças abreu e lima olinda paulista ti abreu e lima ti igarassu ti pelópidas silveira ti pelópidas lot. bonfim nova aurora arthur lundgren i paulista north way shopping ti pelópidas silveira (paulista) centro / sítio histórico de igarassu shopping igarassu / cruz de rebouças cruz de rebouças (igarassu) mercado público / centro de abreu e lima north way norte way paulista shopping pelopidas sitio historico de igarassu shopping igarassu cruz de reboucas mercado publico de abreu e lima"
     },
     "1981": {
       "code": "1981",
@@ -7370,9 +7410,13 @@
         "Lot. Bonfim",
         "Nova Aurora"
       ],
-      "nearby_landmarks": [],
-      "informal_aliases": [],
-      "place_highlights": "Cidades: Abreu e Lima, Igarassu · Bairros e polos: TI Abreu E Lima, Desterro, Estação Cruz De Rebouças, Lot. Bonfim, Nova Aurora · Integração SEI: TI Abreu E Lima",
+      "nearby_landmarks": [
+        "Mercado Público / Centro de Abreu e Lima"
+      ],
+      "informal_aliases": [
+        "mercado publico de abreu e lima"
+      ],
+      "place_highlights": "Cidades: Abreu e Lima, Igarassu · Bairros e polos: TI Abreu E Lima, Desterro, Estação Cruz De Rebouças, Lot. Bonfim, Nova Aurora · Referências próximas: Mercado Público / Centro de Abreu e Lima · Integração SEI: TI Abreu E Lima",
       "corridor_places": [
         "Lot. Bonfim",
         "TI Abreu E Lima",
@@ -7381,7 +7425,7 @@
       "ti_hubs": [
         "TI Abreu E Lima"
       ],
-      "search_text": "1984 lot. bonfim / ti abreu e lima lot. bonfim ti abreu e lima estação cruz de rebouças abreu e lima igarassu desterro nova aurora"
+      "search_text": "1984 lot. bonfim / ti abreu e lima lot. bonfim ti abreu e lima estação cruz de rebouças abreu e lima igarassu desterro nova aurora mercado público / centro de abreu e lima mercado publico de abreu e lima"
     },
     "1985": {
       "code": "1985",
@@ -7546,9 +7590,13 @@
         "Nova Aurora",
         "Lot. Bonfim"
       ],
-      "nearby_landmarks": [],
-      "informal_aliases": [],
-      "place_highlights": "Cidades: Abreu e Lima, Igarassu · Bairros e polos: TI Abreu E Lima, Desterro, Nova Aurora, Lot. Bonfim · Integração SEI: TI Abreu E Lima",
+      "nearby_landmarks": [
+        "Mercado Público / Centro de Abreu e Lima"
+      ],
+      "informal_aliases": [
+        "mercado publico de abreu e lima"
+      ],
+      "place_highlights": "Cidades: Abreu e Lima, Igarassu · Bairros e polos: TI Abreu E Lima, Desterro, Nova Aurora, Lot. Bonfim · Referências próximas: Mercado Público / Centro de Abreu e Lima · Integração SEI: TI Abreu E Lima",
       "corridor_places": [
         "Desterro",
         "TI Abreu E Lima"
@@ -7556,7 +7604,7 @@
       "ti_hubs": [
         "TI Abreu E Lima"
       ],
-      "search_text": "1988 desterro / ti abreu e lima desterro ti abreu e lima abreu e lima igarassu nova aurora lot. bonfim"
+      "search_text": "1988 desterro / ti abreu e lima desterro ti abreu e lima abreu e lima igarassu nova aurora lot. bonfim mercado público / centro de abreu e lima mercado publico de abreu e lima"
     },
     "1989": {
       "code": "1989",
@@ -7575,12 +7623,14 @@
         "Caetés III"
       ],
       "nearby_landmarks": [
-        "Caetés I / II / III (Abreu e Lima)"
+        "Caetés I / II / III (Abreu e Lima)",
+        "Mercado Público / Centro de Abreu e Lima"
       ],
       "informal_aliases": [
-        "caetes"
+        "caetes",
+        "mercado publico de abreu e lima"
       ],
-      "place_highlights": "Cidades: Abreu e Lima, Paulista · Bairros e polos: TI Abreu E Lima, Lot. Planalto, Nova Aurora, Caetés III · Referências próximas: Caetés I / II / III (Abreu e Lima) · Integração SEI: TI Abreu E Lima",
+      "place_highlights": "Cidades: Abreu e Lima, Paulista · Bairros e polos: TI Abreu E Lima, Lot. Planalto, Nova Aurora, Caetés III · Referências próximas: Caetés I / II / III (Abreu e Lima), Mercado Público / Centro de Abreu e Lima · Integração SEI: TI Abreu E Lima",
       "corridor_places": [
         "Lot. Planalto",
         "TI Abreu E Lima"
@@ -7588,7 +7638,7 @@
       "ti_hubs": [
         "TI Abreu E Lima"
       ],
-      "search_text": "1989 lot. planalto / ti abreu e lima lot. planalto ti abreu e lima abreu e lima paulista nova aurora caetés iii caetés i / ii / iii (abreu e lima) caetes"
+      "search_text": "1989 lot. planalto / ti abreu e lima lot. planalto ti abreu e lima abreu e lima paulista nova aurora caetés iii caetés i / ii / iii (abreu e lima) mercado público / centro de abreu e lima caetes mercado publico de abreu e lima"
     },
     "199": {
       "code": "199",
@@ -7610,14 +7660,24 @@
       "nearby_landmarks": [
         "Shopping Costa Dourada (Cabo de Santo Agostinho)",
         "Complexo de Suape (PE-60) (Ipojuca)",
-        "Complexo de Suape / RNEST (Ipojuca)"
+        "Complexo de Suape / RNEST (Ipojuca)",
+        "Praça Pedro Serafim (Centro de Camela) (Ipojuca)",
+        "Rua do Comércio / SPA de Camela (Ipojuca)",
+        "SPA / Policlínica de Camela (PE-051) (Ipojuca)",
+        "Escola Municipal Pedro Serafim (Camela) (Ipojuca)",
+        "Rodovia PE-051 / Entrada de Camela (Ipojuca)"
       ],
       "informal_aliases": [
         "costa dourada",
         "trevo de suape",
-        "refinaria"
+        "refinaria",
+        "praca pedro serafim",
+        "rua do comercio camela",
+        "spa de camela",
+        "escola pedro serafim",
+        "pe-051 camela"
       ],
-      "place_highlights": "Cidades: Cabo de Santo Agostinho, Ipojuca · Bairros e polos: TI Cabo, Estação Cabo, Trevo Principal de Ipojuca Centro (KM 20), Terminal de Camela (PE-60), Terminal Do Cabo · Referências próximas: Shopping Costa Dourada (Cabo de Santo Agostinho), Complexo de Suape (PE-60) (Ipojuca), Complexo de Suape / RNEST (Ipojuca) · Integração SEI: TI Cabo",
+      "place_highlights": "Cidades: Cabo de Santo Agostinho, Ipojuca · Bairros e polos: TI Cabo, Estação Cabo, Trevo Principal de Ipojuca Centro (KM 20), Terminal de Camela (PE-60), Terminal Do Cabo · Referências próximas: Shopping Costa Dourada (Cabo de Santo Agostinho), Complexo de Suape (PE-60) (Ipojuca), Complexo de Suape / RNEST (Ipojuca), Praça Pedro Serafim (Centro de Camela) (Ipojuca) · Integração SEI: TI Cabo",
       "corridor_places": [
         "Camela",
         "TI Cabo",
@@ -7627,7 +7687,7 @@
       "ti_hubs": [
         "TI Cabo"
       ],
-      "search_text": "199 camela / ti cabo camela ti cabo trevo principal de ipojuca centro (km 20) terminal de camela (pe-60) cabo de santo agostinho ipojuca estação cabo terminal do cabo shopping costa dourada (cabo de santo agostinho) complexo de suape (pe-60) (ipojuca) complexo de suape / rnest (ipojuca) costa dourada trevo de suape refinaria"
+      "search_text": "199 camela / ti cabo camela ti cabo trevo principal de ipojuca centro (km 20) terminal de camela (pe-60) cabo de santo agostinho ipojuca estação cabo terminal do cabo shopping costa dourada (cabo de santo agostinho) complexo de suape (pe-60) (ipojuca) complexo de suape / rnest (ipojuca) praça pedro serafim (centro de camela) (ipojuca) rua do comércio / spa de camela (ipojuca) spa / policlínica de camela (pe-051) (ipojuca) escola municipal pedro serafim (camela) (ipojuca) rodovia pe-051 / entrada de camela (ipojuca) costa dourada trevo de suape refinaria praca pedro serafim rua do comercio camela spa de camela escola pedro serafim pe-051 camela"
     },
     "1992": {
       "code": "1992",
@@ -7908,12 +7968,14 @@
         "Nova Aurora"
       ],
       "nearby_landmarks": [
-        "Caetés I / II / III (Abreu e Lima)"
+        "Caetés I / II / III (Abreu e Lima)",
+        "Mercado Público / Centro de Abreu e Lima"
       ],
       "informal_aliases": [
-        "caetes"
+        "caetes",
+        "mercado publico de abreu e lima"
       ],
-      "place_highlights": "Cidades: Abreu e Lima · Bairros e polos: TI Abreu E Lima, Caetés III, Nova Aurora · Referências próximas: Caetés I / II / III (Abreu e Lima) · Integração SEI: TI Abreu E Lima",
+      "place_highlights": "Cidades: Abreu e Lima · Bairros e polos: TI Abreu E Lima, Caetés III, Nova Aurora · Referências próximas: Caetés I / II / III (Abreu e Lima), Mercado Público / Centro de Abreu e Lima · Integração SEI: TI Abreu E Lima",
       "corridor_places": [
         "Caetés III",
         "TI Abreu E Lima"
@@ -7921,7 +7983,7 @@
       "ti_hubs": [
         "TI Abreu E Lima"
       ],
-      "search_text": "1998 caetés iii / ti abreu e lima caetés iii ti abreu e lima abreu e lima nova aurora caetés i / ii / iii (abreu e lima) caetes"
+      "search_text": "1998 caetés iii / ti abreu e lima caetés iii ti abreu e lima abreu e lima nova aurora caetés i / ii / iii (abreu e lima) mercado público / centro de abreu e lima caetes mercado publico de abreu e lima"
     },
     "200": {
       "code": "200",
@@ -7993,12 +8055,14 @@
         "Terminal De Nossa Sra. Da Conceição"
       ],
       "nearby_landmarks": [
-        "Bonança / BR-232 (Moreno)"
+        "Bonança / BR-232 (Moreno)",
+        "Mercadão / Centro de Moreno"
       ],
       "informal_aliases": [
-        "bonanca"
+        "bonanca",
+        "mercadao de moreno"
       ],
-      "place_highlights": "Cidades: Jaboatão dos Guararapes, Moreno · Bairros e polos: Estação Jaboatão, TI Jaboatão, Malvinas, Terminal De Moreno, Terminal De Nossa Sra. Da Conceição · Referências próximas: Bonança / BR-232 (Moreno) · Integração SEI: TI Jaboatão, Terminal De Moreno",
+      "place_highlights": "Cidades: Jaboatão dos Guararapes, Moreno · Bairros e polos: Estação Jaboatão, TI Jaboatão, Malvinas, Terminal De Moreno, Terminal De Nossa Sra. Da Conceição · Referências próximas: Bonança / BR-232 (Moreno), Mercadão / Centro de Moreno · Integração SEI: TI Jaboatão, Terminal De Moreno",
       "corridor_places": [
         "Moreno",
         "TI Jaboatão",
@@ -8009,7 +8073,7 @@
         "TI Jaboatão",
         "Terminal De Moreno"
       ],
-      "search_text": "201 moreno / ti jaboatão moreno ti jaboatão terminal de moreno estação jaboatão jaboatão dos guararapes malvinas terminal de nossa sra. da conceição bonança / br-232 (moreno) bonanca"
+      "search_text": "201 moreno / ti jaboatão moreno ti jaboatão terminal de moreno estação jaboatão jaboatão dos guararapes malvinas terminal de nossa sra. da conceição bonança / br-232 (moreno) mercadão / centro de moreno bonanca mercadao de moreno"
     },
     "202": {
       "code": "202",
@@ -8450,12 +8514,14 @@
         "Terminal De Moreno"
       ],
       "nearby_landmarks": [
-        "Bonança / BR-232 (Moreno)"
+        "Bonança / BR-232 (Moreno)",
+        "Mercadão / Centro de Moreno"
       ],
       "informal_aliases": [
-        "bonanca"
+        "bonanca",
+        "mercadao de moreno"
       ],
-      "place_highlights": "Cidades: Jaboatão dos Guararapes, Moreno · Bairros e polos: Estação Jaboatão, TI Jaboatão, Malvinas, Terminal De Nossa Sra. Da Conceição, Terminal De Moreno · Referências próximas: Bonança / BR-232 (Moreno) · Integração SEI: TI Jaboatão, Terminal De Nossa Sra. Da Conceição",
+      "place_highlights": "Cidades: Jaboatão dos Guararapes, Moreno · Bairros e polos: Estação Jaboatão, TI Jaboatão, Malvinas, Terminal De Nossa Sra. Da Conceição, Terminal De Moreno · Referências próximas: Bonança / BR-232 (Moreno), Mercadão / Centro de Moreno · Integração SEI: TI Jaboatão, Terminal De Nossa Sra. Da Conceição",
       "corridor_places": [
         "Nossa Senhora Da Conceição",
         "TI Jaboatão",
@@ -8466,7 +8532,7 @@
         "TI Jaboatão",
         "Terminal De Nossa Sra. Da Conceição"
       ],
-      "search_text": "208 nossa senhora da conceição / ti jaboatão nossa senhora da conceição ti jaboatão terminal de nossa sra. da conceição estação jaboatão jaboatão dos guararapes moreno malvinas terminal de moreno bonança / br-232 (moreno) bonanca"
+      "search_text": "208 nossa senhora da conceição / ti jaboatão nossa senhora da conceição ti jaboatão terminal de nossa sra. da conceição estação jaboatão jaboatão dos guararapes moreno malvinas terminal de moreno bonança / br-232 (moreno) mercadão / centro de moreno bonanca mercadao de moreno"
     },
     "209": {
       "code": "209",
@@ -9105,14 +9171,16 @@
       ],
       "nearby_landmarks": [
         "Camará Shopping (Camaragibe)",
-        "Vila da Fábrica (Camaragibe)"
+        "Vila da Fábrica (Camaragibe)",
+        "Tiúma / Estrada de São Lourenço (São Lourenço da Mata)"
       ],
       "informal_aliases": [
         "camara shopping",
         "shopping camara",
-        "vila da fabrica"
+        "vila da fabrica",
+        "tiuma"
       ],
-      "place_highlights": "Cidades: Camaragibe, Recife, São Lourenço da Mata · Bairros e polos: Terminal Provisório Linha 2493, Estação Camaragibe, TI Camaragibe, Estação Eliza Cabral, Estação Frei Caneca, Dois Irmãos · Referências próximas: Camará Shopping (Camaragibe), Vila da Fábrica (Camaragibe) · Integração SEI: Terminal De Parque Capibaribe",
+      "place_highlights": "Cidades: Camaragibe, Recife, São Lourenço da Mata · Bairros e polos: Terminal Provisório Linha 2493, Estação Camaragibe, TI Camaragibe, Estação Eliza Cabral, Estação Frei Caneca, Dois Irmãos · Referências próximas: Camará Shopping (Camaragibe), Vila da Fábrica (Camaragibe), Tiúma / Estrada de São Lourenço (São Lourenço da Mata) · Integração SEI: Terminal De Parque Capibaribe",
       "corridor_places": [
         "Parque Capibaribe",
         "Terminal De Parque Capibaribe",
@@ -9128,7 +9196,7 @@
       "ti_hubs": [
         "Terminal De Parque Capibaribe"
       ],
-      "search_text": "2402 parque capibaribe / caxangá parque capibaribe caxangá terminal de parque capibaribe estação camaragibe estação frei caneca estação areinha dois irmãos estação barreiras estação eliza cabral ti camaragibe camaragibe recife são lourenço da mata terminal provisório linha 2493 estação capibaribe ti caxangá terminal de linha 302 - caxangá / ti tip estação padre cícero camará shopping (camaragibe) vila da fábrica (camaragibe) camara shopping shopping camara vila da fabrica"
+      "search_text": "2402 parque capibaribe / caxangá parque capibaribe caxangá terminal de parque capibaribe estação camaragibe estação frei caneca estação areinha dois irmãos estação barreiras estação eliza cabral ti camaragibe camaragibe recife são lourenço da mata terminal provisório linha 2493 estação capibaribe ti caxangá terminal de linha 302 - caxangá / ti tip estação padre cícero camará shopping (camaragibe) vila da fábrica (camaragibe) tiúma / estrada de são lourenço (são lourenço da mata) camara shopping shopping camara vila da fabrica tiuma"
     },
     "2410": {
       "code": "2410",
@@ -9148,13 +9216,15 @@
       ],
       "nearby_landmarks": [
         "Arena de Pernambuco (São Lourenço da Mata)",
-        "TI TIP (Curado) (Recife)"
+        "TI TIP (Curado) (Recife)",
+        "Tiúma / Estrada de São Lourenço (São Lourenço da Mata)"
       ],
       "informal_aliases": [
         "arena pernambuco",
-        "tip"
+        "tip",
+        "tiuma"
       ],
-      "place_highlights": "Cidades: Camaragibe, Jaboatão dos Guararapes, São Lourenço da Mata · Bairros e polos: TI Tip, Estação Rodoviária, Terminal De Parque Capibaribe · Referências próximas: Arena de Pernambuco (São Lourenço da Mata), TI TIP (Curado) (Recife) · Integração SEI: TI Tip, Terminal De Parque Capibaribe",
+      "place_highlights": "Cidades: Camaragibe, Jaboatão dos Guararapes, São Lourenço da Mata · Bairros e polos: TI Tip, Estação Rodoviária, Terminal De Parque Capibaribe · Referências próximas: Arena de Pernambuco (São Lourenço da Mata), TI TIP (Curado) (Recife), Tiúma / Estrada de São Lourenço (São Lourenço da Mata) · Integração SEI: TI Tip, Terminal De Parque Capibaribe",
       "corridor_places": [
         "Parque Capibaribe",
         "TI Tip",
@@ -9164,7 +9234,7 @@
         "TI Tip",
         "Terminal De Parque Capibaribe"
       ],
-      "search_text": "2410 parque capibaribe / ti tip parque capibaribe ti tip terminal de parque capibaribe camaragibe jaboatão dos guararapes são lourenço da mata estação rodoviária arena de pernambuco (são lourenço da mata) ti tip (curado) (recife) arena pernambuco tip"
+      "search_text": "2410 parque capibaribe / ti tip parque capibaribe ti tip terminal de parque capibaribe camaragibe jaboatão dos guararapes são lourenço da mata estação rodoviária arena de pernambuco (são lourenço da mata) ti tip (curado) (recife) tiúma / estrada de são lourenço (são lourenço da mata) arena pernambuco tip tiuma"
     },
     "2416": {
       "code": "2416",
@@ -9264,16 +9334,20 @@
         "São Lourenço",
         "Terminal De Tiúma"
       ],
-      "nearby_landmarks": [],
-      "informal_aliases": [],
-      "place_highlights": "Cidades: São Lourenço da Mata · Bairros e polos: TI Camaragibe, São Lourenço, Terminal De Tiúma",
+      "nearby_landmarks": [
+        "Tiúma / Estrada de São Lourenço (São Lourenço da Mata)"
+      ],
+      "informal_aliases": [
+        "tiuma"
+      ],
+      "place_highlights": "Cidades: São Lourenço da Mata · Bairros e polos: TI Camaragibe, São Lourenço, Terminal De Tiúma · Referências próximas: Tiúma / Estrada de São Lourenço (São Lourenço da Mata)",
       "corridor_places": [
         "Matriz Da Luz",
         "TI Camaragibe",
         "Terminal De Tiúma"
       ],
       "ti_hubs": [],
-      "search_text": "2419 matriz da luz / ti camaragibe matriz da luz ti camaragibe terminal de tiúma são lourenço da mata são lourenço"
+      "search_text": "2419 matriz da luz / ti camaragibe matriz da luz ti camaragibe terminal de tiúma são lourenço da mata são lourenço tiúma / estrada de são lourenço (são lourenço da mata) tiuma"
     },
     "242": {
       "code": "242",
@@ -9343,15 +9417,19 @@
         "São Lourenço",
         "Terminal De Parque Capibaribe"
       ],
-      "nearby_landmarks": [],
-      "informal_aliases": [],
-      "place_highlights": "Cidades: São Lourenço da Mata · Bairros e polos: TI Camaragibe, São Lourenço, Terminal De Parque Capibaribe",
+      "nearby_landmarks": [
+        "Tiúma / Estrada de São Lourenço (São Lourenço da Mata)"
+      ],
+      "informal_aliases": [
+        "tiuma"
+      ],
+      "place_highlights": "Cidades: São Lourenço da Mata · Bairros e polos: TI Camaragibe, São Lourenço, Terminal De Parque Capibaribe · Referências próximas: Tiúma / Estrada de São Lourenço (São Lourenço da Mata)",
       "corridor_places": [
         "Muribara",
         "TI Camaragibe"
       ],
       "ti_hubs": [],
-      "search_text": "2420 muribara / ti camaragibe muribara ti camaragibe são lourenço da mata são lourenço terminal de parque capibaribe"
+      "search_text": "2420 muribara / ti camaragibe muribara ti camaragibe são lourenço da mata são lourenço terminal de parque capibaribe tiúma / estrada de são lourenço (são lourenço da mata) tiuma"
     },
     "2421": {
       "code": "2421",
@@ -10293,14 +10371,16 @@
         "Camará Shopping (Camaragibe)",
         "Vila da Fábrica (Camaragibe)",
         "Hospital da Restauração (Derby) (Recife)",
-        "Torre / Carrefour (Recife)"
+        "Torre / Carrefour (Recife)",
+        "Tiúma / Estrada de São Lourenço (São Lourenço da Mata)"
       ],
       "informal_aliases": [
         "camara shopping",
         "shopping camara",
         "vila da fabrica",
         "hr",
-        "carrefour da torre"
+        "carrefour da torre",
+        "tiuma"
       ],
       "place_highlights": "Cidades: Camaragibe, Recife, São Lourenço da Mata · Bairros e polos: Terminal Provisório Linha 2493, Estação Camaragibe, TI Camaragibe, Estação Eliza Cabral, Estação Frei Caneca, Estação Nossa Senhora Do Carmo · Referências próximas: Camará Shopping (Camaragibe), Vila da Fábrica (Camaragibe), Hospital da Restauração (Derby) (Recife), Torre / Carrefour (Recife) · Integração SEI: Terminal De Parque Capibaribe",
       "corridor_places": [
@@ -10318,7 +10398,7 @@
       "ti_hubs": [
         "Terminal De Parque Capibaribe"
       ],
-      "search_text": "2457 são lourenço (bacurau) tp cais de sta. rita / ti camaragibe tp cais de sta. rita ti camaragibe terminal de parque capibaribe estação abolição estação br-101 estação areinha terminal provisório linha 2493 estação riacho do cavouco estação zumbi estação riachuelo camaragibe recife são lourenço da mata estação camaragibe estação eliza cabral estação frei caneca estação nossa senhora do carmo estação guararapes estação praça da república cais de santa rita (centro / recife antigo) estação r. hospício camará shopping (camaragibe) vila da fábrica (camaragibe) hospital da restauração (derby) (recife) torre / carrefour (recife) camara shopping shopping camara vila da fabrica hr carrefour da torre"
+      "search_text": "2457 são lourenço (bacurau) tp cais de sta. rita / ti camaragibe tp cais de sta. rita ti camaragibe terminal de parque capibaribe estação abolição estação br-101 estação areinha terminal provisório linha 2493 estação riacho do cavouco estação zumbi estação riachuelo camaragibe recife são lourenço da mata estação camaragibe estação eliza cabral estação frei caneca estação nossa senhora do carmo estação guararapes estação praça da república cais de santa rita (centro / recife antigo) estação r. hospício camará shopping (camaragibe) vila da fábrica (camaragibe) hospital da restauração (derby) (recife) torre / carrefour (recife) tiúma / estrada de são lourenço (são lourenço da mata) camara shopping shopping camara vila da fabrica hr carrefour da torre tiuma"
     },
     "2459": {
       "code": "2459",
@@ -10452,20 +10532,22 @@
       ],
       "nearby_landmarks": [
         "Estrada de Aldeia Km 10 (Camaragibe)",
-        "Centro de Araçoiaba"
+        "Centro de Araçoiaba",
+        "Praça Central / Feira de Araçoiaba"
       ],
       "informal_aliases": [
         "km 10 aldeia",
-        "centro de aracoiaba"
+        "centro de aracoiaba",
+        "feira de aracoiaba"
       ],
-      "place_highlights": "Cidades: Araçoiaba, Camaragibe, Recife · Bairros e polos: Estação Areinha, Estação Barreiras, Terminal Provisório Da Linha 2466, Terminal Vila Da Fábrica, Terminal De Vale Das Pedreiras · Referências próximas: Estrada de Aldeia Km 10 (Camaragibe), Centro de Araçoiaba",
+      "place_highlights": "Cidades: Araçoiaba, Camaragibe, Recife · Bairros e polos: Estação Areinha, Estação Barreiras, Terminal Provisório Da Linha 2466, Terminal Vila Da Fábrica, Terminal De Vale Das Pedreiras · Referências próximas: Estrada de Aldeia Km 10 (Camaragibe), Centro de Araçoiaba, Praça Central / Feira de Araçoiaba",
       "corridor_places": [
         "Araçoiaba",
         "Estação Areinha",
         "TI Camaragibe"
       ],
       "ti_hubs": [],
-      "search_text": "2463 araçoiaba / ti camaragibe araçoiaba ti camaragibe estação areinha camaragibe recife estação barreiras terminal provisório da linha 2466 terminal vila da fábrica terminal de vale das pedreiras estrada de aldeia km 10 (camaragibe) centro de araçoiaba km 10 aldeia centro de aracoiaba"
+      "search_text": "2463 araçoiaba / ti camaragibe araçoiaba ti camaragibe estação areinha camaragibe recife estação barreiras terminal provisório da linha 2466 terminal vila da fábrica terminal de vale das pedreiras estrada de aldeia km 10 (camaragibe) centro de araçoiaba praça central / feira de araçoiaba km 10 aldeia centro de aracoiaba feira de aracoiaba"
     },
     "2464": {
       "code": "2464",
@@ -10916,9 +10998,13 @@
         "Terminal UR-07",
         "Santana"
       ],
-      "nearby_landmarks": [],
-      "informal_aliases": [],
-      "place_highlights": "Cidades: Camaragibe, São Lourenço da Mata · Bairros e polos: Terminal Provisório Linha 2493, Estação Camaragibe, TI Camaragibe, Estação Cosme e Damião, TI Cosme E Damião, Terminal UR-07 · Integração SEI: TI Cosme E Damião",
+      "nearby_landmarks": [
+        "Tiúma / Estrada de São Lourenço (São Lourenço da Mata)"
+      ],
+      "informal_aliases": [
+        "tiuma"
+      ],
+      "place_highlights": "Cidades: Camaragibe, São Lourenço da Mata · Bairros e polos: Terminal Provisório Linha 2493, Estação Camaragibe, TI Camaragibe, Estação Cosme e Damião, TI Cosme E Damião, Terminal UR-07 · Referências próximas: Tiúma / Estrada de São Lourenço (São Lourenço da Mata) · Integração SEI: TI Cosme E Damião",
       "corridor_places": [
         "Penedo",
         "TI Cosme E Damião",
@@ -10928,7 +11014,7 @@
       "ti_hubs": [
         "TI Cosme E Damião"
       ],
-      "search_text": "2486 penedo / ti camaragibe penedo ti camaragibe ti cosme e damião estação cosme e damião camaragibe são lourenço da mata terminal provisório linha 2493 estação camaragibe terminal ur-07 santana"
+      "search_text": "2486 penedo / ti camaragibe penedo ti camaragibe ti cosme e damião estação cosme e damião camaragibe são lourenço da mata terminal provisório linha 2493 estação camaragibe terminal ur-07 santana tiúma / estrada de são lourenço (são lourenço da mata) tiuma"
     },
     "2487": {
       "code": "2487",
@@ -11036,14 +11122,16 @@
       ],
       "nearby_landmarks": [
         "Camará Shopping (Camaragibe)",
-        "Vila da Fábrica (Camaragibe)"
+        "Vila da Fábrica (Camaragibe)",
+        "Tiúma / Estrada de São Lourenço (São Lourenço da Mata)"
       ],
       "informal_aliases": [
         "camara shopping",
         "shopping camara",
-        "vila da fabrica"
+        "vila da fabrica",
+        "tiuma"
       ],
-      "place_highlights": "Cidades: Camaragibe, Recife, São Lourenço da Mata · Bairros e polos: Terminal Provisório Linha 2493, Estação Camaragibe, TI Camaragibe, Estação Eliza Cabral, Estação Frei Caneca, Dois Irmãos · Referências próximas: Camará Shopping (Camaragibe), Vila da Fábrica (Camaragibe) · Integração SEI: TI Macaxeira, Estação Padre Cícero, Estação Barreiras",
+      "place_highlights": "Cidades: Camaragibe, Recife, São Lourenço da Mata · Bairros e polos: Terminal Provisório Linha 2493, Estação Camaragibe, TI Camaragibe, Estação Eliza Cabral, Estação Frei Caneca, Dois Irmãos · Referências próximas: Camará Shopping (Camaragibe), Vila da Fábrica (Camaragibe), Tiúma / Estrada de São Lourenço (São Lourenço da Mata) · Integração SEI: TI Macaxeira, Estação Padre Cícero, Estação Barreiras",
       "corridor_places": [
         "TI Camaragibe",
         "TI Macaxeira",
@@ -11057,7 +11145,7 @@
         "Estação Barreiras",
         "Estação Areinha"
       ],
-      "search_text": "2490 ti camaragibe / ti macaxeira ti camaragibe ti macaxeira estação padre cícero estação barreiras estação areinha camaragibe recife são lourenço da mata terminal provisório linha 2493 estação camaragibe estação eliza cabral estação frei caneca dois irmãos estação capibaribe ti caxangá terminal de linha 302 - caxangá / ti tip terminal largo do maracanã camará shopping (camaragibe) vila da fábrica (camaragibe) camara shopping shopping camara vila da fabrica"
+      "search_text": "2490 ti camaragibe / ti macaxeira ti camaragibe ti macaxeira estação padre cícero estação barreiras estação areinha camaragibe recife são lourenço da mata terminal provisório linha 2493 estação camaragibe estação eliza cabral estação frei caneca dois irmãos estação capibaribe ti caxangá terminal de linha 302 - caxangá / ti tip terminal largo do maracanã camará shopping (camaragibe) vila da fábrica (camaragibe) tiúma / estrada de são lourenço (são lourenço da mata) camara shopping shopping camara vila da fabrica tiuma"
     },
     "2493": {
       "code": "2493",
@@ -11566,14 +11654,16 @@
         "TI Cavaleiro (Jaboatão dos Guararapes)",
         "Bonança / BR-232 (Moreno)",
         "TI Joana Bezerra (Recife)",
-        "Largo da Paz (Afogados) (Recife)"
+        "Largo da Paz (Afogados) (Recife)",
+        "Mercadão / Centro de Moreno"
       ],
       "informal_aliases": [
         "mercadao de cavaleiro",
         "feira de cavaleiro",
         "bonanca",
         "ti jb",
-        "largo da paz"
+        "largo da paz",
+        "mercadao de moreno"
       ],
       "place_highlights": "Cidades: Jaboatão dos Guararapes, Moreno, Recife · Bairros e polos: Estação Jaboatão, TI Jaboatão, Estação Coqueiral, Estação Floriano, Estação Jorge Lins, Estação Engenho Velho · Referências próximas: TI Cavaleiro (Jaboatão dos Guararapes), Bonança / BR-232 (Moreno), TI Joana Bezerra (Recife), Largo da Paz (Afogados) (Recife) · Integração SEI: Terminal De Moreno",
       "corridor_places": [
@@ -11585,7 +11675,7 @@
       "ti_hubs": [
         "Terminal De Moreno"
       ],
-      "search_text": "258 moreno (bacurau) tp cais de sta. rita / terminal de moreno tp cais de sta. rita terminal de moreno estação floriano ti largo da paz jaboatão dos guararapes moreno recife estação jaboatão ti jaboatão estação coqueiral estação jorge lins estação engenho velho malvinas estação nossa senhora do carmo estação guararapes cais de santa rita (centro / recife antigo) ti cavaleiro (jaboatão dos guararapes) bonança / br-232 (moreno) ti joana bezerra (recife) largo da paz (afogados) (recife) mercadao de cavaleiro feira de cavaleiro bonanca ti jb largo da paz"
+      "search_text": "258 moreno (bacurau) tp cais de sta. rita / terminal de moreno tp cais de sta. rita terminal de moreno estação floriano ti largo da paz jaboatão dos guararapes moreno recife estação jaboatão ti jaboatão estação coqueiral estação jorge lins estação engenho velho malvinas estação nossa senhora do carmo estação guararapes cais de santa rita (centro / recife antigo) ti cavaleiro (jaboatão dos guararapes) bonança / br-232 (moreno) ti joana bezerra (recife) largo da paz (afogados) (recife) mercadão / centro de moreno mercadao de cavaleiro feira de cavaleiro bonanca ti jb largo da paz mercadao de moreno"
     },
     "261": {
       "code": "261",
@@ -11722,12 +11812,14 @@
         "Terminal De Nossa Sra. Da Conceição"
       ],
       "nearby_landmarks": [
-        "Bonança / BR-232 (Moreno)"
+        "Bonança / BR-232 (Moreno)",
+        "Mercadão / Centro de Moreno"
       ],
       "informal_aliases": [
-        "bonanca"
+        "bonanca",
+        "mercadao de moreno"
       ],
-      "place_highlights": "Cidades: Jaboatão dos Guararapes, Moreno · Bairros e polos: Estação Jaboatão, TI Jaboatão, Jaboatão, Santo Aleixo, Malvinas, Terminal Da Linha 290 Bonança/TI Jaboatão · Referências próximas: Bonança / BR-232 (Moreno) · Integração SEI: TI Jaboatão, Terminal De Moreno, Terminal Da Linha 290 Bonança/TI Jaboatão",
+      "place_highlights": "Cidades: Jaboatão dos Guararapes, Moreno · Bairros e polos: Estação Jaboatão, TI Jaboatão, Jaboatão, Santo Aleixo, Malvinas, Terminal Da Linha 290 Bonança/TI Jaboatão · Referências próximas: Bonança / BR-232 (Moreno), Mercadão / Centro de Moreno · Integração SEI: TI Jaboatão, Terminal De Moreno, Terminal Da Linha 290 Bonança/TI Jaboatão",
       "corridor_places": [
         "TI Jaboatão",
         "Terminal De Moreno",
@@ -11739,7 +11831,7 @@
         "Terminal De Moreno",
         "Terminal Da Linha 290 Bonança/TI Jaboatão"
       ],
-      "search_text": "290 ti jaboatão / bonança ti jaboatão bonança terminal de moreno terminal da linha 290 bonança/ti jaboatão jaboatão dos guararapes moreno estação jaboatão jaboatão santo aleixo malvinas terminal de nossa sra. da conceição bonança / br-232 (moreno) bonanca"
+      "search_text": "290 ti jaboatão / bonança ti jaboatão bonança terminal de moreno terminal da linha 290 bonança/ti jaboatão jaboatão dos guararapes moreno estação jaboatão jaboatão santo aleixo malvinas terminal de nossa sra. da conceição bonança / br-232 (moreno) mercadão / centro de moreno bonanca mercadao de moreno"
     },
     "291": {
       "code": "291",
@@ -17516,9 +17608,13 @@
         "Terminal De Nova Descoberta",
         "Córrego Do Jenipapo"
       ],
-      "nearby_landmarks": [],
-      "informal_aliases": [],
-      "place_highlights": "Cidades: Abreu e Lima, Olinda, Paulista, Recife · Bairros e polos: TI Abreu E Lima, Terminal De Paratibe, TI Macaxeira, Terminal Largo Do Maracanã, Terminal Córrego Do Jenipapo, Terminal Do Córrego Do Jenipapo · Integração SEI: TI Macaxeira, TI Abreu E Lima",
+      "nearby_landmarks": [
+        "Mercado Público / Centro de Abreu e Lima"
+      ],
+      "informal_aliases": [
+        "mercado publico de abreu e lima"
+      ],
+      "place_highlights": "Cidades: Abreu e Lima, Olinda, Paulista, Recife · Bairros e polos: TI Abreu E Lima, Terminal De Paratibe, TI Macaxeira, Terminal Largo Do Maracanã, Terminal Córrego Do Jenipapo, Terminal Do Córrego Do Jenipapo · Referências próximas: Mercado Público / Centro de Abreu e Lima · Integração SEI: TI Macaxeira, TI Abreu E Lima",
       "corridor_places": [
         "TI Abreu E Lima",
         "TI Macaxeira",
@@ -17530,7 +17626,7 @@
         "TI Macaxeira",
         "TI Abreu E Lima"
       ],
-      "search_text": "901 ti abreu e lima / ti macaxeira ti abreu e lima ti macaxeira terminal de paratibe terminal do córrego do jenipapo córrego do jenipapo abreu e lima olinda paulista recife terminal largo do maracanã terminal córrego do jenipapo terminal de nova descoberta"
+      "search_text": "901 ti abreu e lima / ti macaxeira ti abreu e lima ti macaxeira terminal de paratibe terminal do córrego do jenipapo córrego do jenipapo abreu e lima olinda paulista recife terminal largo do maracanã terminal córrego do jenipapo terminal de nova descoberta mercado público / centro de abreu e lima mercado publico de abreu e lima"
     },
     "910": {
       "code": "910",
