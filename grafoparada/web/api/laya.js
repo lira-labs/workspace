@@ -34,6 +34,15 @@ const ALLOWED_ACTIONS = new Set([
   'plan_route',
   'load_route',
   'start_navigation',
+  'confirm_boarding',
+  'next_stop',
+  'invert_direction',
+  'stop_navigation',
+  'toggle_alarm',
+  'filter_city',
+  'set_map_filter',
+  'report_stop',
+  'request_gps',
   'toggle_favorite',
   'set_accessibility',
   'save_home',
@@ -103,13 +112,18 @@ function buildSystemInstruction(groundedContext) {
     '- plan_route (origin, dest, prefer_direct, less_walking): traça a rota. Use prefer_direct=true se o usuário estiver com criança/carrinho ou preferir sem baldeação; use less_walking=true se for idoso ou pedir pouca caminhada.',
     '- load_route (route_code): abre os horários da linha.',
     '- start_navigation (route_code): abre o Mapa da RMR e inicia o Modo Navegação passo a passo.',
+    '- confirm_boarding / next_stop / invert_direction / stop_navigation / toggle_alarm: controla a navegação ao vivo (confirmar que subiu no ônibus, avançar parada, inverter sentido, encerrar ou ligar alarme de desembarque).',
+    '- filter_city (target): filtra o catálogo de linhas por cidade da RMR (ex.: recife, olinda, jaboatao, paulista, cabo, camaragibe, igarassu, ipojuca).',
+    '- set_map_filter (target): alterna camada do mapa (onibus, corredores, referencias).',
+    '- report_stop (target: crash|crowded|dark): registra aviso colaborativo na parada atual.',
+    '- request_gps: atualiza a localização real do usuário.',
     '- toggle_favorite (route_code): favorita/desfavorita uma linha.',
     '- set_accessibility (large_text, high_contrast, night_mode, vibration, voice_auto, reset): adapta o visual/acessibilidade do app na hora quando o usuário pedir letra maior, alto contraste, modo escuro/noturno, vibração nas paradas, leitura automática por voz ou voltar ao normal (reset=true).',
     '- save_home (place): salva o bairro/parada informado como "Casa" para acesso em 1 toque.',
     '- go_home: traça imediatamente a rota até a Casa salva do usuário.',
     '- share_trip: abre o compartilhamento da linha/viagem atual (ex: WhatsApp).',
-    'Retorne EXCLUSIVAMENTE JSON válido no formato:',
-    '{"reply_text":"...","speech_text":"...","tone":"info|arriving|alert|cheerful","action":{"type":"none|navigate|plan_route|load_route|start_navigation|toggle_favorite|set_accessibility|save_home|go_home|share_trip|focus_map|open_routine|open_safe_stop","target":null,"origin":null,"dest":null,"route_code":null,"prefer_direct":false,"less_walking":false,"large_text":null,"high_contrast":null,"night_mode":null,"vibration":null,"voice_auto":null,"reset":false,"place":null}}',
+    'Retorne EXCLUSIVAMENTE JSON válido no formato (pode incluir "actions": [...] para executar múltiplas ações juntas):',
+    '{"reply_text":"...","speech_text":"...","tone":"info|arriving|alert|cheerful","action":{"type":"none|navigate|plan_route|load_route|start_navigation|confirm_boarding|next_stop|invert_direction|stop_navigation|toggle_alarm|filter_city|set_map_filter|report_stop|request_gps|toggle_favorite|set_accessibility|save_home|go_home|share_trip|focus_map|open_routine|open_safe_stop","target":null,"origin":null,"dest":null,"route_code":null,"prefer_direct":false,"less_walking":false,"large_text":null,"high_contrast":null,"night_mode":null,"vibration":null,"voice_auto":null,"reset":false,"place":null},"actions":[]}',
     `GROUNDED_CONTEXT: ${JSON.stringify(groundedContext)}`
   ].join('\n');
 }
@@ -129,6 +143,45 @@ function extractGeminiJsonText(upstreamBody) {
     }
   }
   return null;
+}
+
+function sanitizeSingleAction(rawAction) {
+  const act = rawAction && typeof rawAction === 'object' ? rawAction : {};
+  const actionType = ALLOWED_ACTIONS.has(act.type) ? act.type : 'none';
+  const routeCode = typeof act.route_code === 'string' && /^[A-Za-z0-9_-]{1,12}$/.test(act.route_code.trim())
+    ? act.route_code.trim()
+    : null;
+  const rawTarget = typeof act.target === 'string' ? act.target.trim().slice(0, 48) : '';
+  const origin = typeof act.origin === 'string' && act.origin.trim()
+    ? act.origin.trim().slice(0, 80)
+    : null;
+  const dest = typeof act.dest === 'string' && act.dest.trim()
+    ? act.dest.trim().slice(0, 80)
+    : null;
+
+  const action = {
+    type: actionType,
+    route_code: (actionType === 'load_route' || actionType === 'start_navigation' || actionType === 'toggle_favorite') ? routeCode : null
+  };
+  if (actionType === 'navigate' && ALLOWED_NAV_TARGETS.has(rawTarget)) action.target = rawTarget;
+  if ((actionType === 'filter_city' || actionType === 'set_map_filter' || actionType === 'report_stop') && rawTarget) {
+    action.target = rawTarget;
+  }
+  if (actionType === 'plan_route') {
+    if (origin) action.origin = origin;
+    if (dest) action.dest = dest;
+    if (act.prefer_direct === true) action.prefer_direct = true;
+    if (act.less_walking === true) action.less_walking = true;
+  }
+  if (actionType === 'set_accessibility') {
+    ['large_text', 'high_contrast', 'night_mode', 'vibration', 'voice_auto', 'reset'].forEach((k) => {
+      if (typeof act[k] === 'boolean') action[k] = act[k];
+    });
+  }
+  if (actionType === 'save_home' && typeof act.place === 'string' && act.place.trim()) {
+    action.place = act.place.trim().slice(0, 80);
+  }
+  return action;
 }
 
 function parseStructuredLayaReply(rawText) {
@@ -151,46 +204,17 @@ function parseStructuredLayaReply(rawText) {
     : replyText;
   const tone = ALLOWED_TONES.has(parsed.tone) ? parsed.tone : 'info';
 
-  const rawAction = parsed.action && typeof parsed.action === 'object' ? parsed.action : {};
-  const actionType = ALLOWED_ACTIONS.has(rawAction.type) ? rawAction.type : 'none';
-  const routeCode = typeof rawAction.route_code === 'string' && /^[A-Za-z0-9_-]{1,12}$/.test(rawAction.route_code.trim())
-    ? rawAction.route_code.trim()
-    : null;
-  const target = typeof rawAction.target === 'string' && ALLOWED_NAV_TARGETS.has(rawAction.target.trim())
-    ? rawAction.target.trim()
-    : null;
-  const origin = typeof rawAction.origin === 'string' && rawAction.origin.trim()
-    ? rawAction.origin.trim().slice(0, 80)
-    : null;
-  const dest = typeof rawAction.dest === 'string' && rawAction.dest.trim()
-    ? rawAction.dest.trim().slice(0, 80)
-    : null;
-
-  const action = {
-    type: actionType,
-    route_code: (actionType === 'load_route' || actionType === 'start_navigation' || actionType === 'toggle_favorite') ? routeCode : null
-  };
-  if (actionType === 'navigate' && target) action.target = target;
-  if (actionType === 'plan_route') {
-    if (origin) action.origin = origin;
-    if (dest) action.dest = dest;
-    if (rawAction.prefer_direct === true) action.prefer_direct = true;
-    if (rawAction.less_walking === true) action.less_walking = true;
-  }
-  if (actionType === 'set_accessibility') {
-    ['large_text', 'high_contrast', 'night_mode', 'vibration', 'voice_auto', 'reset'].forEach((k) => {
-      if (typeof rawAction[k] === 'boolean') action[k] = rawAction[k];
-    });
-  }
-  if (actionType === 'save_home' && typeof rawAction.place === 'string' && rawAction.place.trim()) {
-    action.place = rawAction.place.trim().slice(0, 80);
-  }
+  const action = sanitizeSingleAction(parsed.action);
+  const actions = Array.isArray(parsed.actions)
+    ? parsed.actions.slice(0, 4).map(sanitizeSingleAction).filter((a) => a.type !== 'none')
+    : [];
 
   return {
     reply_text: replyText.slice(0, 900),
     speech_text: speechText.slice(0, 580),
     tone,
-    action
+    action,
+    actions
   };
 }
 

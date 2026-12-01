@@ -1530,7 +1530,158 @@
       } else if (action.type === 'open_routine') {
         this.navigate('favoritos');
         this.closeJarvis();
+      } else if (action.type === 'confirm_boarding') {
+        if (!this.navState || !this.navState.active) this.startNavigation();
+        if (this.navState && this.navState.active && this.navState.phase === 'waiting_bus') this.advanceNavStep();
+        this.navigate('mapa');
+        this.closeJarvis();
+      } else if (action.type === 'next_stop') {
+        if (this.navState && this.navState.active) this.advanceNavStep();
+        this.navigate('mapa');
+        this.closeJarvis();
+      } else if (action.type === 'invert_direction') {
+        this.invertNavigationDirection();
+        this.closeJarvis();
+      } else if (action.type === 'stop_navigation') {
+        this.stopNavigation();
+        this.closeJarvis();
+      } else if (action.type === 'toggle_alarm') {
+        if (!this.navState || !this.navState.active) this.startNavigation();
+        if (this.navState && this.navState.active && !this.navState.alarmOn) this.toggleDestinationAlarm();
+        this.navigate('mapa');
+        this.closeJarvis();
+      } else if (action.type === 'filter_city' && action.target) {
+        const btn = document.querySelector(`#city-filter-chips [data-city="${action.target}"]`);
+        this.setCityFilter(action.target, btn);
+        this.navigate('linhas');
+        this.closeJarvis();
+      } else if (action.type === 'set_map_filter' && action.target) {
+        const btn = document.querySelector(`[data-mapfilter="${action.target}"]`);
+        this.setMapFilter(action.target, btn);
+        this.navigate('mapa');
+        this.closeJarvis();
+      } else if (action.type === 'report_stop' && action.target) {
+        const stopName = (rt && rt.userAdaptState && rt.userAdaptState.stopName) || 'Parada atual';
+        const lat = rt && rt.userLocation ? rt.userLocation.lat : null;
+        const lon = rt && rt.userLocation ? rt.userLocation.lon : null;
+        this.reportStopEvent(action.target, stopName, lat, lon);
+      } else if (action.type === 'request_gps') {
+        this.requestGps();
+        this.closeJarvis();
       }
+    },
+
+    describeGaloAction(action) {
+      if (!action || !action.type || action.type === 'none') return null;
+      const map = {
+        navigate: `Tela aberta: ${action.target || 'app'}`,
+        plan_route: `Rota traçada${action.dest ? ' até ' + action.dest : ''}`,
+        load_route: `Linha ${action.route_code || ''} carregada`,
+        start_navigation: `Navegação iniciada${action.route_code ? ' (linha ' + action.route_code + ')' : ''}`,
+        confirm_boarding: 'Embarque confirmado (a bordo)',
+        next_stop: 'Avançado para próxima parada',
+        invert_direction: 'Sentido da linha invertido',
+        stop_navigation: 'Navegação encerrada',
+        toggle_alarm: 'Alarme de desembarque ligado',
+        filter_city: `Filtro de cidade: ${action.target || 'RMR'}`,
+        set_map_filter: `Camada do mapa: ${action.target || 'padrão'}`,
+        report_stop: 'Aviso colaborativo registrado na parada',
+        request_gps: 'Localização GPS atualizada',
+        toggle_favorite: `Favorito atualizado (${action.route_code || ''})`,
+        set_accessibility: action.reset ? 'Acessibilidade restaurada' : 'Visual adaptado para você',
+        save_home: `Casa salva (${action.place || ''})`,
+        go_home: 'Rota até sua Casa traçada',
+        share_trip: 'Compartilhamento da viagem aberto',
+        focus_map: 'Mapa focado',
+        open_routine: 'Favoritos / Rotina abertos'
+      };
+      return map[action.type] || null;
+    },
+
+    executeGaloActionChain(actionList) {
+      const executed = [];
+      const seen = new Set();
+      (Array.isArray(actionList) ? actionList : []).forEach((act) => {
+        if (!act || !act.type || act.type === 'none') return;
+        const sig = JSON.stringify(act);
+        if (seen.has(sig)) return;
+        seen.add(sig);
+        this.executeGaloAction(act);
+        const label = this.describeGaloAction(act);
+        if (label) executed.push(label);
+      });
+      return executed;
+    },
+
+    inferLocalGaloActions(query) {
+      const q = norm(query);
+      const acts = [];
+      if (/\b(letra grande|aumentar fonte|aumenta a letra|enxergar melhor|baixa visao)\b/.test(q)) {
+        acts.push({ type: 'set_accessibility', large_text: true });
+      }
+      if (/\b(alto contraste|contraste alto)\b/.test(q)) {
+        acts.push({ type: 'set_accessibility', high_contrast: true });
+      }
+      if (/\b(modo noturno|modo escuro|tema escuro|noite)\b/.test(q)) {
+        acts.push({ type: 'set_accessibility', night_mode: true });
+      }
+      if (/\b(voltar ao normal|resetar visual|desativar acessibilidade)\b/.test(q)) {
+        acts.push({ type: 'set_accessibility', reset: true });
+      }
+      if (/\b(ja peguei|subi no onibus|entrei no onibus|embarquei)\b/.test(q)) {
+        acts.push({ type: 'confirm_boarding' });
+      } else if (/\b(proxima parada|avanca parada)\b/.test(q)) {
+        acts.push({ type: 'next_stop' });
+      } else if (/\b(inverte|inverter|outro sentido|trocar sentido)\b/.test(q)) {
+        acts.push({ type: 'invert_direction' });
+      } else if (/\b(parar navegacao|encerra navegacao|encerrar navegacao|desliga navegacao)\b/.test(q)) {
+        acts.push({ type: 'stop_navigation' });
+      } else if (/\b(me avise|me avisa|liga o alarme|alarme de descida|desembarque)\b/.test(q)) {
+        acts.push({ type: 'toggle_alarm' });
+      }
+      if (/\b(teve batida|batida aqui|acidente aqui|transito travado)\b/.test(q)) {
+        acts.push({ type: 'report_stop', target: 'crash' });
+      } else if (/\b(onibus lotado|muito lotado|superlotado)\b/.test(q)) {
+        acts.push({ type: 'report_stop', target: 'crowded' });
+      } else if (/\b(sem luz|parada escura|muito escuro)\b/.test(q)) {
+        acts.push({ type: 'report_stop', target: 'dark' });
+      }
+      if (/\b(atualiza gps|meu gps|onde eu to|minha localizacao)\b/.test(q)) {
+        acts.push({ type: 'request_gps' });
+      }
+      const cityKeyMap = {
+        olinda: 'olinda', jaboatao: 'jaboatao', paulista: 'paulista', cabo: 'cabo',
+        camaragibe: 'camaragibe', igarassu: 'igarassu', ipojuca: 'ipojuca', recife: 'recife',
+        'abreu e lima': 'abreu', moreno: 'moreno', itamaraca: 'itamaraca', itapissuma: 'itapissuma'
+      };
+      if (/\b(linhas de|linhas em|onibus de|onibus em)\b/.test(q)) {
+        for (const [kw, target] of Object.entries(cityKeyMap)) {
+          if (q.includes(kw)) {
+            acts.push({ type: 'filter_city', target });
+            break;
+          }
+        }
+      }
+      if (/\b(alerta|risco|perigo).*\b(mapa)\b|\b(mapa).*\b(alerta|risco|perigo)\b/.test(q)) {
+        acts.push({ type: 'set_map_filter', target: 'referencias' });
+      } else if (/\b(corredor|corredores).*\b(mapa)\b/.test(q)) {
+        acts.push({ type: 'set_map_filter', target: 'corredores' });
+      } else if (/\b(abre o mapa|abrir mapa|ver no mapa)\b/.test(q)) {
+        acts.push({ type: 'navigate', target: 'mapa' });
+      }
+      const destMatch = q.match(/(?:ir para|ir pra|ir pro|rota ate|rota para|me leva ate|me leva pra|chegar em|chegar no|chegar na)\s+([a-z0-9\s-]{3,45})/);
+      if (destMatch && destMatch[1]) {
+        const cleanDest = destMatch[1].replace(/\b(sem baldeacao|direto|pouca caminhada|por favor|com letra grande)\b/g, '').trim();
+        if (cleanDest.length >= 3) {
+          acts.push({
+            type: 'plan_route',
+            dest: cleanDest,
+            prefer_direct: /\b(sem baldeacao|direto)\b/.test(q),
+            less_walking: /\b(pouca caminhada|andar pouco|idoso|idosa)\b/.test(q)
+          });
+        }
+      }
+      return acts;
     },
 
     submitGaloInput() {
@@ -1560,8 +1711,16 @@
         ? rt.getScheduledEstimate(reqCode, 'ida')
         : null;
 
+      const activeCity = this.getActiveRmrCity();
+      const localLandmarks = this.getCityLandmarks(activeCity).slice(0, 5).map((l) => l.name);
+      const reqKn = (reqCode && rt && rt.routeKnowledge && rt.routeKnowledge.lines && rt.routeKnowledge.lines[reqCode])
+        || (activeCode && rt && rt.routeKnowledge && rt.routeKnowledge.lines && rt.routeKnowledge.lines[activeCode])
+        || null;
+
       const grounded = {
         active_view: this.activeView,
+        active_city: activeCity,
+        local_landmarks: localLandmarks,
         active_route_code: activeCode,
         active_line_eta_min: activeEst && Number.isFinite(activeEst.waitMin) ? activeEst.waitMin : null,
         active_direction: (rt && rt.activeDirection) || 'ida',
@@ -1573,15 +1732,22 @@
           next_dep: reqEst && reqEst.nextDepFormatted ? reqEst.nextDepFormatted : null,
           service_day: reqEst && reqEst.serviceDay ? reqEst.serviceDay : null
         } : null,
+        active_route_places: reqKn ? {
+          cities: reqKn.cities || [],
+          neighborhoods: (reqKn.neighborhoods || []).slice(0, 6),
+          nearby_landmarks: (reqKn.nearby_landmarks || []).slice(0, 5),
+          informal_aliases: (reqKn.informal_aliases || []).slice(0, 5)
+        } : null,
         favorites: this.favorites.slice(0, 8),
         nav_active: Boolean(this.navState && this.navState.active),
         user_name: this.userName || null,
-        alerts_summary: (this.alertsData && this.alertsData.weather && this.alertsData.weather.summary) || null
+        alerts_summary: (this.alertsData && this.alertsData.traffic_summary) || (this.alertsData && this.alertsData.weather && this.alertsData.weather.summary) || null
       };
 
       let replyText = '';
       let speechText = '';
       let replyTone = 'info';
+      let cloudActions = [];
 
       try {
         const res = await fetch('/api/laya', {
@@ -1599,20 +1765,32 @@
             replyText = data.reply_text;
             speechText = data.speech_text || data.reply_text;
             replyTone = data.tone || 'info';
-            if (data.action) {
-              this.executeGaloAction(data.action);
+            if (Array.isArray(data.actions) && data.actions.length) {
+              cloudActions = cloudActions.concat(data.actions);
+            }
+            if (data.action && data.action.type && data.action.type !== 'none') {
+              cloudActions.push(data.action);
             }
           }
         }
       } catch (_) {}
 
+      const localInferred = this.inferLocalGaloActions(query);
+      const actionsToRun = cloudActions.length ? cloudActions : localInferred;
+      const executedLabels = this.executeGaloActionChain(actionsToRun);
+
       if (!replyText && rt && typeof rt.answerLayaQuery === 'function') {
         const local = rt.answerLayaQuery(query, grounded);
-        replyText = (local && (local.reply_text || local.text)) || 'Posso te ajudar com linhas, rotas e horários da RMR.';
+        replyText = (local && (local.reply_text || local.text)) || '';
         speechText = (local && local.speech_text) || replyText;
-        if (!local || local.intent === 'need_destination' || local.intent === 'fallback') {
+        if (!executedLabels.length && (!local || local.intent === 'need_destination' || local.intent === 'fallback')) {
           this.captureGaloLearningGap(query, (local && local.intent) || 'fallback');
         }
+      }
+
+      if (!replyText && executedLabels.length) {
+        replyText = `Pronto! Já fiz isso no app: ${executedLabels.join(' · ')}.`;
+        speechText = replyText;
       }
 
       if (!replyText) {
@@ -1620,8 +1798,12 @@
         speechText = replyText;
       }
 
+      const displayReply = executedLabels.length
+        ? `${replyText}\n\n⚡ Ação no app: ${executedLabels.join(' · ')}`
+        : replyText;
+
       this.galoHistory.push({ role: 'user', text: query }, { role: 'model', text: replyText });
-      this.appendChatBubble('galo', replyText);
+      this.appendChatBubble('galo', displayReply);
       if (this.voiceEnabled) {
         await this.speakGalo(speechText, replyTone);
       } else {
