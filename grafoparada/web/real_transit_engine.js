@@ -3171,6 +3171,11 @@
         { key: 'ibura', keys: ['ibura', 'ur-11', 'ur 11', 'ur-01', 'jordao', 'cohab'], label: 'Ibura / Jordão', defaultLine: '102', alsoServedBy: ['103', '110', '120', '2060'], hub: 'TI Tancredo Neves', stopName: 'Ibura / Av. Dois Rios', lat: -8.1165, lon: -34.9482, waitMin: 6, seatsFree: 14 },
         { key: 'ufrpe', keys: ['ufrpe', 'rural', 'dois irmaos', 'horto', 'parque dois irmaos'], label: 'UFRPE · Campus Dois Irmãos', defaultLine: '522', alsoServedBy: ['2930', '524', '532'], hub: 'TI Macaxeira', stopName: 'Terminal de Dois Irmãos (UFRPE)', lat: -8.016390, lon: -34.949720, waitMin: 4, seatsFree: 14 },
         { key: 'ufpe', keys: ['ufpe', 'cdu', 'cidade universitaria', 'ti cdu', 'hospital das clinicas'], label: 'UFPE · Cidade Universitária (CDU)', defaultLine: '2040', alsoServedBy: ['2431', '2441', '440', '202'], hub: 'TI CDU', stopName: 'Terminal Integrado CDU (UFPE)', lat: -8.0518, lon: -34.9502, waitMin: 5, seatsFree: 11 },
+        { key: 'ifpe recife', keys: ['ifpe recife', 'ifpe', 'instituto federal'], label: 'IFPE Recife (Cidade Universitária)', defaultLine: '2040', alsoServedBy: ['202', '440', '2431', '2441'], hub: 'TI CDU', stopName: 'IFPE Recife / Av. Prof. Luís Freire', lat: -8.0596, lon: -34.9511, waitMin: 5, seatsFree: 13 },
+        { key: 'arena de pernambuco', keys: ['arena de pernambuco', 'arena pernambuco', 'cosme e damiao', 'ti cosme e damiao'], label: 'Arena de Pernambuco (São Lourenço)', defaultLine: '2490', alsoServedBy: ['2420', '2450', '2441'], hub: 'TI Camaragibe', stopName: 'Arena de Pernambuco / TI Cosme e Damião', lat: -8.0406, lon: -35.0081, waitMin: 6, seatsFree: 16 },
+        { key: 'estacao werneck', keys: ['estacao werneck', 'werneck', 'ti werneck'], label: 'Estação Werneck (Metrô)', defaultLine: '202', alsoServedBy: ['101', '291', '331'], hub: 'TI Barro', stopName: 'Estação Werneck (Av. José Rufino)', lat: -8.0819, lon: -34.9389, waitMin: 5, seatsFree: 15 },
+        { key: 'estacao recife', keys: ['estacao recife', 'estacao central'], label: 'Estação Central do Recife', defaultLine: '191', alsoServedBy: ['185', '195', '050', '1971'], hub: 'Cais de Santa Rita', stopName: 'Estação Recife / Rua Floriano Peixoto', lat: -8.0683, lon: -34.8842, waitMin: 4, seatsFree: 17 },
+        { key: 'hospital getulio vargas', keys: ['hospital getulio vargas', 'hgv'], label: 'Hospital Getúlio Vargas (Cordeiro)', defaultLine: '321', alsoServedBy: ['411', '440', '2040'], hub: 'TI Getúlio Vargas', stopName: 'Av. General San Martin / Hospital Getúlio Vargas', lat: -8.0558, lon: -34.9225, waitMin: 5, seatsFree: 15 },
         { key: 'varzea', keys: ['varzea', 'caxanga', 'engenho do meio', 'iputinga', 'torroes', 'cdu'], label: 'Várzea / Caxangá', defaultLine: '202', alsoServedBy: ['440', '2040', '2431'], hub: 'TI Caxangá', stopName: 'Av. Caxangá / Praça da Várzea', lat: -8.0468, lon: -34.9595, waitMin: 5, seatsFree: 14 },
         { key: 'derby', keys: ['derby', 'rui barbosa', 'agamenon', 'principe', 'boa vista', 'conde da boa vista', 'hospicio', 'restauracao', 'hospital da restauracao', 'soledade', 'unicap'], label: 'Derby / Boa Vista / Conde da Boa Vista', defaultLine: '522', alsoServedBy: ['011', '050', '440', '1973', '1987'], hub: 'Praça do Derby', stopName: 'Praça do Derby / Av. Conde da Boa Vista', lat: -8.0558, lon: -34.8950, waitMin: 4, seatsFree: 16 },
         { key: 'espinheiro', keys: ['espinheiro', 'gracas', 'aflitos', 'encruzilhada', 'jaqueira', 'rosa e silva', 'parnamirim'], label: 'Graças / Espinheiro / Encruzilhada', defaultLine: '522', alsoServedBy: ['516', '640', '2920', '710'], hub: 'Praça do Derby', stopName: 'Av. Rosa e Silva / Espinheiro', lat: -8.0412, lon: -34.8965, waitMin: 4, seatsFree: 15 },
@@ -3179,7 +3184,7 @@
         { key: 'joana bezerra', keys: ['joana bezerra', 'ti joana', 'coelhos', 'imip', 'ilha do leite'], label: 'TI Joana Bezerra / IMIP', defaultLine: '080', alsoServedBy: ['101', '104', '1981', '2043'], hub: 'TI Joana Bezerra', stopName: 'Terminal Integrado Joana Bezerra', lat: -8.0689, lon: -34.8958, waitMin: 3, seatsFree: 20 },
         { key: 'afogados', keys: ['afogados', 'ti afogados', 'madalena', 'torre', 'real da torre', 'shopping tacaruna', 'tacaruna'], label: 'Afogados / Madalena / Tacaruna', defaultLine: '050', alsoServedBy: ['2040', '914', '330'], hub: 'TI Afogados', stopName: 'Largo de Afogados / TI Afogados', lat: -8.0785, lon: -34.9065, waitMin: 4, seatsFree: 16 },
         { key: 'barro', keys: ['barro', 'ti barro', 'tejipio', 'sancho', 'ti recife'], label: 'TI Barro / TI Recife', defaultLine: '202', alsoServedBy: ['101', '914', '291'], hub: 'TI Barro', stopName: 'TI Barro', lat: -8.0882, lon: -34.9459, waitMin: 5, seatsFree: 15 },
-        { key: 'jaboatao', keys: ['jaboatao', 'jaboatao centro', 'ti jaboatao', 'cavaleiro', 'ti cavaleiro', 'moreno', 'sucupira'], label: 'Jaboatão Centro / Cavaleiro', defaultLine: '200', alsoServedBy: ['219', '272', '242'], hub: 'TI Jaboatão', stopName: 'TI Jaboatão Centro', lat: -8.1128, lon: -35.0148, waitMin: 5, seatsFree: 16 },
+        { key: 'jaboatao', keys: ['jaboatao', 'jaboatao centro', 'ti jaboatao', 'cavaleiro', 'ti cavaleiro', 'moreno', 'sucupira', 'socorro'], label: 'Jaboatão Centro / Cavaleiro / Socorro', defaultLine: '200', alsoServedBy: ['219', '272', '242'], hub: 'TI Jaboatão', stopName: 'TI Jaboatão Centro', lat: -8.1128, lon: -35.0148, waitMin: 5, seatsFree: 16 },
         { key: 'camaragibe', keys: ['camaragibe', 'ti camaragibe', 'sao lourenco', 'timbi', 'aldeia'], label: 'Camaragibe / São Lourenço', defaultLine: '2490', alsoServedBy: ['2420', '2450', '2441'], hub: 'TI Camaragibe', stopName: 'TI Camaragibe', lat: -8.0235, lon: -34.9788, waitMin: 4, seatsFree: 18 },
         { key: 'torroes', keys: ['torroes', 'cordeiro', 'san martin', 'bongi', 'mustardinha', 'mangueira'], label: 'Torrões / Cordeiro / San Martin', defaultLine: '321', alsoServedBy: ['312', '331', '440'], hub: 'TI Getúlio Vargas', stopName: 'Av. Abdias de Carvalho / Torrões', lat: -8.0628, lon: -34.9332, waitMin: 5, seatsFree: 15 },
         { key: 'torre', keys: ['torre', 'madalena', 'prado', 'zumbi', 'carrefour torre', 'benfica', 'beira rio'], label: 'Torre / Madalena / Zumbi', defaultLine: '411', alsoServedBy: ['2040', '412', '414', '440'], hub: 'Praça do Derby', stopName: 'Rua Real da Torre / Mercado da Madalena', lat: -8.0492, lon: -34.9102, waitMin: 4, seatsFree: 14 },
@@ -3655,17 +3660,18 @@
 
       const sanitizePlace = (s) => {
         let out = String(s || '')
+          .replace(/[:;?!.,]+/g, ' ')
           .replace(/^(?:oi|ola|ei|fala)\s+(?:laya\s+)?/i, '')
           .replace(/^laya\s+/i, '')
-          .replace(/\b(a noite|de noite|agora a noite|nesta noite|como volto|como faco|como chego|como ir|quero voltar|quero ir|preciso voltar|preciso ir|por favor)\b.*$/i, '')
+          .replace(/\b(a noite|de noite|agora a noite|nesta noite|como volto|como faco|como chego|como ir|quero voltar|quero ir|preciso voltar|preciso ir|por favor|gastando o menor tempo possivel|com integracao se precisar|incluindo possiveis integracoes|usando transporte publico|e onde devo fazer baldeacao|qual linha e onde|quais linhas posso usar|qual rota devo fazer|de onibus me diga o trajeto|me diga o trajeto|me orienta|me passa o caminho|o que faco|na rmr)\b.*$/i, '')
           .replace(/^(?:saindo|partindo|sair|ir|voltar|indo|viajar|chegar|pegar|pega|estou|tou|to)\s+/i, '')
-          .replace(/^(?:no|na|em|de|da|do|o|a|ao)\s+/i, '')
+          .replace(/^(?:no ponto de|no|na|em|de|da|do|o|a|ao)\s+/i, '')
           .replace(/\s+/g, ' ')
           .trim();
         if (!/\bonde estou agora\b/i.test(out)) {
           out = out.replace(/\s+\b(?:agora|hoje)\s*$/i, '').trim();
         }
-        out = out.replace(/\s+\b(?:e|mas)\s*$/i, '').trim();
+        out = out.replace(/\s+\b(?:e|mas|de onibus)\s*$/i, '').trim();
         if (!this._isLiveLocationPhrase(out)) {
           const beforeMeta = out.replace(
             /\s+\b(?:pode\s+ver|ver\s+por\s+onde|por\s+onde\s+estou|onde\s+estou\s+no\s+mapa|no\s+mapa|e\s+daqui|daqui)\b.*$/i,
@@ -3678,12 +3684,47 @@
         return out;
       };
 
+      const normalizedQuery = withoutNegated.replace(/[:;?!.,]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+      // 0a. Ordem invertida: "preciso/quero chegar em <DEST> saindo de <ORIG>"
+      const invertedRe = /\b(?:preciso|quero)\s+(?:chegar|ir)\s+(?:a|ao|em|no|na|para|pra)\s+([a-z0-9\s-]+?)\s+saindo\s+(?:de|do|da)\s+([a-z0-9\s-]+?)(?=\s+(?:me orienta|por favor|na rmr)|$)/i;
+      const invMatch = normalizedQuery.match(invertedRe);
+      if (invMatch && invMatch[1] && invMatch[2]) {
+        const candDest = sanitizePlace(invMatch[1]);
+        const candOrigin = sanitizePlace(invMatch[2]);
+        if (candOrigin.length >= 2 && candDest.length >= 2) {
+          return { origin: candOrigin, dest: candDest };
+        }
+      }
+
+      // 0b. "Estou em / no ponto de <ORIG> ... quero chegar / como chego ... <DEST>"
+      const estouSplitRe = /\b(?:estou|tou|to)\s+(?:no ponto de|na|no|em)\s+([a-z0-9\s-]+?)\s+(?:como chego|quero chegar|quero ir|preciso ir)\s+(?:a|ao|em|no|na|para|pra)\s+([a-z0-9\s-]+?)(?=\s+(?:o que faco|por favor|na rmr)|$)/i;
+      const estouSplitMatch = normalizedQuery.match(estouSplitRe);
+      if (estouSplitMatch && estouSplitMatch[1] && estouSplitMatch[2]) {
+        const candOrigin = sanitizePlace(estouSplitMatch[1]);
+        const candDest = sanitizePlace(estouSplitMatch[2]);
+        if (candOrigin.length >= 2 && candDest.length >= 2) {
+          return { origin: candOrigin, dest: candDest };
+        }
+      }
+
+      // 0c. "entre <ORIG> e <DEST>"
+      const betweenRe = /\bentre\s+([a-z0-9\s-]+?)\s+e\s+([a-z0-9\s-]+?)(?=\s+(?:na rmr|por favor|me diga)|$)/i;
+      const betweenMatch = normalizedQuery.match(betweenRe);
+      if (betweenMatch && betweenMatch[1] && betweenMatch[2]) {
+        const candOrigin = sanitizePlace(betweenMatch[1]);
+        const candDest = sanitizePlace(betweenMatch[2]);
+        if (candOrigin.length >= 2 && candDest.length >= 2) {
+          return { origin: candOrigin, dest: candDest };
+        }
+      }
+
       // 0. Origem explícita na frase ("estou na/no/em <ORIGEM> ... (ir|voltar) ... (pra|para|pro|ate) <DESTINO>") vence "daqui"
       const explicitOriginRe = /\b(?:estou|tou|to|estava|cheguei|fico|fiquei|vim)\s+(?:aqui\s+)?(?:na|no|em)\s+([a-z0-9\s.-]+?)(?=\s+(?:(?:e\s+)?(?:pode|ver|veja|olhe|olha|por\s+onde|onde\s+estou|no\s+mapa|quero|preciso|vou|gostaria|como|ir|voltar|sair|chegar|pra|para|pro|ate|rumo|daqui)\b)|$)/i;
-      const expOrigMatch = withoutNegated.match(explicitOriginRe);
+      const expOrigMatch = normalizedQuery.match(explicitOriginRe);
       if (expOrigMatch && expOrigMatch[1]) {
         const candOrigin = sanitizePlace(expOrigMatch[1]);
-        const afterOrig = withoutNegated.slice((expOrigMatch.index || 0) + expOrigMatch[0].length);
+        const afterOrig = normalizedQuery.slice((expOrigMatch.index || 0) + expOrigMatch[0].length);
         const destMatch = afterOrig.match(/\b(?:para\s+o|para\s+a|para|pra|pro|ate\s+o|ate\s+a|ate|rumo\s+a|->)\s+([a-z0-9\s.-]{2,60})$/i)
           || afterOrig.match(/\b(?:ir|voltar|chegar|sair|seguir|daqui|aqui)\b.*?\b(?:para\s+o|para\s+a|para|pra|pro|ate\s+o|ate\s+a|ate|rumo\s+a|->)\s+([a-z0-9\s.-]{2,60})/i);
         const isGenericOrigin = /^(aqui|daqui|mapa|no mapa|onde estou|onde estou agora|onde estou no mapa|minha parada|minha localizacao|meu local|atual|casa|rua|onibus|busao|ponto|parada)$/i.test(candOrigin);
@@ -3695,14 +3736,15 @@
         }
       }
 
-      const clean = withoutNegated
-        .replace(/\b(oi laya|ola laya|ei laya|laya|estou perdid[oa]|tou perdid[oa]|to perdid[oa]|me perdi|nao sei onde estou|socorro|me ajude|me ajuda|agora a noite|nesta noite|a noite|de noite|pela noite|hoje a noite|vamos la|por favor|hoje|pode ser|me diz|me fale|como faco para voltar|como faco pra voltar|como faco para ir|como faco pra ir|como volto|como chego|como fico|como ir|quero voltar|quero ir|preciso voltar|preciso ir|gostaria de|gostaria|qual busao pega|qual onibus pega|qual linha pega|qual busao|qual onibus|qual linha|qual|quais)\b/g, ' ')
+      const clean = normalizedQuery
+        .replace(/\b(oi laya|ola laya|ei laya|laya|estou perdid[oa]|tou perdid[oa]|to perdid[oa]|me perdi|nao sei onde estou|socorro|me ajude|me ajuda|agora a noite|nesta noite|a noite|de noite|pela noite|hoje a noite|vamos la|por favor|hoje|pode ser|me diz|me fale|quero saber como|me passa o caminho|me ajuda a tracar uma rota|pode encontrar uma rota de onibus|quero planejar meu deslocamento|qual trajeto voce recomenda para|quais opcoes de transporte publico existem|qual e o melhor caminho de transporte publico|tem como|como faco para voltar|como faco pra voltar|como faco para ir|como faco pra ir|como faco para|como volto|como chego|como vou|como fico|como ir|quero voltar|quero ir|preciso voltar|preciso ir|gostaria de|gostaria|qual busao pega|qual onibus pega|qual linha pega|qual busao|qual onibus|qual linha|qual|quais)\b/g, ' ')
         .replace(/\b(?:para|pra)\s+(?:ir|voltar|chegar)\s+(?:para o|para a|para|pra|pro|ate o|ate a|ate|no|na|em|ao)\b/g, ' para ')
         .replace(/\s+/g, ' ')
         .trim();
 
       const patterns = [
-        /\b(?:saindo de|saindo do|saindo da|partindo de|partindo do|partindo da|estou no|estou na|estou em|sair de|sair do|sair da|ir de|ir do|ir da|voltar de|voltar do|voltar da|indo de|indo do|indo da|viajar de|viajar do|viajar da|pega no|pega na|pega em|de|da|do|no|na|em)\s+(.+?)\s+\b(?:para o|para a|para|pra|pro|ate o|ate a|ate|rumo a|->)\s+(.+)/i,
+        /\b(?:saindo de|saindo do|saindo da|partindo de|partindo do|partindo da|estou no|estou na|estou em|sair de|sair do|sair da|ir de|ir do|ir da|voltar de|voltar do|voltar da|indo de|indo do|indo da|viajar de|viajar do|viajar da|pega no|pega na|pega em|de|da|do|no|na|em)\s+(.+?)\s+\b(?:e chegar em|e chegar no|e chegar na|e chegar a|e chegar ao|chegar em|chegar no|chegar na|chegar a|chegar ao|para o|para a|para|pra|pro|ate o|ate a|ate|rumo a|->)\s+(.+)/i,
+        /\b(?:de|da|do)\s+(.+?)\s+\b(?:a|ao)\s+([a-z0-9\s.-]{2,60})/i,
         /\b(daqui|aqui|estou aqui|onde estou agora|onde estou no mapa|onde estou)(?:\s+e)?\s+\b(?:para o|para a|para|pra|pro|ate o|ate a|ate|->)\s+([a-z0-9\s.-]{2,45})/i,
         /^([a-z0-9\s.-]{2,40}?)\s+\b(?:para o|para a|para|pra|pro|ate o|ate a|ate|->|rumo a)\s+([a-z0-9\s.-]{2,40})$/i
       ];
