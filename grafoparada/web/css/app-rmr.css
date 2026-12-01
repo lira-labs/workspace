@@ -1021,7 +1021,7 @@ html, body {
   background: rgba(255, 209, 0, 0.22);
 }
 
-/* Bottom Navigation (5 clean tabs) */
+/* Bottom Navigation (4 clean tabs) */
 .bottom-nav {
   position: fixed;
   bottom: 0;
@@ -1034,8 +1034,73 @@ html, body {
   background: #FFFFFF;
   border-top: 1px solid var(--rmr-border);
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   z-index: 50;
+}
+
+/* Floating Galinho Jarvis Button */
+.galo-jarvis-fab {
+  position: fixed;
+  right: max(16px, calc((100vw - 540px) / 2 + 16px));
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 14px);
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #072F73 0%, #0A3D91 100%);
+  color: #FFFFFF;
+  border: 2.5px solid var(--rmr-yellow);
+  border-radius: 999px;
+  padding: 5px 12px 5px 5px;
+  box-shadow: 0 8px 24px rgba(10, 61, 145, 0.35);
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.82rem;
+  transition: transform 0.14s ease;
+}
+
+.galo-jarvis-fab:active {
+  transform: scale(0.95);
+}
+
+.galo-jarvis-fab img {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+}
+
+/* Floating Galinho Jarvis Overlay */
+.galo-jarvis-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 23, 56, 0.56);
+  backdrop-filter: blur(4px);
+  z-index: 75;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.galo-jarvis-overlay.open {
+  display: flex;
+}
+
+.galo-jarvis-sheet {
+  width: 100%;
+  max-width: 540px;
+  max-height: 84dvh;
+  background: var(--rmr-bg);
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 -10px 32px rgba(10, 61, 145, 0.25);
+  overflow-y: auto;
 }
 
 .nav-tab {

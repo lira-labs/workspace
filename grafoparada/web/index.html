@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=5" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=6" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js"></script>
@@ -88,10 +88,10 @@
           <span class="tile-title">Recarga VEM</span>
         </button>
 
-        <button class="action-tile" type="button" onclick="RmrApp.navigate('ia')">
-          <span class="tile-badge">Galo</span>
-          <img class="tile-avatar" src="img/galo-assistente.jpg" alt="Galo Assistente IA" />
-          <span class="tile-title">Assistente IA</span>
+        <button class="action-tile" type="button" onclick="RmrApp.openJarvis()">
+          <span class="tile-badge">Jarvis</span>
+          <img class="tile-avatar" src="img/galo-assistente.jpg" alt="Galinho Jarvis" />
+          <span class="tile-title">Falar com o Galo</span>
         </button>
       </div>
 
@@ -263,36 +263,6 @@
       </div>
     </section>
 
-    <!-- 4. ASSISTENTE IA (GALO) -->
-    <section id="view-ia" class="view-section" aria-label="Assistente Galo IA">
-      <div class="galo-hero">
-        <img class="galo-img" src="img/galo-assistente.jpg" alt="Galo Assistente do Grafoparada RMR" />
-        <div>
-          <div style="font-weight:800; font-size:1rem; margin-bottom:4px;">Olá! Eu sou o Galo 👋</div>
-          <p class="galo-speech">Seu assistente do <strong>Grafoparada RMR</strong>. Posso te ajudar com rotas, horários, linhas, integrações e cartão VEM!</p>
-        </div>
-      </div>
-
-      <div id="galo-quick-prompts" class="quick-prompts">
-        <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Qual a melhor rota até Boa Viagem?')">Qual a melhor rota até Boa Viagem?</button>
-        <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Que horas passa o 2490?')">Que horas passa o 2490?</button>
-        <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Tem integração no TI Barro?')">Tem integração no TI Barro?</button>
-        <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Como recarregar o VEM?')">Como recarregar o VEM?</button>
-      </div>
-
-      <div id="galo-chat-log" class="chat-log"></div>
-
-      <div class="chat-composer">
-        <button id="btn-galo-mic" class="round-btn mic" type="button" aria-label="Falar com o Galo" onclick="RmrApp.toggleMic()">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-        </button>
-        <input id="galo-input" type="text" placeholder="Digite sua pergunta..." autocomplete="off" />
-        <button id="btn-galo-send" class="round-btn send" type="button" aria-label="Enviar pergunta" onclick="RmrApp.submitGaloInput()">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-        </button>
-      </div>
-    </section>
-
     <!-- 5. PERFIL -->
     <section id="view-perfil" class="view-section" aria-label="Perfil">
       <div class="card" style="display:flex; align-items:center; gap:14px;">
@@ -392,7 +362,7 @@
       </div>
     </section>
 
-    <!-- Bottom Navigation (5 abas) -->
+    <!-- Bottom Navigation (4 abas limpas) -->
     <nav class="bottom-nav" aria-label="Navegação principal">
       <button class="nav-tab active" type="button" data-tab="inicio" onclick="RmrApp.navigate('inicio')">
         <span class="nav-indicator">
@@ -412,12 +382,6 @@
         </span>
         <span>Linhas</span>
       </button>
-      <button class="nav-tab" type="button" data-tab="ia" onclick="RmrApp.navigate('ia')">
-        <span class="nav-indicator">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        </span>
-        <span>IA</span>
-      </button>
       <button class="nav-tab" type="button" data-tab="perfil" onclick="RmrApp.navigate('perfil')">
         <span class="nav-indicator">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -425,8 +389,47 @@
         <span>Perfil</span>
       </button>
     </nav>
+
+    <!-- Botão Flutuante Onipresente do Galinho Jarvis -->
+    <button id="btn-galo-jarvis-fab" class="galo-jarvis-fab" type="button" aria-label="Abrir Galinho Jarvis" onclick="RmrApp.openJarvis()">
+      <img src="img/galo-assistente.jpg" alt="Galinho Jarvis" />
+      <span>Galo</span>
+    </button>
+
+    <!-- Overlay Flutuante do Galinho Jarvis (acessível de qualquer tela) -->
+    <div id="galo-jarvis-overlay" class="galo-jarvis-overlay" role="dialog" aria-modal="true" aria-label="Galinho Jarvis" onclick="if(event.target===this)RmrApp.closeJarvis()">
+      <div class="galo-jarvis-sheet">
+        <div class="section-header">
+          <strong style="font-size:0.95rem; color:var(--rmr-blue);">Galinho · Jarvis RMR</strong>
+          <button class="btn-secondary" type="button" style="padding:6px 10px;" onclick="RmrApp.closeJarvis()">✕ Fechar</button>
+        </div>
+        <div class="galo-hero" style="padding:12px;">
+          <img class="galo-img" style="width:58px; height:58px;" src="img/galo-assistente.jpg" alt="Galinho Jarvis" />
+          <div>
+            <div style="font-weight:800; font-size:0.96rem; margin-bottom:2px;">Fala! Eu sou o Galo 👋</div>
+            <p class="galo-speech" style="font-size:0.82rem;">Controlo o app todo com você: peço rotas, abro o mapa, inicio navegação ou consulto horários!</p>
+          </div>
+        </div>
+        <div id="galo-quick-prompts" class="quick-prompts">
+          <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Inicia a navegação na linha 199')">▶ Iniciar navegação na linha 199</button>
+          <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Qual a melhor rota até Boa Viagem?')">Qual a melhor rota até Boa Viagem?</button>
+          <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Abre o mapa da RMR')">Abrir Mapa da RMR</button>
+          <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Ver avisos e recarga VEM')">Ver Recarga VEM</button>
+        </div>
+        <div id="galo-chat-log" class="chat-log"></div>
+        <div class="chat-composer">
+          <button id="btn-galo-mic" class="round-btn mic" type="button" aria-label="Falar com o Galo" onclick="RmrApp.toggleMic()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+          <input id="galo-input" type="text" placeholder="Peça qualquer coisa ao Galo..." autocomplete="off" />
+          <button id="btn-galo-send" class="round-btn send" type="button" aria-label="Enviar pergunta" onclick="RmrApp.submitGaloInput()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <script src="js/app-rmr.js?v=5"></script>
+  <script src="js/app-rmr.js?v=6"></script>
 </body>
 </html>

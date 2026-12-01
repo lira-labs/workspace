@@ -23,17 +23,32 @@ const MAX_MESSAGE_LENGTH = 800;
 const MAX_HISTORY_TURNS = 6;
 const MAX_HISTORY_TEXT_LENGTH = 500;
 const UPSTREAM_TIMEOUT_MS = 4500;
-const DEFAULT_LLM_MODEL = 'gemini-3.8-flash';
-const FALLBACK_LLM_MODELS = ['gemini-3.7-flash', 'gemini-3.5-flash-lite'];
+const DEFAULT_LLM_MODEL = 'gemini-3.6-flash';
+const FALLBACK_LLM_MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
 const RETRYABLE_UPSTREAM_STATUSES = new Set([429, 500, 502, 503, 504]);
 
 const ALLOWED_TONES = new Set(['info', 'arriving', 'alert', 'cheerful']);
 const ALLOWED_ACTIONS = new Set([
   'none',
+  'navigate',
+  'plan_route',
   'load_route',
+  'start_navigation',
+  'toggle_favorite',
   'focus_map',
   'open_routine',
   'open_safe_stop'
+]);
+const ALLOWED_NAV_TARGETS = new Set([
+  'inicio',
+  'rotas',
+  'linhas',
+  'acompanhar',
+  'mapa',
+  'favoritos',
+  'vem',
+  'avisos',
+  'perfil'
 ]);
 
 function sendLayaFallback(res, statusCode, reason, extra = {}) {
@@ -72,14 +87,18 @@ function sanitizeGroundedContext(rawCtx) {
 
 function buildSystemInstruction(groundedContext) {
   return [
-    'Você é a Laya no modo Jarvis de Mobilidade Urbana do GrafoParada (Grande Recife / RMR).',
-    'Responda em português brasileiro natural, claro, acolhedor e objetivo (máximo 3 frases curtas).',
-    'REGRA CRÍTICA ANTI-ALUCINAÇÃO: NUNCA invente horários, códigos de linha, terminais ou tempos de espera.',
-    'Use EXCLUSIVAMENTE os fatos reais presentes em GROUNDED_CONTEXT abaixo. Se algum dado não constar no contexto, diga claramente que não há telemetria disponível e sugira consultar a linha ou a grade GTFS.',
-    'Se `trava_hibrida_ativa` for true, explique com calma que a trava de segurança detectou anomalia na via e priorizou o GPS/grade real em vez da previsão neural.',
-    'Se `live_alerts` indicar chuva moderada/forte ou notícia de greve/alagamento, ou se `multimodal_tip` estiver presente e ajudar o usuário a economizar tempo, avise de forma empática e sugira a alternativa multimodal (ex: Uber/99 até o Terminal SEI indicado em `multimodal_tip`).',
+    'Você é o Galinho (o Galo), o assistente Jarvis do app Grafoparada RMR para transporte público do Grande Recife.',
+    'Você conhece e controla TODO o aplicativo. Fale em português brasileiro natural, simpático, leve e direto (máximo 3 frases curtas, sem soar robótico).',
+    'REGRA CRÍTICA ANTI-ALUCINAÇÃO: NUNCA invente horários, códigos de linha, terminais ou tempos de espera fora de GROUNDED_CONTEXT.',
+    'Telas que você pode abrir via action.type="navigate": inicio, rotas, linhas, acompanhar, mapa, favoritos, vem, avisos, perfil.',
+    'Ações que você pode executar agora no app:',
+    '- navigate (target): abre qualquer tela do app (ex: abrir Recarga VEM -> target="vem", abrir Avisos -> target="avisos", abrir Mapa -> target="mapa").',
+    '- plan_route (origin, dest): preenche origem e destino e calcula a rota na hora.',
+    '- load_route (route_code): abre os horários da linha (ex: "199", "2060", "2490").',
+    '- start_navigation (route_code): abre o Mapa da RMR e inicia o Modo Navegação passo a passo.',
+    '- toggle_favorite (route_code): favorita/desfavorita uma linha.',
     'Retorne EXCLUSIVAMENTE JSON válido no formato:',
-    '{"reply_text":"...","speech_text":"...","tone":"info|arriving|alert|cheerful","action":{"type":"none|load_route|focus_map|open_routine|open_safe_stop","route_code":null}}',
+    '{"reply_text":"...","speech_text":"...","tone":"info|arriving|alert|cheerful","action":{"type":"none|navigate|plan_route|load_route|start_navigation|toggle_favorite|focus_map|open_routine|open_safe_stop","target":null,"origin":null,"dest":null,"route_code":null}}',
     `GROUNDED_CONTEXT: ${JSON.stringify(groundedContext)}`
   ].join('\n');
 }
@@ -126,15 +145,31 @@ function parseStructuredLayaReply(rawText) {
   const routeCode = typeof rawAction.route_code === 'string' && /^[A-Za-z0-9_-]{1,12}$/.test(rawAction.route_code.trim())
     ? rawAction.route_code.trim()
     : null;
+  const target = typeof rawAction.target === 'string' && ALLOWED_NAV_TARGETS.has(rawAction.target.trim())
+    ? rawAction.target.trim()
+    : null;
+  const origin = typeof rawAction.origin === 'string' && rawAction.origin.trim()
+    ? rawAction.origin.trim().slice(0, 80)
+    : null;
+  const dest = typeof rawAction.dest === 'string' && rawAction.dest.trim()
+    ? rawAction.dest.trim().slice(0, 80)
+    : null;
+
+  const action = {
+    type: actionType,
+    route_code: (actionType === 'load_route' || actionType === 'start_navigation' || actionType === 'toggle_favorite') ? routeCode : null
+  };
+  if (actionType === 'navigate' && target) action.target = target;
+  if (actionType === 'plan_route') {
+    if (origin) action.origin = origin;
+    if (dest) action.dest = dest;
+  }
 
   return {
     reply_text: replyText.slice(0, 900),
     speech_text: speechText.slice(0, 580),
     tone,
-    action: {
-      type: actionType,
-      route_code: actionType === 'load_route' ? routeCode : null
-    }
+    action
   };
 }
 

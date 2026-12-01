@@ -37,6 +37,14 @@ const VOICE_PRESETS = Object.freeze({
   vindemiatrix_calm: Object.freeze({
     model: 'gemini-3.8-flash-tts',
     voice: 'Vindemiatrix'
+  }),
+  galo_recife: Object.freeze({
+    model: 'gemini-3.8-flash-tts',
+    voice: 'Puck'
+  }),
+  galo_orus: Object.freeze({
+    model: 'gemini-3.8-flash-tts',
+    voice: 'Orus'
   })
 });
 
@@ -241,7 +249,16 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  const prompt = buildTtsPrompt(rawText, toneDirection);
+  const effectiveDirection = voicePresetKey.startsWith('galo_')
+    ? {
+        audioProfile:
+          'Galinho, assistente de mobilidade do Grafoparada RMR no Recife. Voz masculina jovem, simpática, expressiva e natural.',
+        directorsNotes:
+          'Fale em português brasileiro coloquial do dia a dia, com ritmo fluido e humano, amigável e claro, sem soar robótico, sem tom artificial de locutor comercial.'
+      }
+    : toneDirection;
+
+  const prompt = buildTtsPrompt(rawText, effectiveDirection);
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(preset.model)}:generateContent`;
 
   const controller = new AbortController();

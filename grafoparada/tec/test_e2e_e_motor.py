@@ -2635,11 +2635,11 @@ class TestRealBrowserE2E:
                 })()""")
                 assert rmr_audit["hasCtmLeak"] is False, f"Texto acadêmico/CTM vazou para /index.html: {rmr_audit}"
                 assert rmr_audit["hasBlockingModal"] is False
-                assert rmr_audit["tabCount"] == 5
+                assert rmr_audit["tabCount"] == 4
                 assert rmr_audit["overflowMobile"] <= 2
                 assert rmr_audit["dups"] == []
 
-                eval_js("RmrApp.navigate('linhas'); RmrApp.openLine('199'); RmrApp.navigate('ia'); RmrApp.navigate('vem'); RmrApp.navigate('inicio');")
+                eval_js("RmrApp.navigate('linhas'); RmrApp.openLine('199'); RmrApp.openJarvis(); RmrApp.closeJarvis(); RmrApp.navigate('vem'); RmrApp.navigate('inicio');")
                 cdp_call(
                     "Emulation.setDeviceMetricsOverride",
                     {"width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": False},

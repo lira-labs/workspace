@@ -868,6 +868,52 @@
       log.scrollTop = log.scrollHeight;
     },
 
+    openJarvis() {
+      const ov = document.getElementById('galo-jarvis-overlay');
+      if (ov) ov.classList.add('open');
+      const input = document.getElementById('galo-input');
+      if (input) setTimeout(() => input.focus(), 80);
+    },
+
+    closeJarvis() {
+      const ov = document.getElementById('galo-jarvis-overlay');
+      if (ov) ov.classList.remove('open');
+    },
+
+    executeGaloAction(action) {
+      if (!action || typeof action !== 'object') return;
+      const rt = window.RealTransit;
+      if (action.type === 'navigate' && action.target) {
+        this.navigate(action.target);
+        this.closeJarvis();
+      } else if (action.type === 'plan_route') {
+        const o = document.getElementById('route-origin-input');
+        const d = document.getElementById('route-dest-input');
+        if (o && action.origin) o.value = action.origin;
+        if (d && action.dest) d.value = action.dest;
+        this.navigate('rotas');
+        this.findRoutes();
+        this.closeJarvis();
+      } else if (action.type === 'load_route' && action.route_code) {
+        this.openLine(action.route_code);
+        this.closeJarvis();
+      } else if (action.type === 'start_navigation') {
+        if (action.route_code && rt) rt.loadRoute(action.route_code, { fit: true });
+        this.navigate('mapa');
+        setTimeout(() => this.startNavigation(), 120);
+        this.closeJarvis();
+      } else if (action.type === 'toggle_favorite' && action.route_code) {
+        if (rt) rt.loadRoute(action.route_code);
+        this.toggleFavoriteCurrent();
+      } else if (action.type === 'focus_map') {
+        this.navigate('mapa');
+        this.closeJarvis();
+      } else if (action.type === 'open_routine') {
+        this.navigate('favoritos');
+        this.closeJarvis();
+      }
+    },
+
     submitGaloInput() {
       const input = document.getElementById('galo-input');
       if (!input) return;
@@ -884,12 +930,19 @@
 
       const rt = window.RealTransit;
       const grounded = {
+        active_view: this.activeView,
         active_route_code: (rt && rt.activeRouteCode) || null,
-        active_stop_name: (rt && rt.userAdaptState && rt.userAdaptState.stopName) || null
+        active_direction: (rt && rt.activeDirection) || 'ida',
+        active_stop_name: (rt && rt.userAdaptState && rt.userAdaptState.stopName) || null,
+        favorites: this.favorites.slice(0, 8),
+        nav_active: Boolean(this.navState && this.navState.active),
+        user_name: this.userName || null,
+        alerts_summary: (this.alertsData && this.alertsData.weather && this.alertsData.weather.summary) || null
       };
 
       let replyText = '';
       let speechText = '';
+      let replyTone = 'info';
 
       try {
         const res = await fetch('/api/laya', {
@@ -906,8 +959,9 @@
           if (data && data.ok && data.reply_text) {
             replyText = data.reply_text;
             speechText = data.speech_text || data.reply_text;
-            if (data.action && data.action.type === 'load_route' && data.action.route_code && rt) {
-              rt.loadRoute(data.action.route_code);
+            replyTone = data.tone || 'info';
+            if (data.action) {
+              this.executeGaloAction(data.action);
             }
           }
         }
@@ -927,18 +981,22 @@
       this.galoHistory.push({ role: 'user', text: query }, { role: 'model', text: replyText });
       this.appendChatBubble('galo', replyText);
       if (this.voiceEnabled) {
-        this.speakGalo(speechText);
+        this.speakGalo(speechText, replyTone);
       }
     },
 
-    async speakGalo(text) {
+    async speakGalo(text, tone = 'info') {
       const clean = String(text || '').trim();
       if (!clean) return;
       try {
         const res = await fetch('/api/tts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: clean.slice(0, 320), preset: 'ptbr_warm' })
+          body: JSON.stringify({
+            text: clean.slice(0, 320),
+            voice_preset: 'galo_recife',
+            tone: tone || 'info'
+          })
         });
         if (res.ok) {
           const blob = await res.blob();
