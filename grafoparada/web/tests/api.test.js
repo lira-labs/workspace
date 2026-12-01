@@ -4598,3 +4598,27 @@ describe('/api/alerts — Clima Recife (Open-Meteo) e Notícias RMR (RSS)', () =
     }
   });
 });
+
+describe('secrets.vault.enc — formato AES-256-GCM e CLI vault.mjs', () => {
+  it('valida estrutura do cofre criptografado sem plaintext e rejeita senha incorreta', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const { execFileSync } = require('node:child_process');
+    const repoRoot = path.resolve(__dirname, '..', '..', '..');
+    const vaultPath = path.join(repoRoot, 'secrets.vault.enc');
+    const scriptPath = path.join(repoRoot, 'scripts', 'vault.mjs');
+
+    const raw = JSON.parse(fs.readFileSync(vaultPath, 'utf8'));
+    assert.equal(raw.alg, 'aes-256-gcm');
+    assert.equal(raw.kdf, 'pbkdf2-sha256');
+    assert.ok(raw.iterations >= 310000);
+    assert.equal(JSON.stringify(raw).includes('GEMINI_API_KEY'), false);
+
+    assert.throws(() => {
+      execFileSync(process.execPath, [scriptPath, 'unlock'], {
+        env: { ...process.env, VAULT_PASSWORD: 'wrong-password-test' },
+        stdio: 'pipe'
+      });
+    });
+  });
+});
