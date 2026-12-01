@@ -36,25 +36,40 @@ html, body {
 }
 
 .app-shell {
+  --rmr-wallpaper: url('../img/bg-recife-dia.jpg');
   width: 100%;
   max-width: 540px;
   min-height: 100dvh;
   margin: 0 auto;
-  background: var(--rmr-bg);
+  background-color: #DCE9FA;
+  background-image:
+    linear-gradient(180deg, rgba(235, 243, 255, 0.72) 0%, rgba(235, 243, 255, 0.48) 48%, rgba(235, 243, 255, 0.25) 100%),
+    var(--rmr-wallpaper);
+  background-size: cover;
+  background-position: center bottom;
+  background-attachment: fixed;
   position: relative;
   display: flex;
   flex-direction: column;
   padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 12px);
 }
 
+.app-shell.theme-praia {
+  --rmr-wallpaper: url('../img/bg-recife-praia.jpg');
+}
+
+.app-shell.theme-sunset {
+  --rmr-wallpaper: url('../img/bg-recife-sunset.jpg');
+}
+
 @media (min-width: 640px) {
   body {
-    background: #E8EEF7;
+    background: linear-gradient(135deg, #072F73 0%, #0A3D91 50%, #1456C2 100%);
   }
   .app-shell {
-    box-shadow: 0 0 40px rgba(10, 61, 145, 0.12);
-    border-left: 1px solid var(--rmr-border);
-    border-right: 1px solid var(--rmr-border);
+    box-shadow: 0 0 48px rgba(7, 23, 56, 0.45);
+    border-left: 1px solid rgba(255, 255, 255, 0.3);
+    border-right: 1px solid rgba(255, 255, 255, 0.3);
   }
 }
 
@@ -224,8 +239,9 @@ html, body {
 }
 
 .action-tile {
-  background: var(--rmr-card);
-  border: 1px solid var(--rmr-border);
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
   border-radius: var(--rmr-radius);
   padding: 16px 12px;
   display: flex;

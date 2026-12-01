@@ -1,6 +1,6 @@
 // Service Worker Offline-First do GrafoParada
 // Nunca intercepta /api/* nem requisições cross-origin; garante operação na parada sem 4G estável.
-const CACHE_NAME = "grafoparada-shell-v6";
+const CACHE_NAME = "grafoparada-shell-v7";
 const PRECACHE_URLS = [
   "/",
   "/index.html",
@@ -15,6 +15,9 @@ const PRECACHE_URLS = [
   "/js/ctm-dispatch.js",
   "/img/logo-grafoparada-rmr.jpg",
   "/img/galo-assistente.jpg",
+  "/img/bg-recife-dia.jpg",
+  "/img/bg-recife-praia.jpg",
+  "/img/bg-recife-sunset.jpg",
   "/img/icon_grafoparada.png",
   "/data/gtfs_schedules.json",
   "/data/laya_route_knowledge.json"

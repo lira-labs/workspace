@@ -57,6 +57,7 @@
     toastTimer: null,
 
     async init() {
+      this.applySavedBgTheme();
       this.bindInputs();
       this.updateGreeting();
       this.updateVoicePrefUI();
@@ -1146,6 +1147,26 @@
       const el = document.getElementById('profile-voice-status');
       if (el) {
         el.textContent = this.voiceEnabled ? 'Ativada nas respostas do assistente' : 'Desativada (somente texto)';
+      }
+    },
+
+    applySavedBgTheme() {
+      const saved = localStorage.getItem('grafoparada_rmr_bg_theme') || 'dia';
+      this.setBgTheme(saved, null, true);
+    },
+
+    setBgTheme(theme, btnEl, silent = false) {
+      const shell = document.querySelector('.app-shell');
+      if (!shell) return;
+      shell.classList.remove('theme-praia', 'theme-sunset');
+      if (theme === 'praia') shell.classList.add('theme-praia');
+      else if (theme === 'sunset') shell.classList.add('theme-sunset');
+      localStorage.setItem('grafoparada_rmr_bg_theme', theme || 'dia');
+      document.querySelectorAll('[data-bgtheme]').forEach((b) => {
+        b.classList.toggle('active', btnEl ? b === btnEl : b.dataset.bgtheme === theme);
+      });
+      if (!silent) {
+        this.toast('Tema de fundo atualizado!');
       }
     }
   };
