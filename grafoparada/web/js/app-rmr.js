@@ -162,6 +162,7 @@
       this.navState = { active: false, stopIndex: 0, stops: [], code: null };
       this.map.on('click', (ev) => this.handleMapClick(ev.latlng));
       this.map.on('zoomend', () => this.renderLandmarksLayer());
+      this.map.on('moveend', () => this.renderLandmarksLayer());
     },
 
     toast(msg) {
@@ -272,6 +273,7 @@
             this.map.setView([lat, lon], 15);
           }
           this.updateGreeting();
+          this.updateCityAdaptedPrompts();
           this.renderHomeNearby();
           this.toast('Localização atualizada.');
         },
@@ -622,26 +624,104 @@
 
     getRmrLandmarks() {
       return [
-        { name: 'Marco Zero', icon: '🏛️', lat: -8.0631, lon: -34.8711, hub: false, query: 'Marco Zero' },
-        { name: 'Praça do Derby', icon: '🌳', lat: -8.0558, lon: -34.8950, hub: true, query: 'Derby' },
-        { name: 'Shopping Recife', icon: '🏬', lat: -8.1190, lon: -34.9045, hub: false, query: 'Shopping Recife' },
-        { name: 'Shopping RioMar', icon: '🏬', lat: -8.0861, lon: -34.8942, hub: false, query: 'Shopping RioMar' },
-        { name: 'Shopping Tacaruna', icon: '🏬', lat: -8.0378, lon: -34.8722, hub: false, query: 'Tacaruna' },
-        { name: 'Shopping Patteo', icon: '🏬', lat: -7.9918, lon: -34.8415, hub: false, query: 'Patteo Olinda' },
-        { name: 'UFPE (CDU)', icon: '🎓', lat: -8.0518, lon: -34.9502, hub: true, query: 'UFPE' },
-        { name: 'IFPE Recife', icon: '🎓', lat: -8.0596, lon: -34.9511, hub: false, query: 'IFPE Recife' },
-        { name: 'UFRPE', icon: '🎓', lat: -8.0164, lon: -34.9497, hub: false, query: 'UFRPE' },
-        { name: 'Hosp. Restauração', icon: '🏥', lat: -8.0528, lon: -34.8955, hub: false, query: 'Hospital da Restauração' },
-        { name: 'IMIP', icon: '🏥', lat: -8.0680, lon: -34.8920, hub: false, query: 'IMIP' },
-        { name: 'Aeroporto', icon: '✈️', lat: -8.1264, lon: -34.9228, hub: true, query: 'Aeroporto' },
-        { name: 'Arena Pernambuco', icon: '⚽', lat: -8.0406, lon: -35.0081, hub: true, query: 'Arena de Pernambuco' },
-        { name: 'TI Joana Bezerra', icon: '🚉', lat: -8.0689, lon: -34.8958, hub: true, query: 'TI Joana Bezerra' },
-        { name: 'TI Barro', icon: '🚉', lat: -8.0882, lon: -34.9459, hub: true, query: 'TI Barro' },
-        { name: 'TI Camaragibe', icon: '🚉', lat: -8.0235, lon: -34.9788, hub: true, query: 'TI Camaragibe' },
-        { name: 'TI Cabo', icon: '🚉', lat: -8.2851, lon: -35.0324, hub: true, query: 'TI Cabo' },
-        { name: 'TI Pelópidas', icon: '🚉', lat: -7.9408, lon: -34.8732, hub: true, query: 'TI Pelópidas' },
-        { name: 'TI Macaxeira', icon: '🚉', lat: -8.0061, lon: -34.9298, hub: true, query: 'TI Macaxeira' }
+        // Recife
+        { name: 'Marco Zero', city: 'Recife', icon: '🏛️', lat: -8.0631, lon: -34.8711, hub: false, query: 'Marco Zero' },
+        { name: 'Praça do Derby', city: 'Recife', icon: '🌳', lat: -8.0558, lon: -34.8950, hub: true, query: 'Derby' },
+        { name: 'Shopping Recife', city: 'Recife', icon: '🏬', lat: -8.1190, lon: -34.9045, hub: false, query: 'Shopping Recife' },
+        { name: 'Shopping RioMar', city: 'Recife', icon: '🏬', lat: -8.0861, lon: -34.8942, hub: false, query: 'Shopping RioMar' },
+        { name: 'Shopping Tacaruna', city: 'Recife', icon: '🏬', lat: -8.0378, lon: -34.8722, hub: false, query: 'Tacaruna' },
+        { name: 'UFPE (CDU)', city: 'Recife', icon: '🎓', lat: -8.0518, lon: -34.9502, hub: true, query: 'UFPE' },
+        { name: 'IFPE Recife', city: 'Recife', icon: '🎓', lat: -8.0596, lon: -34.9511, hub: false, query: 'IFPE Recife' },
+        { name: 'UFRPE', city: 'Recife', icon: '🎓', lat: -8.0164, lon: -34.9497, hub: false, query: 'UFRPE' },
+        { name: 'Hosp. Restauração (HR)', city: 'Recife', icon: '🏥', lat: -8.0528, lon: -34.8955, hub: false, query: 'Hospital da Restauração' },
+        { name: 'IMIP', city: 'Recife', icon: '🏥', lat: -8.0680, lon: -34.8920, hub: false, query: 'IMIP' },
+        { name: 'Aeroporto', city: 'Recife', icon: '✈️', lat: -8.1264, lon: -34.9228, hub: true, query: 'Aeroporto' },
+        { name: 'TI Joana Bezerra', city: 'Recife', icon: '🚉', lat: -8.0689, lon: -34.8958, hub: true, query: 'TI Joana Bezerra' },
+        { name: 'TI Barro', city: 'Recife', icon: '🚉', lat: -8.0882, lon: -34.9459, hub: true, query: 'TI Barro' },
+        { name: 'TI Macaxeira', city: 'Recife', icon: '🚉', lat: -8.0061, lon: -34.9298, hub: true, query: 'TI Macaxeira' },
+        // Olinda
+        { name: 'Shopping Patteo Olinda', city: 'Olinda', icon: '🏬', lat: -7.9918, lon: -34.8415, hub: true, query: 'Patteo Olinda' },
+        { name: 'Praça do Carmo', city: 'Olinda', icon: '🏛️', lat: -8.0125, lon: -34.8520, hub: false, query: 'Praça do Carmo' },
+        { name: 'TI PE-15', city: 'Olinda', icon: '🚉', lat: -7.9912, lon: -34.8576, hub: true, query: 'TI PE-15' },
+        { name: 'TI Rio Doce', city: 'Olinda', icon: '🚉', lat: -7.9598, lon: -34.8415, hub: false, query: 'TI Rio Doce' },
+        // Jaboatão dos Guararapes
+        { name: 'Shopping Guararapes', city: 'Jaboatão dos Guararapes', icon: '🏬', lat: -8.1725, lon: -34.9185, hub: true, query: 'Shopping Guararapes' },
+        { name: 'Girador de Prazeres', city: 'Jaboatão dos Guararapes', icon: '🚉', lat: -8.1656, lon: -34.9371, hub: true, query: 'Girador de Prazeres' },
+        { name: 'TI Jaboatão Centro', city: 'Jaboatão dos Guararapes', icon: '🚉', lat: -8.1128, lon: -35.0148, hub: true, query: 'Jaboatão Centro' },
+        { name: 'Mercadão de Cavaleiro', city: 'Jaboatão dos Guararapes', icon: '🛒', lat: -8.0972, lon: -34.9725, hub: false, query: 'Cavaleiro' },
+        // Paulista
+        { name: 'Paulista North Way', city: 'Paulista', icon: '🏬', lat: -7.9408, lon: -34.8732, hub: true, query: 'Paulista North Way' },
+        { name: 'TI Pelópidas', city: 'Paulista', icon: '🚉', lat: -7.9408, lon: -34.8732, hub: true, query: 'TI Pelópidas' },
+        { name: 'Praia do Janga', city: 'Paulista', icon: '🏖️', lat: -7.9348, lon: -34.8285, hub: false, query: 'Janga' },
+        // Cabo de Santo Agostinho
+        { name: 'TI Cabo', city: 'Cabo de Santo Agostinho', icon: '🚉', lat: -8.2851, lon: -35.0324, hub: true, query: 'TI Cabo' },
+        { name: 'Shopping Costa Dourada', city: 'Cabo de Santo Agostinho', icon: '🏬', lat: -8.2932, lon: -35.0195, hub: true, query: 'Shopping Costa Dourada' },
+        { name: 'Hosp. Dom Hélder', city: 'Cabo de Santo Agostinho', icon: '🏥', lat: -8.2736, lon: -35.0252, hub: false, query: 'Dom Helder' },
+        { name: 'Praia de Gaibu', city: 'Cabo de Santo Agostinho', icon: '🏖️', lat: -8.3270, lon: -34.9565, hub: false, query: 'Gaibu' },
+        // Camaragibe
+        { name: 'TI Camaragibe', city: 'Camaragibe', icon: '🚉', lat: -8.0235, lon: -34.9788, hub: true, query: 'TI Camaragibe' },
+        { name: 'Camará Shopping', city: 'Camaragibe', icon: '🏬', lat: -8.0218, lon: -34.9822, hub: true, query: 'Camará Shopping' },
+        // São Lourenço da Mata
+        { name: 'Arena Pernambuco', city: 'São Lourenço da Mata', icon: '⚽', lat: -8.0406, lon: -35.0081, hub: true, query: 'Arena de Pernambuco' },
+        // Abreu e Lima
+        { name: 'TI Abreu e Lima', city: 'Abreu e Lima', icon: '🚉', lat: -7.9114, lon: -34.9025, hub: true, query: 'Abreu e Lima' },
+        { name: 'Caetés I', city: 'Abreu e Lima', icon: '🏘️', lat: -7.9085, lon: -34.9225, hub: false, query: 'Caetés' },
+        // Igarassu
+        { name: 'TI Igarassu', city: 'Igarassu', icon: '🚉', lat: -7.8342, lon: -34.9068, hub: true, query: 'TI Igarassu' },
+        { name: 'Shopping Igarassu', city: 'Igarassu', icon: '🏬', lat: -7.8482, lon: -34.9112, hub: false, query: 'Cruz de Rebouças' },
+        // Ipojuca
+        { name: 'Porto de Galinhas', city: 'Ipojuca', icon: '🏖️', lat: -8.4014, lon: -35.0603, hub: true, query: 'Porto de Galinhas' },
+        { name: 'Complexo de Suape', city: 'Ipojuca', icon: '⚓', lat: -8.3851, lon: -35.0424, hub: true, query: 'Suape' },
+        { name: 'Ipojuca Centro', city: 'Ipojuca', icon: '📍', lat: -8.3994, lon: -35.0568, hub: false, query: 'Ipojuca' },
+        // Moreno
+        { name: 'Centro de Moreno', city: 'Moreno', icon: '📍', lat: -8.1185, lon: -35.0915, hub: true, query: 'Moreno' },
+        // Itamaracá
+        { name: 'Forte Orange', city: 'Itamaracá', icon: '🏖️', lat: -7.8075, lon: -34.8418, hub: true, query: 'Itamaracá' },
+        // Itapissuma
+        { name: 'Ponte de Itapissuma', city: 'Itapissuma', icon: '🌉', lat: -7.7755, lon: -34.8925, hub: true, query: 'Itapissuma' },
+        // Araçoiaba
+        { name: 'Centro de Araçoiaba', city: 'Araçoiaba', icon: '📍', lat: -7.7912, lon: -35.0912, hub: true, query: 'Araçoiaba' }
       ];
+    },
+
+    getActiveRmrCity() {
+      const rt = window.RealTransit;
+      if (rt && typeof rt.getActiveCityContext === 'function') {
+        if (rt.userLocation && Number.isFinite(Number(rt.userLocation.lat))) {
+          return rt.getActiveCityContext(rt.userLocation.lat, rt.userLocation.lon).city || 'Recife';
+        }
+        if (this.map && typeof this.map.getCenter === 'function') {
+          const c = this.map.getCenter();
+          if (c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) {
+            return rt.getActiveCityContext(c.lat, c.lng).city || 'Recife';
+          }
+        }
+      }
+      return 'Recife';
+    },
+
+    getCityLandmarks(city) {
+      const cNorm = norm(city || 'Recife');
+      return this.getRmrLandmarks().filter((lm) => norm(lm.city) === cNorm);
+    },
+
+    updateCityAdaptedPrompts() {
+      const city = this.getActiveRmrCity();
+      const statusEl = document.getElementById('galo-live-status');
+      if (statusEl && (!statusEl.textContent || statusEl.textContent.includes('Pronto para ajudar'))) {
+        statusEl.textContent = `Pronto para ajudar em ${city} · RMR`;
+      }
+      const promptsEl = document.getElementById('galo-quick-prompts');
+      if (!promptsEl) return;
+      const cityRefs = this.getCityLandmarks(city);
+      const topRef = cityRefs[0] ? cityRefs[0].name : 'Boa Viagem';
+      const secondRef = cityRefs[1] ? cityRefs[1].name : 'TI Pelópidas';
+      const firstLine = (window.RealTransit && window.RealTransit.userAdaptState && window.RealTransit.userAdaptState.lineCode) || '199';
+      promptsEl.innerHTML =
+        `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Inicia a navegação na linha ${esc(firstLine)}')">▶ Iniciar linha ${esc(firstLine)}</button>` +
+        `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Qual a melhor rota até ${esc(topRef)}?')">Rota até ${esc(topRef)}</button>` +
+        `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Quais linhas passam perto de ${esc(secondRef)}?')">Linhas em ${esc(city)}</button>` +
+        `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Abre o mapa da RMR')">Abrir Mapa da RMR</button>`;
     },
 
     getStopIcon(name) {
@@ -741,10 +821,11 @@
       if (!this.mapLandmarksLayer || typeof L === 'undefined') return;
       this.mapLandmarksLayer.clearLayers();
       const zoom = this.map ? this.map.getZoom() : 12;
+      const activeCityNorm = norm(this.getActiveRmrCity());
       const landmarks = this.getRmrLandmarks();
       const visible = (this.mapFilter === 'referencias' || zoom >= 13)
         ? landmarks
-        : landmarks.filter((lm) => lm.hub);
+        : landmarks.filter((lm) => lm.hub || norm(lm.city) === activeCityNorm);
       visible.forEach((lm) => {
         const icon = L.divIcon({
           className: '',
@@ -755,13 +836,14 @@
         const marker = L.marker([lm.lat, lm.lon], { icon }).addTo(this.mapLandmarksLayer);
         marker.bindPopup(
           `<strong>${lm.icon} ${esc(lm.name)}</strong><br/>` +
+          `<span style="font-size:0.78rem;color:#475569;">${esc(lm.city || 'RMR')}</span><br/>` +
           `<button type="button" onclick="RmrApp.routeToLandmark('${esc(lm.query)}')" style="margin-top:6px;background:#0A3D91;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer;">Ir para cá</button>`
         );
         marker.on('click', () => {
           const near = window.RealTransit && typeof window.RealTransit.getLinesNearPoint === 'function'
             ? window.RealTransit.getLinesNearPoint(lm.lat, lm.lon, 0.9).slice(0, 6).map((x) => x.code)
             : [];
-          this.showStopInMapCard(`${lm.icon} ${lm.name}`, near, 'Ponto de referência na RMR', lm.lat, lm.lon);
+          this.showStopInMapCard(`${lm.icon} ${lm.name}`, near, `Ponto de referência · ${lm.city || 'RMR'}`, lm.lat, lm.lon);
         });
       });
     },
@@ -1164,6 +1246,7 @@
     },
 
     openJarvis() {
+      this.updateCityAdaptedPrompts();
       const ov = document.getElementById('galo-jarvis-overlay');
       if (ov) ov.classList.add('open');
       const input = document.getElementById('galo-input');

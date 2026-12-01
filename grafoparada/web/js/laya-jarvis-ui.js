@@ -206,8 +206,18 @@
       const controller = typeof AbortController === "function" ? new AbortController() : null;
       const timerId = controller ? setTimeout(function() { controller.abort(); }, 3500) : null;
       try {
+        const activeCity = (global.RmrApp && typeof global.RmrApp.getActiveRmrCity === "function")
+          ? global.RmrApp.getActiveRmrCity()
+          : ((global.RealTransit && typeof global.RealTransit.getActiveCityContext === "function")
+            ? global.RealTransit.getActiveCityContext().city
+            : "Recife");
+        const localLandmarks = (global.RmrApp && typeof global.RmrApp.getCityLandmarks === "function")
+          ? global.RmrApp.getCityLandmarks(activeCity).slice(0, 5).map(function(l) { return l.name; })
+          : [];
         const groundedContext = {
           app_mode: (document.body && document.body.dataset.appMode) || "passenger",
+          active_city: activeCity,
+          local_landmarks: localLandmarks,
           active_route_code: activeCode,
           active_stop_name: activeStopName,
           active_eta_min: activeEta,

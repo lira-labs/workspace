@@ -1038,6 +1038,24 @@ def run_continuous_training() -> dict[str, Any]:
         except Exception:
             pass
 
+    informal_aliases_count = 0
+    informal_cities_covered = 0
+    informal_aliases_path = WEB_DATA_DIR / "rmr_informal_aliases.json"
+    if informal_aliases_path.exists():
+        try:
+            with informal_aliases_path.open("r", encoding="utf-8") as f:
+                ia_data = json.load(f)
+            ia_list = ia_data.get("aliases") if isinstance(ia_data, dict) else []
+            if isinstance(ia_list, list):
+                informal_aliases_count = len(ia_list)
+                informal_cities_covered = len({
+                    str(item.get("city")).strip()
+                    for item in ia_list
+                    if isinstance(item, dict) and item.get("city")
+                })
+        except Exception:
+            pass
+
     laya_triage_report = triage_laya_learning_gaps(
         db_data.get("laya_learning_gaps"),
         knowledge=kdata,
@@ -1088,6 +1106,8 @@ def run_continuous_training() -> dict[str, Any]:
         "temporal_split": "strict_70_30_purged",
         "graph_nodes": len(hubs),
         "rmr_places_indexed": mesh_report["rmr_places_total"],
+        "informal_aliases_indexed": informal_aliases_count,
+        "informal_cities_covered": informal_cities_covered,
         "ti_hubs_indexed": ti_hubs_indexed,
         "gtfs_schedule_prior_enabled": gtfs_prior_enabled,
         "trava_hibrida_triggers": metrics["trava_hibrida_triggers"],

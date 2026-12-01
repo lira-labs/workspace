@@ -1914,9 +1914,94 @@
     // =========================================================================
     // FASE 2 (v3): HELPERS DETERMINÍSTICOS RMR + HORÁRIOS GTFS + TELEMETRIA
     // =========================================================================
-    searchRmrPlaces(query, limit = 8) {
-      const qNorm = this.normalizeText(query);
+    normalizeInformalPlaceQuery(rawQuery) {
+      let q = this.normalizeText(rawQuery);
+      if (!q) return '';
+      // Remove preposições coloquiais de localização ("na frente do...", "perto da...", "no...")
+      q = q
+        .replace(/^(?:na\s+frente\s+(?:do|da|dos|das|de)|em\s+frente\s+(?:ao|a|do|da|de)|perto\s+(?:do|da|dos|das|de)|proximo\s+(?:ao|a|do|da|de)|prox\s+(?:do|da|de)|ao\s+lado\s+(?:do|da|de)|atras\s+(?:do|da|de)|descendo\s+(?:no|na|em)|indo\s+(?:pro|pra|para)\s+(?:o|a)?|pro\s+|pra\s+|para\s+(?:o|a)?|no\s+|na\s+|em\s+)\s*/i, '')
+        .trim();
+      const abbr = {
+        'hr': 'hospital da restauracao',
+        'hc': 'hospital das clinicas',
+        'ti jb': 'ti joana bezerra',
+        'tip': 'ti tip',
+        'cdu': 'ufpe cdu',
+        'girador de prazeres': 'ti prazeres',
+        'mercadao de cavaleiro': 'cavaleiro',
+        'feira de cavaleiro': 'cavaleiro',
+        'north way': 'paulista north way',
+        'norte way': 'paulista north way',
+        'camara shopping': 'camaragibe',
+        'shopping camara': 'camaragibe',
+        'costa dourada': 'cabo',
+        'antigo hiper': 'varzea',
+        'curva do s': 'ibura',
+        'forte orange': 'itamaraca',
+        'ponte de itapissuma': 'itapissuma',
+        'dom helder': 'cabo'
+      };
+      return abbr[q] || q;
+    },
+
+    getActiveCityContext(lat, lon) {
+      let nLat = Number(lat);
+      let nLon = Number(lon);
+      if (!Number.isFinite(nLat) || !Number.isFinite(nLon)) {
+        const loc = this.userLocation || this.userAdaptState;
+        if (loc && Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lon))) {
+          nLat = Number(loc.lat);
+          nLon = Number(loc.lon);
+        }
+      }
+      if (!Number.isFinite(nLat) || !Number.isFinite(nLon)) {
+        return { city: 'Recife', source: 'default' };
+      }
+
+      const places = (this.schedulesData && Array.isArray(this.schedulesData.rmr_places))
+        ? this.schedulesData.rmr_places
+        : [];
+      let bestCity = null;
+      let bestDist = Infinity;
+
+      for (let i = 0; i < places.length; i++) {
+        const p = places[i];
+        if (!p || !p.city || !Number.isFinite(Number(p.lat)) || !Number.isFinite(Number(p.lon))) continue;
+        const d = this.haversineKm(nLat, nLon, Number(p.lat), Number(p.lon));
+        if (d < bestDist) {
+          bestDist = d;
+          bestCity = p.city;
+        }
+      }
+
+      if (!bestCity) {
+        const corridors = this.getSemanticCorridors();
+        for (let i = 0; i < corridors.length; i++) {
+          const c = corridors[i];
+          if (!c || !c.city || !Number.isFinite(c.lat) || !Number.isFinite(c.lon)) continue;
+          const d = this.haversineKm(nLat, nLon, c.lat, c.lon);
+          if (d < bestDist) {
+            bestDist = d;
+            bestCity = c.city;
+          }
+        }
+      }
+
+      return {
+        city: bestCity || 'Recife',
+        distanceKm: Number.isFinite(bestDist) ? Number(bestDist.toFixed(2)) : null,
+        source: 'coords'
+      };
+    },
+
+    searchRmrPlaces(query, limit = 8, opts = {}) {
+      const rawNorm = this.normalizeText(query);
+      const qNorm = this.normalizeInformalPlaceQuery(query) || rawNorm;
       if (!qNorm) return [];
+      const activeCity = opts && opts.activeCity
+        ? String(opts.activeCity)
+        : (this.userLocation ? this.getActiveCityContext().city : null);
+      const activeCityNorm = activeCity ? this.normalizeText(activeCity) : '';
       const maxResults = Math.max(1, Number(limit) || 8);
       const stopWords = new Set(['de', 'da', 'do', 'dos', 'das']);
       const rawTokens = qNorm.split(/[\s-]+/).filter(Boolean);
@@ -1965,7 +2050,8 @@
 
         const lines = Array.isArray(p.lines) ? p.lines.slice() : [];
         const stopCount = Number(p.stop_count) || 0;
-        const score = baseScore + typeBonus(p.type) + Math.min(50, stopCount / 50);
+        const cityBoost = (activeCityNorm && cityNorm === activeCityNorm) ? 35 : 0;
+        const score = baseScore + typeBonus(p.type) + Math.min(50, stopCount / 50) + cityBoost;
         const rawNeighborhood = String(p.neighborhood || '').trim();
         const cleanNeighborhood = rawNeighborhood
           .replace(/^(?:de|do|da|dos|das)\s+/i, '')
@@ -2001,12 +2087,14 @@
         const baseScore = scoreText(fields);
         if (baseScore <= 0) continue;
         const cLines = Array.from(new Set([c.defaultLine].concat(c.alsoServedBy || []).filter(Boolean)));
+        const cCityNorm = c.city ? this.normalizeText(c.city) : '';
+        const cityBoost = (activeCityNorm && cCityNorm === activeCityNorm) ? 35 : 0;
         candidates.push({
-          _score: baseScore + 45,
+          _score: baseScore + 45 + cityBoost,
           label: this._formatDisplayName(c.label),
-          sublabel: this._formatDisplayName(`${c.hub || 'RMR'} · ${cLines.length} linhas`),
+          sublabel: this._formatDisplayName(`${c.city ? c.city + ' · ' : ''}${c.hub || 'RMR'} · ${cLines.length} linhas`),
           type: 'pole',
-          city: null,
+          city: c.city || null,
           neighborhood: this._formatDisplayName(c.label),
           lat: Number(c.lat),
           lon: Number(c.lon),
@@ -3142,64 +3230,67 @@
       return ctx;
     },
 
-    // Catálogo georreferenciado amplo da RMR (bairros, praias, shoppings, universidades, hospitais e terminais)
+    // Catálogo georreferenciado amplo das 14 cidades da RMR (bairros, praias, shoppings, universidades, hospitais, terminais e apelidos informais)
     getSemanticCorridors() {
       return [
-        { key: 'recife antigo', keys: ['recife antigo', 'bairro do recife', 'marco zero', 'porto digital', 'pcr', 'alfredo lisboa', 'rio branco', 'forte do brum'], label: 'Recife Antigo / Marco Zero', defaultLine: '1967', alsoServedBy: ['1971', '1100', '1983', '117'], hub: 'Cais de Santa Rita / PCR', stopName: 'Av. Alfredo Lisboa / Marco Zero (Recife Antigo)', lat: -8.0631, lon: -34.8711, waitMin: 5, seatsFree: 16 },
-        { key: 'cais de santa rita', keys: ['cais de santa rita', 'cais santa rita', 'santa rita', 'dantas barreto', 'centro do recife', 'santo antonio', 'sao jose', 'recife centro'], label: 'Cais de Santa Rita (Centro do Recife)', defaultLine: '191', alsoServedBy: ['185', '195', '1971', '1983', '050'], hub: 'Cais de Santa Rita', stopName: 'Terminal Cais de Santa Rita (Centro)', lat: -8.0680, lon: -34.8765, waitMin: 4, seatsFree: 18 },
-        { key: 'olinda', keys: ['olinda', 'carmo', 'varadouro', 'sitio historico', 'praca do carmo', 'alto da se', 'amparo'], label: 'Olinda (Carmo / Sítio Histórico)', defaultLine: '1971', alsoServedBy: ['1967', '1983', '1992', '1973', '1100'], hub: 'Praça do Carmo / TI PE-15', stopName: 'Praça do Carmo / Sítio Histórico de Olinda', lat: -8.0125, lon: -34.8520, waitMin: 5, seatsFree: 14 },
-        { key: 'bairro novo', keys: ['bairro novo', 'casa caiada', 'jardim atlantico', 'beira mar olinda', 'getulio vargas', 'patteo olinda', 'shopping patteo'], label: 'Olinda (Bairro Novo / Casa Caiada)', defaultLine: '1973', alsoServedBy: ['1992', '1994', '1974', '1982'], hub: 'TI Rio Doce / TI PE-15', stopName: 'Av. Getúlio Vargas (Bairro Novo / Casa Caiada)', lat: -7.9940, lon: -34.8420, waitMin: 4, seatsFree: 15 },
-        { key: 'janga', keys: ['janga', 'pau amarelo', 'maria farinha', 'nossa senhora da conceicao'], label: 'Paulista (Janga / Pau Amarelo)', defaultLine: '1992', alsoServedBy: ['1982', '1994', '1983'], hub: 'TI Rio Doce', stopName: 'Av. Cláudio José Gueiros Leite (Janga / Pau Amarelo)', lat: -7.9348, lon: -34.8285, waitMin: 6, seatsFree: 15 },
-        { key: 'rio doce', keys: ['rio doce', 'ti rio doce'], label: 'Olinda / TI Rio Doce', defaultLine: '1983', alsoServedBy: ['030', '1966', '2930', '1987'], hub: 'TI Rio Doce', stopName: 'TI Rio Doce (Olinda)', lat: -7.9598, lon: -34.8415, waitMin: 4, seatsFree: 19 },
-        { key: 'pe-15', keys: ['pe-15', 'pe 15', 'ti pe-15', 'ti pe 15', 'fragoso', 'ouro preto'], label: 'TI PE-15 (Olinda)', defaultLine: '1100', alsoServedBy: ['050', '1966', '1913', '914'], hub: 'TI PE-15', stopName: 'Terminal Integrado PE-15', lat: -7.9912, lon: -34.8576, waitMin: 3, seatsFree: 20 },
-        { key: 'xamba', keys: ['xamba', 'ti xamba', 'peixinhos', 'aguazinha', 'aguas compridas'], label: 'TI Xambá (Olinda)', defaultLine: '812', alsoServedBy: ['861', '881'], hub: 'TI Xambá', stopName: 'Terminal Integrado Xambá', lat: -8.0078, lon: -34.8655, waitMin: 5, seatsFree: 16 },
-        { key: 'paulista', keys: ['paulista', 'pelopidas', 'ti pelopidas', 'shopping north way', 'north way'], label: 'Paulista / TI Pelópidas', defaultLine: '1907', alsoServedBy: ['1967', '1977', '1950'], hub: 'TI Pelópidas Silveira', stopName: 'TI Pelópidas Silveira (Paulista)', lat: -7.9408, lon: -34.8732, waitMin: 5, seatsFree: 17 },
-        { key: 'abreu e lima', keys: ['abreu e lima', 'ti abreu e lima', 'caetes'], label: 'Abreu e Lima', defaultLine: '1967', alsoServedBy: ['1913', '1962'], hub: 'TI Abreu e Lima', stopName: 'TI Abreu e Lima (BR-101 Norte)', lat: -7.9114, lon: -34.9025, waitMin: 6, seatsFree: 15 },
-        { key: 'igarassu', keys: ['igarassu', 'ti igarassu', 'itapissuma', 'itamaraca', 'cruz de reboucas'], label: 'Igarassu / Itamaracá', defaultLine: '1967', alsoServedBy: ['1969', '1904'], hub: 'TI Igarassu', stopName: 'TI Igarassu (Terminal Norte)', lat: -7.8342, lon: -34.9068, waitMin: 7, seatsFree: 16 },
-        { key: 'camela', keys: ['camela', 'pedro serafim', 'rua do comercio', 'pe-051'], label: 'Camela (Ipojuca)', defaultLine: '199', alsoServedBy: [], hub: 'TI Cabo', stopName: 'Praça Pedro Serafim (Terminal de Camela)', lat: -8.514931, lon: -35.123469, waitMin: 3, seatsFree: 28 },
-        { key: 'ipojuca', keys: ['ipojuca', 'trevo de ipojuca', 'upa de ipojuca', 'ruropolis'], label: 'Ipojuca Centro', defaultLine: '198', alsoServedBy: ['199'], hub: 'TI Cabo', stopName: 'Rodovia PE-60 · Trevo Principal de Ipojuca Centro (KM 20)', lat: -8.399372, lon: -35.056842, waitMin: 7, seatsFree: 14 },
-        { key: 'suape', keys: ['suape', 'refinaria', 'rnest', 'estaleiro', 'contermas', 'portuario'], label: 'Complexo de Suape', defaultLine: '178', alsoServedBy: ['199'], hub: 'TI Cabo', stopName: 'Rodovia PE-60 · Trevo de Suape (KM 14)', lat: -8.385067, lon: -35.042433, waitMin: 6, seatsFree: 12 },
-        { key: 'gaibu', keys: ['gaibu', 'enseada dos corais', 'itapuama', 'paiva', 'praia do paiva', 'enseada'], label: 'Cabo (Gaibu / Enseada / Paiva)', defaultLine: '158', alsoServedBy: ['191', '195', '196'], hub: 'TI Cabo', stopName: 'Trevo de Gaibu / Enseada dos Corais', lat: -8.3270, lon: -34.9565, waitMin: 8, seatsFree: 14 },
-        { key: 'porto de galinhas', keys: ['porto de galinhas', 'galinhas', 'maracaipe', 'serrambi', 'nossa senhora do o', 'n sra do o', 'muro alto'], label: 'Porto de Galinhas / N. Sra. do Ó', defaultLine: '191', alsoServedBy: ['195', '196'], hub: 'TI Cabo', stopName: 'Porto de Galinhas / Rodovia PE-038', lat: -8.401408, lon: -35.060308, waitMin: 9, seatsFree: 10 },
-        { key: 'cabo', keys: ['ti cabo', 'cabo de santo agostinho', 'cabo', 'costa dourada', 'shopping costa dourada'], label: 'TI Cabo / Centro do Cabo', defaultLine: '185', alsoServedBy: ['199', '198', '178', '139', '196'], hub: 'TI Cabo', stopName: 'TI Cabo (Terminal Integrado do Cabo)', lat: -8.285065, lon: -35.032398, waitMin: 4, seatsFree: 18 },
-        { key: 'pontezinha', keys: ['pontezinha', 'ponte dos carvalhos', 'ti prazeres', 'prazeres'], label: 'Jaboatão (Prazeres / Pontezinha)', defaultLine: '185', alsoServedBy: ['139', '140', '160'], hub: 'TI Cajueiro Seco', stopName: 'Av. Barreto de Menezes / TI Prazeres', lat: -8.1656, lon: -34.9371, waitMin: 5, seatsFree: 16 },
-        { key: 'piedade', keys: ['piedade', 'candeias', 'barra de jangada', 'shopping guararapes', 'guararapes'], label: 'Jaboatão Praias (Piedade / Candeias)', defaultLine: '071', alsoServedBy: ['020', '064', '030', '061'], hub: 'TI Cajueiro Seco', stopName: 'Av. Bernardo Vieira de Melo (Piedade / Candeias)', lat: -8.1725, lon: -34.9185, waitMin: 5, seatsFree: 14 },
-        { key: 'cajueiro seco', keys: ['cajueiro seco', 'ti cajueiro'], label: 'TI Cajueiro Seco / Jaboatão Sul', defaultLine: '139', alsoServedBy: ['181', '030', '064'], hub: 'TI Cajueiro Seco', stopName: 'TI Cajueiro Seco', lat: -8.167989, lon: -34.934534, waitMin: 4, seatsFree: 17 },
-        { key: 'boa viagem', keys: ['boa viagem', 'domingos ferreira', 'conselheiro aguiar', 'shopping recife', 'padaria boa viagem', 'segundo jardim'], label: 'Boa Viagem / Shopping Recife', defaultLine: '050', alsoServedBy: ['2040', '080', '440', '032', '026'], hub: 'TI Tancredo Neves', stopName: 'Av. Domingos Ferreira / Shopping Recife (Boa Viagem)', lat: -8.1202, lon: -34.9012, waitMin: 5, seatsFree: 12 },
-        { key: 'pina', keys: ['pina', 'brasilia teimosa', 'rio mar', 'riomar', 'shopping riomar', 'cabanga'], label: 'Pina / Shopping RioMar', defaultLine: '011', alsoServedBy: ['026', '032', '044', '080'], hub: 'TI Joana Bezerra', stopName: 'Via Mangue / Shopping RioMar (Pina)', lat: -8.0861, lon: -34.8942, waitMin: 4, seatsFree: 15 },
-        { key: 'tancredo neves', keys: ['tancredo neves', 'ti tancredo', 'aeroporto', 'ti aeroporto', 'imbiribeira', 'largo da paz'], label: 'TI Tancredo Neves / Aeroporto', defaultLine: '2060', alsoServedBy: ['060', '140', '185', '115'], hub: 'TI Tancredo Neves', stopName: 'TI Tancredo Neves / Aeroporto', lat: -8.122014, lon: -34.912465, waitMin: 5, seatsFree: 13 },
-        { key: 'ibura', keys: ['ibura', 'ur-11', 'ur 11', 'ur-01', 'jordao', 'cohab'], label: 'Ibura / Jordão', defaultLine: '102', alsoServedBy: ['103', '110', '120', '2060'], hub: 'TI Tancredo Neves', stopName: 'Ibura / Av. Dois Rios', lat: -8.1165, lon: -34.9482, waitMin: 6, seatsFree: 14 },
-        { key: 'ufrpe', keys: ['ufrpe', 'rural', 'dois irmaos', 'horto', 'parque dois irmaos'], label: 'UFRPE · Campus Dois Irmãos', defaultLine: '522', alsoServedBy: ['2930', '524', '532'], hub: 'TI Macaxeira', stopName: 'Terminal de Dois Irmãos (UFRPE)', lat: -8.016390, lon: -34.949720, waitMin: 4, seatsFree: 14 },
-        { key: 'ufpe', keys: ['ufpe', 'cdu', 'cidade universitaria', 'ti cdu', 'hospital das clinicas'], label: 'UFPE · Cidade Universitária (CDU)', defaultLine: '2040', alsoServedBy: ['2431', '2441', '440', '202'], hub: 'TI CDU', stopName: 'Terminal Integrado CDU (UFPE)', lat: -8.0518, lon: -34.9502, waitMin: 5, seatsFree: 11 },
-        { key: 'ifpe recife', keys: ['ifpe recife', 'ifpe', 'instituto federal'], label: 'IFPE Recife (Cidade Universitária)', defaultLine: '2040', alsoServedBy: ['202', '440', '2431', '2441'], hub: 'TI CDU', stopName: 'IFPE Recife / Av. Prof. Luís Freire', lat: -8.0596, lon: -34.9511, waitMin: 5, seatsFree: 13 },
-        { key: 'arena de pernambuco', keys: ['arena de pernambuco', 'arena pernambuco', 'cosme e damiao', 'ti cosme e damiao'], label: 'Arena de Pernambuco (São Lourenço)', defaultLine: '2490', alsoServedBy: ['2420', '2450', '2441'], hub: 'TI Camaragibe', stopName: 'Arena de Pernambuco / TI Cosme e Damião', lat: -8.0406, lon: -35.0081, waitMin: 6, seatsFree: 16 },
-        { key: 'estacao werneck', keys: ['estacao werneck', 'werneck', 'ti werneck'], label: 'Estação Werneck (Metrô)', defaultLine: '202', alsoServedBy: ['101', '291', '331'], hub: 'TI Barro', stopName: 'Estação Werneck (Av. José Rufino)', lat: -8.0819, lon: -34.9389, waitMin: 5, seatsFree: 15 },
-        { key: 'estacao recife', keys: ['estacao recife', 'estacao central'], label: 'Estação Central do Recife', defaultLine: '191', alsoServedBy: ['185', '195', '050', '1971'], hub: 'Cais de Santa Rita', stopName: 'Estação Recife / Rua Floriano Peixoto', lat: -8.0683, lon: -34.8842, waitMin: 4, seatsFree: 17 },
-        { key: 'hospital getulio vargas', keys: ['hospital getulio vargas', 'hgv'], label: 'Hospital Getúlio Vargas (Cordeiro)', defaultLine: '321', alsoServedBy: ['411', '440', '2040'], hub: 'TI Getúlio Vargas', stopName: 'Av. General San Martin / Hospital Getúlio Vargas', lat: -8.0558, lon: -34.9225, waitMin: 5, seatsFree: 15 },
-        { key: 'varzea', keys: ['varzea', 'caxanga', 'engenho do meio', 'iputinga', 'torroes', 'cdu'], label: 'Várzea / Caxangá', defaultLine: '202', alsoServedBy: ['440', '2040', '2431'], hub: 'TI Caxangá', stopName: 'Av. Caxangá / Praça da Várzea', lat: -8.0468, lon: -34.9595, waitMin: 5, seatsFree: 14 },
-        { key: 'derby', keys: ['derby', 'rui barbosa', 'agamenon', 'principe', 'boa vista', 'conde da boa vista', 'hospicio', 'restauracao', 'hospital da restauracao', 'soledade', 'unicap'], label: 'Derby / Boa Vista / Conde da Boa Vista', defaultLine: '522', alsoServedBy: ['011', '050', '440', '1973', '1987'], hub: 'Praça do Derby', stopName: 'Praça do Derby / Av. Conde da Boa Vista', lat: -8.0558, lon: -34.8950, waitMin: 4, seatsFree: 16 },
-        { key: 'espinheiro', keys: ['espinheiro', 'gracas', 'aflitos', 'encruzilhada', 'jaqueira', 'rosa e silva', 'parnamirim'], label: 'Graças / Espinheiro / Encruzilhada', defaultLine: '522', alsoServedBy: ['516', '640', '2920', '710'], hub: 'Praça do Derby', stopName: 'Av. Rosa e Silva / Espinheiro', lat: -8.0412, lon: -34.8965, waitMin: 4, seatsFree: 15 },
-        { key: 'casa amarela', keys: ['casa amarela', 'casa forte', 'apipucos', 'monteiro', 'shopping plaza', 'plaza'], label: 'Casa Amarela / Casa Forte', defaultLine: '516', alsoServedBy: ['520', '522', '532', '640'], hub: 'TI Macaxeira', stopName: 'Estrada do Arraial / Casa Amarela', lat: -8.0255, lon: -34.9188, waitMin: 5, seatsFree: 15 },
-        { key: 'macaxeira', keys: ['macaxeira', 'ti macaxeira', 'nova descoberta', 'vasco da gama'], label: 'TI Macaxeira', defaultLine: '2060', alsoServedBy: ['202', '522', '516', '330'], hub: 'TI Macaxeira', stopName: 'TI Macaxeira', lat: -8.0061, lon: -34.9298, waitMin: 4, seatsFree: 16 },
-        { key: 'joana bezerra', keys: ['joana bezerra', 'ti joana', 'coelhos', 'imip', 'ilha do leite'], label: 'TI Joana Bezerra / IMIP', defaultLine: '080', alsoServedBy: ['101', '104', '1981', '2043'], hub: 'TI Joana Bezerra', stopName: 'Terminal Integrado Joana Bezerra', lat: -8.0689, lon: -34.8958, waitMin: 3, seatsFree: 20 },
-        { key: 'afogados', keys: ['afogados', 'ti afogados', 'madalena', 'torre', 'real da torre', 'shopping tacaruna', 'tacaruna'], label: 'Afogados / Madalena / Tacaruna', defaultLine: '050', alsoServedBy: ['2040', '914', '330'], hub: 'TI Afogados', stopName: 'Largo de Afogados / TI Afogados', lat: -8.0785, lon: -34.9065, waitMin: 4, seatsFree: 16 },
-        { key: 'barro', keys: ['barro', 'ti barro', 'tejipio', 'sancho', 'ti recife'], label: 'TI Barro / TI Recife', defaultLine: '202', alsoServedBy: ['101', '914', '291'], hub: 'TI Barro', stopName: 'TI Barro', lat: -8.0882, lon: -34.9459, waitMin: 5, seatsFree: 15 },
-        { key: 'jaboatao', keys: ['jaboatao', 'jaboatao centro', 'ti jaboatao', 'cavaleiro', 'ti cavaleiro', 'moreno', 'sucupira', 'socorro'], label: 'Jaboatão Centro / Cavaleiro / Socorro', defaultLine: '200', alsoServedBy: ['219', '272', '242'], hub: 'TI Jaboatão', stopName: 'TI Jaboatão Centro', lat: -8.1128, lon: -35.0148, waitMin: 5, seatsFree: 16 },
-        { key: 'camaragibe', keys: ['camaragibe', 'ti camaragibe', 'sao lourenco', 'timbi', 'aldeia'], label: 'Camaragibe / São Lourenço', defaultLine: '2490', alsoServedBy: ['2420', '2450', '2441'], hub: 'TI Camaragibe', stopName: 'TI Camaragibe', lat: -8.0235, lon: -34.9788, waitMin: 4, seatsFree: 18 },
-        { key: 'torroes', keys: ['torroes', 'cordeiro', 'san martin', 'bongi', 'mustardinha', 'mangueira'], label: 'Torrões / Cordeiro / San Martin', defaultLine: '321', alsoServedBy: ['312', '331', '440'], hub: 'TI Getúlio Vargas', stopName: 'Av. Abdias de Carvalho / Torrões', lat: -8.0628, lon: -34.9332, waitMin: 5, seatsFree: 15 },
-        { key: 'torre', keys: ['torre', 'madalena', 'prado', 'zumbi', 'carrefour torre', 'benfica', 'beira rio'], label: 'Torre / Madalena / Zumbi', defaultLine: '411', alsoServedBy: ['2040', '412', '414', '440'], hub: 'Praça do Derby', stopName: 'Rua Real da Torre / Mercado da Madalena', lat: -8.0492, lon: -34.9102, waitMin: 4, seatsFree: 14 },
-        { key: 'curado', keys: ['curado', 'curado i', 'curado ii', 'curado iv', 'toto', 'coqueiral', 'sancho', 'ti tip'], label: 'Curado / Totó / TI TIP', defaultLine: '302', alsoServedBy: ['303', '351', '361'], hub: 'TI TIP', stopName: 'Av. Liberdade / Curado', lat: -8.0752, lon: -34.9852, waitMin: 6, seatsFree: 15 },
-        { key: 'ipsep', keys: ['ipsep', 'areias', 'jardim sao paulo', 'estancia', 'jiquia', 'teji pio', 'tejipio'], label: 'Ipsep / Areias / Jardim São Paulo', defaultLine: '115', alsoServedBy: ['121', '122', '2060'], hub: 'TI Barro', stopName: 'Av. Recife / Ipsep', lat: -8.1055, lon: -34.9295, waitMin: 5, seatsFree: 16 },
-        { key: 'agua fria', keys: ['agua fria', 'arruda', 'beberibe', 'fundao', 'campo grande', 'encruzilhada', 'alto santa terezinha', 'dois unidos'], label: 'Água Fria / Arruda / Beberibe', defaultLine: '710', alsoServedBy: ['711', '712', '741', '760'], hub: 'TI Xambá', stopName: 'Av. Beberibe / Largo de Água Fria', lat: -8.0185, lon: -34.8925, waitMin: 5, seatsFree: 15 },
-        { key: 'santo amaro', keys: ['santo amaro', 'tacaruna', 'hospital oswaldo cruz', 'huoc', 'procape', 'joao de barros', 'escola tecnica'], label: 'Santo Amaro / HUOC / Tacaruna', defaultLine: '050', alsoServedBy: ['1973', '1983', '612', '710'], hub: 'Praça do Derby', stopName: 'Av. Cruz Cabugá / HUOC Santo Amaro', lat: -8.0462, lon: -34.8812, waitMin: 4, seatsFree: 15 },
-        { key: 'tamarineira', keys: ['tamarineira', 'parnamirim', 'jaqueira', 'santana', 'hospital agamenon', 'estrada do encanamento'], label: 'Tamarineira / Jaqueira / Parnamirim', defaultLine: '522', alsoServedBy: ['516', '532', '640'], hub: 'TI Macaxeira', stopName: 'Estrada do Arraial / Tamarineira', lat: -8.0285, lon: -34.9062, waitMin: 4, seatsFree: 16 },
-        { key: 'guabiraba', keys: ['guabiraba', 'passarinho', 'brejo da guabiraba', 'alto do pascoal', 'morro da conceicao', 'alto jose do pinho'], label: 'Zona Norte Alta (Brejo / Passarinho)', defaultLine: '622', alsoServedBy: ['642', '645', '611'], hub: 'TI Macaxeira', stopName: 'Av. Norte / Morro da Conceição', lat: -8.0112, lon: -34.9185, waitMin: 6, seatsFree: 14 },
-        { key: 'maranguape ii', keys: ['maranguape ii', 'maranguape 2'], label: 'Maranguape II (Paulista)', defaultLine: '1953', alsoServedBy: ['1928', '1922', '1950', '1955', '1978'], hub: 'TI Pelópidas Silveira', stopName: 'Maranguape II (Terminal Linha 1953)', lat: -7.927331, lon: -34.849903, waitMin: 5, seatsFree: 16 },
-        { key: 'maranguape', keys: ['maranguape', 'maranguape i', 'maranguape 1', 'engenho maranguape', 'nobre', 'paratibe', 'arthur lundgren', 'mirueira'], label: 'Paulista (Maranguape I / Arthur Lundgren)', defaultLine: '1922', alsoServedBy: ['1953', '1950', '1952', '1955'], hub: 'TI Pelópidas Silveira', stopName: 'Maranguape I / Av. Brasil', lat: -7.9432, lon: -34.8645, waitMin: 5, seatsFree: 16 },
-        { key: 'caetes', keys: ['caetes', 'caetes i', 'caetes ii', 'caetes iii'], label: 'Caetés I / II / III (Abreu e Lima)', defaultLine: '1918', alsoServedBy: ['1913', '1967'], hub: 'TI Abreu e Lima', stopName: 'Terminal Caetés I', lat: -7.9085, lon: -34.9225, waitMin: 6, seatsFree: 15 },
-        { key: 'muribeca', keys: ['muribeca', 'vila rica', 'engenhoca', 'guararapes', 'porta larga'], label: 'Muribeca / Guararapes', defaultLine: '162', alsoServedBy: ['163', '165', '185'], hub: 'TI Cajueiro Seco', stopName: 'Integração Muribeca / Av. Barreto de Menezes', lat: -8.1742, lon: -34.9562, waitMin: 6, seatsFree: 15 },
-        { key: 'moreno', keys: ['moreno', 'bonanca', 'engenho novo'], label: 'Moreno / Bonança', defaultLine: '201', alsoServedBy: ['200', '290'], hub: 'TI Jaboatão', stopName: 'Centro de Moreno (BR-232)', lat: -8.1185, lon: -35.0915, waitMin: 9, seatsFree: 16 },
-        { key: 'ilhas', keys: ['ilhas', 'ilha do retiro', 'sport', 'estadio do sport', 'santa cruz', 'arruda estadio', 'aflitos estadio'], label: 'Ilha do Retiro / Zona Esportiva', defaultLine: '411', alsoServedBy: ['440', '2040', '050'], hub: 'TI Joana Bezerra', stopName: 'Av. Abdias de Carvalho / Ilha do Retiro', lat: -8.0628, lon: -34.9035, waitMin: 5, seatsFree: 14 }
+        { key: 'recife antigo', city: 'Recife', keys: ['recife antigo', 'bairro do recife', 'marco zero', 'porto digital', 'pcr', 'alfredo lisboa', 'rio branco', 'forte do brum'], label: 'Recife Antigo / Marco Zero', defaultLine: '1967', alsoServedBy: ['1971', '1100', '1983', '117'], hub: 'Cais de Santa Rita / PCR', stopName: 'Av. Alfredo Lisboa / Marco Zero (Recife Antigo)', lat: -8.0631, lon: -34.8711, waitMin: 5, seatsFree: 16 },
+        { key: 'cais de santa rita', city: 'Recife', keys: ['cais de santa rita', 'cais santa rita', 'santa rita', 'dantas barreto', 'centro do recife', 'santo antonio', 'sao jose', 'recife centro'], label: 'Cais de Santa Rita (Centro do Recife)', defaultLine: '191', alsoServedBy: ['185', '195', '1971', '1983', '050'], hub: 'Cais de Santa Rita', stopName: 'Terminal Cais de Santa Rita (Centro)', lat: -8.0680, lon: -34.8765, waitMin: 4, seatsFree: 18 },
+        { key: 'olinda', city: 'Olinda', keys: ['olinda', 'carmo', 'varadouro', 'sitio historico', 'praca do carmo', 'alto da se', 'amparo'], label: 'Olinda (Carmo / Sítio Histórico)', defaultLine: '1971', alsoServedBy: ['1967', '1983', '1992', '1973', '1100'], hub: 'Praça do Carmo / TI PE-15', stopName: 'Praça do Carmo / Sítio Histórico de Olinda', lat: -8.0125, lon: -34.8520, waitMin: 5, seatsFree: 14 },
+        { key: 'bairro novo', city: 'Olinda', keys: ['bairro novo', 'casa caiada', 'jardim atlantico', 'beira mar olinda', 'getulio vargas', 'patteo olinda', 'shopping patteo', 'patteo'], label: 'Olinda (Bairro Novo / Casa Caiada / Shopping Patteo)', defaultLine: '1973', alsoServedBy: ['1992', '1994', '1974', '1982'], hub: 'TI Rio Doce / TI PE-15', stopName: 'Av. Getúlio Vargas (Bairro Novo / Casa Caiada / Patteo)', lat: -7.9918, lon: -34.8415, waitMin: 4, seatsFree: 15 },
+        { key: 'janga', city: 'Paulista', keys: ['janga', 'pau amarelo', 'maria farinha', 'nossa senhora da conceicao', 'quatro torres', 'lote 56', 'antigo bompreco do janga', 'bompreco do janga'], label: 'Paulista (Janga / Pau Amarelo)', defaultLine: '1992', alsoServedBy: ['1982', '1994', '1983'], hub: 'TI Rio Doce', stopName: 'Av. Cláudio José Gueiros Leite (Janga / Pau Amarelo)', lat: -7.9348, lon: -34.8285, waitMin: 6, seatsFree: 15 },
+        { key: 'rio doce', city: 'Olinda', keys: ['rio doce', 'ti rio doce', 'entrada de rio doce'], label: 'Olinda / TI Rio Doce', defaultLine: '1983', alsoServedBy: ['030', '1966', '2930', '1987'], hub: 'TI Rio Doce', stopName: 'TI Rio Doce (Olinda)', lat: -7.9598, lon: -34.8415, waitMin: 4, seatsFree: 19 },
+        { key: 'pe-15', city: 'Olinda', keys: ['pe-15', 'pe 15', 'ti pe-15', 'ti pe 15', 'fragoso', 'ouro preto'], label: 'TI PE-15 (Olinda)', defaultLine: '1100', alsoServedBy: ['050', '1966', '1913', '914'], hub: 'TI PE-15', stopName: 'Terminal Integrado PE-15', lat: -7.9912, lon: -34.8576, waitMin: 3, seatsFree: 20 },
+        { key: 'xamba', city: 'Olinda', keys: ['xamba', 'ti xamba', 'peixinhos', 'aguazinha', 'aguas compridas'], label: 'TI Xambá (Olinda)', defaultLine: '812', alsoServedBy: ['861', '881'], hub: 'TI Xambá', stopName: 'Terminal Integrado Xambá', lat: -8.0078, lon: -34.8655, waitMin: 5, seatsFree: 16 },
+        { key: 'paulista', city: 'Paulista', keys: ['paulista', 'pelopidas', 'ti pelopidas', 'shopping north way', 'north way', 'norte way', 'paulista shopping'], label: 'Paulista / TI Pelópidas / North Way', defaultLine: '1907', alsoServedBy: ['1967', '1977', '1950'], hub: 'TI Pelópidas Silveira', stopName: 'TI Pelópidas Silveira / Paulista North Way', lat: -7.9408, lon: -34.8732, waitMin: 5, seatsFree: 17 },
+        { key: 'abreu e lima', city: 'Abreu e Lima', keys: ['abreu e lima', 'ti abreu e lima', 'matinha'], label: 'Abreu e Lima (Centro / TI)', defaultLine: '1967', alsoServedBy: ['1913', '1962'], hub: 'TI Abreu e Lima', stopName: 'TI Abreu e Lima (BR-101 Norte)', lat: -7.9114, lon: -34.9025, waitMin: 6, seatsFree: 15 },
+        { key: 'igarassu', city: 'Igarassu', keys: ['igarassu', 'ti igarassu', 'cruz de reboucas', 'shopping igarassu', 'sitio historico de igarassu'], label: 'Igarassu (TI / Sítio Histórico / Shopping)', defaultLine: '1967', alsoServedBy: ['1969', '1904'], hub: 'TI Igarassu', stopName: 'TI Igarassu / Cruz de Rebouças', lat: -7.8342, lon: -34.9068, waitMin: 7, seatsFree: 16 },
+        { key: 'itamaraca', city: 'Itamaracá', keys: ['itamaraca', 'ilha de itamaraca', 'forte orange', 'jaguaribe', 'pilar itamaraca'], label: 'Ilha de Itamaracá (Forte Orange / Jaguaribe)', defaultLine: '1969', alsoServedBy: ['1967'], hub: 'TI Igarassu', stopName: 'Terminal de Itamaracá / Forte Orange', lat: -7.8075, lon: -34.8418, waitMin: 9, seatsFree: 14 },
+        { key: 'itapissuma', city: 'Itapissuma', keys: ['itapissuma', 'ponte de itapissuma', 'canal de santa cruz'], label: 'Itapissuma (Ponte / Centro)', defaultLine: '1969', alsoServedBy: ['1967'], hub: 'TI Igarassu', stopName: 'Centro de Itapissuma / Ponte', lat: -7.7755, lon: -34.8925, waitMin: 8, seatsFree: 15 },
+        { key: 'aracoiaba', city: 'Araçoiaba', keys: ['aracoiaba', 'centro de aracoiaba'], label: 'Araçoiaba (Centro)', defaultLine: '1904', alsoServedBy: ['1967'], hub: 'TI Igarassu', stopName: 'Centro de Araçoiaba', lat: -7.7912, lon: -35.0912, waitMin: 10, seatsFree: 15 },
+        { key: 'camela', city: 'Ipojuca', keys: ['camela', 'pedro serafim', 'rua do comercio', 'pe-051'], label: 'Camela (Ipojuca)', defaultLine: '199', alsoServedBy: [], hub: 'TI Cabo', stopName: 'Praça Pedro Serafim (Terminal de Camela)', lat: -8.514931, lon: -35.123469, waitMin: 3, seatsFree: 28 },
+        { key: 'ipojuca', city: 'Ipojuca', keys: ['ipojuca', 'trevo de ipojuca', 'upa de ipojuca', 'ruropolis'], label: 'Ipojuca Centro', defaultLine: '198', alsoServedBy: ['199'], hub: 'TI Cabo', stopName: 'Rodovia PE-60 · Trevo Principal de Ipojuca Centro (KM 20)', lat: -8.399372, lon: -35.056842, waitMin: 7, seatsFree: 14 },
+        { key: 'suape', city: 'Ipojuca', keys: ['suape', 'trevo de suape', 'refinaria', 'rnest', 'estaleiro', 'contermas', 'portuario'], label: 'Complexo de Suape (PE-60)', defaultLine: '178', alsoServedBy: ['199'], hub: 'TI Cabo', stopName: 'Rodovia PE-60 · Trevo de Suape (KM 14)', lat: -8.385067, lon: -35.042433, waitMin: 6, seatsFree: 12 },
+        { key: 'gaibu', city: 'Cabo de Santo Agostinho', keys: ['gaibu', 'enseada dos corais', 'itapuama', 'paiva', 'praia do paiva', 'enseada'], label: 'Cabo (Gaibu / Enseada / Paiva)', defaultLine: '158', alsoServedBy: ['191', '195', '196'], hub: 'TI Cabo', stopName: 'Trevo de Gaibu / Enseada dos Corais', lat: -8.3270, lon: -34.9565, waitMin: 8, seatsFree: 14 },
+        { key: 'porto de galinhas', city: 'Ipojuca', keys: ['porto de galinhas', 'galinhas', 'maracaipe', 'serrambi', 'nossa senhora do o', 'n sra do o', 'muro alto'], label: 'Porto de Galinhas / N. Sra. do Ó', defaultLine: '191', alsoServedBy: ['195', '196'], hub: 'TI Cabo', stopName: 'Porto de Galinhas / Rodovia PE-038', lat: -8.401408, lon: -35.060308, waitMin: 9, seatsFree: 10 },
+        { key: 'cabo', city: 'Cabo de Santo Agostinho', keys: ['ti cabo', 'cabo de santo agostinho', 'cabo', 'costa dourada', 'shopping costa dourada', 'dom helder', 'hospital dom helder', 'charneca'], label: 'TI Cabo / Shopping Costa Dourada', defaultLine: '185', alsoServedBy: ['199', '198', '178', '139', '196'], hub: 'TI Cabo', stopName: 'TI Cabo / Shopping Costa Dourada', lat: -8.285065, lon: -35.032398, waitMin: 4, seatsFree: 18 },
+        { key: 'pontezinha', city: 'Jaboatão dos Guararapes', keys: ['pontezinha', 'ponte dos carvalhos', 'ti prazeres', 'prazeres', 'girador de prazeres', 'estrada da batalha'], label: 'Jaboatão (Girador de Prazeres / Pontezinha)', defaultLine: '185', alsoServedBy: ['139', '140', '160'], hub: 'TI Cajueiro Seco', stopName: 'Girador de Prazeres / TI Prazeres', lat: -8.1656, lon: -34.9371, waitMin: 5, seatsFree: 16 },
+        { key: 'piedade', city: 'Jaboatão dos Guararapes', keys: ['piedade', 'candeias', 'barra de jangada', 'shopping guararapes', 'guararapes'], label: 'Jaboatão (Shopping Guararapes / Piedade / Candeias)', defaultLine: '071', alsoServedBy: ['020', '064', '030', '061'], hub: 'TI Cajueiro Seco', stopName: 'Shopping Guararapes / Av. Bernardo Vieira de Melo', lat: -8.1725, lon: -34.9185, waitMin: 5, seatsFree: 14 },
+        { key: 'cajueiro seco', city: 'Jaboatão dos Guararapes', keys: ['cajueiro seco', 'ti cajueiro'], label: 'TI Cajueiro Seco (Jaboatão)', defaultLine: '139', alsoServedBy: ['181', '030', '064'], hub: 'TI Cajueiro Seco', stopName: 'TI Cajueiro Seco', lat: -8.167989, lon: -34.934534, waitMin: 4, seatsFree: 17 },
+        { key: 'boa viagem', city: 'Recife', keys: ['boa viagem', 'domingos ferreira', 'conselheiro aguiar', 'shopping recife', 'padaria boa viagem', 'segundo jardim'], label: 'Boa Viagem / Shopping Recife', defaultLine: '050', alsoServedBy: ['2040', '080', '440', '032', '026'], hub: 'TI Tancredo Neves', stopName: 'Av. Domingos Ferreira / Shopping Recife (Boa Viagem)', lat: -8.1202, lon: -34.9012, waitMin: 5, seatsFree: 12 },
+        { key: 'pina', city: 'Recife', keys: ['pina', 'brasilia teimosa', 'rio mar', 'riomar', 'shopping riomar', 'cabanga'], label: 'Pina / Shopping RioMar', defaultLine: '011', alsoServedBy: ['026', '032', '044', '080'], hub: 'TI Joana Bezerra', stopName: 'Via Mangue / Shopping RioMar (Pina)', lat: -8.0861, lon: -34.8942, waitMin: 4, seatsFree: 15 },
+        { key: 'tancredo neves', city: 'Recife', keys: ['tancredo neves', 'ti tancredo', 'aeroporto', 'ti aeroporto', 'imbiribeira', 'viaduto da tancredo'], label: 'TI Tancredo Neves / Aeroporto', defaultLine: '2060', alsoServedBy: ['060', '140', '185', '115'], hub: 'TI Tancredo Neves', stopName: 'TI Tancredo Neves / Aeroporto', lat: -8.122014, lon: -34.912465, waitMin: 5, seatsFree: 13 },
+        { key: 'ibura', city: 'Recife', keys: ['ibura', 'ur-11', 'ur 11', 'ur-01', 'jordao', 'cohab', 'curva do s', 'upa do ibura'], label: 'Ibura / Curva do S / Jordão', defaultLine: '102', alsoServedBy: ['103', '110', '120', '2060'], hub: 'TI Tancredo Neves', stopName: 'Ibura / Curva do S / Av. Dois Rios', lat: -8.1165, lon: -34.9482, waitMin: 6, seatsFree: 14 },
+        { key: 'ufrpe', city: 'Recife', keys: ['ufrpe', 'rural', 'dois irmaos', 'horto', 'parque dois irmaos'], label: 'UFRPE · Campus Dois Irmãos', defaultLine: '522', alsoServedBy: ['2930', '524', '532'], hub: 'TI Macaxeira', stopName: 'Terminal de Dois Irmãos (UFRPE)', lat: -8.016390, lon: -34.949720, waitMin: 4, seatsFree: 14 },
+        { key: 'ufpe', city: 'Recife', keys: ['ufpe', 'cdu', 'cidade universitaria', 'ti cdu', 'hospital das clinicas', 'hc'], label: 'UFPE · Cidade Universitária (CDU)', defaultLine: '2040', alsoServedBy: ['2431', '2441', '440', '202'], hub: 'TI CDU', stopName: 'Terminal Integrado CDU (UFPE)', lat: -8.0518, lon: -34.9502, waitMin: 5, seatsFree: 11 },
+        { key: 'ifpe recife', city: 'Recife', keys: ['ifpe recife', 'ifpe', 'instituto federal'], label: 'IFPE Recife (Cidade Universitária)', defaultLine: '2040', alsoServedBy: ['202', '440', '2431', '2441'], hub: 'TI CDU', stopName: 'IFPE Recife / Av. Prof. Luís Freire', lat: -8.0596, lon: -34.9511, waitMin: 5, seatsFree: 13 },
+        { key: 'arena de pernambuco', city: 'São Lourenço da Mata', keys: ['arena de pernambuco', 'arena pernambuco', 'cosme e damiao', 'ti cosme e damiao', 'sao lourenco', 'tiuma', 'matriz da luz'], label: 'São Lourenço / Arena de Pernambuco', defaultLine: '2490', alsoServedBy: ['2420', '2450', '2441'], hub: 'TI Camaragibe', stopName: 'Arena de Pernambuco / TI Cosme e Damião', lat: -8.0406, lon: -35.0081, waitMin: 6, seatsFree: 16 },
+        { key: 'estacao werneck', city: 'Recife', keys: ['estacao werneck', 'werneck', 'ti werneck'], label: 'Estação Werneck (Metrô)', defaultLine: '202', alsoServedBy: ['101', '291', '331'], hub: 'TI Barro', stopName: 'Estação Werneck (Av. José Rufino)', lat: -8.0819, lon: -34.9389, waitMin: 5, seatsFree: 15 },
+        { key: 'estacao recife', city: 'Recife', keys: ['estacao recife', 'estacao central'], label: 'Estação Central do Recife', defaultLine: '191', alsoServedBy: ['185', '195', '050', '1971'], hub: 'Cais de Santa Rita', stopName: 'Estação Recife / Rua Floriano Peixoto', lat: -8.0683, lon: -34.8842, waitMin: 4, seatsFree: 17 },
+        { key: 'hospital getulio vargas', city: 'Recife', keys: ['hospital getulio vargas', 'hgv'], label: 'Hospital Getúlio Vargas (Cordeiro)', defaultLine: '321', alsoServedBy: ['411', '440', '2040'], hub: 'TI Getúlio Vargas', stopName: 'Av. General San Martin / Hospital Getúlio Vargas', lat: -8.0558, lon: -34.9225, waitMin: 5, seatsFree: 15 },
+        { key: 'varzea', city: 'Recife', keys: ['varzea', 'caxanga', 'engenho do meio', 'iputinga', 'antigo hiper', 'viaduto da caxanga', 'upa da caxanga'], label: 'Várzea / Caxangá (Antigo Hiper)', defaultLine: '202', alsoServedBy: ['440', '2040', '2431'], hub: 'TI Caxangá', stopName: 'Av. Caxangá / Praça da Várzea', lat: -8.0468, lon: -34.9595, waitMin: 5, seatsFree: 14 },
+        { key: 'derby', city: 'Recife', keys: ['derby', 'rui barbosa', 'agamenon', 'principe', 'boa vista', 'conde da boa vista', 'hospicio', 'restauracao', 'hospital da restauracao', 'hr', 'soledade', 'unicap'], label: 'Derby / Hospital da Restauração (HR)', defaultLine: '522', alsoServedBy: ['011', '050', '440', '1973', '1987'], hub: 'Praça do Derby', stopName: 'Praça do Derby / Hospital da Restauração', lat: -8.0558, lon: -34.8950, waitMin: 4, seatsFree: 16 },
+        { key: 'espinheiro', city: 'Recife', keys: ['espinheiro', 'gracas', 'aflitos', 'encruzilhada', 'jaqueira', 'rosa e silva', 'parnamirim', 'largo da encruzilhada'], label: 'Graças / Espinheiro / Encruzilhada', defaultLine: '522', alsoServedBy: ['516', '640', '2920', '710'], hub: 'Praça do Derby', stopName: 'Av. Rosa e Silva / Espinheiro', lat: -8.0412, lon: -34.8965, waitMin: 4, seatsFree: 15 },
+        { key: 'casa amarela', city: 'Recife', keys: ['casa amarela', 'casa forte', 'apipucos', 'monteiro', 'shopping plaza', 'plaza'], label: 'Casa Amarela / Casa Forte', defaultLine: '516', alsoServedBy: ['520', '522', '532', '640'], hub: 'TI Macaxeira', stopName: 'Estrada do Arraial / Casa Amarela', lat: -8.0255, lon: -34.9188, waitMin: 5, seatsFree: 15 },
+        { key: 'macaxeira', city: 'Recife', keys: ['macaxeira', 'ti macaxeira', 'nova descoberta', 'vasco da gama'], label: 'TI Macaxeira', defaultLine: '2060', alsoServedBy: ['202', '522', '516', '330'], hub: 'TI Macaxeira', stopName: 'TI Macaxeira', lat: -8.0061, lon: -34.9298, waitMin: 4, seatsFree: 16 },
+        { key: 'joana bezerra', city: 'Recife', keys: ['joana bezerra', 'ti joana', 'ti jb', 'coelhos', 'imip', 'ilha do leite'], label: 'TI Joana Bezerra / IMIP', defaultLine: '080', alsoServedBy: ['101', '104', '1981', '2043'], hub: 'TI Joana Bezerra', stopName: 'Terminal Integrado Joana Bezerra', lat: -8.0689, lon: -34.8958, waitMin: 3, seatsFree: 20 },
+        { key: 'afogados', city: 'Recife', keys: ['afogados', 'ti afogados', 'largo da paz', 'real da torre', 'shopping tacaruna', 'tacaruna'], label: 'Afogados / Largo da Paz / Tacaruna', defaultLine: '050', alsoServedBy: ['2040', '914', '330'], hub: 'TI Afogados', stopName: 'Largo de Afogados / TI Afogados', lat: -8.0785, lon: -34.9065, waitMin: 4, seatsFree: 16 },
+        { key: 'barro', city: 'Recife', keys: ['barro', 'ti barro', 'tejipio', 'sancho', 'ti recife'], label: 'TI Barro / TI Recife', defaultLine: '202', alsoServedBy: ['101', '914', '291'], hub: 'TI Barro', stopName: 'TI Barro', lat: -8.0882, lon: -34.9459, waitMin: 5, seatsFree: 15 },
+        { key: 'jaboatao', city: 'Jaboatão dos Guararapes', keys: ['jaboatao', 'jaboatao centro', 'ti jaboatao', 'cavaleiro', 'ti cavaleiro', 'mercadao de cavaleiro', 'feira de cavaleiro', 'sucupira', 'socorro'], label: 'Jaboatão Centro / Mercadão de Cavaleiro', defaultLine: '200', alsoServedBy: ['219', '272', '242'], hub: 'TI Jaboatão', stopName: 'TI Jaboatão Centro / Cavaleiro', lat: -8.1128, lon: -35.0148, waitMin: 5, seatsFree: 16 },
+        { key: 'camaragibe', city: 'Camaragibe', keys: ['camaragibe', 'ti camaragibe', 'camara shopping', 'shopping camara', 'vila da fabrica', 'timbi', 'aldeia', 'km 10 aldeia', 'alberto maia'], label: 'Camaragibe (TI / Camará Shopping / Aldeia)', defaultLine: '2490', alsoServedBy: ['2420', '2450', '2441'], hub: 'TI Camaragibe', stopName: 'TI Camaragibe / Camará Shopping', lat: -8.0235, lon: -34.9788, waitMin: 4, seatsFree: 18 },
+        { key: 'torroes', city: 'Recife', keys: ['torroes', 'cordeiro', 'san martin', 'bongi', 'mustardinha', 'mangueira'], label: 'Torrões / Cordeiro / San Martin', defaultLine: '321', alsoServedBy: ['312', '331', '440'], hub: 'TI Getúlio Vargas', stopName: 'Av. Abdias de Carvalho / Torrões', lat: -8.0628, lon: -34.9332, waitMin: 5, seatsFree: 15 },
+        { key: 'torre', city: 'Recife', keys: ['torre', 'madalena', 'prado', 'zumbi', 'carrefour torre', 'carrefour da torre', 'benfica', 'beira rio'], label: 'Torre / Madalena / Zumbi', defaultLine: '411', alsoServedBy: ['2040', '412', '414', '440'], hub: 'Praça do Derby', stopName: 'Rua Real da Torre / Mercado da Madalena', lat: -8.0492, lon: -34.9102, waitMin: 4, seatsFree: 14 },
+        { key: 'curado', city: 'Recife', keys: ['curado', 'curado i', 'curado ii', 'curado iv', 'toto', 'coqueiral', 'ti tip', 'tip'], label: 'Curado / Totó / TI TIP', defaultLine: '302', alsoServedBy: ['303', '351', '361'], hub: 'TI TIP', stopName: 'Av. Liberdade / Curado / TI TIP', lat: -8.0752, lon: -34.9852, waitMin: 6, seatsFree: 15 },
+        { key: 'ipsep', city: 'Recife', keys: ['ipsep', 'areias', 'jardim sao paulo', 'estancia', 'jiquia', 'tejipio'], label: 'Ipsep / Areias / Jardim São Paulo', defaultLine: '115', alsoServedBy: ['121', '122', '2060'], hub: 'TI Barro', stopName: 'Av. Recife / Ipsep', lat: -8.1055, lon: -34.9295, waitMin: 5, seatsFree: 16 },
+        { key: 'agua fria', city: 'Recife', keys: ['agua fria', 'arruda', 'beberibe', 'fundao', 'campo grande', 'alto santa terezinha', 'dois unidos', 'bomba do hemeterio'], label: 'Água Fria / Arruda / Bomba do Hemetério', defaultLine: '710', alsoServedBy: ['711', '712', '741', '760'], hub: 'TI Xambá', stopName: 'Av. Beberibe / Largo de Água Fria', lat: -8.0185, lon: -34.8925, waitMin: 5, seatsFree: 15 },
+        { key: 'santo amaro', city: 'Recife', keys: ['santo amaro', 'tacaruna', 'hospital oswaldo cruz', 'huoc', 'procape', 'joao de barros', 'escola tecnica'], label: 'Santo Amaro / HUOC / Tacaruna', defaultLine: '050', alsoServedBy: ['1973', '1983', '612', '710'], hub: 'Praça do Derby', stopName: 'Av. Cruz Cabugá / HUOC Santo Amaro', lat: -8.0462, lon: -34.8812, waitMin: 4, seatsFree: 15 },
+        { key: 'tamarineira', city: 'Recife', keys: ['tamarineira', 'parnamirim', 'jaqueira', 'santana', 'hospital agamenon', 'estrada do encanamento'], label: 'Tamarineira / Jaqueira / Parnamirim', defaultLine: '522', alsoServedBy: ['516', '532', '640'], hub: 'TI Macaxeira', stopName: 'Estrada do Arraial / Tamarineira', lat: -8.0285, lon: -34.9062, waitMin: 4, seatsFree: 16 },
+        { key: 'guabiraba', city: 'Recife', keys: ['guabiraba', 'passarinho', 'brejo da guabiraba', 'alto do pascoal', 'morro da conceicao', 'alto jose do pinho'], label: 'Zona Norte Alta (Brejo / Passarinho)', defaultLine: '622', alsoServedBy: ['642', '645', '611'], hub: 'TI Macaxeira', stopName: 'Av. Norte / Morro da Conceição', lat: -8.0112, lon: -34.9185, waitMin: 6, seatsFree: 14 },
+        { key: 'maranguape ii', city: 'Paulista', keys: ['maranguape ii', 'maranguape 2'], label: 'Maranguape II (Paulista)', defaultLine: '1953', alsoServedBy: ['1928', '1922', '1950', '1955', '1978'], hub: 'TI Pelópidas Silveira', stopName: 'Maranguape II (Terminal Linha 1953)', lat: -7.927331, lon: -34.849903, waitMin: 5, seatsFree: 16 },
+        { key: 'maranguape', city: 'Paulista', keys: ['maranguape', 'maranguape i', 'maranguape 1', 'engenho maranguape', 'nobre', 'paratibe', 'arthur lundgren', 'mirueira'], label: 'Paulista (Maranguape I / Arthur Lundgren)', defaultLine: '1922', alsoServedBy: ['1953', '1950', '1952', '1955'], hub: 'TI Pelópidas Silveira', stopName: 'Maranguape I / Av. Brasil', lat: -7.9432, lon: -34.8645, waitMin: 5, seatsFree: 16 },
+        { key: 'caetes', city: 'Abreu e Lima', keys: ['caetes', 'caetes i', 'caetes ii', 'caetes iii'], label: 'Caetés I / II / III (Abreu e Lima)', defaultLine: '1918', alsoServedBy: ['1913', '1967'], hub: 'TI Abreu e Lima', stopName: 'Terminal Caetés I', lat: -7.9085, lon: -34.9225, waitMin: 6, seatsFree: 15 },
+        { key: 'muribeca', city: 'Jaboatão dos Guararapes', keys: ['muribeca', 'vila rica', 'engenhoca', 'porta larga'], label: 'Muribeca / Porta Larga (Jaboatão)', defaultLine: '162', alsoServedBy: ['163', '165', '185'], hub: 'TI Cajueiro Seco', stopName: 'Integração Muribeca / Av. Barreto de Menezes', lat: -8.1742, lon: -34.9562, waitMin: 6, seatsFree: 15 },
+        { key: 'moreno', city: 'Moreno', keys: ['moreno', 'bonanca', 'engenho novo'], label: 'Moreno / Bonança', defaultLine: '201', alsoServedBy: ['200', '290'], hub: 'TI Jaboatão', stopName: 'Centro de Moreno (BR-232)', lat: -8.1185, lon: -35.0915, waitMin: 9, seatsFree: 16 },
+        { key: 'ilhas', city: 'Recife', keys: ['ilhas', 'ilha do retiro', 'sport', 'estadio do sport', 'santa cruz', 'arruda estadio', 'aflitos estadio'], label: 'Ilha do Retiro / Zona Esportiva', defaultLine: '411', alsoServedBy: ['440', '2040', '050'], hub: 'TI Joana Bezerra', stopName: 'Av. Abdias de Carvalho / Ilha do Retiro', lat: -8.0628, lon: -34.9035, waitMin: 5, seatsFree: 14 }
       ];
     },
 
@@ -3404,7 +3495,8 @@
         return this.geocodeCache[pNorm];
       }
 
-      // 1. Match em polos georreferenciados da RMR (prioriza match mais específico/longo para evitar colisões como Maranguape II vs Maranguape)
+      // 1. Match em polos georreferenciados da RMR (prioriza match mais específico/longo e suporta apelidos informais)
+      const pInformal = this.normalizeInformalPlaceQuery(rawPlace) || pNorm;
       const corridors = this.getSemanticCorridors();
       const wordSafeMatch = (haystack, key) => {
         if (haystack === key) return true;
@@ -3420,9 +3512,9 @@
           const kNorm = this.normalizeText(keys[j]);
           if (!kNorm) continue;
           let sc = 0;
-          if (pNorm === kNorm) sc = 2000 + kNorm.length;
-          else if (wordSafeMatch(pNorm, kNorm)) sc = 1000 + kNorm.length;
-          else if (pNorm.length >= 5 && kNorm.includes(pNorm)) sc = 400 + pNorm.length;
+          if (pNorm === kNorm || pInformal === kNorm) sc = 2000 + kNorm.length;
+          else if (wordSafeMatch(pNorm, kNorm) || wordSafeMatch(pInformal, kNorm)) sc = 1000 + kNorm.length;
+          else if (pInformal.length >= 5 && kNorm.includes(pInformal)) sc = 400 + pInformal.length;
           if (sc > bestCorrScore) {
             bestCorrScore = sc;
             exactCorridor = c;

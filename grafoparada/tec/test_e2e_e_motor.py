@@ -2667,3 +2667,56 @@ class TestRealBrowserE2E:
             server.shutdown()
             server.server_close()
             shutil.rmtree(user_data_dir, ignore_errors=True)
+
+    def test_v54_cobertura_14_cidades_e_apelidos_informais(self):
+        aliases_path = WEB_DIR / "data" / "rmr_informal_aliases.json"
+        assert aliases_path.exists(), "rmr_informal_aliases.json não encontrado"
+        aliases_data = json.loads(aliases_path.read_text(encoding="utf-8"))
+        aliases_list = aliases_data.get("aliases") or []
+        cities_in_aliases = {str(a.get("city") or "").strip() for a in aliases_list if isinstance(a, dict) and a.get("city")}
+        assert len(cities_in_aliases) == 14, f"Esperadas 14 cidades em rmr_informal_aliases.json, obtido {len(cities_in_aliases)}: {sorted(cities_in_aliases)}"
+
+        node_script = """
+        const fs = require('fs');
+        const vm = require('vm');
+        const ctx = {
+          window: {},
+          document: { getElementById: () => null, querySelectorAll: () => [] },
+          localStorage: { getItem: () => null, setItem: () => {} },
+          console
+        };
+        ctx.window = ctx;
+        vm.runInNewContext(fs.readFileSync('real_transit_engine.js', 'utf8'), ctx);
+        const rt = ctx.RealTransit;
+        const sched = JSON.parse(fs.readFileSync('data/gtfs_schedules.json', 'utf8'));
+        rt.schedulesData = sched;
+
+        const queries = [
+          'girador de prazeres',
+          'na frente do tacaruna',
+          'no hr',
+          'mercadao de cavaleiro',
+          'forte orange',
+          'camara shopping',
+          'north way',
+          'curva do s',
+          'ponte de itapissuma'
+        ];
+        const resolved = {};
+        for (const q of queries) {
+          const hit = rt.resolvePlaceLocation(q);
+          resolved[q] = hit ? { key: hit.key, city: hit.city || null, lat: hit.lat } : null;
+        }
+        const jabCtx = rt.getActiveCityContext(-8.1725, -34.9185);
+        const paulCtx = rt.getActiveCityContext(-7.9408, -34.8732);
+        const caboCtx = rt.getActiveCityContext(-8.2851, -35.0324);
+        console.log(JSON.stringify({ resolved, jabCtx, paulCtx, caboCtx }));
+        """
+        out = subprocess.check_output(["node", "-e", node_script], cwd=str(WEB_DIR), text=True)
+        res = json.loads(out.strip().splitlines()[-1])
+        for q, val in res["resolved"].items():
+            assert val is not None, f"Falha ao resolver apelido informal '{q}'"
+        assert res["jabCtx"]["city"] == "Jaboatão dos Guararapes"
+        assert res["paulCtx"]["city"] == "Paulista"
+        assert res["caboCtx"]["city"] == "Cabo de Santo Agostinho"
+
