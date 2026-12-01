@@ -145,9 +145,14 @@
     initMap() {
       if (typeof L === 'undefined' || !document.getElementById('rmr-map')) return;
       this.map = L.map('rmr-map', { zoomControl: false }).setView([-8.0578, -34.8829], 12);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        maxNativeZoom: 16,
         maxZoom: 19,
-        attribution: '&copy; OpenStreetMap'
+        attribution: '&copy; Esri &copy; OpenStreetMap'
+      }).addTo(this.map);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+        maxNativeZoom: 16,
+        maxZoom: 19
       }).addTo(this.map);
       this.mapCorridorsLayer = L.layerGroup().addTo(this.map);
       this.mapExtraLayer = L.layerGroup().addTo(this.map);
@@ -816,6 +821,11 @@
       if (!code || !lineObj) return;
       const dirData = rt.getDirectionData ? rt.getDirectionData(lineObj, rt.activeDirection || 'ida') : { stops: [], polyline: [] };
       const stops = dirData.stops || [];
+      const poly = Array.isArray(dirData.polyline) ? dirData.polyline : [];
+      if (poly.length >= 2) {
+        L.polyline(poly, { color: '#FFFFFF', weight: 8, opacity: 0.9 }).addTo(this.mapBusLayer);
+        L.polyline(poly, { color: '#1456C2', weight: 4.5, opacity: 0.95 }).addTo(this.mapBusLayer);
+      }
       const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, rt.activeDirection || 'ida') : null;
       const eta = est && Number.isFinite(est.waitMin) ? Math.max(1, Math.round(est.waitMin)) : 6;
 

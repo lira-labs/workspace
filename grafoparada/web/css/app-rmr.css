@@ -697,12 +697,12 @@ html, body {
 .map-wrapper {
   position: relative;
   width: 100%;
-  height: clamp(390px, 55dvh, 520px);
-  border-radius: var(--rmr-radius);
+  height: clamp(430px, 58dvh, 560px);
+  border-radius: 22px;
   overflow: hidden;
-  border: 1.5px solid #BFDBFE;
-  background: #E8F0FE;
-  box-shadow: var(--rmr-shadow);
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: #DCE8F7;
+  box-shadow: 0 12px 32px rgba(10, 61, 145, 0.16);
 }
 
 #rmr-map {
@@ -711,7 +711,24 @@ html, body {
 }
 
 #rmr-map .leaflet-tile-pane {
-  filter: saturate(0.45) contrast(1.04) brightness(1.06) hue-rotate(-8deg);
+  filter: contrast(1.04) brightness(1.01) saturate(1.1);
+}
+
+#rmr-map .leaflet-overlay-pane svg path {
+  filter: drop-shadow(0 2px 5px rgba(10, 61, 145, 0.25));
+}
+
+#rmr-map .leaflet-popup-content-wrapper {
+  border-radius: 16px;
+  box-shadow: 0 10px 26px rgba(10, 61, 145, 0.22);
+  border: 1.5px solid #BFDBFE;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: var(--rmr-text);
+}
+
+#rmr-map .leaflet-popup-tip {
+  box-shadow: none;
+  border: 1px solid #BFDBFE;
 }
 
 .map-search-bar {
