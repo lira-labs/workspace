@@ -979,6 +979,54 @@
       this.showStopInMapCard(stopName, nearest.lines || [], 'Toque em uma linha abaixo para acompanhar', nearest.lat, nearest.lon);
     },
 
+    getStopLiveReports(stopName) {
+      const key = norm(stopName || '');
+      if (!key) return [];
+      const now = Date.now();
+      const ttlMs = 45 * 60 * 1000;
+      const items = safeJsonParse(localStorage.getItem('grafoparada_stop_reports') || '[]', []);
+      const fresh = Array.isArray(items) ? items.filter((r) => r && (now - Number(r.ts || 0)) < ttlMs) : [];
+      if (fresh.length !== (Array.isArray(items) ? items.length : 0)) {
+        try { localStorage.setItem('grafoparada_stop_reports', JSON.stringify(fresh)); } catch (_) {}
+      }
+      return fresh.filter((r) => r.key === key);
+    },
+
+    reportStopEvent(kind, stopName, lat, lon) {
+      const labelMap = {
+        crash: '🚗 Batida / Trânsito travado',
+        crowded: '🚌 Ônibus lotado',
+        dark: '🌑 Parada escura / Sem luz'
+      };
+      const label = labelMap[kind] || '⚠️ Aviso na parada';
+      const key = norm(stopName || '');
+      const existing = safeJsonParse(localStorage.getItem('grafoparada_stop_reports') || '[]', []);
+      const list = Array.isArray(existing) ? existing.slice(-39) : [];
+      list.push({ key, kind, label, stopName, ts: Date.now() });
+      try { localStorage.setItem('grafoparada_stop_reports', JSON.stringify(list)); } catch (_) {}
+      if (kind === 'crash' && this.alertsData) {
+        this.alertsData.estimated_delay_factor = Math.max(Number(this.alertsData.estimated_delay_factor || 1), 1.22);
+      }
+      this.toast(`Obrigado! Reporte registrado: ${label}`);
+      if (typeof fetch === 'function') {
+        fetch('/api/telemetry', {
+          method: 'POST',
+          keepalive: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            event_type: 'crowd_report',
+            stop_name: String(stopName || '').slice(0, 100),
+            report_kind: kind,
+            lat: Number.isFinite(Number(lat)) ? Number(lat) : null,
+            lon: Number.isFinite(Number(lon)) ? Number(lon) : null
+          })
+        }).catch(() => {});
+      }
+      const rt = window.RealTransit;
+      const code = (rt && rt.activeRouteCode) || '199';
+      this.showStopInMapCard(stopName, [code], 'Parada atualizada com seu aviso', lat, lon);
+    },
+
     showStopInMapCard(title, lines, subtitle, lat, lon) {
       const titleEl = document.getElementById('map-active-title');
       const subEl = document.getElementById('map-active-sub');
@@ -1015,6 +1063,19 @@
           const svUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}`;
           extraHtml += `<a class="stop-streetview-link" href="${svUrl}" target="_blank" rel="noopener noreferrer">📷 Ver fachada da parada no Street View</a>`;
         }
+        const liveReps = this.getStopLiveReports(title);
+        if (liveReps.length) {
+          const summary = Array.from(new Set(liveReps.map((r) => r.label))).join(' · ');
+          extraHtml += `<div style="margin-top:6px;font-size:0.78rem;font-weight:700;color:#9A3412;">📣 Reportado agora: ${esc(summary)}</div>`;
+        }
+        const latArg = Number.isFinite(Number(lat)) ? Number(lat) : 'null';
+        const lonArg = Number.isFinite(Number(lon)) ? Number(lon) : 'null';
+        extraHtml +=
+          `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">` +
+          `<button class="btn-secondary" type="button" style="padding:5px 9px;min-height:32px;font-size:0.74rem;" onclick="RmrApp.reportStopEvent('crash','${esc(title)}',${latArg},${lonArg})">🚗 Batida</button>` +
+          `<button class="btn-secondary" type="button" style="padding:5px 9px;min-height:32px;font-size:0.74rem;" onclick="RmrApp.reportStopEvent('crowded','${esc(title)}',${latArg},${lonArg})">🚌 Lotado</button>` +
+          `<button class="btn-secondary" type="button" style="padding:5px 9px;min-height:32px;font-size:0.74rem;" onclick="RmrApp.reportStopEvent('dark','${esc(title)}',${latArg},${lonArg})">🌑 Sem luz</button>` +
+          `</div>`;
         svWrap.innerHTML = extraHtml;
       }
       if (linesEl) {
@@ -1549,6 +1610,9 @@
         const local = rt.answerLayaQuery(query, grounded);
         replyText = (local && (local.reply_text || local.text)) || 'Posso te ajudar com linhas, rotas e horários da RMR.';
         speechText = (local && local.speech_text) || replyText;
+        if (!local || local.intent === 'need_destination' || local.intent === 'fallback') {
+          this.captureGaloLearningGap(query, (local && local.intent) || 'fallback');
+        }
       }
 
       if (!replyText) {
@@ -1563,6 +1627,15 @@
       } else {
         this.setGaloMood('idle');
       }
+    },
+
+    captureGaloLearningGap(rawQuery, intent) {
+      const q = String(rawQuery || '').trim().slice(0, 140);
+      if (!q || q.length < 3 || /\d{3}\.\d{3}/.test(q) || /@/.test(q)) return;
+      const list = safeJsonParse(localStorage.getItem('grafoparada_galo_learning_gaps') || '[]', []);
+      const next = Array.isArray(list) ? list.slice(-29) : [];
+      next.push({ query: q, intent: intent || 'fallback', city: this.getActiveRmrCity(), ts: Date.now() });
+      try { localStorage.setItem('grafoparada_galo_learning_gaps', JSON.stringify(next)); } catch (_) {}
     },
 
     unlockGaloAudioOnGesture() {
