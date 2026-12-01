@@ -8,6 +8,7 @@ const PRECACHE_URLS = [
   "/laya_voice_engine.js",
   "/real_transit_engine.js",
   "/js/telemetry-and-demand.js",
+  "/js/laya-jarvis-ui.js",
   "/img/icon_grafoparada.png",
   "/data/gtfs_schedules.json",
   "/data/laya_route_knowledge.json"
