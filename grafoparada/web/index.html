@@ -54,6 +54,21 @@
         <button id="btn-home-go-home" class="location-chip" type="button" style="display:none; margin-top:8px;" onclick="RmrApp.goHome()">🏠 Ir para Casa</button>
       </div>
 
+      <!-- Card Vivo do Galo (Jarvis Zero-Clique & Inclusivo) -->
+      <div id="home-galo-jarvis-card" class="card" style="padding:14px; border:1.5px solid #BFDBFE; background:linear-gradient(135deg, rgba(239,246,255,0.96), rgba(255,255,255,0.96));">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:0.94rem; color:#0A3D91;">🐓 Galo · Guia automático</strong>
+          <span id="home-jarvis-city-pill" class="rmr-pill" style="background:#DBEAFE; color:#0A3D91;">RMR</span>
+        </div>
+        <p id="home-jarvis-insight" class="line-meta" style="color:#1E293B; font-size:0.86rem; line-height:1.4; margin-bottom:10px;">
+          Observando seu horário e cidade para deixar sua próxima viagem pronta…
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btn-jarvis-go-now" class="btn-primary" type="button" style="flex:1; min-width:140px; padding:10px 12px; font-size:0.85rem;" onclick="RmrApp.runJarvisAnticipation()">▶ Acompanhar agora</button>
+          <button id="btn-jarvis-voice-guide" class="btn-secondary" type="button" style="padding:10px 12px; font-size:0.82rem;" aria-pressed="false" onclick="RmrApp.toggleInclusiveVoiceGuide()">🔊 Modo Guia</button>
+        </div>
+      </div>
+
       <div id="home-nearby-card" class="card" style="padding:14px;">
         <div class="section-header" style="margin-bottom:8px;">
           <strong style="font-size:0.94rem;">Na sua parada agora</strong>
@@ -474,6 +489,6 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=29"></script>
+  <script src="js/app-rmr.js?v=30"></script>
 </body>
 </html>

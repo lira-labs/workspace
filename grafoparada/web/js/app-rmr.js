@@ -80,6 +80,7 @@
 
       this.renderLinesCatalog();
       this.renderHomeNearby();
+      this.renderHomeJarvisCard();
       this.renderFavorites();
       this.refreshTrackView();
       this.unlockGaloAudioOnGesture();
@@ -199,6 +200,7 @@
       document.querySelectorAll('.nav-tab').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.tab === activeTab);
       });
+      this.trackGaloNavigationPattern(viewName);
 
       if (viewName === 'mapa' && this.map) {
         setTimeout(() => {
@@ -220,6 +222,147 @@
         this.renderLinesCatalog();
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+
+    getTimeSlot() {
+      const h = new Date().getHours();
+      if (h >= 5 && h < 12) return 'manha';
+      if (h >= 12 && h < 18) return 'tarde';
+      return 'noite';
+    },
+
+    getGaloMemory() {
+      return safeParseJson(localStorage.getItem('grafoparada_galo_memory') || '{}', {});
+    },
+
+    learnUserHabit(kind, data = {}) {
+      const mem = this.getGaloMemory();
+      const slot = this.getTimeSlot();
+      mem.slotCounts = mem.slotCounts || {};
+      mem.slotCounts[slot] = mem.slotCounts[slot] || {};
+      if (kind === 'line_open' && data.code) {
+        const key = `${data.code}:${data.dir || 'ida'}`;
+        mem.slotCounts[slot][key] = (mem.slotCounts[slot][key] || 0) + 1;
+        mem.lastLine = { code: String(data.code), dir: data.dir || 'ida', ts: Date.now() };
+      }
+      if (kind === 'route_plan') {
+        if (data.preferDirect) mem.prefersDirect = (mem.prefersDirect || 0) + 1;
+        if (data.lessWalking) mem.prefersLessWalking = (mem.prefersLessWalking || 0) + 1;
+      }
+      if (new Date().getHours() >= 18) {
+        mem.nightUses = (mem.nightUses || 0) + 1;
+      }
+      mem.lastCity = this.getActiveRmrCity();
+      try { localStorage.setItem('grafoparada_galo_memory', JSON.stringify(mem)); } catch (_) {}
+      this.renderHomeJarvisCard();
+    },
+
+    getGaloAnticipation() {
+      const rt = window.RealTransit;
+      const mem = this.getGaloMemory();
+      const slot = this.getTimeSlot();
+      const slotMap = (mem.slotCounts && mem.slotCounts[slot]) || {};
+      let bestKey = null;
+      let bestCount = 0;
+      Object.entries(slotMap).forEach(([k, c]) => {
+        if (c > bestCount) { bestCount = c; bestKey = k; }
+      });
+
+      let code = null;
+      let dir = 'ida';
+      let reason = 'sugerida pela sua região atual';
+      if (bestKey) {
+        const [c, d] = bestKey.split(':');
+        code = c; dir = d || 'ida';
+        reason = `seu trajeto mais usado neste horário (${slot})`;
+      } else if (this.favorites && this.favorites.length) {
+        code = this.favorites[0];
+        reason = 'sua linha favorita';
+      } else if (rt && rt.activeRouteCode) {
+        code = rt.activeRouteCode;
+      } else {
+        code = '199';
+      }
+
+      const est = (rt && typeof rt.getScheduledEstimate === 'function') ? rt.getScheduledEstimate(code, dir) : null;
+      const lineObj = rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
+      const waitMin = est && Number.isFinite(est.waitMin) ? Math.max(1, Math.round(est.waitMin)) : 6;
+      const xai = (rt && typeof rt.explainPrediction === 'function') ? rt.explainPrediction(code, '') : '';
+      return {
+        code,
+        dir,
+        name: (lineObj && lineObj.name) || `Linha ${code}`,
+        waitMin,
+        reason,
+        xai,
+        city: this.getActiveRmrCity()
+      };
+    },
+
+    renderHomeJarvisCard() {
+      const insightEl = document.getElementById('home-jarvis-insight');
+      const cityPill = document.getElementById('home-jarvis-city-pill');
+      const goBtn = document.getElementById('btn-jarvis-go-now');
+      const voiceBtn = document.getElementById('btn-jarvis-voice-guide');
+      if (!insightEl) return;
+
+      const ant = this.getGaloAnticipation();
+      this._lastJarvisAnticipation = ant;
+      if (cityPill) cityPill.textContent = ant.city;
+      insightEl.textContent = `Linha ${ant.code} (${ant.dir.toUpperCase()}) · ${ant.name} sai em ~${ant.waitMin} min (${ant.reason}). ${ant.xai}`;
+      if (goBtn) goBtn.textContent = `▶ Ir de ${ant.code} agora`;
+      if (voiceBtn) {
+        const on = Boolean(this.prefs && this.prefs.voiceAuto);
+        voiceBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        voiceBtn.textContent = on ? '🔊 Guia ativo' : '🔊 Modo Guia';
+      }
+    },
+
+    runJarvisAnticipation() {
+      const ant = this._lastJarvisAnticipation || this.getGaloAnticipation();
+      if (window.RealTransit && typeof window.RealTransit.loadRoute === 'function') {
+        window.RealTransit.loadRoute(ant.code, { dir: ant.dir, fit: true });
+      }
+      this.navigate('mapa');
+      setTimeout(() => this.startNavigation(), 120);
+    },
+
+    toggleInclusiveVoiceGuide() {
+      this.prefs.voiceAuto = !this.prefs.voiceAuto;
+      this.voiceEnabled = true;
+      this.applyAccessibilityPrefs();
+      this.renderHomeJarvisCard();
+      if (this.prefs.voiceAuto) {
+        const ant = this._lastJarvisAnticipation || this.getGaloAnticipation();
+        this.speakGalo(`Modo Guia por Voz ativado. Você está em ${ant.city}. Sua linha ${ant.code} sai em cerca de ${ant.waitMin} minutos.`);
+      } else {
+        this.toast('Modo Guia automático pausado.');
+      }
+    },
+
+    trackGaloNavigationPattern(viewName) {
+      const now = Date.now();
+      this._navHistory = (this._navHistory || []).filter((t) => now - t < 25000);
+      this._navHistory.push(now);
+      if (this._navHistory.length >= 4 && !this._hesitationPrompted && viewName !== 'mapa') {
+        this._hesitationPrompted = true;
+        this.showProactiveGaloBar(
+          'Posso facilitar para você?',
+          'Percebi várias trocas de tela. Quer que eu ative o Guia por Voz ou te leve direto à rota mais simples?',
+          `<button class="galo-proactive-btn" type="button" onclick="RmrApp.toggleInclusiveVoiceGuide();RmrApp.dismissProactiveGaloBar();">🔊 Guiar por voz</button>` +
+          `<button class="galo-proactive-btn ghost" type="button" onclick="RmrApp.navigate('rotas');RmrApp.dismissProactiveGaloBar();">🔍 Buscar rota fácil</button>`
+        );
+      }
+      if (this.prefs && this.prefs.voiceAuto) {
+        const viewLabels = {
+          inicio: 'Tela inicial. Toque no botão principal para acompanhar seu ônibus.',
+          rotas: 'Tela de buscar rotas na RMR.',
+          linhas: 'Catálogo das 393 linhas da RMR.',
+          mapa: 'Mapa da RMR.',
+          perfil: 'Tela de perfil e acessibilidade.'
+        };
+        if (viewLabels[viewName]) this.speakGalo(viewLabels[viewName]);
+      }
     },
 
     updateGreeting() {
@@ -413,9 +556,11 @@
     },
 
     openLine(code) {
-      if (window.RealTransit && typeof window.RealTransit.loadRoute === 'function') {
-        window.RealTransit.loadRoute(String(code), { fit: true });
+      const rt = window.RealTransit;
+      if (rt && typeof rt.loadRoute === 'function') {
+        rt.loadRoute(String(code), { fit: true });
       }
+      this.learnUserHabit('line_open', { code: String(code), dir: (rt && rt.activeDirection) || 'ida' });
       this.navigate('acompanhar');
     },
 
@@ -1101,7 +1246,7 @@
       if (!key) return [];
       const now = Date.now();
       const ttlMs = 45 * 60 * 1000;
-      const items = safeJsonParse(localStorage.getItem('grafoparada_stop_reports') || '[]', []);
+      const items = safeParseJson(localStorage.getItem('grafoparada_stop_reports') || '[]', []);
       const fresh = Array.isArray(items) ? items.filter((r) => r && (now - Number(r.ts || 0)) < ttlMs) : [];
       if (fresh.length !== (Array.isArray(items) ? items.length : 0)) {
         try { localStorage.setItem('grafoparada_stop_reports', JSON.stringify(fresh)); } catch (_) {}
@@ -1117,7 +1262,7 @@
       };
       const label = labelMap[kind] || '⚠️ Aviso na parada';
       const key = norm(stopName || '');
-      const existing = safeJsonParse(localStorage.getItem('grafoparada_stop_reports') || '[]', []);
+      const existing = safeParseJson(localStorage.getItem('grafoparada_stop_reports') || '[]', []);
       const list = Array.isArray(existing) ? existing.slice(-39) : [];
       list.push({ key, kind, label, stopName, ts: Date.now() });
       try { localStorage.setItem('grafoparada_stop_reports', JSON.stringify(list)); } catch (_) {}
@@ -1350,7 +1495,7 @@
         lon: Number.isFinite(Number(ws.lon)) ? Number(ws.lon) : null,
         ts: Date.now()
       };
-      const list = safeJsonParse(localStorage.getItem('grafoparada_censored_demand') || '[]', []);
+      const list = safeParseJson(localStorage.getItem('grafoparada_censored_demand') || '[]', []);
       const next = Array.isArray(list) ? list.slice(-49) : [];
       next.push(entry);
       try { localStorage.setItem('grafoparada_censored_demand', JSON.stringify(next)); } catch (_) {}
@@ -2066,7 +2211,7 @@
     captureGaloLearningGap(rawQuery, intent) {
       const q = String(rawQuery || '').trim().slice(0, 140);
       if (!q || q.length < 3 || /\d{3}\.\d{3}/.test(q) || /@/.test(q)) return;
-      const list = safeJsonParse(localStorage.getItem('grafoparada_galo_learning_gaps') || '[]', []);
+      const list = safeParseJson(localStorage.getItem('grafoparada_galo_learning_gaps') || '[]', []);
       const next = Array.isArray(list) ? list.slice(-29) : [];
       next.push({ query: q, intent: intent || 'fallback', city: this.getActiveRmrCity(), ts: Date.now() });
       try { localStorage.setItem('grafoparada_galo_learning_gaps', JSON.stringify(next)); } catch (_) {}
