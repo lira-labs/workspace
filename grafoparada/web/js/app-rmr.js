@@ -364,7 +364,7 @@
         window.RealTransit.loadRoute(ant.code, { dir: ant.dir, fit: true });
       }
       this.navigate('mapa');
-      setTimeout(() => this.startNavigation(), 120);
+      this.startNavigation();
     },
 
     toggleInclusiveVoiceGuide() {
@@ -593,7 +593,7 @@
         window.RealTransit.loadRoute(String(code), { fit: true });
       }
       this.navigate('mapa');
-      setTimeout(() => this.startNavigation(), 120);
+      this.startNavigation();
     },
 
     openLine(code) {
@@ -2304,25 +2304,31 @@
       document.addEventListener('keydown', unlock, true);
     },
 
-    pickNaturalPtBrVoice() {
+    pickNaturalPtBrVoice(preferLocal = false) {
       if (!('speechSynthesis' in window) || typeof window.speechSynthesis.getVoices !== 'function') return null;
       const voices = window.speechSynthesis.getVoices() || [];
       if (!voices.length) return null;
       const ptVoices = voices.filter((v) => /^pt[-_]?br/i.test(v.lang || '') || /portugu[eê]s/i.test(v.name || ''));
-      const pool = ptVoices.length ? ptVoices : voices;
+      let pool = ptVoices.length ? ptVoices : voices;
+      if (preferLocal) {
+        const localPool = pool.filter((v) => v.localService);
+        if (!localPool.length) return null;
+        pool = localPool;
+      }
       const rank = (v) => {
         const n = String(v.name || '').toLowerCase();
-        if (n.includes('antonio') || n.includes('daniel') || n.includes('felipe')) return 110;
-        if (n.includes('google') && n.includes('brasil')) return 100;
-        if (n.includes('natural') || n.includes('neural') || n.includes('online')) return 90;
-        if (n.includes('microsoft')) return 80;
-        if (!v.localService) return 50;
-        return 20;
+        let score = v.localService ? 40 : 0;
+        if (n.includes('antonio') || n.includes('daniel') || n.includes('felipe')) score += 110;
+        else if (n.includes('google') && n.includes('brasil')) score += 60;
+        else if (n.includes('microsoft')) score += 80;
+        else if (n.includes('natural') || n.includes('neural')) score += 50;
+        else score += 20;
+        return score;
       };
       return pool.slice().sort((a, b) => rank(b) - rank(a))[0] || null;
     },
 
-    speakWithWebSpeech(clean, speechSeq, finishSpeaking) {
+    speakWithWebSpeech(clean, speechSeq, finishSpeaking, isRetry = false) {
       if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
         this.toast(clean.slice(0, 120));
         finishSpeaking();
@@ -2331,7 +2337,7 @@
       const synth = window.speechSynthesis;
       const utt = new SpeechSynthesisUtterance(clean);
       utt.lang = 'pt-BR';
-      const bestVoice = this.pickNaturalPtBrVoice();
+      const bestVoice = isRetry ? this.pickNaturalPtBrVoice(true) : this.pickNaturalPtBrVoice(false);
       if (bestVoice) utt.voice = bestVoice;
       utt.rate = 1.02;
       utt.pitch = 0.94;
@@ -2346,34 +2352,44 @@
         finishSpeaking();
       };
 
+      const retryOrFail = () => {
+        if (settled || started || this._galoSpeechSeq !== speechSeq) return;
+        settled = true;
+        if (this._activeUtterance === utt) this._activeUtterance = null;
+        if (!isRetry) {
+          try { synth.cancel(); } catch (_) {}
+          setTimeout(() => {
+            if (this._galoSpeechSeq === speechSeq) {
+              this.speakWithWebSpeech(clean, speechSeq, finishSpeaking, true);
+            }
+          }, 50);
+          return;
+        }
+        this.toast(clean.slice(0, 120));
+        finishSpeaking();
+      };
+
       utt.onstart = () => {
         started = true;
         if (this._galoSpeechSeq === speechSeq) this.setGaloMood('talking');
       };
       utt.onend = () => done();
-      utt.onerror = () => {
-        if (!started) this.toast(clean.slice(0, 120));
-        done();
-      };
+      utt.onerror = () => retryOrFail();
 
       const startSpeak = () => {
-        if (this._galoSpeechSeq !== speechSeq) return;
+        if (this._galoSpeechSeq !== speechSeq || settled) return;
         try {
           if (synth.paused) synth.resume();
           this.setGaloMood('talking');
           synth.speak(utt);
         } catch (_) {
-          this.toast(clean.slice(0, 120));
-          done();
+          retryOrFail();
           return;
         }
         setTimeout(() => {
           if (this._galoSpeechSeq !== speechSeq || settled || started) return;
-          if (!synth.speaking && !synth.pending) {
-            this.toast(clean.slice(0, 120));
-            done();
-          }
-        }, 900);
+          retryOrFail();
+        }, 850);
       };
 
       const needsCancel = Boolean(synth.speaking || synth.pending);
