@@ -114,6 +114,16 @@
           this.closeJarvis();
         }
       });
+
+      const mapSearch = document.getElementById('map-quick-search');
+      if (mapSearch) {
+        mapSearch.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            this.runMapQuickSearch();
+          }
+        });
+      }
     },
 
     mountGalinhoSprites() {
@@ -139,12 +149,14 @@
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap'
       }).addTo(this.map);
+      this.mapCorridorsLayer = L.layerGroup().addTo(this.map);
       this.mapExtraLayer = L.layerGroup().addTo(this.map);
       this.mapLandmarksLayer = L.layerGroup().addTo(this.map);
       this.mapBusLayer = L.layerGroup().addTo(this.map);
       this.mapNavLayer = L.layerGroup().addTo(this.map);
       this.navState = { active: false, stopIndex: 0, stops: [], code: null };
       this.map.on('click', (ev) => this.handleMapClick(ev.latlng));
+      this.map.on('zoomend', () => this.renderLandmarksLayer());
     },
 
     toast(msg) {
@@ -188,6 +200,7 @@
           if (window.RealTransit && typeof window.RealTransit.fitActiveBounds === 'function' && !(this.navState && this.navState.active)) {
             window.RealTransit.fitActiveBounds();
           }
+          this.renderCorridorsLayer();
           this.renderLandmarksLayer();
           this.renderMapInteractive();
           this.updateMapCard();
@@ -677,11 +690,57 @@
       return clean || 'Ponto de ônibus';
     },
 
+    renderCorridorsLayer() {
+      if (!this.mapCorridorsLayer || typeof L === 'undefined') return;
+      this.mapCorridorsLayer.clearLayers();
+      const trunks = [
+        { name: 'Corredor Norte–Sul (Pelópidas ↔ Centro)', color: '#00A8E8', pts: [[-7.9408, -34.8732], [-7.9912, -34.8576], [-8.0378, -34.8722], [-8.0680, -34.8765]] },
+        { name: 'Corredor Leste–Oeste (Camaragibe ↔ Derby)', color: '#00A8E8', pts: [[-8.0235, -34.9788], [-8.0468, -34.9595], [-8.0558, -34.8950], [-8.0680, -34.8765]] },
+        { name: 'Corredor Sul (Cabo ↔ Boa Viagem ↔ Centro)', color: '#00A8E8', pts: [[-8.2851, -35.0324], [-8.1680, -34.9345], [-8.1220, -34.9125], [-8.0861, -34.8942], [-8.0680, -34.8765]] },
+        { name: 'Perimetral (Macaxeira ↔ CDU ↔ Barro)', color: '#10B981', pts: [[-8.0061, -34.9298], [-8.0518, -34.9502], [-8.0882, -34.9459], [-8.1680, -34.9345]] }
+      ];
+      trunks.forEach((t) => {
+        L.polyline(t.pts, { color: t.color, weight: 4, opacity: 0.42, dashArray: '8, 6' })
+          .bindPopup(`<strong>${esc(t.name)}</strong>`)
+          .addTo(this.mapCorridorsLayer);
+      });
+    },
+
+    runMapQuickSearch() {
+      const input = document.getElementById('map-quick-search');
+      const rt = window.RealTransit;
+      if (!input || !rt) return;
+      const q = input.value.trim();
+      if (!q) {
+        this.toast('Digite o número de uma linha ou um lugar da RMR.');
+        return;
+      }
+      const codeMatch = q.match(/^\d{2,4}$/);
+      if (codeMatch && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[codeMatch[0]]) {
+        this.selectLineOnMap(codeMatch[0]);
+        return;
+      }
+      const place = typeof rt.resolvePlaceLocation === 'function' ? rt.resolvePlaceLocation(q) : null;
+      if (place && Number.isFinite(place.lat) && Number.isFinite(place.lon)) {
+        if (this.map) this.map.setView([place.lat, place.lon], 15, { animate: true });
+        const near = typeof rt.getLinesNearPoint === 'function'
+          ? rt.getLinesNearPoint(place.lat, place.lon, 0.9).slice(0, 6).map((x) => x.code)
+          : [];
+        this.showStopInMapCard(place.label || q, near, 'Local encontrado no mapa · Toque para navegar ou ver linhas', place.lat, place.lon);
+        return;
+      }
+      this.toast('Linha ou lugar não encontrado. Tente ex: 199, Boa Viagem, UFPE.');
+    },
+
     renderLandmarksLayer() {
       if (!this.mapLandmarksLayer || typeof L === 'undefined') return;
       this.mapLandmarksLayer.clearLayers();
+      const zoom = this.map ? this.map.getZoom() : 12;
       const landmarks = this.getRmrLandmarks();
-      landmarks.forEach((lm) => {
+      const visible = (this.mapFilter === 'referencias' || zoom >= 13)
+        ? landmarks
+        : landmarks.filter((lm) => lm.hub);
+      visible.forEach((lm) => {
         const icon = L.divIcon({
           className: '',
           html: `<div class="rmr-landmark-pin${lm.hub ? ' hub' : ''}">${lm.icon} ${esc(lm.name)}</div>`,

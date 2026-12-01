@@ -711,7 +711,56 @@ html, body {
 }
 
 #rmr-map .leaflet-tile-pane {
-  filter: saturate(0.76) contrast(1.05) brightness(1.03);
+  filter: saturate(0.45) contrast(1.04) brightness(1.06) hue-rotate(-8deg);
+}
+
+.map-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid #BFDBFE;
+  border-radius: 14px;
+  padding: 6px 8px 6px 12px;
+  box-shadow: 0 3px 10px rgba(10, 61, 145, 0.08);
+}
+
+.map-search-bar input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--rmr-text);
+}
+
+.map-legend-bar {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 450;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
+  border: 1px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  margin-right: 3px;
 }
 
 .rmr-landmark-pin {

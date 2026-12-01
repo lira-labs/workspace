@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=13" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=14" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js"></script>
@@ -219,6 +219,12 @@
         <button id="btn-map-nav-toggle" class="btn-primary yellow" type="button" style="width:auto; padding:8px 12px; font-size:0.82rem;" onclick="RmrApp.toggleNavigation()">▶ Navegar</button>
       </div>
 
+      <div class="map-search-bar">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0A3D91" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="map-quick-search" type="text" placeholder="Digite linha (199) ou lugar (Boa Viagem, UFPE)..." autocomplete="off" />
+        <button class="btn-primary" type="button" style="width:auto; padding:7px 12px; font-size:0.82rem;" onclick="RmrApp.runMapQuickSearch()">Ir</button>
+      </div>
+
       <!-- Modo Navegação HUD -->
       <div id="nav-hud-card" class="nav-hud-card" aria-live="polite">
         <div class="nav-hud-top">
@@ -249,6 +255,11 @@
           <span id="map-speed-badge" style="color:#FFD100; white-space:nowrap;">~22 km/h</span>
         </div>
         <div id="rmr-map"></div>
+        <div class="map-legend-bar" aria-hidden="true">
+          <span><span class="legend-dot" style="background:#0A3D91;"></span>Linha</span>
+          <span><span class="legend-dot" style="background:#00A8E8;"></span>Corredores</span>
+          <span><span class="legend-dot" style="background:#FFD100; border:1px solid #0A3D91;"></span>Terminais</span>
+        </div>
         <div class="map-overlay-controls">
           <button class="map-fab" type="button" aria-label="Minha localização" onclick="RmrApp.requestGps()">◎</button>
           <button class="map-fab" type="button" aria-label="Aproximar mapa" onclick="RmrApp.zoomMap(1)">+</button>
@@ -456,6 +467,6 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=13"></script>
+  <script src="js/app-rmr.js?v=14"></script>
 </body>
 </html>
