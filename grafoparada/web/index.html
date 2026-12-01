@@ -17,10 +17,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=7" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=8" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js"></script>
+  <script src="js/galo-sprite.js?v=8"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -89,8 +90,8 @@
         </button>
 
         <button class="action-tile" type="button" onclick="RmrApp.openJarvis()">
-          <span class="tile-badge">Jarvis</span>
-          <img class="tile-avatar" src="img/galo-assistente.jpg" alt="Galinho Jarvis" />
+          <span class="tile-badge">Voz</span>
+          <span id="home-galo-sprite" class="galo-mascot-wrap mood-idle" style="height:48px;"></span>
           <span class="tile-title">Falar com o Galo</span>
         </button>
       </div>
@@ -399,38 +400,42 @@
       </button>
     </nav>
 
-    <!-- Botão Flutuante Onipresente do Galinho Jarvis -->
-    <button id="btn-galo-jarvis-fab" class="galo-jarvis-fab" type="button" aria-label="Abrir Galinho Jarvis" onclick="RmrApp.openJarvis()">
-      <img src="img/galo-assistente.jpg" alt="Galinho Jarvis" />
-      <span>Galo</span>
+    <!-- Bonequinho Flutuante Animado do Galinho -->
+    <button id="btn-galo-jarvis-fab" class="galo-jarvis-fab" type="button" aria-label="Conversar com o Galinho" onclick="RmrApp.openJarvis()">
+      <span id="galo-fab-sprite" class="galo-mascot-wrap mood-idle"></span>
+      <span class="galo-fab-label">Fale com o Galo</span>
     </button>
 
-    <!-- Overlay Flutuante do Galinho Jarvis (acessível de qualquer tela) -->
-    <div id="galo-jarvis-overlay" class="galo-jarvis-overlay" role="dialog" aria-modal="true" aria-label="Galinho Jarvis" onclick="if(event.target===this)RmrApp.closeJarvis()">
+    <!-- Painel Flutuante do Galinho (acessível de qualquer tela) -->
+    <div id="galo-jarvis-overlay" class="galo-jarvis-overlay" role="dialog" aria-modal="true" aria-labelledby="galo-dialog-title" onclick="if(event.target===this)RmrApp.closeJarvis()">
       <div class="galo-jarvis-sheet">
         <div class="section-header">
-          <strong style="font-size:0.95rem; color:var(--rmr-blue);">Galinho · Jarvis RMR</strong>
-          <button class="btn-secondary" type="button" style="padding:6px 10px;" onclick="RmrApp.closeJarvis()">✕ Fechar</button>
+          <strong id="galo-dialog-title" style="font-size:0.96rem; color:var(--rmr-blue);">Galinho · Seu guia na RMR</strong>
+          <button class="btn-secondary" type="button" style="padding:8px 12px; min-height:40px;" aria-label="Fechar conversa com o Galo" onclick="RmrApp.closeJarvis()">✕ Fechar</button>
         </div>
-        <div class="galo-hero" style="padding:12px;">
-          <img class="galo-img" style="width:58px; height:58px;" src="img/galo-assistente.jpg" alt="Galinho Jarvis" />
+        <div class="galo-hero" style="padding:12px 14px;">
+          <div id="galo-hero-sprite" class="galo-mascot-wrap mood-idle" style="flex-shrink:0;"></div>
           <div>
-            <div style="font-weight:800; font-size:0.96rem; margin-bottom:2px;">Fala! Eu sou o Galo 👋</div>
+            <div style="font-weight:800; font-size:0.98rem; margin-bottom:2px;">Fala! Eu sou o Galo 👋</div>
+            <div id="galo-live-status" role="status" aria-live="polite" style="font-size:0.78rem; color:#FFD100; font-weight:700; margin-bottom:3px;">Pronto para ajudar na RMR</div>
             <p class="galo-speech" style="font-size:0.82rem;">Controlo o app todo com você: peço rotas, abro o mapa, inicio navegação ou consulto horários!</p>
           </div>
         </div>
+        <button id="btn-galo-voice-loop" class="galo-voice-cta" type="button" aria-pressed="false" onclick="RmrApp.toggleVoiceConversation()">
+          🎙️ Conversar por voz
+        </button>
         <div id="galo-quick-prompts" class="quick-prompts">
           <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Inicia a navegação na linha 199')">▶ Iniciar navegação na linha 199</button>
           <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Qual a melhor rota até Boa Viagem?')">Qual a melhor rota até Boa Viagem?</button>
           <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Abre o mapa da RMR')">Abrir Mapa da RMR</button>
           <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Ver avisos e recarga VEM')">Ver Recarga VEM</button>
         </div>
-        <div id="galo-chat-log" class="chat-log"></div>
+        <div id="galo-chat-log" class="chat-log" aria-live="polite"></div>
         <div class="chat-composer">
-          <button id="btn-galo-mic" class="round-btn mic" type="button" aria-label="Falar com o Galo" onclick="RmrApp.toggleMic()">
+          <button id="btn-galo-mic" class="round-btn mic" type="button" aria-label="Falar uma pergunta ao Galo" onclick="RmrApp.toggleMic()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
           </button>
-          <input id="galo-input" type="text" placeholder="Peça qualquer coisa ao Galo..." autocomplete="off" />
+          <input id="galo-input" type="text" aria-label="Digite sua pergunta para o Galo" placeholder="Peça qualquer coisa ao Galo..." autocomplete="off" />
           <button id="btn-galo-send" class="round-btn send" type="button" aria-label="Enviar pergunta" onclick="RmrApp.submitGaloInput()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
           </button>
@@ -439,6 +444,6 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=7"></script>
+  <script src="js/app-rmr.js?v=8"></script>
 </body>
 </html>

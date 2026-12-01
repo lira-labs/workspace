@@ -54,9 +54,11 @@
     alertsData: null,
     recognition: null,
     isListening: false,
+    voiceLoopActive: false,
     toastTimer: null,
 
     async init() {
+      this.mountGalinhoSprites();
       this.applySavedBgTheme();
       this.bindInputs();
       this.updateGreeting();
@@ -96,6 +98,28 @@
         if (!inputEl) return;
         inputEl.addEventListener('input', () => this.showPlaceSuggestions(inputEl));
       });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          this.closeJarvis();
+        }
+      });
+    },
+
+    mountGalinhoSprites() {
+      if (!window.GalinhoSprite) return;
+      const fab = document.getElementById('galo-fab-sprite');
+      const hero = document.getElementById('galo-hero-sprite');
+      const home = document.getElementById('home-galo-sprite');
+      if (fab) fab.innerHTML = window.GalinhoSprite.createSvg(58);
+      if (hero) hero.innerHTML = window.GalinhoSprite.createSvg(66);
+      if (home) home.innerHTML = window.GalinhoSprite.createSvg(48);
+    },
+
+    setGaloMood(mood) {
+      if (window.GalinhoSprite && typeof window.GalinhoSprite.setMood === 'function') {
+        window.GalinhoSprite.setMood(mood);
+      }
     },
 
     initMap() {
@@ -928,6 +952,7 @@
       const query = String(rawText || '').trim();
       if (!query) return;
       this.appendChatBubble('user', query);
+      this.setGaloMood('thinking');
 
       const rt = window.RealTransit;
       const grounded = {
@@ -982,13 +1007,26 @@
       this.galoHistory.push({ role: 'user', text: query }, { role: 'model', text: replyText });
       this.appendChatBubble('galo', replyText);
       if (this.voiceEnabled) {
-        this.speakGalo(speechText, replyTone);
+        await this.speakGalo(speechText, replyTone);
+      } else {
+        this.setGaloMood('idle');
       }
     },
 
     async speakGalo(text, tone = 'info') {
       const clean = String(text || '').trim();
-      if (!clean) return;
+      if (!clean) {
+        this.setGaloMood('idle');
+        return;
+      }
+      const finishSpeaking = () => {
+        if (this.voiceLoopActive) {
+          this.toggleMic(true);
+        } else {
+          this.setGaloMood('idle');
+        }
+      };
+
       try {
         const res = await fetch('/api/tts', {
           method: 'POST',
@@ -1003,7 +1041,16 @@
           const blob = await res.blob();
           const url = URL.createObjectURL(blob);
           const audio = new Audio(url);
-          audio.onended = () => URL.revokeObjectURL(url);
+          audio.onplay = () => this.setGaloMood('talking');
+          audio.onended = () => {
+            URL.revokeObjectURL(url);
+            finishSpeaking();
+          };
+          audio.onerror = () => {
+            URL.revokeObjectURL(url);
+            finishSpeaking();
+          };
+          this.setGaloMood('talking');
           await audio.play();
           return;
         }
@@ -1013,30 +1060,61 @@
         window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(clean);
         utt.lang = 'pt-BR';
+        utt.onstart = () => this.setGaloMood('talking');
+        utt.onend = () => finishSpeaking();
+        utt.onerror = () => finishSpeaking();
+        this.setGaloMood('talking');
         window.speechSynthesis.speak(utt);
+        return;
+      }
+      finishSpeaking();
+    },
+
+    toggleVoiceConversation() {
+      const btn = document.getElementById('btn-galo-voice-loop');
+      this.voiceLoopActive = !this.voiceLoopActive;
+      if (btn) {
+        btn.classList.toggle('active', this.voiceLoopActive);
+        btn.setAttribute('aria-pressed', this.voiceLoopActive ? 'true' : 'false');
+        btn.textContent = this.voiceLoopActive ? '⏹ Parar conversa por voz' : '🎙️ Conversar por voz';
+      }
+      if (this.voiceLoopActive) {
+        this.voiceEnabled = true;
+        this.toggleMic(true);
+      } else {
+        if (this.isListening && this.recognition) this.recognition.stop();
+        this.setGaloMood('idle');
       }
     },
 
-    toggleMic() {
+    toggleMic(forceStart = false) {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       const micBtn = document.getElementById('btn-galo-mic');
       if (!SpeechRec) {
+        this.voiceLoopActive = false;
         this.toast('Reconhecimento de voz não suportado neste navegador.');
         return;
       }
       if (this.isListening && this.recognition) {
-        this.recognition.stop();
+        if (!forceStart) {
+          this.recognition.stop();
+        }
         return;
       }
       this.recognition = new SpeechRec();
       this.recognition.lang = 'pt-BR';
       this.recognition.interimResults = false;
       this.isListening = true;
+      this.setGaloMood('listening');
       if (micBtn) micBtn.classList.add('listening');
 
       this.recognition.onresult = (event) => {
         const transcript = event.results && event.results[0] && event.results[0][0] ? event.results[0][0].transcript : '';
-        if (transcript) this.askGalo(transcript);
+        if (transcript) {
+          this.askGalo(transcript);
+        } else {
+          this.setGaloMood('idle');
+        }
       };
       this.recognition.onend = () => {
         this.isListening = false;
@@ -1044,6 +1122,14 @@
       };
       this.recognition.onerror = () => {
         this.isListening = false;
+        this.voiceLoopActive = false;
+        const btn = document.getElementById('btn-galo-voice-loop');
+        if (btn) {
+          btn.classList.remove('active');
+          btn.setAttribute('aria-pressed', 'false');
+          btn.textContent = '🎙️ Conversar por voz';
+        }
+        this.setGaloMood('idle');
         if (micBtn) micBtn.classList.remove('listening');
       };
       this.recognition.start();

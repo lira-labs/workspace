@@ -1054,38 +1054,151 @@ html, body {
   z-index: 50;
 }
 
-/* Floating Galinho Jarvis Button */
+/* Accessible Focus Ring */
+:focus-visible {
+  outline: 3px solid var(--rmr-yellow);
+  outline-offset: 2px;
+}
+
+/* Floating Animated Galinho Mascot */
 .galo-jarvis-fab {
   position: fixed;
-  right: max(16px, calc((100vw - 540px) / 2 + 16px));
-  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 14px);
+  right: max(14px, calc((100vw - 540px) / 2 + 14px));
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 10px);
   z-index: 60;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  background: linear-gradient(135deg, #072F73 0%, #0A3D91 100%);
-  color: #FFFFFF;
-  border: 2.5px solid var(--rmr-yellow);
-  border-radius: 999px;
-  padding: 5px 12px 5px 5px;
-  box-shadow: 0 8px 24px rgba(10, 61, 145, 0.35);
+  gap: 2px;
+  background: transparent;
+  border: none;
+  padding: 4px;
   cursor: pointer;
   font-family: inherit;
-  font-weight: 800;
-  font-size: 0.82rem;
   transition: transform 0.14s ease;
 }
 
 .galo-jarvis-fab:active {
-  transform: scale(0.95);
+  transform: scale(0.93);
 }
 
-.galo-jarvis-fab img {
-  width: 40px;
-  height: 40px;
+.galo-fab-label {
+  background: linear-gradient(135deg, #072F73 0%, #0A3D91 100%);
+  color: #FFFFFF;
+  border: 1.5px solid var(--rmr-yellow);
   border-radius: 999px;
-  object-fit: cover;
-  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  padding: 3px 10px;
+  font-weight: 800;
+  font-size: 0.72rem;
+  box-shadow: 0 4px 12px rgba(7, 23, 56, 0.3);
+  white-space: nowrap;
+}
+
+.galo-mascot-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 6px 10px rgba(7, 23, 56, 0.28));
+  transform-origin: center bottom;
+}
+
+.galo-mascot-wrap.mood-idle {
+  animation: galoIdle 2.8s ease-in-out infinite;
+}
+
+.galo-mascot-wrap.mood-listening {
+  animation: galoListen 0.9s ease-in-out infinite;
+  filter: drop-shadow(0 0 12px rgba(255, 209, 0, 0.85));
+}
+
+.galo-mascot-wrap.mood-thinking {
+  animation: galoThink 1.1s ease-in-out infinite;
+}
+
+.galo-mascot-wrap.mood-talking {
+  animation: galoBounceTalk 0.45s ease-in-out infinite;
+}
+
+.galo-mascot-wrap .galo-eyes {
+  transform-origin: center 7px;
+  animation: galoBlink 4.2s infinite;
+}
+
+.galo-mascot-wrap.mood-talking .galo-beak-bottom {
+  transform-origin: 16px 9px;
+  animation: galoBeakTalk 0.22s steps(2, end) infinite;
+}
+
+.galo-mascot-wrap.mood-talking .galo-wing,
+.galo-mascot-wrap.mood-listening .galo-wing {
+  transform-origin: 7px 13px;
+  animation: galoWingFlap 0.38s ease-in-out infinite;
+}
+
+@keyframes galoIdle {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-3px) scale(1.02); }
+}
+
+@keyframes galoListen {
+  0%, 100% { transform: translateY(0) rotate(-2deg) scale(1.04); }
+  50% { transform: translateY(-4px) rotate(2deg) scale(1.07); }
+}
+
+@keyframes galoThink {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg) translateY(-2px); }
+}
+
+@keyframes galoBounceTalk {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes galoBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+
+@keyframes galoBeakTalk {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(1.3px); }
+}
+
+@keyframes galoWingFlap {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-10deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .galo-mascot-wrap,
+  .galo-mascot-wrap * {
+    animation: none !important;
+  }
+}
+
+.galo-voice-cta {
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: var(--rmr-yellow);
+  color: #072F73;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  min-height: 46px;
+}
+
+.galo-voice-cta.active {
+  background: #FEE2E2;
+  color: #B91C1C;
+  border: 1.5px solid #EF4444;
 }
 
 /* Floating Galinho Jarvis Overlay */
