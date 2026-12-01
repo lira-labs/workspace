@@ -146,10 +146,10 @@
     initMap() {
       if (typeof L === 'undefined' || !document.getElementById('rmr-map')) return;
       this.map = L.map('rmr-map', { zoomControl: false }).setView([-8.0578, -34.8829], 12);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
-        subdomains: 'abcd',
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        maxNativeZoom: 16,
         maxZoom: 19,
-        attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+        attribution: '&copy; Esri &copy; OpenStreetMap contributors'
       }).addTo(this.map);
       this.mapCorridorsLayer = L.layerGroup().addTo(this.map);
       this.mapExtraLayer = L.layerGroup().addTo(this.map);
