@@ -30,6 +30,7 @@ TEC_DIR = Path(__file__).resolve().parent
 ROOT_DIR = TEC_DIR.parent.parent
 WEB_DIR = ROOT_DIR / "grafoparada" / "web"
 INDEX_HTML = WEB_DIR / "index.html"
+LAB_HTML = WEB_DIR / "lab.html"
 ENGINE_JS = WEB_DIR / "real_transit_engine.js"
 LAYA_VOICE_JS = WEB_DIR / "laya_voice_engine.js"
 GTFS_JSON = WEB_DIR / "data" / "gtfs_real_network.json"
@@ -346,7 +347,7 @@ console.log(JSON.stringify({
 }));
 """
         res = subprocess.run(
-            ["node", "-e", js_harness, str(ENGINE_JS), str(GTFS_JSON), str(INDEX_HTML)],
+            ["node", "-e", js_harness, str(ENGINE_JS), str(GTFS_JSON), str(LAB_HTML)],
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -1765,7 +1766,7 @@ class TestRealBrowserE2E:
                     {"width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": True},
                 )
 
-                cdp_call("Page.navigate", {"url": f"http://127.0.0.1:{http_port}/index.html"})
+                cdp_call("Page.navigate", {"url": f"http://127.0.0.1:{http_port}/lab.html"})
 
                 # Aguarda RealTransit carregar os dados GTFS reais (rede + horários 393 + status)
                 wait_until(
@@ -2606,6 +2607,45 @@ class TestRealBrowserE2E:
                     timeout_s=5.0,
                     err_msg="logoutAndRestart() não limpou completamente sessionStorage e localStorage",
                 )
+
+                # Valida o novo app limpo do usuário (/index.html - Grafoparada RMR + Galo) em Mobile 390x844 e Desktop 1280x800
+                cdp_call(
+                    "Emulation.setDeviceMetricsOverride",
+                    {"width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": True},
+                )
+                cdp_call("Page.navigate", {"url": f"http://127.0.0.1:{http_port}/index.html"})
+                wait_until(
+                    "Boolean(window.RmrApp && window.RealTransit && window.RealTransit.networkData && window.RealTransit.networkData.total_lines_ready === 393)",
+                    timeout_s=20.0,
+                    err_msg="Novo app /index.html (Grafoparada RMR) não carregou as 393 linhas",
+                )
+                rmr_audit = eval_js("""(() => {
+                  const text = document.body ? document.body.innerText : '';
+                  const ids = Array.from(document.querySelectorAll('[id]')).map(e => e.id);
+                  const counts = {};
+                  ids.forEach(i => counts[i] = (counts[i] || 0) + 1);
+                  const dups = Object.entries(counts).filter(([, c]) => c > 1);
+                  return {
+                    hasCtmLeak: /Central CTM|Pesquisa & Banca|ST-GCN|Seminário/i.test(text),
+                    hasBlockingModal: Boolean(document.getElementById('modal-onboarding')),
+                    tabCount: document.querySelectorAll('.bottom-nav .nav-tab').length,
+                    overflowMobile: document.documentElement.scrollWidth - window.innerWidth,
+                    dups
+                  };
+                })()""")
+                assert rmr_audit["hasCtmLeak"] is False, f"Texto acadêmico/CTM vazou para /index.html: {rmr_audit}"
+                assert rmr_audit["hasBlockingModal"] is False
+                assert rmr_audit["tabCount"] == 5
+                assert rmr_audit["overflowMobile"] <= 2
+                assert rmr_audit["dups"] == []
+
+                eval_js("RmrApp.navigate('linhas'); RmrApp.openLine('199'); RmrApp.navigate('ia'); RmrApp.navigate('vem'); RmrApp.navigate('inicio');")
+                cdp_call(
+                    "Emulation.setDeviceMetricsOverride",
+                    {"width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": False},
+                )
+                time.sleep(0.15)
+                assert eval_js("document.documentElement.scrollWidth - window.innerWidth") <= 2
 
                 # Filtra apenas erros locais reais (ignora eventuais bloqueios de tiles externos se offline)
                 local_console_errors = [e for e in console_errors if "tile" not in e.lower()]
