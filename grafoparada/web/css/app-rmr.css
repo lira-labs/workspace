@@ -62,6 +62,63 @@ html, body {
   --rmr-wallpaper: url('../img/bg-recife-sunset.jpg');
 }
 
+/* Adaptive Modes controlled by Galinho */
+.app-shell.a11y-large-text {
+  font-size: 18px;
+}
+
+.app-shell.a11y-large-text .tile-title,
+.app-shell.a11y-large-text .line-name,
+.app-shell.a11y-large-text .btn-primary,
+.app-shell.a11y-large-text .btn-secondary {
+  font-size: 1.08rem;
+  min-height: 48px;
+}
+
+.app-shell.theme-night {
+  --rmr-bg: #0F172A;
+  --rmr-card: #1E293B;
+  --rmr-border: #334155;
+  --rmr-text: #F8FAFC;
+  --rmr-muted: #CBD5E1;
+  background-color: #0F172A;
+  background-image:
+    linear-gradient(180deg, rgba(15, 23, 42, 0.86) 0%, rgba(15, 23, 42, 0.72) 100%),
+    var(--rmr-wallpaper);
+}
+
+.app-shell.theme-night .action-tile,
+.app-shell.theme-night .card,
+.app-shell.theme-night .line-item,
+.app-shell.theme-night .bottom-nav,
+.app-shell.theme-night .galo-jarvis-sheet,
+.app-shell.theme-night .eta-row {
+  background: rgba(30, 41, 59, 0.94);
+  color: #F8FAFC;
+  border-color: #334155;
+}
+
+.app-shell.a11y-high-contrast {
+  --rmr-bg: #000000;
+  --rmr-card: #090D16;
+  --rmr-border: #FFD100;
+  --rmr-text: #FFFFFF;
+  --rmr-muted: #FEF08A;
+  background: #000000 !important;
+  color: #FFFFFF;
+}
+
+.app-shell.a11y-high-contrast .action-tile,
+.app-shell.a11y-high-contrast .card,
+.app-shell.a11y-high-contrast .line-item,
+.app-shell.a11y-high-contrast .bottom-nav,
+.app-shell.a11y-high-contrast .galo-jarvis-sheet,
+.app-shell.a11y-high-contrast .eta-row {
+  background: #090D16 !important;
+  color: #FFFFFF !important;
+  border: 2px solid #FFD100 !important;
+}
+
 @media (min-width: 640px) {
   body {
     background: linear-gradient(135deg, #072F73 0%, #0A3D91 50%, #1456C2 100%);

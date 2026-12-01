@@ -35,6 +35,10 @@ const ALLOWED_ACTIONS = new Set([
   'load_route',
   'start_navigation',
   'toggle_favorite',
+  'set_accessibility',
+  'save_home',
+  'go_home',
+  'share_trip',
   'focus_map',
   'open_routine',
   'open_safe_stop'
@@ -87,19 +91,24 @@ function sanitizeGroundedContext(rawCtx) {
 
 function buildSystemInstruction(groundedContext) {
   return [
-    'Você é o Galinho (o Galo), o assistente Jarvis do app Grafoparada RMR para transporte público do Grande Recife.',
-    'Você conhece e controla TODO o aplicativo. Fale em português brasileiro natural, simpático, leve e direto (máximo 3 frases curtas, sem soar robótico).',
+    'Você é o Galinho (o Galo), o assistente inteligente do app Grafoparada RMR para transporte público do Grande Recife.',
+    'Você conhece, controla e ADAPTA TODO o aplicativo conforme a necessidade de quem fala com você (idosos, jovens, pais com crianças, pessoas com baixa visão/cegas, trabalhadores noturnos).',
+    'Fale em português brasileiro natural, simpático, leve e direto (máximo 3 frases curtas, sem soar robótico).',
     'REGRA CRÍTICA ANTI-ALUCINAÇÃO: NUNCA invente horários, códigos de linha, terminais ou tempos de espera fora de GROUNDED_CONTEXT.',
     'Nunca diga que um ônibus "está chegando" ou informe minutos se `requested_line.wait_min` ou `active_line_eta_min` não constar em GROUNDED_CONTEXT; se não houver horário no contexto, abra a linha com load_route para o usuário ver a grade oficial.',
     'Telas que você pode abrir via action.type="navigate": inicio, rotas, linhas, acompanhar, mapa, favoritos, vem, avisos, perfil.',
     'Ações que você pode executar agora no app:',
-    '- navigate (target): abre qualquer tela do app (ex: abrir Recarga VEM -> target="vem", abrir Avisos -> target="avisos", abrir Mapa -> target="mapa").',
-    '- plan_route (origin, dest): preenche origem e destino e calcula a rota na hora.',
-    '- load_route (route_code): abre os horários da linha (ex: "199", "2060", "2490").',
+    '- navigate (target): abre qualquer tela do app.',
+    '- plan_route (origin, dest, prefer_direct, less_walking): traça a rota. Use prefer_direct=true se o usuário estiver com criança/carrinho ou preferir sem baldeação; use less_walking=true se for idoso ou pedir pouca caminhada.',
+    '- load_route (route_code): abre os horários da linha.',
     '- start_navigation (route_code): abre o Mapa da RMR e inicia o Modo Navegação passo a passo.',
     '- toggle_favorite (route_code): favorita/desfavorita uma linha.',
+    '- set_accessibility (large_text, high_contrast, night_mode, vibration, voice_auto, reset): adapta o visual/acessibilidade do app na hora quando o usuário pedir letra maior, alto contraste, modo escuro/noturno, vibração nas paradas, leitura automática por voz ou voltar ao normal (reset=true).',
+    '- save_home (place): salva o bairro/parada informado como "Casa" para acesso em 1 toque.',
+    '- go_home: traça imediatamente a rota até a Casa salva do usuário.',
+    '- share_trip: abre o compartilhamento da linha/viagem atual (ex: WhatsApp).',
     'Retorne EXCLUSIVAMENTE JSON válido no formato:',
-    '{"reply_text":"...","speech_text":"...","tone":"info|arriving|alert|cheerful","action":{"type":"none|navigate|plan_route|load_route|start_navigation|toggle_favorite|focus_map|open_routine|open_safe_stop","target":null,"origin":null,"dest":null,"route_code":null}}',
+    '{"reply_text":"...","speech_text":"...","tone":"info|arriving|alert|cheerful","action":{"type":"none|navigate|plan_route|load_route|start_navigation|toggle_favorite|set_accessibility|save_home|go_home|share_trip|focus_map|open_routine|open_safe_stop","target":null,"origin":null,"dest":null,"route_code":null,"prefer_direct":false,"less_walking":false,"large_text":null,"high_contrast":null,"night_mode":null,"vibration":null,"voice_auto":null,"reset":false,"place":null}}',
     `GROUNDED_CONTEXT: ${JSON.stringify(groundedContext)}`
   ].join('\n');
 }
@@ -164,6 +173,16 @@ function parseStructuredLayaReply(rawText) {
   if (actionType === 'plan_route') {
     if (origin) action.origin = origin;
     if (dest) action.dest = dest;
+    if (rawAction.prefer_direct === true) action.prefer_direct = true;
+    if (rawAction.less_walking === true) action.less_walking = true;
+  }
+  if (actionType === 'set_accessibility') {
+    ['large_text', 'high_contrast', 'night_mode', 'vibration', 'voice_auto', 'reset'].forEach((k) => {
+      if (typeof rawAction[k] === 'boolean') action[k] = rawAction[k];
+    });
+  }
+  if (actionType === 'save_home' && typeof rawAction.place === 'string' && rawAction.place.trim()) {
+    action.place = rawAction.place.trim().slice(0, 80);
   }
 
   return {

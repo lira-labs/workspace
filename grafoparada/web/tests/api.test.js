@@ -4570,6 +4570,44 @@ describe('/api/laya — Jarvis Conversacional Grounded', () => {
       assert.equal(rFallback.statusCode, 200);
       assert.equal(rFallback.json().model, 'gemini-3.5-flash-lite');
       assert.equal(calledUrls.length, 3);
+
+      // Ações adaptativas do Galinho: set_accessibility
+      globalThis.fetch = async () => ({
+        ok: true,
+        status: 200,
+        async json() {
+          return {
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        reply_text: 'Aumentei a letra e ativei o alto contraste pra você!',
+                        speech_text: 'Aumentei a letra pra você!',
+                        tone: 'cheerful',
+                        action: { type: 'set_accessibility', large_text: true, high_contrast: true }
+                      })
+                    }
+                  ]
+                }
+              }
+            ]
+          };
+        }
+      });
+      const rA11y = createMockRes();
+      await laya(
+        createAuthMutationReq({
+          method: 'POST',
+          body: { message: 'Aumenta a letra e coloca alto contraste' }
+        }),
+        rA11y
+      );
+      assert.equal(rA11y.statusCode, 200);
+      assert.equal(rA11y.json().action.type, 'set_accessibility');
+      assert.equal(rA11y.json().action.large_text, true);
+      assert.equal(rA11y.json().action.high_contrast, true);
     } finally {
       globalThis.fetch = prevFetch;
     }

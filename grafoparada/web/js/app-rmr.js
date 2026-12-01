@@ -55,11 +55,20 @@
     recognition: null,
     isListening: false,
     voiceLoopActive: false,
+    prefs: safeParseJson(localStorage.getItem('grafoparada_rmr_prefs'), {
+      largeText: false,
+      highContrast: false,
+      nightMode: false,
+      vibration: true,
+      voiceAuto: false,
+      homePlace: ''
+    }),
     toastTimer: null,
 
     async init() {
       this.mountGalinhoSprites();
       this.applySavedBgTheme();
+      this.applyAdaptivePrefs();
       this.bindInputs();
       this.updateGreeting();
       this.updateVoicePrefUI();
@@ -454,7 +463,7 @@
       d.value = tmp;
     },
 
-    findRoutes() {
+    findRoutes(opts = {}) {
       const originEl = document.getElementById('route-origin-input');
       const destEl = document.getElementById('route-dest-input');
       const listEl = document.getElementById('route-results-list');
@@ -474,7 +483,12 @@
       }
 
       const plan = window.RealTransit.planSmartTrip(originText, destText);
-      const options = (plan && Array.isArray(plan.routeOptions)) ? plan.routeOptions : [];
+      let options = (plan && Array.isArray(plan.routeOptions)) ? [...plan.routeOptions] : [];
+      if (opts && opts.preferDirect) {
+        options.sort((a, b) => (b.isDirect ? 1 : 0) - (a.isDirect ? 1 : 0) || (a.totalMin || 30) - (b.totalMin || 30));
+      } else if (opts && opts.lessWalking) {
+        options.sort((a, b) => (a.walkMeters || 200) - (b.walkMeters || 200) || (a.totalMin || 30) - (b.totalMin || 30));
+      }
       if (!options.length) {
         listEl.innerHTML = '<div class="card empty-state">Nenhuma rota direta ou integrada encontrada. Tente um terminal ou bairro próximo.</div>';
         return;
@@ -823,6 +837,11 @@
         }
         this.showStopInMapCard(curName, [code], `Navegação ativa · Parada ${stopIndex + 1} de ${stops.length}`, cur.lat, cur.lon);
       }
+
+      if (this.prefs && this.prefs.vibration && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        if (remaining === 0) navigator.vibrate([260, 90, 260]);
+        else if (remaining <= 2) navigator.vibrate([120, 70, 120]);
+      }
     },
 
     speakNavStep() {
@@ -935,7 +954,10 @@
         if (o && action.origin) o.value = action.origin;
         if (d && action.dest) d.value = action.dest;
         this.navigate('rotas');
-        this.findRoutes();
+        this.findRoutes({
+          preferDirect: Boolean(action.prefer_direct),
+          lessWalking: Boolean(action.less_walking)
+        });
         this.closeJarvis();
       } else if (action.type === 'load_route' && action.route_code) {
         this.openLine(action.route_code);
@@ -948,6 +970,30 @@
       } else if (action.type === 'toggle_favorite' && action.route_code) {
         if (rt) rt.loadRoute(action.route_code);
         this.toggleFavoriteCurrent();
+      } else if (action.type === 'set_accessibility') {
+        if (action.reset) {
+          this.prefs.largeText = false;
+          this.prefs.highContrast = false;
+          this.prefs.nightMode = false;
+          this.prefs.voiceAuto = false;
+        } else {
+          if (typeof action.large_text === 'boolean') this.prefs.largeText = action.large_text;
+          if (typeof action.high_contrast === 'boolean') this.prefs.highContrast = action.high_contrast;
+          if (typeof action.night_mode === 'boolean') this.prefs.nightMode = action.night_mode;
+          if (typeof action.vibration === 'boolean') this.prefs.vibration = action.vibration;
+          if (typeof action.voice_auto === 'boolean') this.prefs.voiceAuto = action.voice_auto;
+        }
+        this.saveAdaptivePrefs();
+        this.applyAdaptivePrefs();
+      } else if (action.type === 'save_home' && action.place) {
+        this.prefs.homePlace = String(action.place).trim();
+        this.saveAdaptivePrefs();
+        this.applyAdaptivePrefs();
+      } else if (action.type === 'go_home') {
+        this.goHome();
+        this.closeJarvis();
+      } else if (action.type === 'share_trip') {
+        this.shareTrip();
       } else if (action.type === 'focus_map') {
         this.navigate('mapa');
         this.closeJarvis();
@@ -1270,6 +1316,53 @@
       const el = document.getElementById('profile-voice-status');
       if (el) {
         el.textContent = this.voiceEnabled ? 'Ativada nas respostas do assistente' : 'Desativada (somente texto)';
+      }
+    },
+
+    saveAdaptivePrefs() {
+      localStorage.setItem('grafoparada_rmr_prefs', JSON.stringify(this.prefs));
+    },
+
+    applyAdaptivePrefs() {
+      const shell = document.querySelector('.app-shell');
+      if (shell) {
+        shell.classList.toggle('a11y-large-text', Boolean(this.prefs.largeText));
+        shell.classList.toggle('a11y-high-contrast', Boolean(this.prefs.highContrast));
+        shell.classList.toggle('theme-night', Boolean(this.prefs.nightMode));
+      }
+      const homeBtn = document.getElementById('btn-home-go-home');
+      if (homeBtn) {
+        if (this.prefs.homePlace) {
+          homeBtn.style.display = 'inline-flex';
+          homeBtn.textContent = `🏠 Ir para Casa (${this.prefs.homePlace})`;
+        } else {
+          homeBtn.style.display = 'none';
+        }
+      }
+    },
+
+    goHome() {
+      if (!this.prefs || !this.prefs.homePlace) {
+        this.openJarvis();
+        this.toast('Diga ao Galo onde você mora para salvar sua Casa!');
+        return;
+      }
+      const d = document.getElementById('route-dest-input');
+      if (d) d.value = this.prefs.homePlace;
+      this.navigate('rotas');
+      this.findRoutes();
+    },
+
+    shareTrip() {
+      const rt = window.RealTransit;
+      const code = (rt && rt.activeRouteCode) || this.favorites[0] || '199';
+      const est = rt && typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, 'ida') : null;
+      const etaTxt = est && Number.isFinite(est.waitMin) ? ` (~${Math.round(est.waitMin)} min)` : '';
+      const msg = `Tô acompanhando o ônibus ${code}${etaTxt} pelo Grafoparada RMR! https://grafoparadaweb.vercel.app/`;
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        navigator.share({ title: 'Minha viagem · Grafoparada RMR', text: msg }).catch(() => {});
+      } else {
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
       }
     },
 

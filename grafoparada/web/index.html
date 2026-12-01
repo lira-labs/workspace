@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=11" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=12" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js"></script>
@@ -51,6 +51,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
           <span id="home-location-label">Detectar minha localização</span>
         </button>
+        <button id="btn-home-go-home" class="location-chip" type="button" style="display:none; margin-top:8px;" onclick="RmrApp.goHome()">🏠 Ir para Casa</button>
       </div>
 
       <div class="home-grid">
@@ -444,6 +445,6 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=11"></script>
+  <script src="js/app-rmr.js?v=12"></script>
 </body>
 </html>
