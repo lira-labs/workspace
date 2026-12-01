@@ -477,6 +477,27 @@
           </div>
         `)
         .join('');
+
+      const placesCard = document.getElementById('track-places-card');
+      if (placesCard) {
+        const kn = rt.routeKnowledge && rt.routeKnowledge.lines && rt.routeKnowledge.lines[code];
+        if (kn && (kn.place_highlights || (kn.cities && kn.cities.length))) {
+          const citiesTxt = Array.isArray(kn.cities) && kn.cities.length ? kn.cities.join(', ') : '';
+          const neighTxt = Array.isArray(kn.neighborhoods) && kn.neighborhoods.length ? kn.neighborhoods.slice(0, 6).join(', ') : '';
+          const refsTxt = Array.isArray(kn.nearby_landmarks) && kn.nearby_landmarks.length ? kn.nearby_landmarks.slice(0, 5).join(', ') : '';
+          const aliasTxt = Array.isArray(kn.informal_aliases) && kn.informal_aliases.length ? kn.informal_aliases.slice(0, 5).join(', ') : '';
+          placesCard.style.display = 'block';
+          placesCard.innerHTML =
+            `<div style="font-weight:800; font-size:0.94rem; color:var(--rmr-blue); margin-bottom:6px;">📍 Onde esta linha passa</div>` +
+            (citiesTxt ? `<div class="line-meta" style="margin-bottom:4px;"><strong>Cidades:</strong> ${esc(citiesTxt)}</div>` : '') +
+            (neighTxt ? `<div class="line-meta" style="margin-bottom:4px;"><strong>Bairros e polos:</strong> ${esc(neighTxt)}</div>` : '') +
+            (refsTxt ? `<div class="line-meta" style="margin-bottom:4px;"><strong>Pontos de referência:</strong> ${esc(refsTxt)}</div>` : '') +
+            (aliasTxt ? `<div class="line-meta"><strong>Apelidos populares:</strong> ${esc(aliasTxt)}</div>` : '');
+        } else {
+          placesCard.style.display = 'none';
+          placesCard.innerHTML = '';
+        }
+      }
     },
 
     toggleFavoriteCurrent() {

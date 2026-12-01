@@ -1138,6 +1138,17 @@ def build_laya_route_knowledge(
     rmr_places_non_city = [p for p in rmr_places if p.get("type") != "city"]
     rmr_cities = [p for p in rmr_places if p.get("type") == "city"]
 
+    informal_aliases_catalog: list[dict] = []
+    aliases_path = KNOWLEDGE_JSON.parent / "rmr_informal_aliases.json"
+    if aliases_path.exists():
+        try:
+            with aliases_path.open("r", encoding="utf-8") as af:
+                adata = json.load(af)
+            if isinstance(adata, dict) and isinstance(adata.get("aliases"), list):
+                informal_aliases_catalog = [a for a in adata["aliases"] if isinstance(a, dict)]
+        except Exception:
+            pass
+
     # Indexa TI hubs por linha para acesso O(1)
     ti_by_code: dict[str, list[tuple[float, str]]] = defaultdict(list)
     for hub in ti_hubs:
@@ -1289,8 +1300,72 @@ def build_laya_route_knowledge(
 
         cities_touched = sorted({
             assign_rmr_city(float(st["lat"]), float(st["lon"]), st.get("name") or "")
-            for st in (stops_ida[::max(1, len(stops_ida) // 6)] if stops_ida else [])
+            for st in ((stops_ida + stops_volta)[::max(1, len(stops_ida + stops_volta) // 16)] if (stops_ida or stops_volta) else [])
+            if st.get("lat") is not None and st.get("lon") is not None
         })
+
+        # Bairros, polos e pontos de referência reais ao longo do traçado completo
+        route_sample_stops = (stops_ida + stops_volta)[::max(1, len(stops_ida + stops_volta) // 24)] if (stops_ida or stops_volta) else []
+        neighborhoods_covered: list[str] = []
+        seen_neigh = set()
+        for p in rmr_places_non_city:
+            if code in p.get("lines", []):
+                pname = _fix_ptbr_casing(p.get("name") or "")
+                if pname and pname.lower() not in seen_neigh:
+                    seen_neigh.add(pname.lower())
+                    neighborhoods_covered.append(pname)
+            if len(neighborhoods_covered) >= 12:
+                break
+
+        if len(neighborhoods_covered) < 8 and route_sample_stops:
+            for st in route_sample_stops:
+                slat, slon = float(st["lat"]), float(st["lon"])
+                for p in rmr_places_non_city:
+                    pname = _fix_ptbr_casing(p.get("name") or "")
+                    if not pname or pname.lower() in seen_neigh:
+                        continue
+                    if haversine_km(slat, slon, float(p["lat"]), float(p["lon"])) <= 0.85:
+                        seen_neigh.add(pname.lower())
+                        neighborhoods_covered.append(pname)
+                        if len(neighborhoods_covered) >= 12:
+                            break
+                if len(neighborhoods_covered) >= 12:
+                    break
+
+        nearby_landmarks: list[str] = []
+        seen_landmarks = set()
+        informal_aliases_matched: list[str] = []
+        seen_aliases = set()
+        if route_sample_stops and informal_aliases_catalog:
+            for item in informal_aliases_catalog:
+                ilat = item.get("lat")
+                ilon = item.get("lon")
+                if ilat is None or ilon is None:
+                    continue
+                ilat_f, ilon_f = float(ilat), float(ilon)
+                if any(haversine_km(float(st["lat"]), float(st["lon"]), ilat_f, ilon_f) <= 1.25 for st in route_sample_stops):
+                    target = str(item.get("target") or "").strip()
+                    alias = str(item.get("alias") or "").strip()
+                    city = str(item.get("city") or "").strip()
+                    if target:
+                        label = f"{target} ({city})" if city and city.lower() not in target.lower() else target
+                        if label.lower() not in seen_landmarks and len(nearby_landmarks) < 8:
+                            seen_landmarks.add(label.lower())
+                            nearby_landmarks.append(label)
+                    if alias and alias.lower() not in seen_aliases and len(informal_aliases_matched) < 10:
+                        seen_aliases.add(alias.lower())
+                        informal_aliases_matched.append(alias)
+
+        highlight_parts = []
+        if cities_touched:
+            highlight_parts.append(f"Cidades: {', '.join(cities_touched)}")
+        if neighborhoods_covered:
+            highlight_parts.append(f"Bairros e polos: {', '.join(neighborhoods_covered[:6])}")
+        if nearby_landmarks:
+            highlight_parts.append(f"Referências próximas: {', '.join(nearby_landmarks[:4])}")
+        if line_ti_hubs:
+            highlight_parts.append(f"Integração SEI: {', '.join(line_ti_hubs[:3])}")
+        place_highlights = " · ".join(highlight_parts)
 
         search_tokens = [
             code,
@@ -1301,6 +1376,9 @@ def build_laya_route_knowledge(
             *corridor_places,
             *line_ti_hubs,
             *cities_touched,
+            *neighborhoods_covered,
+            *nearby_landmarks,
+            *informal_aliases_matched,
         ]
         search_text = " ".join(dict.fromkeys(t.strip().lower() for t in search_tokens if t and t.strip()))
 
@@ -1310,6 +1388,11 @@ def build_laya_route_knowledge(
             "full_label": full_label,
             "origin_place": origin_place,
             "dest_place": dest_place,
+            "cities": cities_touched,
+            "neighborhoods": neighborhoods_covered,
+            "nearby_landmarks": nearby_landmarks,
+            "informal_aliases": informal_aliases_matched,
+            "place_highlights": place_highlights,
             "corridor_places": corridor_places,
             "ti_hubs": line_ti_hubs,
             "search_text": search_text,

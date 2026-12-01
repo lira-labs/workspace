@@ -214,11 +214,20 @@
         const localLandmarks = (global.RmrApp && typeof global.RmrApp.getCityLandmarks === "function")
           ? global.RmrApp.getCityLandmarks(activeCity).slice(0, 5).map(function(l) { return l.name; })
           : [];
+        const knCode = (res && res.routeCode) || activeCode || null;
+        const knLine = (knCode && rt && rt.routeKnowledge && rt.routeKnowledge.lines && rt.routeKnowledge.lines[knCode]) || null;
         const groundedContext = {
           app_mode: (document.body && document.body.dataset.appMode) || "passenger",
           active_city: activeCity,
           local_landmarks: localLandmarks,
           active_route_code: activeCode,
+          active_route_places: knLine ? {
+            cities: knLine.cities || [],
+            neighborhoods: (knLine.neighborhoods || []).slice(0, 6),
+            nearby_landmarks: (knLine.nearby_landmarks || []).slice(0, 5),
+            informal_aliases: (knLine.informal_aliases || []).slice(0, 5),
+            place_highlights: knLine.place_highlights || null
+          } : null,
           active_stop_name: activeStopName,
           active_eta_min: activeEta,
           trava_hibrida_ativa: Boolean(global._gpTravaHibridaAtiva),
