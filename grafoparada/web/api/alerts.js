@@ -120,7 +120,9 @@ function parseRssAlerts(xmlText, limit = 5) {
     if (!title) continue;
     const lower = title.toLowerCase();
     const relevant = DISRUPTION_KEYWORDS.some((kw) => lower.includes(kw));
-    if (!relevant) continue;
+    const crimeExcluded = /(moto roubada|morto|mortos|homicid|assassin|balead|tiroteio|trafico|tráfico|latrocin|latrocín|preso por|suspeito de)/i.test(lower);
+    const explicitTransit = /(onibus|ônibus|coletivo|brt|terminal|parada|grande recife|metrorec|metrô)/i.test(lower);
+    if (!relevant || (crimeExcluded && !explicitTransit)) continue;
     items.push({
       title: title.slice(0, 180),
       source: _stripXmlText(sourceMatch ? sourceMatch[1] : '') || 'Portal RMR',

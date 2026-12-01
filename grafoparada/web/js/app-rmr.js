@@ -58,7 +58,7 @@
     prefs: safeParseJson(localStorage.getItem('grafoparada_rmr_prefs'), {
       largeText: false,
       highContrast: false,
-      nightMode: false,
+      nightMode: typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false,
       vibration: true,
       voiceAuto: false,
       homePlace: ''
@@ -177,7 +177,7 @@
 
     initMap() {
       if (typeof L === 'undefined' || !document.getElementById('rmr-map')) return;
-      this.map = L.map('rmr-map', { zoomControl: false }).setView([-8.0578, -34.8829], 12);
+      this.map = L.map('rmr-map', { zoomControl: false, scrollWheelZoom: false }).setView([-8.0578, -34.8829], 12);
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
         maxNativeZoom: 16,
         maxZoom: 19,
@@ -211,6 +211,9 @@
       const targetEl = document.getElementById(targetId);
       if (!targetEl) return;
 
+      if (this.activeView && this.activeView !== viewName) {
+        this._prevView = this.activeView;
+      }
       document.querySelectorAll('.view-section').forEach((sec) => sec.classList.remove('active'));
       targetEl.classList.add('active');
       this.activeView = viewName;
@@ -253,6 +256,11 @@
         this.renderLinesCatalog();
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+
+    goBackFromAlerts() {
+      const prev = this._prevView && this._prevView !== 'avisos' ? this._prevView : 'inicio';
+      this.navigate(prev);
     },
 
     getTimeSlot() {
@@ -308,7 +316,8 @@
         reason = `seu trajeto mais usado neste horário (${slot})`;
       } else if (this.favorites && this.favorites.length) {
         code = this.favorites[0];
-        reason = 'sua linha favorita';
+        const hasSavedFavs = Boolean(localStorage.getItem(STORAGE_FAVS));
+        reason = hasSavedFavs ? 'sua linha favorita' : 'sugerida para a sua região';
       } else if (rt && rt.activeRouteCode) {
         code = rt.activeRouteCode;
       } else {
@@ -625,7 +634,11 @@
       if (codeEl) codeEl.textContent = code;
       if (nameEl) nameEl.textContent = (lineObj && lineObj.name) || code;
       if (headEl) headEl.textContent = `Sentido ${dir.toUpperCase()}${dirData.headsign ? ' · ' + dirData.headsign : ''}`;
-      if (favBtn) favBtn.textContent = this.favorites.includes(code) ? '★' : '☆';
+      if (favBtn) {
+        const isFav = this.favorites.includes(code);
+        favBtn.textContent = isFav ? '★' : '☆';
+        favBtn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
+      }
 
       if (!etaList) return;
       const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, dir) : null;
@@ -1164,7 +1177,7 @@
             iconSize: [14, 14],
             iconAnchor: [7, 7]
           });
-          const m = L.marker([st.lat, st.lon], { icon, opacity: 0.82 }).addTo(this.mapBusLayer);
+          const m = L.marker([st.lat, st.lon], { icon, opacity: 0.82, title: label, alt: label }).addTo(this.mapBusLayer);
           m.bindPopup(`<strong>${esc(label)}</strong><br/>Linha ${esc(code)} · <strong>Sentido ${otherDir.toUpperCase()}</strong>`);
           m.on('click', () => this.showStopInMapCard(label, [code], `Sentido ${otherDir.toUpperCase()} · Parada #${idx + 1}`, st.lat, st.lon));
         });
@@ -1212,7 +1225,7 @@
           iconSize: [sz, sz],
           iconAnchor: [sz / 2, sz / 2]
         });
-        const m = L.marker([st.lat, st.lon], { icon, zIndexOffset: isTerminal ? 120 : 60 }).addTo(this.mapBusLayer);
+        const m = L.marker([st.lat, st.lon], { icon, zIndexOffset: isTerminal ? 120 : 60, title: label, alt: label }).addTo(this.mapBusLayer);
         m.bindPopup(`<strong>${esc(label)}</strong><br/>Linha ${esc(code)} · <strong>Sentido ${activeDir.toUpperCase()}</strong> · ~${eta} min`);
         m.on('click', () => this.showStopInMapCard(label, [code], `Sentido ${activeDir.toUpperCase()} · Parada #${idx + 1} · ~${eta} min`, st.lat, st.lon));
       });
@@ -1227,7 +1240,7 @@
           iconSize: null,
           iconAnchor: [52, -8]
         });
-        L.marker([bSt.lat, bSt.lon], { icon: bIcon, zIndexOffset: 220 }).addTo(this.mapBusLayer);
+        L.marker([bSt.lat, bSt.lon], { icon: bIcon, zIndexOffset: 220, title: 'Seu Embarque', alt: 'Seu Embarque' }).addTo(this.mapBusLayer);
       }
 
       // 6) Marcador do ônibus com ícone SVG e seta direcional
@@ -1244,7 +1257,7 @@
           iconSize: [104, 28],
           iconAnchor: [52, 32]
         });
-        L.marker([busStop.lat, busStop.lon], { icon, zIndexOffset: 300 })
+        L.marker([busStop.lat, busStop.lon], { icon, zIndexOffset: 300, title: `Ônibus ${code}`, alt: `Ônibus ${code}` })
           .bindPopup(`<strong>Linha ${esc(code)} (${activeDir.toUpperCase()})</strong><br/>Previsão: ~${eta} min · Velocidade ~22 km/h`)
           .addTo(this.mapBusLayer);
       }
@@ -1608,6 +1621,9 @@
     evaluateProactiveGaloTip(lineCode, lat, lon) {
       const rt = window.RealTransit;
       if (!rt || typeof rt.findProactiveFasterAlternative !== 'function') return;
+      const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(lineCode, rt.activeDirection || 'ida') : null;
+      const curWait = est && Number.isFinite(est.waitMin) ? Math.round(est.waitMin) : null;
+      if (curWait !== null && curWait <= 3) return;
       const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
       const sdLine = rt.syntheticDemand && rt.syntheticDemand.by_line && rt.syntheticDemand.by_line[String(lineCode)];
       const highRisk = sdLine && Number(sdLine.abandonment_risk_pct) >= 75;
@@ -2398,6 +2414,9 @@
         window.speechSynthesis.speak(utt);
         return;
       }
+      if (this.prefs && this.prefs.voiceAuto) {
+        this.toast(clean.slice(0, 120));
+      }
       finishSpeaking();
     },
 
@@ -2573,10 +2592,30 @@
       if (el) {
         el.textContent = this.voiceEnabled ? 'Ativada nas respostas do assistente' : 'Desativada (somente texto)';
       }
+      const btn = document.getElementById('btn-profile-voice');
+      if (btn) {
+        btn.setAttribute('aria-pressed', this.voiceEnabled ? 'true' : 'false');
+      }
     },
 
     saveAdaptivePrefs() {
       localStorage.setItem('grafoparada_rmr_prefs', JSON.stringify(this.prefs));
+    },
+
+    toggleAdaptiveFlag(key, btnEl) {
+      if (!this.prefs) this.prefs = {};
+      this.prefs[key] = !this.prefs[key];
+      this.saveAdaptivePrefs();
+      this.applyAdaptivePrefs();
+      if (btnEl) {
+        btnEl.setAttribute('aria-pressed', this.prefs[key] ? 'true' : 'false');
+      }
+      const labels = {
+        nightMode: this.prefs[key] ? 'Modo noturno ativado.' : 'Modo noturno desativado.',
+        largeText: this.prefs[key] ? 'Letra grande ativada.' : 'Letra grande desativada.',
+        highContrast: this.prefs[key] ? 'Alto contraste ativado.' : 'Alto contraste desativado.'
+      };
+      if (labels[key]) this.toast(labels[key]);
     },
 
     applyAdaptivePrefs() {
@@ -2586,6 +2625,19 @@
         shell.classList.toggle('a11y-high-contrast', Boolean(this.prefs.highContrast));
         shell.classList.toggle('theme-night', Boolean(this.prefs.nightMode));
       }
+      const prefButtons = [
+        ['btn-pref-night', 'nightMode'],
+        ['btn-pref-large', 'largeText'],
+        ['btn-pref-contrast', 'highContrast']
+      ];
+      prefButtons.forEach(([id, key]) => {
+        const b = document.getElementById(id);
+        if (b) {
+          const on = Boolean(this.prefs && this.prefs[key]);
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+      });
       const homeBtn = document.getElementById('btn-home-go-home');
       if (homeBtn) {
         if (this.prefs.homePlace) {

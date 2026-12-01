@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=31" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=33" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js?v=26"></script>
@@ -27,15 +27,15 @@
   <div class="app-shell">
     <!-- Top Header -->
     <header class="top-header">
-      <div class="brand-row" onclick="RmrApp.navigate('inicio')" style="cursor:pointer;">
+      <button class="brand-row" type="button" aria-label="Grafoparada RMR · Ir para Início" onclick="RmrApp.navigate('inicio')" style="cursor:pointer;background:transparent;border:none;padding:0;text-align:left;">
         <img class="brand-logo" src="img/logo-grafoparada-rmr.jpg?v=10" alt="Grafoparada RMR" />
         <div style="min-width:0;">
           <div class="brand-title">Grafoparada <span class="rmr-pill">RMR</span></div>
           <div class="brand-sub">Transporte Público do Grande Recife</div>
         </div>
-      </div>
+      </button>
       <button id="btn-header-alerts" class="icon-btn" type="button" aria-label="Avisos da RMR" onclick="RmrApp.navigate('avisos')">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span id="header-alert-dot" class="notif-dot"></span>
       </button>
     </header>
@@ -213,7 +213,7 @@
             <div id="track-line-headsign" class="line-meta" style="margin-top:6px;">Sentido Ida</div>
             <div class="status-pill">● Em operação</div>
           </div>
-          <button id="btn-track-fav" class="btn-secondary" type="button" aria-label="Favoritar linha" onclick="RmrApp.toggleFavoriteCurrent()">☆</button>
+          <button id="btn-track-fav" class="btn-secondary" type="button" aria-pressed="false" aria-label="Favoritar linha" onclick="RmrApp.toggleFavoriteCurrent()">☆</button>
         </div>
 
         <div style="display:flex; gap:8px; margin-top:12px;">
@@ -276,7 +276,7 @@
           <span id="map-speed-badge" style="color:#FFD100; white-space:nowrap;">~22 km/h</span>
         </div>
         <div id="rmr-map"></div>
-        <div class="map-legend-bar" aria-hidden="true">
+        <div class="map-legend-bar" role="note" aria-label="Legenda do mapa: Ida em azul, Volta em roxo, Corredores em ciano, Terminais em amarelo">
           <span><span id="legend-line-dot" class="legend-dot" style="background:#2563EB;"></span>Ida</span>
           <span><span class="legend-dot" style="background:#7C3AED;"></span>Volta</span>
           <span><span class="legend-dot" style="background:#00A8E8;"></span>Corredores</span>
@@ -349,8 +349,8 @@
           </div>
         </button>
 
-        <button class="line-item" type="button" onclick="RmrApp.toggleVoicePref()">
-          <div class="tile-icon green" style="width:40px; height:40px;">🔊</div>
+        <button id="btn-profile-voice" class="line-item" type="button" aria-pressed="true" onclick="RmrApp.toggleVoicePref()">
+          <div class="tile-icon green" style="width:40px; height:40px;" aria-hidden="true">🔊</div>
           <div class="line-info">
             <div class="line-name">Voz do Galo</div>
             <div id="profile-voice-status" class="line-meta">Ativada nas respostas do assistente</div>
@@ -358,8 +358,17 @@
         </button>
 
         <div class="card">
+          <div style="font-weight:700; font-size:0.9rem; margin-bottom:8px;">Acessibilidade e Modo Noturno</div>
+          <div class="chips-row wrap-chips">
+            <button id="btn-pref-night" class="chip-btn" type="button" aria-pressed="false" onclick="RmrApp.toggleAdaptiveFlag('nightMode', this)">🌙 Modo Noturno</button>
+            <button id="btn-pref-large" class="chip-btn" type="button" aria-pressed="false" onclick="RmrApp.toggleAdaptiveFlag('largeText', this)">Aa Letra Grande</button>
+            <button id="btn-pref-contrast" class="chip-btn" type="button" aria-pressed="false" onclick="RmrApp.toggleAdaptiveFlag('highContrast', this)">◐ Alto Contraste</button>
+          </div>
+        </div>
+
+        <div class="card">
           <div style="font-weight:700; font-size:0.9rem; margin-bottom:8px;">Tema de fundo do Recife</div>
-          <div class="chips-row">
+          <div class="chips-row wrap-chips">
             <button class="chip-btn active" type="button" data-bgtheme="dia" onclick="RmrApp.setBgTheme('dia', this)">Recife Antigo</button>
             <button class="chip-btn" type="button" data-bgtheme="praia" onclick="RmrApp.setBgTheme('praia', this)">Boa Viagem</button>
             <button class="chip-btn" type="button" data-bgtheme="sunset" onclick="RmrApp.setBgTheme('sunset', this)">Pôr do Sol</button>
@@ -408,7 +417,7 @@
 
     <section id="view-avisos" class="view-section" aria-label="Avisos da RMR">
       <div class="section-header">
-        <button class="btn-secondary" type="button" onclick="RmrApp.navigate('inicio')">← Início</button>
+        <button class="btn-secondary" type="button" onclick="RmrApp.goBackFromAlerts()">← Voltar</button>
         <h2 class="section-title">Avisos da RMR</h2>
         <button class="btn-secondary" type="button" onclick="RmrApp.loadAlerts()">Atualizar</button>
       </div>
@@ -495,6 +504,6 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=32"></script>
+  <script src="js/app-rmr.js?v=33"></script>
 </body>
 </html>
