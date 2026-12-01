@@ -20,7 +20,9 @@ const {
 } = require('./_db');
 
 const MAX_TEXT_LENGTH = 600;
-const UPSTREAM_TIMEOUT_MS = 8500;
+const UPSTREAM_TIMEOUT_MS = 9500;
+const FAILED_MODEL_TTL_MS = 10 * 60 * 1000;
+const failedModelsUntil = new Map();
 const DEFAULT_PCM_SAMPLE_RATE = 24000;
 const DEFAULT_VOICE_PRESET = 'ptbr_warm';
 const DEFAULT_TONE = 'info';
@@ -268,7 +270,10 @@ module.exports = async function handler(req, res) {
     : toneDirection;
 
   const prompt = buildTtsPrompt(rawText, effectiveDirection);
-  const candidateModels = [preset.model, ...FALLBACK_TTS_MODELS.filter((m) => m !== preset.model)];
+  const now = Date.now();
+  const orderedModels = [preset.model, ...FALLBACK_TTS_MODELS.filter((m) => m !== preset.model)];
+  const nonFailed = orderedModels.filter((m) => (failedModelsUntil.get(m) || 0) <= now);
+  const candidateModels = nonFailed.length ? nonFailed : orderedModels;
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
@@ -306,6 +311,9 @@ module.exports = async function handler(req, res) {
       }
 
       if (upstreamRes.status === 429 || !upstreamRes.ok) {
+        if (upstreamRes.status === 404 || upstreamRes.status === 400) {
+          failedModelsUntil.set(modelName, Date.now() + FAILED_MODEL_TTL_MS);
+        }
         continue;
       }
 

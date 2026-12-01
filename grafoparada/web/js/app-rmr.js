@@ -2452,7 +2452,7 @@
 
       // Mantém exclusivamente a voz masculina do Galinho ('galo_recife') em todo o app
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 5200) : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 9500) : null;
       try {
         const res = await fetch('/api/tts', {
           method: 'POST',
@@ -2482,9 +2482,11 @@
         } else if (res.status === 501 || res.status === 503 || res.status === 429) {
           this._ttsCooldownUntil = Date.now() + 180000;
         }
-      } catch (_) {
+      } catch (err) {
         if (timer) clearTimeout(timer);
-        this._ttsCooldownUntil = Date.now() + 60000;
+        if (!err || err.name !== 'AbortError') {
+          this._ttsCooldownUntil = Date.now() + 30000;
+        }
       }
 
       if (this._galoSpeechSeq !== speechSeq) return;
