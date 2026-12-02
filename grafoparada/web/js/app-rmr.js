@@ -2514,7 +2514,14 @@
     unlockGaloAudioOnGesture() {
       if (this._galoAudioUnlocked || typeof document === 'undefined') return;
       if ('speechSynthesis' in window && typeof window.speechSynthesis.getVoices === 'function') {
-        try { window.speechSynthesis.getVoices(); } catch (_) {}
+        try {
+          window.speechSynthesis.getVoices();
+          if (typeof window.speechSynthesis.addEventListener === 'function') {
+            window.speechSynthesis.addEventListener('voiceschanged', () => {
+              try { window.speechSynthesis.getVoices(); } catch (_) {}
+            }, { once: true });
+          }
+        } catch (_) {}
       }
       const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
       const unlock = () => {
@@ -2621,10 +2628,7 @@
         this.setGaloMood('idle');
         return;
       }
-      if (!this._galoAudio) {
-        this._galoAudio = new Audio();
-        this._galoAudio.preload = 'auto';
-      } else {
+      if (this._galoAudio) {
         try { this._galoAudio.pause(); } catch (_) {}
       }
       const speechSeq = (this._galoSpeechSeq = (this._galoSpeechSeq || 0) + 1);
@@ -2637,70 +2641,7 @@
         }
       };
 
-      this._ttsCache = this._ttsCache || new Map();
-      const cacheKey = `${tone || 'info'}:${clean.slice(0, 320)}`;
-      const playBlobUrl = async (url) => {
-        if (this._galoSpeechSeq !== speechSeq) return;
-        const audio = this._galoAudio;
-        audio.src = url;
-        audio.muted = false;
-        audio.onplay = () => { if (this._galoSpeechSeq === speechSeq) this.setGaloMood('talking'); };
-        audio.onended = () => finishSpeaking();
-        audio.onerror = () => finishSpeaking();
-        this.setGaloMood('talking');
-        await audio.play();
-      };
-
-      if (this._ttsCache.has(cacheKey)) {
-        try {
-          await playBlobUrl(this._ttsCache.get(cacheKey));
-          return;
-        } catch (_) {}
-      }
-
-      const inCooldown = Boolean(this._ttsCooldownUntil && Date.now() < this._ttsCooldownUntil);
-      if (!inCooldown) {
-        // Voz masculina do Galinho ('galo_recife' / Puck) via /api/tts
-        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = ctrl ? setTimeout(() => ctrl.abort(), 9500) : null;
-        try {
-          const res = await fetch('/api/tts', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: ctrl ? ctrl.signal : undefined,
-            body: JSON.stringify({
-              text: clean.slice(0, 320),
-              voice_preset: 'galo_recife',
-              tone: tone || 'info'
-            })
-          });
-          if (timer) clearTimeout(timer);
-          if (res.ok) {
-            const blob = await res.blob();
-            if (blob && blob.size > 0) {
-              const url = URL.createObjectURL(blob);
-              if (this._ttsCache.size >= 25) {
-                const firstKey = this._ttsCache.keys().next().value;
-                const oldUrl = this._ttsCache.get(firstKey);
-                this._ttsCache.delete(firstKey);
-                if (oldUrl) URL.revokeObjectURL(oldUrl);
-              }
-              this._ttsCache.set(cacheKey, url);
-              await playBlobUrl(url);
-              return;
-            }
-          } else if (res.status === 501 || res.status === 503 || res.status === 429) {
-            this._ttsCooldownUntil = Date.now() + 45000;
-          }
-        } catch (err) {
-          if (timer) clearTimeout(timer);
-          if (!err || err.name !== 'AbortError') {
-            this._ttsCooldownUntil = Date.now() + 30000;
-          }
-        }
-      }
-
-      if (this._galoSpeechSeq !== speechSeq) return;
+      // Voz única consistente de cota ilimitada (sem alternar entre nuvem e local)
       this.speakGaloMaleFallback(clean, speechSeq, finishSpeaking);
     },
 
