@@ -889,10 +889,14 @@
               return hn.includes(normH) || normH.includes(hn);
             });
           if (!hubObj) return;
+          const cleanHubLabel = String(hubObj.name || '')
+            .replace(/\bTi\b/gi, 'TI')
+            .replace(/\b(Cdu|Tip|Pe-15|Ur-7)\b/gi, (m) => m.toUpperCase());
           const badge = L.marker([hubObj.lat, hubObj.lon], {
             icon: L.divIcon({
               className: '',
-              html: `<div style="background:#0f172a; color:#fff; border:2px solid #fff; border-radius:999px; padding:3px 8px; font-size:10px; font-weight:800; white-space:nowrap; box-shadow:0 4px 12px rgba(0,0,0,0.3);">Conexão ${hIdx + 1}: ${this.escapeHtml(hubObj.name)}</div>`,
+              html: `<div style="background:#0f172a; color:#fff; border:2px solid #fff; border-radius:999px; padding:3px 8px; font-size:10px; font-weight:800; white-space:nowrap; box-shadow:0 4px 12px rgba(0,0,0,0.3);">Conexão ${hIdx + 1}: ${this.escapeHtml(cleanHubLabel)}</div>`,
+              iconSize: null,
               iconAnchor: [45, 12]
             })
           }).addTo(this.extraLegsLayer);

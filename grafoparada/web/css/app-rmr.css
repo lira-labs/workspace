@@ -1636,3 +1636,10 @@ html, body {
     bottom: 20px;
   }
 }
+
+.leaflet-control-attribution {
+  max-width: calc(100% - 108px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

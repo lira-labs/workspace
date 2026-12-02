@@ -643,8 +643,8 @@
                 <div class="eta-sub">${it.dep ? `Saída ${esc(it.dep)}` : 'Grade oficial'}${it.isLastTrip ? ' · <strong style="color:#DC2626;">Última viagem!</strong>' : ''}</div>
               </div>
             </button>
-            <button type="button" onclick="RmrApp.startLineNavFromHome('${esc(it.code)}')" style="border:none; background:var(--rmr-blue); color:#fff; border-radius:10px; padding:7px 10px; font-weight:800; font-size:0.78rem; cursor:pointer; white-space:nowrap;">
-              ${it.waitMin} min ▶
+            <button type="button" onclick="RmrApp.startLineNavFromHome('${esc(it.code)}')" style="border:none; background:var(--rmr-blue); color:#fff; border-radius:10px; padding:7px 10px; font-weight:800; font-size:0.78rem; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:5px;">
+              ${it.waitMin} min <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
             </button>
           </div>
         `)
@@ -944,30 +944,31 @@
       const mapSearchEl = document.getElementById('map-search-input');
       if (mapSearchEl && mapSearchEl.value) mapSearchEl.value = '';
 
+      this.navigate('mapa');
+      if (this.map) this.map.invalidateSize();
+
       if (opt.isDirect && codes[0]) {
         if (typeof rt.loadRoute === 'function') {
           rt.loadRoute(String(codes[0]), { fit: true });
         }
-        this.navigate('mapa');
         setTimeout(() => {
           if (this.map) this.map.invalidateSize();
           if (typeof rt.fitActiveRoute === 'function') rt.fitActiveRoute();
-        }, 90);
+        }, 120);
         const destLabel = meta.dest ? ` até ${meta.dest}` : '';
         this.showStopInMapCard(
           `Rota Direta · Linha ${codes[0]}${destLabel}`,
           [codes[0]],
-          `≈ ${totalMin} min · Toque em ▶ Navegar para acompanhar parada a parada`,
+          `≈ ${totalMin} min · Toque em Navegar para acompanhar parada a parada`,
           null,
           null
         );
       } else if (codes.length && typeof rt.renderMultiLegRoute === 'function') {
         rt.renderMultiLegRoute(codes, opt.hubs || []);
-        this.navigate('mapa');
         setTimeout(() => {
           if (this.map) this.map.invalidateSize();
-        }, 90);
-        const hubs = (opt.hubs || []).map((h) => String(h || '').replace(/\bTi\b/gi, 'TI').replace(/\b(Cdu|Tip)\b/gi, (m) => m.toUpperCase())).join(', ');
+        }, 120);
+        const hubs = (opt.hubs || []).map((h) => String(h || '').replace(/\bTi\b/gi, 'TI').replace(/\b(Cdu|Tip|Pe-15)\b/gi, (m) => m.toUpperCase())).join(', ');
         const stepText = codes.length >= 2
           ? `1ª perna: Linha ${codes[0]}${hubs ? ` → Conexão ${hubs}` : ''} → 2ª perna: Linha ${codes[1]} (≈ ${totalMin} min)`
           : `≈ ${totalMin} min`;
@@ -1082,7 +1083,7 @@
       const secondRef = cityRefs[1] ? cityRefs[1].name : 'TI Pelópidas';
       const firstLine = (window.RealTransit && window.RealTransit.userAdaptState && window.RealTransit.userAdaptState.lineCode) || '199';
       promptsEl.innerHTML =
-        `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Inicia a navegação na linha ${esc(firstLine)}')">▶ Iniciar linha ${esc(firstLine)}</button>` +
+        `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Inicia a navegação na linha ${esc(firstLine)}')">Iniciar linha ${esc(firstLine)}</button>` +
         `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Qual a melhor rota até ${esc(topRef)}?')">Rota até ${esc(topRef)}</button>` +
         `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Quais linhas passam perto de ${esc(secondRef)}?')">Linhas em ${esc(city)}</button>` +
         `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Abre o mapa da RMR')">Abrir Mapa da RMR</button>`;

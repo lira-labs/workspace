@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=54" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=56" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js?v=30"></script>
@@ -330,7 +330,7 @@
 
       <div class="list-stack">
         <button class="line-item" type="button" onclick="RmrApp.navigate('favoritos')">
-          <div class="tile-icon yellow" style="width:40px; height:40px;">★</div>
+          <div class="tile-icon yellow" style="width:40px; height:40px;" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
           <div class="line-info">
             <div class="line-name">Meus favoritos</div>
             <div class="line-meta">Linhas salvas para acesso rápido</div>
@@ -338,7 +338,7 @@
         </button>
 
         <button class="line-item" type="button" onclick="RmrApp.navigate('avisos')">
-          <div class="tile-icon" style="width:40px; height:40px;">🔔</div>
+          <div class="tile-icon" style="width:40px; height:40px;" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
           <div class="line-info">
             <div class="line-name">Alertas e notificações</div>
             <div class="line-meta">Clima e avisos de operação da RMR</div>
@@ -500,6 +500,6 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=54"></script>
+  <script src="js/app-rmr.js?v=56"></script>
 </body>
 </html>
