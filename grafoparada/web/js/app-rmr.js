@@ -988,12 +988,15 @@
           const hubsText = cleanHubs.length && !tag.toLowerCase().includes('via ')
             ? ` · via ${cleanHubs.join(', ')}`
             : '';
+          const walkStr = Number.isFinite(opt.walkMeters) && opt.walkMeters > 0
+            ? ` · ~${opt.walkMeters}m a pé`
+            : '';
           return `
             <button class="line-item" type="button" data-route-idx="${idx}">
               <span class="line-code-badge">${esc(codes || 'RMR')}</span>
               <div class="line-info">
                 <div class="line-name">${esc(tag)}</div>
-                <div class="line-meta">≈ ${totalMin} min · ${esc(transfers)}${esc(hubsText)}</div>
+                <div class="line-meta">≈ ${totalMin} min${esc(walkStr)} · ${esc(transfers)}${esc(hubsText)}</div>
               </div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
