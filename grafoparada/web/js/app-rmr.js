@@ -563,7 +563,12 @@
         nameDisp.textContent = this.userName || 'Visitante RMR';
       }
       if (subDisp) {
-        subDisp.textContent = this.userName ? 'Perfil ativo neste aparelho' : 'Sem conta vinculada neste aparelho';
+        if (this.authUser && (this.authUser.auth_provider === 'google' || this.authUser.email_verified)) {
+          const badge = this.authUser.auth_provider === 'google' ? 'Google verificado' : 'E-mail verificado';
+          subDisp.textContent = this.authUser.email ? `${badge} · ${this.authUser.email}` : badge;
+        } else {
+          subDisp.textContent = this.userName ? 'Perfil ativo neste aparelho' : 'Sem conta vinculada neste aparelho';
+        }
       }
       if (nameInput && this.userName && !nameInput.value) {
         nameInput.value = this.userName;
@@ -3431,6 +3436,7 @@
 
     applyAuthenticatedUser(user) {
       if (!user) return;
+      this.authUser = user;
       if (user.name) {
         this.userName = user.name;
         localStorage.setItem(STORAGE_NAME, user.name);
@@ -3633,6 +3639,7 @@
     },
 
     async logoutProfile() {
+      this.authUser = null;
       this.userName = '';
       localStorage.removeItem(STORAGE_NAME);
       const providersEl = document.getElementById('profile-auth-providers');
