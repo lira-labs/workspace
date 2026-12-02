@@ -2074,39 +2074,38 @@
     explainPrediction(lineCode, stopName, opts = {}) {
       const code = String(lineCode || this.activeRouteCode || '199');
       const h = new Date().getHours();
-      const reasons = [];
+      const factors = [];
 
       const priors = this.calibrationPriors && this.calibrationPriors.hourly_multipliers;
       const mult = priors && Number.isFinite(Number(priors[String(h)])) ? Number(priors[String(h)]) : 1.0;
       if (mult >= 1.12 || (h >= 6 && h <= 8) || (h >= 17 && h <= 19)) {
-        reasons.push('essa linha costuma demorar mais nesse horário de pico');
+        factors.push(`horário de pico (${String(h).padStart(2, '0')}h, fator ×${mult.toFixed(2)})`);
       }
 
       const waitEst = this.getStopWaitingEstimate(stopName || '', code);
       if (waitEst && waitEst.level === 'alto') {
-        reasons.push('essa parada está com demanda alta');
+        factors.push('demanda alta na parada');
       } else if (waitEst && waitEst.level === 'baixo' && (h >= 20 || h < 6)) {
-        reasons.push('há menor oferta de viagens neste horário');
+        factors.push('menor frequência noturna');
       }
 
       const sdLine = this.syntheticDemand && this.syntheticDemand.by_line && this.syntheticDemand.by_line[code];
       if (sdLine && Number(sdLine.abandonment_risk_pct) >= 75) {
-        reasons.push('o histórico mostra espera elevada com baixa oferta relativa');
+        factors.push(`histórico de espera elevada (risco ${Math.round(Number(sdLine.abandonment_risk_pct))}%)`);
       }
 
       const delayFactor = Number(opts.delayFactor || 1.0);
       if (delayFactor >= 1.3) {
-        reasons.push('há chuva forte ou ocorrência severa nos corredores da RMR');
+        factors.push(`chuva forte / lentidão severa (+${Math.round((delayFactor - 1) * 100)}%)`);
       } else if (delayFactor >= 1.15) {
-        reasons.push('há trânsito intenso ou ocorrência reportada na RMR');
+        factors.push(`trânsito moderado na RMR (+${Math.round((delayFactor - 1) * 100)}%)`);
       }
 
-      if (!reasons.length) {
-        return `Previsão regular para a linha ${code} neste horário, com fluxo estável na parada.`;
+      const marginTxt = 'margem conformal ±2 min';
+      if (!factors.length) {
+        return `Linha ${code} · Grade GTFS com fluxo estável neste horário (${marginTxt}).`;
       }
-      const first = reasons[0].charAt(0).toUpperCase() + reasons[0].slice(1);
-      const tail = reasons.slice(1, 3);
-      return tail.length ? `${first}, e ${tail.join(' e ')}.` : `${first}.`;
+      return `Linha ${code} · Grade GTFS + ST-GCN: ${factors.slice(0, 3).join(', ')} (${marginTxt}).`;
     },
 
     findProactiveFasterAlternative(lineCode, lat, lon) {

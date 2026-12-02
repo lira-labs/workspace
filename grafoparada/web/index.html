@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/app-rmr.css?v=33" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
-  <script src="real_transit_engine.js?v=28"></script>
+  <script src="real_transit_engine.js?v=29"></script>
   <script src="js/galo-sprite.js?v=9"></script>
 </head>
 <body>
@@ -200,7 +200,6 @@
       <div class="section-header">
         <button class="btn-secondary" type="button" onclick="RmrApp.navigate('linhas')">← Linhas</button>
         <h2 class="section-title">Acompanhar ônibus</h2>
-        <button class="btn-secondary" type="button" onclick="RmrApp.navigate('mapa')">Ver mapa</button>
       </div>
 
       <div class="card">
@@ -461,7 +460,7 @@
     <div id="galo-proactive-bar" class="galo-proactive-bar" role="status" aria-live="polite"></div>
 
     <!-- Bonequinho Flutuante Animado do Galinho -->
-    <button id="btn-galo-jarvis-fab" class="galo-jarvis-fab" type="button" aria-label="Conversar com o Galinho" onclick="RmrApp.openJarvis()">
+    <button id="btn-galo-jarvis-fab" class="galo-jarvis-fab" type="button" aria-label="Conversar com o Galo" onclick="RmrApp.openJarvis()">
       <span id="galo-fab-sprite" class="galo-mascot-wrap mood-idle"></span>
       <span class="galo-fab-label">Fale com o Galo</span>
     </button>
@@ -470,7 +469,7 @@
     <div id="galo-jarvis-overlay" class="galo-jarvis-overlay" role="dialog" aria-modal="true" aria-labelledby="galo-dialog-title" onclick="if(event.target===this)RmrApp.closeJarvis()">
       <div class="galo-jarvis-sheet">
         <div class="section-header">
-          <strong id="galo-dialog-title" style="font-size:0.96rem; color:var(--rmr-blue);">Galinho · Seu guia na RMR</strong>
+          <strong id="galo-dialog-title" style="font-size:0.96rem; color:var(--rmr-blue);">Galo · Seu guia na RMR</strong>
           <button class="btn-secondary" type="button" style="padding:8px 12px; min-height:40px;" aria-label="Fechar conversa com o Galo" onclick="RmrApp.closeJarvis()">✕ Fechar</button>
         </div>
         <div class="galo-hero" style="padding:12px 14px;">
@@ -504,6 +503,6 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=40"></script>
+  <script src="js/app-rmr.js?v=41"></script>
 </body>
 </html>

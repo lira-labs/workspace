@@ -30,7 +30,8 @@ const DISRUPTION_KEYWORDS = [
   'temporal',
   'onibus',
   'ônibus',
-  'grande recife',
+  'grande recife consorcio',
+  'grande recife consórcio',
   'terminal',
   'transito',
   'trânsito',
@@ -120,12 +121,16 @@ function parseRssAlerts(xmlText, limit = 5) {
     if (!title) continue;
     const lower = title.toLowerCase();
     const relevant = DISRUPTION_KEYWORDS.some((kw) => lower.includes(kw));
-    const crimeExcluded = /(moto roubada|morto|mortos|homicid|assassin|balead|tiroteio|trafico|tráfico|latrocin|latrocín|preso por|suspeito de)/i.test(lower);
-    const explicitTransit = /(onibus|ônibus|coletivo|brt|terminal|parada|grande recife|metrorec|metrô)/i.test(lower);
-    if (!relevant || (crimeExcluded && !explicitTransit)) continue;
+    const noiseExcluded = /(moto roubada|morto|mortos|morrem|morreu|homicid|assassin|balead|tiroteio|trafico|tráfico|latrocin|latrocín|preso por|suspeito de|circo|trapezista|futebol|campeonato|novela)/i.test(lower);
+    const explicitTransit = /(onibus|ônibus|coletivo|brt|terminal|parada|consórcio|consorcio|metrorec|metrô|cttu|engarrafamento|bloqueio|desvio)/i.test(lower);
+    if (!relevant || (noiseExcluded && !explicitTransit)) continue;
+    const source = _stripXmlText(sourceMatch ? sourceMatch[1] : '') || 'Portal RMR';
+    const cleanTitle = source && title.endsWith(` - ${source}`)
+      ? title.slice(0, -(` - ${source}`.length)).trim()
+      : title;
     items.push({
-      title: title.slice(0, 180),
-      source: _stripXmlText(sourceMatch ? sourceMatch[1] : '') || 'Portal RMR',
+      title: cleanTitle.slice(0, 180),
+      source,
       published_at: _stripXmlText(pubMatch ? pubMatch[1] : '')
     });
   }

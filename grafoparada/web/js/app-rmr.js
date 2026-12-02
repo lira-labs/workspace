@@ -213,6 +213,11 @@
 
       if (this.activeView && this.activeView !== viewName) {
         this._prevView = this.activeView;
+        const toastEl = document.getElementById('app-toast');
+        if (toastEl) {
+          clearTimeout(this.toastTimer);
+          toastEl.classList.remove('show');
+        }
       }
       document.querySelectorAll('.view-section').forEach((sec) => sec.classList.remove('active'));
       targetEl.classList.add('active');
@@ -664,6 +669,7 @@
         { min: baseEta + headway * 2, label: upcoming[2] ? `Saída ${upcoming[2]}` : 'Previsão programada', nextDay: isNextDay || (baseEta + headway * 2 > 90) }
       ];
 
+      const serviceDayLabel = { DUT: 'Dia útil', SAB: 'Sábado', DOM: 'Domingo' }[est.serviceDay] || est.serviceDay || 'Operação';
       etaList.innerHTML = arrivals
         .map((item) => `
           <div class="eta-row">
@@ -671,7 +677,7 @@
               <div class="eta-time">${item.nextDay ? 'Amanhã' : `Em ${item.min} min`}</div>
               <div class="eta-sub">${esc(item.label)}</div>
             </div>
-            <span class="eta-sub">${esc(est.serviceDay || 'Operação')}</span>
+            <span class="eta-sub">${esc(serviceDayLabel)}</span>
           </div>
         `)
         .join('');
@@ -689,17 +695,25 @@
       if (placesCard) {
         const kn = rt.routeKnowledge && rt.routeKnowledge.lines && rt.routeKnowledge.lines[code];
         if (kn && (kn.place_highlights || (kn.cities && kn.cities.length))) {
+          const singleCity = Array.isArray(kn.cities) && kn.cities.length === 1 ? kn.cities[0] : null;
+          const cleanPlace = (s) => {
+            let txt = String(s || '').replace(/\bTi\b/g, 'TI').replace(/\bTp\b/g, 'Parada');
+            if (singleCity) txt = txt.replace(new RegExp(`\\s*\\(${singleCity.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)`, 'gi'), '');
+            return txt.trim();
+          };
           const citiesTxt = Array.isArray(kn.cities) && kn.cities.length ? kn.cities.join(', ') : '';
-          const neighTxt = Array.isArray(kn.neighborhoods) && kn.neighborhoods.length ? kn.neighborhoods.slice(0, 6).join(', ') : '';
-          const refsTxt = Array.isArray(kn.nearby_landmarks) && kn.nearby_landmarks.length ? kn.nearby_landmarks.slice(0, 5).join(', ') : '';
-          const aliasTxt = Array.isArray(kn.informal_aliases) && kn.informal_aliases.length ? kn.informal_aliases.slice(0, 5).join(', ') : '';
+          const neighTxt = Array.isArray(kn.neighborhoods) && kn.neighborhoods.length
+            ? kn.neighborhoods.slice(0, 6).map(cleanPlace).join(', ')
+            : '';
+          const refsTxt = Array.isArray(kn.nearby_landmarks) && kn.nearby_landmarks.length
+            ? kn.nearby_landmarks.slice(0, 5).map(cleanPlace).join(', ')
+            : '';
           placesCard.style.display = 'block';
           placesCard.innerHTML =
             `<div style="font-weight:800; font-size:0.94rem; color:var(--rmr-blue); margin-bottom:6px;">📍 Onde esta linha passa</div>` +
             (citiesTxt ? `<div class="line-meta" style="margin-bottom:4px;"><strong>Cidades:</strong> ${esc(citiesTxt)}</div>` : '') +
             (neighTxt ? `<div class="line-meta" style="margin-bottom:4px;"><strong>Bairros e polos:</strong> ${esc(neighTxt)}</div>` : '') +
-            (refsTxt ? `<div class="line-meta" style="margin-bottom:4px;"><strong>Pontos de referência:</strong> ${esc(refsTxt)}</div>` : '') +
-            (aliasTxt ? `<div class="line-meta"><strong>Apelidos populares:</strong> ${esc(aliasTxt)}</div>` : '');
+            (refsTxt ? `<div class="line-meta"><strong>Pontos de referência:</strong> ${esc(refsTxt)}</div>` : '');
         } else {
           placesCard.style.display = 'none';
           placesCard.innerHTML = '';
@@ -813,17 +827,30 @@
         return;
       }
 
+      const minTotal = options.reduce((m, o) => Math.min(m, Math.round(o.totalMin || 30)), Infinity);
       listEl.innerHTML = options
         .map((opt, idx) => {
           const codes = (opt.codes || []).join(' + ');
+          const totalMin = Math.round(opt.totalMin || 30);
+          const cleanHubs = Array.isArray(opt.hubs)
+            ? opt.hubs.map((h) => String(h || '').replace(/\bTi\b/g, 'TI'))
+            : [];
           const transfers = opt.isDirect ? 'Direto' : `${Math.max(1, (opt.codes || []).length - 1)} integração`;
-          const hubsText = Array.isArray(opt.hubs) && opt.hubs.length ? ` · via ${opt.hubs.join(', ')}` : '';
+          let tag = String(opt.tag || 'Rota sugerida').replace(/\bTi\b/g, 'TI');
+          if (opt.isDirect && totalMin > minTotal) {
+            tag = 'Rota Direta (sem baldeação)';
+          } else if (!opt.isDirect && totalMin === minTotal) {
+            tag = cleanHubs.length ? `Mais Rápida · via ${cleanHubs.join(', ')}` : 'Mais Rápida (com integração)';
+          }
+          const hubsText = cleanHubs.length && !tag.toLowerCase().includes('via ')
+            ? ` · via ${cleanHubs.join(', ')}`
+            : '';
           return `
             <button class="line-item" type="button" data-route-idx="${idx}">
               <span class="line-code-badge">${esc(codes || 'RMR')}</span>
               <div class="line-info">
-                <div class="line-name">${esc(opt.tag || 'Rota sugerida')}</div>
-                <div class="line-meta">≈ ${Math.round(opt.totalMin || 30)} min · ${esc(transfers)}${esc(hubsText)}</div>
+                <div class="line-name">${esc(tag)}</div>
+                <div class="line-meta">≈ ${totalMin} min · ${esc(transfers)}${esc(hubsText)}</div>
               </div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
@@ -1635,18 +1662,19 @@
       if (!rt || typeof rt.findProactiveFasterAlternative !== 'function') return;
       const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(lineCode, rt.activeDirection || 'ida') : null;
       const curWait = est && Number.isFinite(est.waitMin) ? Math.round(est.waitMin) : null;
-      if (curWait !== null && curWait <= 3) return;
+      if (curWait !== null && (curWait <= 3 || (est && est.isNextDay) || curWait > 90)) return;
       const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
       const sdLine = rt.syntheticDemand && rt.syntheticDemand.by_line && rt.syntheticDemand.by_line[String(lineCode)];
       const highRisk = sdLine && Number(sdLine.abandonment_risk_pct) >= 75;
       if (delayFactor <= 1.1 && !highRisk) return;
       const alt = rt.findProactiveFasterAlternative(lineCode, lat, lon);
-      if (!alt) return;
+      if (!alt || (alt.curWaitMin - alt.altWaitMin) < 5) return;
+      const saved = alt.curWaitMin - alt.altWaitMin;
       this.showProactiveGaloBar(
-        'Dica proativa do Galo',
-        `Hoje o ${lineCode} está demorando mais que o normal; a linha ${alt.altCode} passa aí perto em ~${alt.altWaitMin} min.`,
+        'Alternativa mais rápida',
+        `Linha ${lineCode}: ~${alt.curWaitMin} min · Linha ${alt.altCode} passa perto em ~${alt.altWaitMin} min (-${saved} min).`,
         `<button class="galo-proactive-btn" type="button" onclick="RmrApp.selectLineOnMap('${esc(alt.altCode)}');RmrApp.dismissProactiveGaloBar();">Ver linha ${esc(alt.altCode)}</button>` +
-        `<button class="galo-proactive-btn ghost" type="button" onclick="RmrApp.dismissProactiveGaloBar()">Continuar no ${esc(lineCode)}</button>`
+        `<button class="galo-proactive-btn ghost" type="button" onclick="RmrApp.dismissProactiveGaloBar()">Manter ${esc(lineCode)}</button>`
       );
     },
 
@@ -1912,8 +1940,8 @@
       if (svWrap) svWrap.innerHTML = '';
       const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, rt.activeDirection || 'ida') : null;
       subEl.textContent = est && Number.isFinite(est.waitMin)
-        ? `Próximo ônibus em ~${Math.max(1, Math.round(est.waitMin))} min (${est.nextDepFormatted || 'GTFS'}) · Toque nas paradas ou em Navegar`
-        : `Sentido ${(rt.activeDirection || 'ida').toUpperCase()} · Toque nas paradas ou em Navegar`;
+        ? `Próximo ônibus em ~${Math.max(1, Math.round(est.waitMin))} min (${est.nextDepFormatted || 'GTFS'}) · Toque nas paradas para detalhes`
+        : `Sentido ${(rt.activeDirection || 'ida').toUpperCase()} · Toque nas paradas para detalhes`;
       if (linesEl) linesEl.innerHTML = '';
     },
 
@@ -1948,7 +1976,6 @@
       const rt = window.RealTransit;
       if (action.type === 'navigate' && action.target) {
         this.navigate(action.target);
-        this.closeJarvis();
       } else if (action.type === 'plan_route') {
         const o = document.getElementById('route-origin-input');
         const d = document.getElementById('route-dest-input');
@@ -1959,14 +1986,12 @@
           preferDirect: Boolean(action.prefer_direct),
           lessWalking: Boolean(action.less_walking)
         });
-        this.closeJarvis();
       } else if (action.type === 'load_route' && action.route_code) {
         this.openLine(action.route_code);
-        this.closeJarvis();
       } else if (action.type === 'start_navigation') {
         if (action.route_code && rt) rt.loadRoute(action.route_code, { fit: true });
         this.navigate('mapa');
-        setTimeout(() => this.startNavigation(), 120);
+        this.startNavigation();
         this.closeJarvis();
       } else if (action.type === 'toggle_favorite' && action.route_code) {
         if (rt) rt.loadRoute(action.route_code);
@@ -2188,12 +2213,21 @@
         || (activeCode && rt && rt.routeKnowledge && rt.routeKnowledge.lines && rt.routeKnowledge.lines[activeCode])
         || null;
 
+      const activeXai = (activeCode && rt && typeof rt.explainPrediction === 'function')
+        ? rt.explainPrediction(
+            activeCode,
+            (rt.userAdaptState && rt.userAdaptState.stopName) || '',
+            { delayFactor: (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0 }
+          )
+        : null;
+
       const grounded = {
         active_view: this.activeView,
         active_city: activeCity,
         local_landmarks: localLandmarks,
         active_route_code: activeCode,
         active_line_eta_min: activeEst && Number.isFinite(activeEst.waitMin) ? activeEst.waitMin : null,
+        active_xai: activeXai,
         active_direction: (rt && rt.activeDirection) || 'ida',
         active_stop_name: (rt && rt.userAdaptState && rt.userAdaptState.stopName) || null,
         requested_line: reqCode && reqLineObj ? {
@@ -2249,6 +2283,19 @@
       const localInferred = this.inferLocalGaloActions(query);
       const actionsToRun = cloudActions.length ? cloudActions : localInferred;
       const executedLabels = this.executeGaloActionChain(actionsToRun);
+
+      // Grounding determinístico: se o app traçou rota real em #routes-results, sincronizar com a resposta do Galo
+      const routeAction = actionsToRun.find((a) => a && a.type === 'plan_route');
+      if (routeAction) {
+        const firstRouteBadge = document.querySelector('#routes-results .line-code-badge');
+        const firstRouteMeta = document.querySelector('#routes-results .line-meta');
+        const realCodes = firstRouteBadge ? firstRouteBadge.textContent.trim() : '';
+        const realMeta = firstRouteMeta ? firstRouteMeta.textContent.trim() : '';
+        if (realCodes && !replyText.includes(realCodes.split(' ')[0])) {
+          replyText = `Pelo motor GTFS da RMR, a melhor opção para ${routeAction.dest || 'seu destino'} é ${realCodes} (${realMeta}).`;
+          speechText = replyText;
+        }
+      }
 
       if (!replyText && rt && typeof rt.answerLayaQuery === 'function') {
         const local = rt.answerLayaQuery(query, grounded);

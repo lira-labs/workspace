@@ -705,7 +705,7 @@ html, body {
 .map-wrapper {
   position: relative;
   width: 100%;
-  height: clamp(430px, 58dvh, 560px);
+  height: clamp(340px, 47dvh, 490px);
   border-radius: 22px;
   overflow: hidden;
   border: 2px solid rgba(255, 255, 255, 0.92);
@@ -765,7 +765,7 @@ html, body {
 .map-legend-bar {
   position: absolute;
   left: 10px;
-  bottom: 10px;
+  bottom: 24px;
   z-index: 450;
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(6px);
@@ -907,18 +907,21 @@ html, body {
 
 .nav-hud-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .nav-hud-btn {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   border: none;
   border-radius: 10px;
   padding: 9px 10px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 800;
   font-family: inherit;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .nav-hud-btn.primary {
@@ -1002,7 +1005,7 @@ html, body {
 .map-overlay-controls {
   position: absolute;
   right: 10px;
-  bottom: 12px;
+  bottom: 26px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1446,20 +1449,21 @@ html, body {
 /* Toast */
 .toast {
   position: fixed;
-  top: 72px;
+  bottom: 88px;
   left: 50%;
   transform: translateX(-50%);
   background: #0F172A;
   color: #FFFFFF;
   padding: 10px 16px;
   border-radius: 12px;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
   z-index: 1300;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
   display: none;
-  max-width: 90%;
+  max-width: min(90vw, 420px);
   text-align: center;
+  pointer-events: none;
 }
 
 .toast.show {
@@ -1478,17 +1482,17 @@ html, body {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: 148px;
-  width: min(calc(100% - 28px), 440px);
+  bottom: 88px;
+  width: min(calc(100% - 24px), 420px);
   z-index: 1050;
   background: rgba(15, 23, 42, 0.97);
   color: #F8FAFC;
   border: 2px solid #FFD100;
   border-radius: 16px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   box-shadow: 0 12px 28px rgba(7, 23, 56, 0.4);
-  font-size: 0.86rem;
-  line-height: 1.4;
+  font-size: 0.82rem;
+  line-height: 1.38;
 }
 
 .galo-proactive-bar.visible {
