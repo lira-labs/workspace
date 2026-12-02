@@ -179,10 +179,9 @@
     initMap() {
       if (typeof L === 'undefined' || !document.getElementById('rmr-map')) return;
       this.map = L.map('rmr-map', { zoomControl: false, scrollWheelZoom: true, preferCanvas: true }).setView([-8.0578, -34.8829], 13);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{y}/{x}{r}.png', {
-        subdomains: 'abcd',
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution: '&copy; OpenStreetMap &copy; CARTO'
+        attribution: '&copy; OpenStreetMap contributors'
       }).addTo(this.map);
       this.mapCorridorsLayer = L.layerGroup().addTo(this.map);
       this.mapAiLayer = L.layerGroup().addTo(this.map);
