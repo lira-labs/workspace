@@ -16,6 +16,7 @@ const {
   validateJsonContentType,
   sendJson,
   readJsonBody,
+  checkRateLimit,
   TTS_MAX_JSON_BODY_BYTES
 } = require('./_db');
 
@@ -200,6 +201,13 @@ module.exports = async function handler(req, res) {
   const ctCheck = validateJsonContentType(req);
   if (!ctCheck.ok) {
     sendJsonFallback(res, ctCheck.status, ctCheck.error);
+    return;
+  }
+
+  const rl = checkRateLimit(req, 'tts', { maxRequests: 100, windowMs: 60000 });
+  if (!rl.ok) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    sendJsonFallback(res, 429, 'rate_limited');
     return;
   }
 

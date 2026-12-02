@@ -722,6 +722,44 @@ function verifySyncToken(req) {
   return { ok: true };
 }
 
+const _rateLimitStore = new Map();
+
+function getClientIp(req) {
+  const fwd = req && req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip']);
+  if (typeof fwd === 'string' && fwd.trim()) {
+    return fwd.split(',')[0].trim();
+  }
+  if (req && req.socket && req.socket.remoteAddress) {
+    return String(req.socket.remoteAddress);
+  }
+  return 'unknown';
+}
+
+function checkRateLimit(req, bucket = 'default', opts = {}) {
+  const maxRequests = Number.isFinite(opts.maxRequests) && opts.maxRequests > 0 ? opts.maxRequests : 100;
+  const windowMs = Number.isFinite(opts.windowMs) && opts.windowMs > 0 ? opts.windowMs : 60000;
+  const now = Date.now();
+  const key = `${bucket}:${getClientIp(req)}`;
+  if (_rateLimitStore.size > 2000) {
+    for (const [k, v] of _rateLimitStore.entries()) {
+      if (!v || now >= v.resetAt) _rateLimitStore.delete(k);
+    }
+  }
+  let entry = _rateLimitStore.get(key);
+  if (!entry || now >= entry.resetAt) {
+    entry = { count: 0, resetAt: now + windowMs };
+    _rateLimitStore.set(key, entry);
+  }
+  entry.count += 1;
+  const remaining = Math.max(0, maxRequests - entry.count);
+  const retryAfterSec = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+  return {
+    ok: entry.count <= maxRequests,
+    remaining,
+    retryAfterSec
+  };
+}
+
 function applySecurityHeaders(res) {
   if (!res || typeof res.setHeader !== 'function' || res.headersSent) return;
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -1000,6 +1038,7 @@ module.exports = {
   getSyncHeaderToken,
   constantTimeTokenMatch,
   verifySyncToken,
+  checkRateLimit,
   applySecurityHeaders,
   sendJson,
   handleOptions,

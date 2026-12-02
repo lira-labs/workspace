@@ -4704,3 +4704,71 @@ describe('secrets.vault.enc — formato AES-256-GCM e CLI vault.mjs', () => {
     });
   });
 });
+
+describe('P0-2 e P0-4 — fuso America/Recife e rate limit 429', () => {
+  it('checkRateLimit bloqueia com 429 apos 100 requisicoes do mesmo IP em /api/laya', async () => {
+    const laya = require('../api/laya.js');
+    let lastRes = null;
+    for (let i = 0; i < 101; i++) {
+      const res = createMockRes();
+      await laya(
+        createAuthMutationReq({
+          method: 'POST',
+          headers: { 'x-forwarded-for': '203.0.113.77' },
+          body: { message: 'oi' }
+        }),
+        res
+      );
+      lastRes = res;
+    }
+    assert.equal(lastRes.statusCode, 429);
+    assert.equal(lastRes.json().reason, 'rate_limited');
+    assert.ok(Number(lastRes.getHeader('retry-after')) >= 1);
+  });
+
+  it('getScheduledEstimate respeita America/Recife em 23:59, 00:01, 02:30, sabado e domingo', () => {
+    const fs = require('node:fs');
+    const vm = require('node:vm');
+    const path = require('node:path');
+    const webDir = path.resolve(__dirname, '..');
+    const ctx = {
+      window: {},
+      document: { getElementById: () => null, querySelectorAll: () => [] },
+      localStorage: { getItem: () => null, setItem: () => {} },
+      console
+    };
+    ctx.window = ctx;
+    vm.runInNewContext(fs.readFileSync(path.join(webDir, 'real_transit_engine.js'), 'utf8'), ctx);
+    const rt = ctx.RealTransit;
+    rt.schedulesData = {
+      lines: {
+        '999': {
+          name: 'Teste Fuso',
+          ida: {
+            DUT: { dep_mins: [300, 600, 1430], headways_min: { madrugada: 60, noite: 30 } },
+            SAB: { dep_mins: [360, 720], headways_min: { madrugada: 60, noite: 45 } },
+            DOM: { dep_mins: [420, 840], headways_min: { madrugada: 60, noite: 60 } }
+          }
+        }
+      }
+    };
+
+    // Sexta 23:59 Recife = Sabado 02:59 UTC (deve usar DUT de sexta, nao SAB!)
+    const fri2359 = new Date('2026-12-05T02:59:00Z');
+    const estFri = rt.getScheduledEstimate('999', 'ida', null, fri2359);
+    assert.equal(estFri.serviceDay, 'DUT');
+    assert.equal(estFri.isNextDay, true);
+
+    // Sabado 00:01 Recife = Sabado 03:01 UTC (deve usar SAB)
+    const sat0001 = new Date('2026-12-05T03:01:00Z');
+    const estSat = rt.getScheduledEstimate('999', 'ida', null, sat0001);
+    assert.equal(estSat.serviceDay, 'SAB');
+    assert.equal(estSat.nextDepFormatted, '06:00');
+
+    // Domingo 02:30 Recife = Domingo 05:30 UTC (deve usar DOM)
+    const sun0230 = new Date('2026-12-06T05:30:00Z');
+    const estSun = rt.getScheduledEstimate('999', 'ida', null, sun0230);
+    assert.equal(estSun.serviceDay, 'DOM');
+    assert.equal(estSun.nextDepFormatted, '07:00');
+  });
+});

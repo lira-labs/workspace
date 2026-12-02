@@ -654,7 +654,9 @@
 
       if (!etaList) return;
       const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, dir) : null;
+      const statusPill = document.getElementById('track-status-pill');
       if (!est) {
+        if (statusPill) statusPill.textContent = '● Sem viagens programadas';
         etaList.innerHTML = '<div class="card empty-state">Horários oficiais indisponíveis para esta linha no momento.</div>';
         return;
       }
@@ -663,6 +665,9 @@
       const headway = Number.isFinite(est.headwayMin) && est.headwayMin > 0 ? Math.round(est.headwayMin) : 14;
       const upcoming = Array.isArray(est.upcomingFormatted) ? est.upcomingFormatted : [];
       const isNextDay = Boolean(est.isNextDay || baseEta > 90);
+      if (statusPill) {
+        statusPill.textContent = isNextDay ? '● Sem viagens programadas agora' : '● Programado · GTFS';
+      }
       const arrivals = [
         { min: baseEta, label: est.nextDepFormatted ? `Saída ${est.nextDepFormatted}` : 'Próximo horário', nextDay: isNextDay },
         { min: baseEta + headway, label: upcoming[1] ? `Saída ${upcoming[1]}` : 'Horário seguinte', nextDay: isNextDay || (baseEta + headway > 90) },
@@ -1792,6 +1797,8 @@
       const etaEl = document.getElementById('nav-hud-eta');
       const fillEl = document.getElementById('nav-progress-fill');
       const primaryBtn = document.getElementById('btn-nav-primary');
+      const abandonBtn = document.getElementById('btn-nav-abandon');
+      if (abandonBtn) abandonBtn.style.display = phase === 'waiting_bus' ? 'inline-flex' : 'none';
 
       if (phase === 'waiting_bus') {
         const busDistText = busDistKm == null
@@ -1883,6 +1890,27 @@
       this.speakGalo(msg);
     },
 
+    abandonWaitStop() {
+      if (!this.navState || !this.navState.active) return;
+      const { code, stops, stopIndex } = this.navState;
+      const cur = stops && stops[stopIndex];
+      const stopName = this.humanizeStopName(cur && cur.name, cur && cur.lat, cur && cur.lon);
+      const evt = {
+        event_type: 'wait_abandoned',
+        line_code: String(code || ''),
+        stop_name: stopName,
+        ts: new Date().toISOString()
+      };
+      try {
+        const list = safeParseJson(localStorage.getItem('grafoparada_censored_demand') || '[]', []);
+        const next = Array.isArray(list) ? list.slice(-49) : [];
+        next.push(evt);
+        localStorage.setItem('grafoparada_censored_demand', JSON.stringify(next));
+      } catch (_) {}
+      this.toast(`Desistência registrada na parada (${stopName}) para estudo de demanda.`);
+      this.stopNavigation();
+    },
+
     stopNavigation() {
       this.stopAlarmWatch();
       this.stopWaitMonitor();
@@ -1913,14 +1941,19 @@
       const speedEl = document.getElementById('map-speed-badge');
       if (!textEl) return;
       const weather = this.alertsData && this.alertsData.weather;
+      const news = this.alertsData && Array.isArray(this.alertsData.news_alerts) ? this.alertsData.news_alerts : [];
       if (weather && weather.is_raining) {
         if (dotEl) dotEl.classList.add('warn');
-        textEl.textContent = `${weather.summary || 'Chuva na RMR'} · Trânsito moderado`;
-        if (speedEl) speedEl.textContent = '~19 km/h';
+        textEl.textContent = `${weather.summary || 'Chuva na RMR'} · ${news.length ? `${news.length} aviso(s)` : 'Base GTFS'}`;
+        if (speedEl) speedEl.textContent = 'Clima + GTFS';
+      } else if (weather && weather.summary) {
+        if (dotEl) dotEl.classList.remove('warn');
+        textEl.textContent = `${weather.summary} · ${news.length ? `${news.length} aviso(s)` : 'Base GTFS'}`;
+        if (speedEl) speedEl.textContent = 'GTFS';
       } else {
         if (dotEl) dotEl.classList.remove('warn');
-        textEl.textContent = 'Trânsito RMR · Fluxo regular nos corredores';
-        if (speedEl) speedEl.textContent = '~23 km/h';
+        textEl.textContent = 'Sem leitura ao vivo · Base GTFS';
+        if (speedEl) speedEl.textContent = 'GTFS';
       }
     },
 
@@ -2203,6 +2236,18 @@
       const mentionedCodeMatch = query.match(/\b(\d{2,4})\b/);
       const reqCode = mentionedCodeMatch ? mentionedCodeMatch[1] : null;
       const reqLineObj = (reqCode && rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[reqCode]) || null;
+      const asksAboutLine = Boolean(reqCode && /\b(linha|onibus|ônibus|buzu|bus|horario|horário|sai|passa)\b/i.test(query));
+      if (asksAboutLine && rt && rt.networkData && rt.networkData.popular_lines && !reqLineObj) {
+        const abstainText = `Não encontrei a linha ${reqCode} no catálogo oficial das 393 linhas da RMR. Posso buscar pelo nome do bairro ou terminal?`;
+        this.galoHistory.push({ role: 'user', text: query }, { role: 'model', text: abstainText });
+        this.appendChatBubble('galo', abstainText);
+        if (this.voiceEnabled) {
+          await this.speakGalo(abstainText, 'info');
+        } else {
+          this.setGaloMood('idle');
+        }
+        return;
+      }
       const reqEst = (reqCode && rt && typeof rt.getScheduledEstimate === 'function')
         ? rt.getScheduledEstimate(reqCode, 'ida')
         : null;

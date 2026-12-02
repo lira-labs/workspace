@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/app-rmr.css?v=33" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
-  <script src="real_transit_engine.js?v=29"></script>
+  <script src="real_transit_engine.js?v=30"></script>
   <script src="js/galo-sprite.js?v=9"></script>
 </head>
 <body>
@@ -46,7 +46,7 @@
     <section id="view-inicio" class="view-section active" aria-label="Início">
       <div class="hero-banner">
         <h1 id="home-greeting" class="hero-greeting">Olá! 👋</h1>
-        <p class="hero-desc">Planeje, acompanhe e viaje pela Região Metropolitana do Recife com mais praticidade.</p>
+        <p class="hero-desc">Horários e rotas do Grande Recife.</p>
         <button id="btn-home-location" class="location-chip" type="button" onclick="RmrApp.requestGps()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
           <span id="home-location-label">Detectar minha localização</span>
@@ -210,7 +210,7 @@
               <strong id="track-line-name" style="font-size:1rem;">Camela / TI Cabo</strong>
             </div>
             <div id="track-line-headsign" class="line-meta" style="margin-top:6px;">Sentido Ida</div>
-            <div class="status-pill">● Em operação</div>
+            <div id="track-status-pill" class="status-pill">● Programado · GTFS</div>
           </div>
           <button id="btn-track-fav" class="btn-secondary" type="button" aria-pressed="false" aria-label="Favoritar linha" onclick="RmrApp.toggleFavoriteCurrent()">☆</button>
         </div>
@@ -259,6 +259,7 @@
         </div>
         <div class="nav-hud-actions">
           <button id="btn-nav-primary" class="nav-hud-btn primary" type="button" onclick="RmrApp.advanceNavStep()">🚌 Já peguei o ônibus</button>
+          <button id="btn-nav-abandon" class="nav-hud-btn ghost" type="button" onclick="RmrApp.abandonWaitStop()">🚶 Desisti / Fui a pé</button>
           <button class="nav-hud-btn ghost" type="button" onclick="RmrApp.invertNavigationDirection()">⇄ Inverter sentido</button>
           <button id="btn-nav-alarm" class="nav-hud-btn ghost" type="button" aria-pressed="false" onclick="RmrApp.toggleDestinationAlarm()">🔔 Me avise</button>
           <button class="nav-hud-btn ghost" type="button" onclick="RmrApp.speakNavStep()">🔊 Ouvir</button>
@@ -270,9 +271,9 @@
         <div class="map-traffic-pill">
           <div style="display:flex; align-items:center; gap:8px; min-width:0;">
             <span id="map-traffic-dot" class="traffic-dot"></span>
-            <span id="map-traffic-text" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Trânsito RMR · Operação normal</span>
+            <span id="map-traffic-text" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Clima RMR · Base GTFS</span>
           </div>
-          <span id="map-speed-badge" style="color:#FFD100; white-space:nowrap;">~22 km/h</span>
+          <span id="map-speed-badge" style="color:#FFD100; white-space:nowrap;">GTFS</span>
         </div>
         <div id="rmr-map"></div>
         <div class="map-legend-bar" role="note" aria-label="Legenda do mapa: Ida em azul, Volta em roxo, Corredores em ciano, Terminais em amarelo">
@@ -503,6 +504,6 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=41"></script>
+  <script src="js/app-rmr.js?v=42"></script>
 </body>
 </html>

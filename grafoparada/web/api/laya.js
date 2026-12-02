@@ -16,6 +16,7 @@ const {
   validateJsonContentType,
   sendJson,
   readJsonBody,
+  checkRateLimit,
   TELEMETRY_MAX_JSON_BODY_BYTES
 } = require('./_db');
 
@@ -257,6 +258,13 @@ module.exports = async function handler(req, res) {
   const ctCheck = validateJsonContentType(req);
   if (!ctCheck.ok) {
     sendLayaFallback(res, ctCheck.status, ctCheck.error);
+    return;
+  }
+
+  const rl = checkRateLimit(req, 'laya', { maxRequests: 100, windowMs: 60000 });
+  if (!rl.ok) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    sendLayaFallback(res, 429, 'rate_limited');
     return;
   }
 

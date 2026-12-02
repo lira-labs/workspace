@@ -2420,6 +2420,37 @@
       return results.slice(0, maxResults);
     },
 
+    _getRecifeClock(dateObj) {
+      const dt = (dateObj && typeof dateObj.getTime === 'function' && !Number.isNaN(dateObj.getTime())) ? dateObj : new Date();
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Recife',
+          hour12: false,
+          weekday: 'short',
+          hour: '2-digit',
+          minute: '2-digit'
+        }).formatToParts(dt);
+        const map = {};
+        for (let i = 0; i < parts.length; i++) {
+          map[parts[i].type] = parts[i].value;
+        }
+        const wkMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+        const dow = Object.prototype.hasOwnProperty.call(wkMap, map.weekday) ? wkMap[map.weekday] : dt.getDay();
+        const hh = Number(map.hour) % 24;
+        const mm = Number(map.minute) % 60;
+        if (Number.isFinite(hh) && Number.isFinite(mm)) {
+          return { dow, nowMin: hh * 60 + mm };
+        }
+      } catch (_) {}
+      // Fallback fixo UTC-3 (America/Recife)
+      const recifeMs = dt.getTime() - (3 * 60 * 60 * 1000);
+      const rdt = new Date(recifeMs);
+      return {
+        dow: rdt.getUTCDay(),
+        nowMin: rdt.getUTCHours() * 60 + rdt.getUTCMinutes()
+      };
+    },
+
     getScheduledEstimate(routeCode, direction = 'ida', stopIdxOrId = null, dateObj = new Date()) {
       if (!this.schedulesData || !this.schedulesData.lines) return null;
       const rawCode = String(routeCode || '').trim();
@@ -2453,8 +2484,7 @@
         }
       }
 
-      const dt = (dateObj instanceof Date && !Number.isNaN(dateObj.getTime())) ? dateObj : new Date();
-      const dow = dt.getDay();
+      const { dow, nowMin } = this._getRecifeClock(dateObj);
       const dayOrder = dow === 0 ? ['DOM', 'SAB', 'DUT'] : (dow === 6 ? ['SAB', 'DUT', 'DOM'] : ['DUT', 'SAB', 'DOM']);
       let serviceDay = null;
       let sched = null;
@@ -2502,7 +2532,6 @@
         }
       }
 
-      const nowMin = dt.getHours() * 60 + dt.getMinutes();
       const timeBand = nowMin < 300
         ? 'madrugada'
         : (nowMin < 540
@@ -2652,8 +2681,7 @@
       const reqB = parseRouteArg(routeB);
       if (!reqA.code || !reqB.code || reqA.code === reqB.code) return null;
 
-      const dt = (dateObj instanceof Date && !Number.isNaN(dateObj.getTime())) ? dateObj : new Date();
-      const dow = dt.getDay();
+      const { dow, nowMin } = this._getRecifeClock(dateObj);
       const dayOrder = dow === 0 ? ['DOM', 'SAB', 'DUT'] : (dow === 6 ? ['SAB', 'DUT', 'DOM'] : ['DUT', 'SAB', 'DOM']);
 
       const getDirService = (code, dir) => {
@@ -2720,7 +2748,7 @@
       };
 
       const evaluatePairAtHub = (hubName, hubLat, hubLon, entryA, entryB) => {
-        const schedA = this.getScheduledEstimate(reqA.code, entryA.direction, null, dt);
+        const schedA = this.getScheduledEstimate(reqA.code, entryA.direction, null, dateObj);
         const svcB = getDirService(reqB.code, entryB.direction);
         if (!schedA || !svcB) return null;
 
