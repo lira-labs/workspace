@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=65" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=66" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js?v=30"></script>
@@ -54,18 +54,34 @@
         <button id="btn-home-go-home" class="location-chip" type="button" style="display:none; margin-top:8px;" onclick="RmrApp.goHome()">🏠 Ir para Casa</button>
       </div>
 
-      <!-- Card Vivo do Galo (Jarvis Zero-Clique & Inclusivo) -->
+      <!-- Card Vivo da Laya · Copiloto de Mobilidade (Galinho avatar dos estados) -->
       <div id="home-galo-jarvis-card" class="card" style="padding:14px; border:1.5px solid #BFDBFE; background:linear-gradient(135deg, rgba(239,246,255,0.96), rgba(255,255,255,0.96));">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:8px;">
             <span id="home-jarvis-galo-sprite" class="galo-mascot-wrap mood-idle" style="height:36px;"></span>
-            <strong style="font-size:0.94rem; color:#0A3D91;">Galo · Guia automático</strong>
+            <strong style="font-size:0.94rem; color:#0A3D91;">Laya · Copiloto de Mobilidade</strong>
           </div>
-          <span id="home-jarvis-city-pill" class="rmr-pill" style="background:#DBEAFE; color:#0A3D91;">RMR</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button id="laya-radar-pill" type="button" class="rmr-pill" style="background:#F1F5F9; color:#334155; border:1px solid #CBD5E1; cursor:pointer;" aria-expanded="false" onclick="RmrApp.toggleLayaDrawer()">Dados limitados</button>
+            <span id="home-jarvis-city-pill" class="rmr-pill" style="background:#DBEAFE; color:#0A3D91;">RMR</span>
+          </div>
         </div>
         <p id="home-jarvis-insight" class="line-meta" style="color:#1E293B; font-size:0.86rem; line-height:1.4; margin-bottom:10px;">
           Observando seu horário e cidade para deixar sua próxima viagem pronta…
         </p>
+        <div id="laya-context-drawer" style="display:none; margin-bottom:10px; padding:10px; border-radius:10px; background:rgba(241,245,249,0.9); border:1px solid #CBD5E1; font-size:0.8rem; color:#1E293B;">
+          <div id="laya-radar-explain" style="margin-bottom:8px; line-height:1.38;"></div>
+          <div id="laya-timeline-list" style="margin-bottom:8px; padding-left:8px; border-left:2px solid #94A3B8; line-height:1.45;"></div>
+          <div style="border-top:1px solid #CBD5E1; padding-top:8px;">
+            <div style="font-weight:700; margin-bottom:6px;">E se eu esperar mais? <span style="font-weight:400; color:#64748B;">(Sem garantia de chegada)</span></div>
+            <div style="display:flex; gap:6px; margin-bottom:6px;">
+              <button class="btn-secondary" type="button" style="padding:5px 10px; min-height:32px; font-size:0.76rem;" onclick="RmrApp.runLayaWaitSim(5, this)">+5 min</button>
+              <button class="btn-secondary" type="button" style="padding:5px 10px; min-height:32px; font-size:0.76rem;" onclick="RmrApp.runLayaWaitSim(15, this)">+15 min</button>
+              <button class="btn-secondary" type="button" style="padding:5px 10px; min-height:32px; font-size:0.76rem;" onclick="RmrApp.runLayaWaitSim(30, this)">+30 min</button>
+            </div>
+            <div id="laya-sim-output" style="color:#334155; line-height:1.35;">Escolha um tempo acima para comparar cenários com os dados atuais.</div>
+          </div>
+        </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button id="btn-jarvis-go-now" class="btn-primary" type="button" style="flex:1; min-width:140px; padding:10px 12px; font-size:0.85rem; display:inline-flex; align-items:center; justify-content:center; gap:6px;" onclick="RmrApp.runJarvisAnticipation()"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg> Acompanhar agora</button>
           <button id="btn-jarvis-voice-guide" class="btn-secondary" type="button" style="padding:10px 12px; font-size:0.82rem; display:inline-flex; align-items:center; gap:6px;" aria-pressed="false" onclick="RmrApp.toggleInclusiveVoiceGuide()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Modo Guia</button>
@@ -257,6 +273,7 @@
         <div class="nav-progress-track">
           <div id="nav-progress-fill" class="nav-progress-fill" style="width:15%;"></div>
         </div>
+        <div id="laya-nav-intervention" style="display:none; margin:6px 0 8px; padding:7px 9px; border-radius:8px; background:rgba(255,255,255,0.12); font-size:0.78rem; line-height:1.35;"></div>
         <div class="nav-hud-actions">
           <button id="btn-nav-primary" class="nav-hud-btn primary" type="button" onclick="RmrApp.advanceNavStep()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg> Já peguei o ônibus</button>
           <button class="nav-hud-btn ghost" type="button" onclick="RmrApp.stopNavigation()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg> Encerrar</button>
@@ -503,6 +520,7 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=65"></script>
+  <script src="js/laya-decision-engine.js?v=66"></script>
+  <script src="js/app-rmr.js?v=66"></script>
 </body>
 </html>

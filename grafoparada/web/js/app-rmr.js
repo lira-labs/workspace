@@ -381,6 +381,109 @@
         voiceBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
         voiceBtn.textContent = on ? 'Guia ativo' : 'Modo Guia';
       }
+      this.renderLayaCopilot(ant);
+    },
+
+    buildCurrentLayaContext(ant) {
+      if (!window.LayaDecisionEngine) return null;
+      const rt = window.RealTransit;
+      const nav = this.navState && this.navState.active ? this.navState : null;
+      const code = (nav && nav.code) || (ant && ant.code) || (rt && rt.activeRouteCode) || '199';
+      const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
+      const gtfsWaitMin = nav
+        ? nav.busWaitMin
+        : (ant && Number.isFinite(ant.waitMin) ? ant.waitMin : null);
+      const waitElapsedMin = nav && nav.startedAtMs ? Math.max(0, (Date.now() - nav.startedAtMs) / 60000) : 0;
+      return window.LayaDecisionEngine.buildMobilityContext({
+        code,
+        stopName: (rt && rt.userAdaptState && rt.userAdaptState.stopName) || 'Parada selecionada',
+        gtfsWaitMin,
+        stgcnWaitMin: gtfsWaitMin !== null ? Math.round(gtfsWaitMin * delayFactor) : null,
+        observedWaitMin: null,
+        hasFieldTelemetry: false,
+        delayFactor,
+        isRaining: Boolean(this.alertsData && this.alertsData.weather && this.alertsData.weather.is_raining),
+        weatherSummary: this.alertsData && this.alertsData.weather ? this.alertsData.weather.summary : null,
+        trafficSummary: this.alertsData ? this.alertsData.traffic_summary : null,
+        isNextDay: nav ? Boolean(nav.isNextDay) : Boolean(ant && ant.isNextDay),
+        waitElapsedMin,
+        journeyStartedAtMs: (nav && nav.startedAtMs) || this._sessionStartedAtMs || Date.now()
+      });
+    },
+
+    renderLayaCopilot(ant) {
+      if (!window.LayaDecisionEngine) return;
+      const ctx = this.buildCurrentLayaContext(ant);
+      if (!ctx) return;
+      this._layaPrevStates = this._layaPrevStates || [];
+      const verdict = window.LayaDecisionEngine.evaluateLayaState(ctx, this._layaPrevStates);
+      this._layaPrevStates = [...this._layaPrevStates.slice(-4), verdict];
+      this._lastLayaCtx = ctx;
+      this._lastLayaVerdict = verdict;
+
+      const pill = document.getElementById('laya-radar-pill');
+      if (pill) {
+        pill.textContent = verdict.radarLabel;
+        pill.style.background = verdict.level === 2 ? '#FEF3C7' : (verdict.level === 1 ? '#E0F2FE' : '#F1F5F9');
+        pill.style.color = verdict.level === 2 ? '#92400E' : (verdict.level === 1 ? '#075985' : '#334155');
+      }
+
+      const explainEl = document.getElementById('laya-radar-explain');
+      if (explainEl) {
+        const provHtml = ctx.provenance
+          .map((p) => `<span style="display:inline-block;margin-right:8px;"><strong>${esc(p.source)}:</strong> ${esc(p.detail)}</span>`)
+          .join('');
+        explainEl.innerHTML =
+          `<div><strong>${esc(verdict.headline)}</strong> · ${esc(verdict.explanation)}</div>` +
+          `<div style="margin-top:4px;font-size:0.74rem;color:#475569;">${provHtml}</div>`;
+      }
+
+      const tlEl = document.getElementById('laya-timeline-list');
+      if (tlEl) {
+        const startTime = new Date(ctx.journeyStartedAtMs).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        tlEl.innerHTML =
+          `<div>• <strong>Jornada iniciada</strong> (${esc(startTime)}) · ${esc(ctx.stopName)}</div>` +
+          `<div>• <strong>Estimativa calculada</strong> · ${ctx.gtfsWaitMin !== null ? `~${Math.round(ctx.gtfsWaitMin)} min (GTFS)` : 'fora de operação'}</div>` +
+          `<div>• <strong>Evidência de campo</strong> · ${ctx.hasFieldTelemetry ? 'confirmada em rua' : 'sem observação real disponível'}</div>`;
+      }
+
+      const navIntEl = document.getElementById('laya-nav-intervention');
+      if (navIntEl) {
+        if (verdict.level >= 1 && this.navState && this.navState.active) {
+          navIntEl.style.display = 'block';
+          navIntEl.innerHTML = `<strong>Laya (${esc(verdict.radarLabel)}):</strong> ${esc(verdict.explanation)}`;
+        } else {
+          navIntEl.style.display = 'none';
+        }
+      }
+    },
+
+    toggleLayaDrawer() {
+      const drawer = document.getElementById('laya-context-drawer');
+      const pill = document.getElementById('laya-radar-pill');
+      if (!drawer) return;
+      const open = drawer.style.display === 'none';
+      drawer.style.display = open ? 'block' : 'none';
+      if (pill) pill.setAttribute('aria-expanded', open ? 'true' : 'false');
+    },
+
+    runLayaWaitSim(extraMin) {
+      const outEl = document.getElementById('laya-sim-output');
+      if (!outEl || !window.LayaDecisionEngine) return;
+      const ctx = this._lastLayaCtx || this.buildCurrentLayaContext(this._lastJarvisAnticipation);
+      const nearby = [];
+      document.querySelectorAll('#home-nearby-list .eta-row').forEach((row) => {
+        const badge = row.querySelector('.line-code-badge');
+        const waitBtn = row.querySelector('button[onclick*="startLineNavFromHome"]');
+        const m = waitBtn ? waitBtn.textContent.match(/(\d+)\s*min/) : null;
+        if (badge && m) nearby.push({ code: badge.textContent.trim(), waitMin: Number(m[1]) });
+      });
+      const sim = window.LayaDecisionEngine.simulateWaitScenario({
+        extraMin,
+        ctx,
+        alternatives: nearby
+      });
+      outEl.innerHTML = `<strong>+${sim.extraMin} min:</strong> ${esc(sim.recommendation)} <span style="color:#64748B;">(${esc(sim.guarantee)})</span>`;
     },
 
     runJarvisAnticipation() {
