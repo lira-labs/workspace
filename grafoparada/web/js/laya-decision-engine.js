@@ -184,7 +184,7 @@
     if (ctx.isNextDay || currentPred === null) {
       projectedStatus = 'fora_operacao';
       recommendation = bestAlt
-        ? `Linha ${ctx.code} fora de operação agora. Alternativa próxima: Linha ${bestAlt.code} (~${Math.round(bestAlt.waitMin)} min).`
+        ? `Linha ${ctx.code} fora de operação agora. Alternativa: Linha ${bestAlt.code} (${Math.round(bestAlt.waitMin)} MIN).`
         : `Linha ${ctx.code} sem operação imediata neste horário.`;
     } else {
       const adjustedPred = Math.round(currentPred * delayFactor);
@@ -192,12 +192,12 @@
       if (adjustedPred > extraMin || alreadyAbnormal) {
         projectedStatus = 'risco_espera_anormal';
         recommendation = bestAlt && Number(bestAlt.waitMin) < adjustedPred
-          ? `Esperar +${extraMin} min pode não bastar (previsão ajustada ~${adjustedPred} min). A Linha ${bestAlt.code} sai antes (~${Math.round(bestAlt.waitMin)} min).`
-          : `Com previsão ajustada de ~${adjustedPred} min, esperar só +${extraMin} min tem risco de ultrapassar sua janela.`;
+          ? `Esperar +${extraMin}m pode não bastar (previsão ${adjustedPred} MIN). Linha ${bestAlt.code} sai antes (${Math.round(bestAlt.waitMin)} MIN).`
+          : `Previsão de ${adjustedPred} MIN ultrapassa a espera de +${extraMin}m.`;
       } else {
         recommendation = bestAlt && Number(bestAlt.waitMin) + 3 < adjustedPred
-          ? `Linha ${ctx.code} deve passar dentro de ~${adjustedPred} min, mas a Linha ${bestAlt.code} (~${Math.round(bestAlt.waitMin)} min) chega antes.`
-          : `Dentro da janela: previsão atual de ~${adjustedPred} min para a Linha ${ctx.code}.`;
+          ? `Linha ${ctx.code} deve passar em ${adjustedPred} MIN, mas a Linha ${bestAlt.code} (${Math.round(bestAlt.waitMin)} MIN) chega antes.`
+          : `Dentro da janela: previsão de ${adjustedPred} MIN para a Linha ${ctx.code}.`;
       }
     }
 

@@ -445,18 +445,21 @@
 
       const pill = document.getElementById('laya-radar-pill');
       if (pill) {
-        pill.textContent = verdict.radarLabel;
-        pill.style.background = verdict.level === 2 ? 'rgba(250, 204, 21, 0.2)' : (verdict.level === 1 ? 'rgba(56, 189, 248, 0.2)' : 'rgba(15, 23, 42, 0.65)');
-        pill.style.color = verdict.level === 2 ? '#FDE047' : (verdict.level === 1 ? '#7DD3FC' : '#CBD5E1');
-        pill.style.border = '1px solid rgba(148, 163, 184, 0.3)';
+        if (verdict.level >= 1) {
+          pill.style.display = 'inline-flex';
+          pill.textContent = verdict.radarLabel;
+          pill.style.background = verdict.level === 2 ? 'rgba(250, 204, 21, 0.2)' : 'rgba(56, 189, 248, 0.2)';
+          pill.style.color = verdict.level === 2 ? '#FDE047' : '#7DD3FC';
+          pill.style.border = '1px solid rgba(148, 163, 184, 0.3)';
+        } else {
+          pill.style.display = 'none';
+        }
       }
 
       const explainEl = document.getElementById('laya-radar-explain');
       if (explainEl) {
-        const shortMsg = verdict.level >= 1
-          ? verdict.explanation
-          : (ctx.hasFieldTelemetry ? 'Grade e campo alinhados.' : 'Sem GPS na rua. Horário pela grade oficial.');
-        explainEl.textContent = shortMsg;
+        explainEl.textContent = verdict.level >= 1 ? verdict.explanation : '';
+        explainEl.style.display = verdict.level >= 1 ? 'block' : 'none';
       }
 
       const navIntEl = document.getElementById('laya-nav-intervention');
