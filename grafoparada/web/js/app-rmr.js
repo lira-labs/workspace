@@ -2713,6 +2713,11 @@
       if (rt && typeof rt.loadRoute === 'function') {
         rt.loadRoute(String(code), { dir: inferred.dir, fit: true });
       }
+      if (this.map && this.map.getZoom() < 12) {
+        const cLat = Number.isFinite(Number(refLat)) ? Number(refLat) : -8.0578;
+        const cLon = Number.isFinite(Number(refLon)) ? Number(refLon) : -34.8829;
+        this.map.setView([cLat, cLon], 13);
+      }
       this.renderNearbyStopsLayer();
       this.renderMapInteractive();
       this.updateMapCard();
