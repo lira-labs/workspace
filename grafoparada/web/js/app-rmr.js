@@ -2622,13 +2622,33 @@
       }
     },
 
+    async checkCloudTtsStatus() {
+      if (this._cloudTtsChecked) return this._cloudTtsReady;
+      this._cloudTtsChecked = true;
+      if (typeof window !== 'undefined' && /^(127\.0\.0\.1|localhost)$/i.test(window.location.hostname || '')) {
+        this._cloudTtsReady = false;
+        return false;
+      }
+      try {
+        const res = await fetch('/api/tts');
+        if (!res.ok) return false;
+        this._cloudTtsReady = res.headers.get('X-Laya-Cloud-TTS') === '1';
+      } catch (_) {
+        this._cloudTtsReady = false;
+      }
+      return this._cloudTtsReady;
+    },
+
     async speakGalo(text, tone = 'info') {
       const clean = String(text || '').trim();
       if (!clean) {
         this.setGaloMood('idle');
         return;
       }
-      if (this._galoAudio) {
+      if (!this._galoAudio) {
+        this._galoAudio = new Audio();
+        this._galoAudio.preload = 'auto';
+      } else {
         try { this._galoAudio.pause(); } catch (_) {}
       }
       const speechSeq = (this._galoSpeechSeq = (this._galoSpeechSeq || 0) + 1);
@@ -2641,7 +2661,58 @@
         }
       };
 
-      // Voz única consistente de cota ilimitada (sem alternar entre nuvem e local)
+      await this.checkCloudTtsStatus();
+      if (this._galoSpeechSeq !== speechSeq) return;
+      if (this._cloudTtsReady) {
+        this._ttsCache = this._ttsCache || new Map();
+        const cacheKey = `${tone || 'info'}:${clean.slice(0, 320)}`;
+        const playBlobUrl = async (url) => {
+          if (this._galoSpeechSeq !== speechSeq) return;
+          const audio = this._galoAudio;
+          audio.src = url;
+          audio.muted = false;
+          audio.onplay = () => { if (this._galoSpeechSeq === speechSeq) this.setGaloMood('talking'); };
+          audio.onended = () => finishSpeaking();
+          audio.onerror = () => finishSpeaking();
+          this.setGaloMood('talking');
+          await audio.play();
+        };
+        if (this._ttsCache.has(cacheKey)) {
+          try {
+            await playBlobUrl(this._ttsCache.get(cacheKey));
+            return;
+          } catch (_) {}
+        }
+        try {
+          const res = await fetch('/api/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              text: clean.slice(0, 320),
+              voice_preset: 'galo_recife',
+              tone: tone || 'info'
+            })
+          });
+          if (res.ok) {
+            const blob = await res.blob();
+            if (blob && blob.size > 0) {
+              const url = URL.createObjectURL(blob);
+              if (this._ttsCache.size >= 25) {
+                const firstKey = this._ttsCache.keys().next().value;
+                const oldUrl = this._ttsCache.get(firstKey);
+                this._ttsCache.delete(firstKey);
+                if (oldUrl) URL.revokeObjectURL(oldUrl);
+              }
+              this._ttsCache.set(cacheKey, url);
+              await playBlobUrl(url);
+              return;
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (this._galoSpeechSeq !== speechSeq) return;
+      // Fallback consistente de cota ilimitada enquanto GOOGLE_CLOUD_TTS_API_KEY não estiver ativa
       this.speakGaloMaleFallback(clean, speechSeq, finishSpeaking);
     },
 

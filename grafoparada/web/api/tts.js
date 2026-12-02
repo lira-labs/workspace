@@ -212,6 +212,7 @@ module.exports = async function handler(req, res) {
     const hasGeminiKey = Boolean(typeof process.env.GEMINI_API_KEY === 'string' && process.env.GEMINI_API_KEY.trim());
     const hasCloudTtsKey = Boolean(typeof process.env.GOOGLE_CLOUD_TTS_API_KEY === 'string' && process.env.GOOGLE_CLOUD_TTS_API_KEY.trim());
     const hasKey = hasGeminiKey || hasCloudTtsKey;
+    res.setHeader('X-Laya-Cloud-TTS', hasCloudTtsKey ? '1' : '0');
     sendJson(res, 200, {
       available: hasKey,
       fallback: 'web_speech',
