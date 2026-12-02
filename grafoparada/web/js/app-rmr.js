@@ -354,9 +354,9 @@
       this._lastJarvisAnticipation = ant;
       if (cityPill) cityPill.textContent = ant.city;
       const whenTxt = ant.isNextDay
-        ? `já encerrou hoje${ant.nextDepFormatted ? ` · próxima saída às ${ant.nextDepFormatted}` : ''}`
+        ? `encerrou hoje${ant.nextDepFormatted ? ` · amanhã às ${ant.nextDepFormatted}` : ''}`
         : `sai em ~${ant.waitMin} min`;
-      insightEl.textContent = `Linha ${ant.code} (${ant.dir.toUpperCase()}) · ${ant.name} ${whenTxt} (${ant.reason}). ${ant.xai}`;
+      insightEl.textContent = `Linha ${ant.code} · ${ant.name} — ${whenTxt}`;
       if (goBtn) goBtn.textContent = `▶ Ir de ${ant.code} agora`;
       if (voiceBtn) {
         const on = Boolean(this.prefs && this.prefs.voiceAuto);
