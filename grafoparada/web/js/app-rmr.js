@@ -460,14 +460,27 @@
     },
 
     requestGps() {
-      if (!navigator.geolocation) {
-        this.toast('GPS não disponível neste navegador.');
+      const locLabel = document.getElementById('home-location-label');
+      if (this._gpsUnavailable) {
+        this.navigate('rotas');
+        const o = document.getElementById('route-origin-input');
+        if (o) setTimeout(() => o.focus(), 60);
+        this.toast('Escolha seu ponto de partida manualmente.');
         return;
       }
-      const locLabel = document.getElementById('home-location-label');
+      if (!navigator.geolocation) {
+        this._gpsUnavailable = true;
+        if (locLabel) locLabel.textContent = 'Escolher ponto de partida';
+        this.navigate('rotas');
+        const o = document.getElementById('route-origin-input');
+        if (o) setTimeout(() => o.focus(), 60);
+        this.toast('GPS indisponível. Escolha seu ponto de partida.');
+        return;
+      }
       if (locLabel) locLabel.textContent = 'Buscando sua localização…';
       navigator.geolocation.getCurrentPosition(
         (pos) => {
+          this._gpsUnavailable = false;
           const lat = pos.coords.latitude;
           const lon = pos.coords.longitude;
           if (window.RealTransit && typeof window.RealTransit.adaptToUserLocation === 'function') {
@@ -483,8 +496,9 @@
           this.toast('Localização atualizada.');
         },
         () => {
-          if (locLabel) locLabel.textContent = 'Ativar localização (toque para tentar)';
-          this.toast('Não foi possível acessar o GPS agora.');
+          this._gpsUnavailable = true;
+          if (locLabel) locLabel.textContent = 'Recife · Escolher ponto';
+          this.toast('GPS indisponível. Toque de novo para escolher o bairro.');
         },
         { enableHighAccuracy: true, timeout: 6000 }
       );
@@ -914,8 +928,29 @@
         originText = (window.RealTransit.userAdaptState && window.RealTransit.userAdaptState.stopName) || 'Recife';
       }
 
-      const plan = window.RealTransit.planSmartTrip(originText, destText);
+      const rt = window.RealTransit;
+      const plan = rt.planSmartTrip(originText, destText);
+      const origPlace = typeof rt.resolvePlaceLocation === 'function' ? rt.resolvePlaceLocation(originText) : null;
       let options = (plan && Array.isArray(plan.routeOptions)) ? [...plan.routeOptions] : [];
+      if (origPlace && Number.isFinite(Number(origPlace.lat)) && Number.isFinite(Number(origPlace.lon)) && rt.networkData && rt.networkData.popular_lines && typeof rt.haversineKm === 'function') {
+        options = options.map((opt) => {
+          const firstCode = opt && Array.isArray(opt.codes) ? opt.codes[0] : null;
+          const lineObj = firstCode ? rt.networkData.popular_lines[firstCode] : null;
+          const dData = lineObj && rt.getDirectionData ? rt.getDirectionData(lineObj, 'ida') : null;
+          const stops = (dData && dData.stops) || [];
+          let minKm = Infinity;
+          stops.forEach((st) => {
+            const d = rt.haversineKm(Number(origPlace.lat), Number(origPlace.lon), Number(st.lat), Number(st.lon));
+            if (d < minKm) minKm = d;
+          });
+          if (!Number.isFinite(minKm)) return opt;
+          const walkMin = Math.min(12, Math.max(1, Math.round(minKm * 12)));
+          return Object.assign({}, opt, {
+            walkMeters: Math.round(minKm * 1000),
+            totalMin: Math.round((opt.totalMin || 30) + walkMin * 0.5)
+          });
+        }).sort((a, b) => (a.totalMin || 30) - (b.totalMin || 30));
+      }
       if (opts && opts.preferDirect) {
         options.sort((a, b) => (b.isDirect ? 1 : 0) - (a.isDirect ? 1 : 0) || (a.totalMin || 30) - (b.totalMin || 30));
       } else if (opts && opts.lessWalking) {
@@ -2979,6 +3014,12 @@
         this.setGaloMood('idle');
         return;
       }
+      const nowMs = Date.now();
+      if (this._lastSpokenText === clean && (nowMs - (this._lastSpokenAt || 0)) < 1500) {
+        return;
+      }
+      this._lastSpokenText = clean;
+      this._lastSpokenAt = nowMs;
       if (!this._galoAudio) {
         this._galoAudio = new Audio();
         this._galoAudio.preload = 'auto';

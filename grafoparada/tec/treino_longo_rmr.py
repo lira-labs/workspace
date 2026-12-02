@@ -104,46 +104,73 @@ def fetch_overpass_pois(city: str, lat: float, lon: float, radius_m: int = 3500)
         "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
     ]
     last_exc = None
-    for endpoint in mirrors:
-        req = urllib.request.Request(
-            endpoint,
-            data=data,
-            headers={"User-Agent": "GrafoparadaRMR-Research/1.0"},
-            method="POST",
-        )
+    for attempt in range(2):
+        for endpoint in mirrors:
+            req = urllib.request.Request(
+                endpoint,
+                data=data,
+                headers={"User-Agent": "GrafoparadaRMR-Research/1.0"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=16) as resp:
+                    raw = json.loads(resp.read().decode("utf-8"))
+                out = []
+                for el in raw.get("elements", []):
+                    tags = el.get("tags") or {}
+                    name = tags.get("name") or tags.get("alt_name") or tags.get("short_name")
+                    if not name or len(name.strip()) < 4:
+                        continue
+                    amenity = tags.get("amenity") or tags.get("shop") or tags.get("leisure") or "apelido"
+                    cat_map = {
+                        "hospital": "hospital",
+                        "clinic": "hospital",
+                        "marketplace": "feira",
+                        "mall": "shopping",
+                        "supermarket": "apelido",
+                        "school": "apelido",
+                        "university": "universidade",
+                        "bus_station": "terminal",
+                        "park": "praca",
+                    }
+                    out.append({
+                        "alias": norm_text(tags.get("alt_name") or tags.get("short_name") or name),
+                        "target": f"{name.strip()} ({city})",
+                        "city": city,
+                        "lat": round(float(el["lat"]), 4),
+                        "lon": round(float(el["lon"]), 4),
+                        "category": cat_map.get(amenity, "apelido"),
+                    })
+                return out
+            except Exception as exc:
+                last_exc = exc
+                continue
+        if attempt == 0:
+            time.sleep(1.5)
+    if SCHEDULES_JSON.exists():
         try:
-            with urllib.request.urlopen(req, timeout=16) as resp:
-                raw = json.loads(resp.read().decode("utf-8"))
-            out = []
-            for el in raw.get("elements", []):
-                tags = el.get("tags") or {}
-                name = tags.get("name") or tags.get("alt_name") or tags.get("short_name")
-                if not name or len(name.strip()) < 4:
+            with SCHEDULES_JSON.open("r", encoding="utf-8") as f:
+                places = json.load(f).get("rmr_places", [])
+            city_norm = norm_text(city)
+            local_out = []
+            for pl in places:
+                if city_norm and city_norm not in norm_text(pl.get("city", "")):
                     continue
-                amenity = tags.get("amenity") or tags.get("shop") or tags.get("leisure") or "apelido"
-                cat_map = {
-                    "hospital": "hospital",
-                    "clinic": "hospital",
-                    "marketplace": "feira",
-                    "mall": "shopping",
-                    "supermarket": "apelido",
-                    "school": "apelido",
-                    "university": "universidade",
-                    "bus_station": "terminal",
-                    "park": "praca",
-                }
-                out.append({
-                    "alias": norm_text(tags.get("alt_name") or tags.get("short_name") or name),
-                    "target": f"{name.strip()} ({city})",
-                    "city": city,
-                    "lat": round(float(el["lat"]), 4),
-                    "lon": round(float(el["lon"]), 4),
-                    "category": cat_map.get(amenity, "apelido"),
-                })
-            return out
-        except Exception as exc:
-            last_exc = exc
-            continue
+                lbl = pl.get("label") or pl.get("name")
+                if lbl and pl.get("lat") and pl.get("lon"):
+                    local_out.append({
+                        "alias": norm_text(lbl),
+                        "target": lbl,
+                        "city": city,
+                        "lat": round(float(pl["lat"]), 4),
+                        "lon": round(float(pl["lon"]), 4),
+                        "category": "parada",
+                    })
+            if local_out:
+                log(f"  [Overpass] {city}: usando fallback local ({len(local_out[:20])} locais)")
+                return local_out[:20]
+        except Exception:
+            pass
     log(f"  [Overpass] {city}: indisponível ({type(last_exc).__name__ if last_exc else 'Unknown'})")
     return []
 
