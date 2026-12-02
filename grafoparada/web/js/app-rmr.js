@@ -2901,17 +2901,21 @@
         const stop = this.resolveTargetStopForVoice(action.route_code);
         if (stop) {
           this._lastStreetViewUrl = stop.streetViewUrl;
+          this._lastSelectedStop = { lat: stop.lat, lon: stop.lon, name: stop.name, lines: stop.lines || [] };
           this.navigate('mapa');
-          if (this.map) {
-            this.map.setView([stop.lat, stop.lon], 17);
-          }
-          this.showStopInMapCard(
-            stop.name,
-            stop.lines || [],
-            stop.isTerminal ? 'Terminal Integrado · confira a baia da linha' : 'Parada localizada · Street View aberto',
-            stop.lat,
-            stop.lon
-          );
+          setTimeout(() => {
+            if (this.map) {
+              this.map.setView([stop.lat, stop.lon], 17);
+            }
+            this.showStopInMapCard(
+              stop.name,
+              stop.lines || [],
+              stop.isTerminal ? 'Terminal Integrado · confira a baia da linha' : 'Parada localizada · Street View aberto',
+              stop.lat,
+              stop.lon
+            );
+            this.renderNearbyStopsLayer();
+          }, 140);
           try { window.open(stop.streetViewUrl, '_blank', 'noopener,noreferrer'); } catch (_) {}
         }
       }
