@@ -719,8 +719,8 @@ html, body {
 }
 
 #rmr-map .leaflet-tile-pane {
-  filter: sepia(0.18) hue-rotate(192deg) saturate(1.28) contrast(0.96) brightness(1.02);
-  opacity: 0.9;
+  filter: sepia(0.08) hue-rotate(190deg) saturate(1.15) contrast(1.03) brightness(1.01);
+  opacity: 0.96;
 }
 
 #rmr-map .leaflet-overlay-pane svg path {
@@ -1013,11 +1013,11 @@ html, body {
 
 .map-overlay-controls {
   position: absolute;
+  top: 52px;
   right: 10px;
-  bottom: 26px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   z-index: 450;
 }
 

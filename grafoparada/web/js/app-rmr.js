@@ -178,10 +178,10 @@
     initMap() {
       if (typeof L === 'undefined' || !document.getElementById('rmr-map')) return;
       this.map = L.map('rmr-map', { zoomControl: false, scrollWheelZoom: false, preferCanvas: true }).setView([-8.0578, -34.8829], 12);
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-        maxNativeZoom: 16,
-        maxZoom: 19,
-        attribution: '&copy; Esri &copy; OpenStreetMap contributors'
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        subdomains: 'abcd',
+        maxZoom: 20,
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
       }).addTo(this.map);
       this.mapCorridorsLayer = L.layerGroup().addTo(this.map);
       this.mapAiLayer = L.layerGroup().addTo(this.map);
@@ -841,6 +841,7 @@
       }
 
       const minTotal = options.reduce((m, o) => Math.min(m, Math.round(o.totalMin || 30)), Infinity);
+      let fastestAssigned = false;
       listEl.innerHTML = options
         .map((opt, idx) => {
           const codes = (opt.codes || []).join(' + ');
@@ -853,7 +854,11 @@
           if (opt.isDirect && totalMin > minTotal) {
             tag = 'Rota Direta (sem baldeação)';
           } else if (!opt.isDirect && totalMin === minTotal) {
-            tag = cleanHubs.length ? `Mais Rápida · via ${cleanHubs.join(', ')}` : 'Mais Rápida (com integração)';
+            tag = fastestAssigned ? 'Alternativa Rápida' : 'Mais Rápida';
+            fastestAssigned = true;
+          } else if (opt.isDirect && totalMin === minTotal) {
+            tag = fastestAssigned ? 'Alternativa Direta' : 'Mais Rápida (Direta)';
+            fastestAssigned = true;
           }
           const hubsText = cleanHubs.length && !tag.toLowerCase().includes('via ')
             ? ` · via ${cleanHubs.join(', ')}`
@@ -1127,6 +1132,19 @@
       }
       this.renderAiSpatialOverlay();
       if (this.aiOverlayActive) {
+        const rt = window.RealTransit;
+        const loc = (rt && (rt.userLocation || (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? rt.userAdaptState : null)))
+          || (this.map ? { lat: this.map.getCenter().lat, lon: this.map.getCenter().lng } : { lat: -8.0578, lon: -34.8829 });
+        if (this.map && Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lon))) {
+          this.map.flyTo([Number(loc.lat), Number(loc.lon)], 12, { animate: true, duration: 0.7 });
+        }
+        const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
+        const r15 = (3.1 / Math.max(1, delayFactor)).toFixed(1).replace('.', ',');
+        const r30 = (6.2 / Math.max(1, delayFactor)).toFixed(1).replace('.', ',');
+        const tEl = document.getElementById('map-active-title');
+        const sEl = document.getElementById('map-active-sub');
+        if (tEl) tEl.textContent = 'IA · Alcance & Gargalos ST-GCN';
+        if (sEl) sEl.textContent = `Alcance 15 min: ~${r15} km · 30 min: ~${r30} km · Toque nos círculos no mapa`;
         this.toast('Camada IA ativada: alcance de 15/30 min e gargalos ST-GCN.');
       }
     },
@@ -1347,7 +1365,7 @@
           className: '',
           html: `<div style="background:#0A3D91;color:#fff;font-weight:800;font-size:11px;padding:3px 8px;border-radius:999px;border:2px solid #FFD100;box-shadow:0 3px 10px rgba(10,61,145,0.3);white-space:nowrap;display:inline-flex;align-items:center;gap:4px;">${pinSvg}Seu Embarque</div>`,
           iconSize: null,
-          iconAnchor: [52, -8]
+          iconAnchor: [52, 34]
         });
         L.marker([bSt.lat, bSt.lon], { icon: bIcon, zIndexOffset: 220, title: 'Seu Embarque', alt: 'Seu Embarque' }).addTo(this.mapBusLayer);
       }
@@ -1357,8 +1375,9 @@
         cancelAnimationFrame(this._busAnimRaf);
         this._busAnimRaf = null;
       }
+      const isNavWaiting = Boolean(this.navState && this.navState.active && this.navState.phase === 'waiting_bus');
       const busStop = stops[busStopIdx];
-      if (busStop && Number.isFinite(busStop.lat) && Number.isFinite(busStop.lon)) {
+      if (!isNavWaiting && busStop && Number.isFinite(busStop.lat) && Number.isFinite(busStop.lon)) {
         const nextStop = stops[Math.min(stops.length - 1, busStopIdx + 1)] || busStop;
         const prevStop = stops[Math.max(0, busStopIdx - 1)] || busStop;
         const dy = (nextStop.lat - prevStop.lat) || 0;
@@ -2526,103 +2545,6 @@
       };
       document.addEventListener('pointerdown', unlock, true);
       document.addEventListener('keydown', unlock, true);
-    },
-
-    pickNaturalPtBrVoice(preferLocal = false) {
-      if (!('speechSynthesis' in window) || typeof window.speechSynthesis.getVoices !== 'function') return null;
-      const voices = window.speechSynthesis.getVoices() || [];
-      if (!voices.length) return null;
-      const ptVoices = voices.filter((v) => /^pt[-_]?br/i.test(v.lang || '') || /portugu[eê]s/i.test(v.name || ''));
-      let pool = ptVoices.length ? ptVoices : voices;
-      if (preferLocal) {
-        const localPool = pool.filter((v) => v.localService);
-        if (!localPool.length) return null;
-        pool = localPool;
-      }
-      const rank = (v) => {
-        const n = String(v.name || '').toLowerCase();
-        let score = v.localService ? 40 : 0;
-        if (n.includes('antonio') || n.includes('daniel') || n.includes('felipe')) score += 110;
-        else if (n.includes('google') && n.includes('brasil')) score += 60;
-        else if (n.includes('microsoft')) score += 80;
-        else if (n.includes('natural') || n.includes('neural')) score += 50;
-        else score += 20;
-        return score;
-      };
-      return pool.slice().sort((a, b) => rank(b) - rank(a))[0] || null;
-    },
-
-    speakWithWebSpeech(clean, speechSeq, finishSpeaking, isRetry = false) {
-      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-        this.toast(clean.slice(0, 120));
-        finishSpeaking();
-        return;
-      }
-      const synth = window.speechSynthesis;
-      const utt = new SpeechSynthesisUtterance(clean);
-      utt.lang = 'pt-BR';
-      const bestVoice = isRetry ? this.pickNaturalPtBrVoice(true) : this.pickNaturalPtBrVoice(false);
-      if (bestVoice) utt.voice = bestVoice;
-      utt.rate = 1.02;
-      utt.pitch = 0.94;
-      this._activeUtterance = utt;
-
-      let started = false;
-      let settled = false;
-      const done = () => {
-        if (settled) return;
-        settled = true;
-        if (this._activeUtterance === utt) this._activeUtterance = null;
-        finishSpeaking();
-      };
-
-      const retryOrFail = () => {
-        if (settled || started || this._galoSpeechSeq !== speechSeq) return;
-        settled = true;
-        if (this._activeUtterance === utt) this._activeUtterance = null;
-        if (!isRetry) {
-          try { synth.cancel(); } catch (_) {}
-          setTimeout(() => {
-            if (this._galoSpeechSeq === speechSeq) {
-              this.speakWithWebSpeech(clean, speechSeq, finishSpeaking, true);
-            }
-          }, 50);
-          return;
-        }
-        this.toast(clean.slice(0, 120));
-        finishSpeaking();
-      };
-
-      utt.onstart = () => {
-        started = true;
-        if (this._galoSpeechSeq === speechSeq) this.setGaloMood('talking');
-      };
-      utt.onend = () => done();
-      utt.onerror = () => retryOrFail();
-
-      const startSpeak = () => {
-        if (this._galoSpeechSeq !== speechSeq || settled) return;
-        try {
-          if (synth.paused) synth.resume();
-          this.setGaloMood('talking');
-          synth.speak(utt);
-        } catch (_) {
-          retryOrFail();
-          return;
-        }
-        setTimeout(() => {
-          if (this._galoSpeechSeq !== speechSeq || settled || started) return;
-          retryOrFail();
-        }, 850);
-      };
-
-      const needsCancel = Boolean(synth.speaking || synth.pending);
-      if (needsCancel) {
-        try { synth.cancel(); } catch (_) {}
-        setTimeout(startSpeak, 50);
-      } else {
-        startSpeak();
-      }
     },
 
     async speakGalo(text, tone = 'info') {
