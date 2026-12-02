@@ -4771,4 +4771,32 @@ describe('P0-2 e P0-4 — fuso America/Recife e rate limit 429', () => {
     assert.equal(estSun.serviceDay, 'DOM');
     assert.equal(estSun.nextDepFormatted, '07:00');
   });
+
+  it('/api/tts usa Google Cloud TTS pt-BR-Neural2-B quando GOOGLE_CLOUD_TTS_API_KEY esta configurada', async () => {
+    const prevCloudKey = process.env.GOOGLE_CLOUD_TTS_API_KEY;
+    process.env.GOOGLE_CLOUD_TTS_API_KEY = 'mock-cloud-tts-key';
+    try {
+      const fakeMp3 = Buffer.from('ID3-FAKE-MP3-GALO');
+      const { tts } = loadApiEnvironment({
+        geminiApiKey: '',
+        fetchImpl: async (url) => {
+          assert.ok(String(url).includes('texttospeech.googleapis.com'));
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ audioContent: fakeMp3.toString('base64') })
+          };
+        }
+      });
+      const res = createMockRes();
+      await tts(createAuthMutationReq({ method: 'POST', body: { text: 'Linha 199 chegando', voice_preset: 'galo_recife' } }), res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.getHeader('content-type'), 'audio/mpeg');
+      assert.equal(res.getHeader('x-laya-tts-provider'), 'google-cloud-tts');
+      assert.equal(res.getHeader('x-laya-tts-voice'), 'pt-BR-Neural2-B');
+    } finally {
+      if (prevCloudKey === undefined) delete process.env.GOOGLE_CLOUD_TTS_API_KEY;
+      else process.env.GOOGLE_CLOUD_TTS_API_KEY = prevCloudKey;
+    }
+  });
 });

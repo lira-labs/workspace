@@ -167,6 +167,39 @@ function buildCandidateVoice(modelName, baseVoice) {
   return baseVoice;
 }
 
+const GOOGLE_CLOUD_TTS_ENDPOINT = 'https://texttospeech.googleapis.com/v1/text:synthesize';
+
+async function synthesizeWithGoogleCloudTts(rawText, voicePresetKey, cloudKey, signal) {
+  const voiceName = voicePresetKey === 'ptbr_warm' || voicePresetKey === 'sulafat_expressive' || voicePresetKey === 'vindemiatrix_calm'
+    ? 'pt-BR-Neural2-B'
+    : 'pt-BR-Neural2-B';
+  const res = await fetch(GOOGLE_CLOUD_TTS_ENDPOINT, {
+    method: 'POST',
+    signal,
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': cloudKey
+    },
+    body: JSON.stringify({
+      input: { text: rawText },
+      voice: { languageCode: 'pt-BR', name: voiceName, ssmlGender: 'MALE' },
+      audioConfig: {
+        audioEncoding: 'MP3',
+        speakingRate: 1.04,
+        pitch: -0.5
+      }
+    })
+  });
+  if (!res.ok) return { ok: false, status: res.status || 503 };
+  const data = await res.json();
+  if (!data || typeof data.audioContent !== 'string' || !data.audioContent) {
+    return { ok: false, status: 503 };
+  }
+  const buf = Buffer.from(data.audioContent, 'base64');
+  if (!buf.length) return { ok: false, status: 503 };
+  return { ok: true, buffer: buf, voiceName };
+}
+
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     handleOptions(res, 'GET, POST, OPTIONS', req);
@@ -176,7 +209,9 @@ module.exports = async function handler(req, res) {
   applyCorsHeaders(req, res, 'GET, POST, OPTIONS');
 
   if (req.method === 'GET') {
-    const hasKey = Boolean(typeof process.env.GEMINI_API_KEY === 'string' && process.env.GEMINI_API_KEY.trim());
+    const hasGeminiKey = Boolean(typeof process.env.GEMINI_API_KEY === 'string' && process.env.GEMINI_API_KEY.trim());
+    const hasCloudTtsKey = Boolean(typeof process.env.GOOGLE_CLOUD_TTS_API_KEY === 'string' && process.env.GOOGLE_CLOUD_TTS_API_KEY.trim());
+    const hasKey = hasGeminiKey || hasCloudTtsKey;
     sendJson(res, 200, {
       available: hasKey,
       fallback: 'web_speech',
@@ -214,7 +249,10 @@ module.exports = async function handler(req, res) {
   const apiKey = typeof process.env.GEMINI_API_KEY === 'string'
     ? process.env.GEMINI_API_KEY.trim()
     : '';
-  if (!apiKey) {
+  const cloudTtsKey = typeof process.env.GOOGLE_CLOUD_TTS_API_KEY === 'string'
+    ? process.env.GOOGLE_CLOUD_TTS_API_KEY.trim()
+    : '';
+  if (!apiKey && !cloudTtsKey) {
     sendJsonFallback(res, 501, 'missing_api_key');
     return;
   }
@@ -288,7 +326,28 @@ module.exports = async function handler(req, res) {
 
   let lastUpstreamStatus = 0;
   try {
-    for (const modelName of candidateModels) {
+    const sendCloudMp3 = (cloudResult) => {
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.setHeader('Content-Length', String(cloudResult.buffer.length));
+      res.setHeader('Cache-Control', 'no-store');
+      applySecurityHeaders(res);
+      res.setHeader('X-Laya-TTS-Provider', 'google-cloud-tts');
+      res.setHeader('X-Laya-TTS-Voice', cloudResult.voiceName);
+      res.end(cloudResult.buffer);
+    };
+
+    if (cloudTtsKey) {
+      const cloudRes = await synthesizeWithGoogleCloudTts(rawText, voicePresetKey, cloudTtsKey, controller.signal);
+      if (cloudRes.ok) {
+        sendCloudMp3(cloudRes);
+        return;
+      }
+      lastUpstreamStatus = cloudRes.status || 0;
+    }
+
+    if (apiKey) {
+      for (const modelName of candidateModels) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
       const voiceName = buildCandidateVoice(modelName, preset.voice);
       let upstreamRes;
@@ -347,6 +406,19 @@ module.exports = async function handler(req, res) {
       res.setHeader('X-Laya-TTS-Voice', voiceName);
       res.end(wavBuffer);
       return;
+    }
+    }
+
+    // Fallback para Google Cloud TTS usando a própria apiKey caso a API esteja habilitada no projeto
+    if (apiKey) {
+      const cloudFallback = await synthesizeWithGoogleCloudTts(rawText, voicePresetKey, apiKey, controller.signal);
+      if (cloudFallback.ok) {
+        sendCloudMp3(cloudFallback);
+        return;
+      }
+      if (!lastUpstreamStatus && cloudFallback.status) {
+        lastUpstreamStatus = cloudFallback.status;
+      }
     }
 
     if (lastUpstreamStatus) {
