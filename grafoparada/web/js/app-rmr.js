@@ -2639,6 +2639,90 @@
       return this._cloudTtsReady;
     },
 
+    async ensurePiperTts() {
+      if (this._piperVoiceReady && this._piperModule) return true;
+      if (this._piperUnavailable || typeof window === 'undefined') return false;
+      const host = window.location && window.location.hostname ? window.location.hostname : '';
+      if (/^(127\.0\.0\.1|localhost)$/i.test(host) || navigator.webdriver || navigator.onLine === false) {
+        return false;
+      }
+      const voiceId = 'pt_BR-faber-medium';
+      try {
+        if (!this._piperModulePromise) {
+          this._piperModulePromise = import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm');
+        }
+        this._piperModule = await this._piperModulePromise;
+        if (this._piperVoiceReady) return true;
+        if (typeof this._piperModule.stored === 'function') {
+          const cachedVoices = await this._piperModule.stored();
+          if (Array.isArray(cachedVoices) && cachedVoices.includes(voiceId)) {
+            this._piperVoiceReady = true;
+            return true;
+          }
+        }
+        if (!this._piperDownloadPromise && typeof this._piperModule.download === 'function') {
+          this._piperDownloadPromise = this._piperModule.download(voiceId)
+            .then(() => { this._piperVoiceReady = true; })
+            .catch(() => { this._piperUnavailable = true; });
+        }
+      } catch (_) {
+        this._piperUnavailable = true;
+      }
+      return false;
+    },
+
+    cacheTtsBlob(cacheKey, blob) {
+      this._ttsCache = this._ttsCache || new Map();
+      const url = URL.createObjectURL(blob);
+      if (this._ttsCache.size >= 25) {
+        const firstKey = this._ttsCache.keys().next().value;
+        const oldUrl = this._ttsCache.get(firstKey);
+        this._ttsCache.delete(firstKey);
+        if (oldUrl) URL.revokeObjectURL(oldUrl);
+      }
+      this._ttsCache.set(cacheKey, url);
+      return url;
+    },
+
+    async playTtsBlobUrl(url, speechSeq, finishSpeaking) {
+      if (this._galoSpeechSeq !== speechSeq) return;
+      const audio = this._galoAudio;
+      audio.src = url;
+      audio.muted = false;
+      audio.onplay = () => { if (this._galoSpeechSeq === speechSeq) this.setGaloMood('talking'); };
+      audio.onended = () => finishSpeaking();
+      audio.onerror = () => finishSpeaking();
+      this.setGaloMood('talking');
+      await audio.play();
+    },
+
+    async speakWithPiper(clean, speechSeq, finishSpeaking) {
+      const ready = await this.ensurePiperTts();
+      if (!ready || this._galoSpeechSeq !== speechSeq || !this._piperModule) return false;
+      const snippet = clean.slice(0, 320);
+      const cacheKey = `piper:${snippet}`;
+      this._ttsCache = this._ttsCache || new Map();
+      if (this._ttsCache.has(cacheKey)) {
+        try {
+          await this.playTtsBlobUrl(this._ttsCache.get(cacheKey), speechSeq, finishSpeaking);
+          return true;
+        } catch (_) {}
+      }
+      try {
+        const wavBlob = await this._piperModule.predict({
+          text: snippet,
+          voiceId: 'pt_BR-faber-medium'
+        });
+        if (this._galoSpeechSeq !== speechSeq) return true;
+        if (wavBlob && wavBlob.size > 0) {
+          const url = this.cacheTtsBlob(cacheKey, wavBlob);
+          await this.playTtsBlobUrl(url, speechSeq, finishSpeaking);
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    },
+
     async speakGalo(text, tone = 'info') {
       const clean = String(text || '').trim();
       if (!clean) {
@@ -2666,20 +2750,9 @@
       if (this._cloudTtsReady) {
         this._ttsCache = this._ttsCache || new Map();
         const cacheKey = `${tone || 'info'}:${clean.slice(0, 320)}`;
-        const playBlobUrl = async (url) => {
-          if (this._galoSpeechSeq !== speechSeq) return;
-          const audio = this._galoAudio;
-          audio.src = url;
-          audio.muted = false;
-          audio.onplay = () => { if (this._galoSpeechSeq === speechSeq) this.setGaloMood('talking'); };
-          audio.onended = () => finishSpeaking();
-          audio.onerror = () => finishSpeaking();
-          this.setGaloMood('talking');
-          await audio.play();
-        };
         if (this._ttsCache.has(cacheKey)) {
           try {
-            await playBlobUrl(this._ttsCache.get(cacheKey));
+            await this.playTtsBlobUrl(this._ttsCache.get(cacheKey), speechSeq, finishSpeaking);
             return;
           } catch (_) {}
         }
@@ -2696,15 +2769,8 @@
           if (res.ok) {
             const blob = await res.blob();
             if (blob && blob.size > 0) {
-              const url = URL.createObjectURL(blob);
-              if (this._ttsCache.size >= 25) {
-                const firstKey = this._ttsCache.keys().next().value;
-                const oldUrl = this._ttsCache.get(firstKey);
-                this._ttsCache.delete(firstKey);
-                if (oldUrl) URL.revokeObjectURL(oldUrl);
-              }
-              this._ttsCache.set(cacheKey, url);
-              await playBlobUrl(url);
+              const url = this.cacheTtsBlob(cacheKey, blob);
+              await this.playTtsBlobUrl(url, speechSeq, finishSpeaking);
               return;
             }
           }
@@ -2712,7 +2778,10 @@
       }
 
       if (this._galoSpeechSeq !== speechSeq) return;
-      // Fallback consistente de cota ilimitada enquanto GOOGLE_CLOUD_TTS_API_KEY não estiver ativa
+      if (await this.speakWithPiper(clean, speechSeq, finishSpeaking)) return;
+
+      if (this._galoSpeechSeq !== speechSeq) return;
+      // Fallback imediato enquanto o modelo Piper baixa na primeira vez ou se indisponível
       this.speakGaloMaleFallback(clean, speechSeq, finishSpeaking);
     },
 
