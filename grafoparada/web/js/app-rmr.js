@@ -3268,16 +3268,19 @@
       if (pop) pop.style.display = 'none';
     },
 
-    toggleWakeWordListener() {
+    async toggleWakeWordListener() {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       const btn = document.getElementById('btn-galo-wake-fab');
       if (!SpeechRec) {
-        this.toast('Reconhecimento de voz não suportado neste navegador.');
+        this.toast('Reconhecimento de voz não suportado neste navegador. Use Chrome ou Edge.');
         return;
       }
-      if (this._wakeActive && this._wakeRec) {
+      if (this._wakeActive) {
         this._wakeActive = false;
-        try { this._wakeRec.stop(); } catch (_) {}
+        this._awaitingWakeCommand = false;
+        if (this._wakeRec) {
+          try { this._wakeRec.stop(); } catch (_) {}
+        }
         if (btn) {
           btn.classList.remove('active');
           btn.setAttribute('aria-pressed', 'false');
@@ -3286,53 +3289,89 @@
         this.toast('Escuta por nome desativada.');
         return;
       }
+
+      if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach((t) => t.stop());
+        } catch (_) {
+          this.toast('Permita o uso do microfone no cadeado do navegador para chamar o Galo.');
+          return;
+        }
+      }
+
       this._wakeActive = true;
       if (btn) {
         btn.classList.add('active');
         btn.setAttribute('aria-pressed', 'true');
-        btn.textContent = '🎙️ Ouvindo "Galo"';
+        btn.textContent = '🎙️ Ouvindo "Ei Galo"';
       }
+
       const startWake = () => {
         if (!this._wakeActive) return;
         const rec = new SpeechRec();
         this._wakeRec = rec;
         rec.lang = 'pt-BR';
         rec.continuous = true;
-        rec.interimResults = false;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+
         rec.onresult = (ev) => {
-          const last = ev.results && ev.results[ev.results.length - 1];
-          const spoken = last && last[0] ? String(last[0].transcript || '').trim() : '';
+          if (!ev || !ev.results) return;
+          const lastIdx = ev.results.length - 1;
+          const res = ev.results[lastIdx];
+          if (!res || !res[0]) return;
+          const spoken = String(res[0].transcript || '').trim();
           if (!spoken) return;
-          const wakeMatch = spoken.match(/^(?:ei\s+|oi\s+|olá\s+)?(?:galo|galinho|laya|laia)[\s,.:!?]*(.*)$/i);
+
+          const wakeMatch = spoken.match(/\b(?:ei\s+|hey\s+|oi\s+|ok\s+|e\s+)?(galo|galinho|laya|laia)\b[\s,.:!?]*(.*)$/i);
+          if (!res.isFinal) {
+            if (wakeMatch) {
+              this.showQuickGaloPopup(`Ouvindo: "${spoken}"`);
+            }
+            return;
+          }
+
           if (wakeMatch) {
-            const rest = (wakeMatch[1] || '').trim();
+            const rest = (wakeMatch[2] || '').trim();
             if (rest.length >= 2) {
+              this._awaitingWakeCommand = false;
               this.askGalo(rest, { quickOverlay: true });
             } else {
               this._awaitingWakeCommand = true;
-              this.showQuickGaloPopup('Oi! Pode falar o que você precisa.');
+              this.showQuickGaloPopup('Oi! Estou ouvindo, pode falar o que você precisa.');
             }
           } else if (this._awaitingWakeCommand) {
             this._awaitingWakeCommand = false;
             this.askGalo(spoken, { quickOverlay: true });
           }
         };
+
         rec.onend = () => {
-          if (this._wakeActive) setTimeout(startWake, 300);
-        };
-        rec.onerror = () => {
-          this._wakeActive = false;
-          if (btn) {
-            btn.classList.remove('active');
-            btn.setAttribute('aria-pressed', 'false');
-            btn.textContent = '🎙️ Ei Galo';
+          if (this._wakeActive) {
+            setTimeout(startWake, 250);
           }
-          this.toast('Permita o microfone para chamar o Galo pelo nome.');
         };
+
+        rec.onerror = (ev) => {
+          const errCode = ev && ev.error ? String(ev.error) : '';
+          if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
+            this._wakeActive = false;
+            if (btn) {
+              btn.classList.remove('active');
+              btn.setAttribute('aria-pressed', 'false');
+              btn.textContent = '🎙️ Ei Galo';
+            }
+            this.toast('Microfone bloqueado. Libere a permissão no navegador.');
+          }
+          // Erros como 'no-speech' ou 'aborted' apenas deixam o onend reiniciar a escuta contínua.
+        };
+
         try { rec.start(); } catch (_) {}
       };
+
       startWake();
-      this.toast('Pode chamar "Galo" ou "Laya" a qualquer momento!');
+      this.toast('Microfone ativo! Fale "Ei Galo" e faça seu pedido.');
     },
 
     captureGaloLearningGap(rawQuery, intent) {
