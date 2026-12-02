@@ -1733,11 +1733,11 @@ html, body {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  top: calc(72px + env(safe-area-inset-top, 0px));
-  bottom: auto;
+  top: auto;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 12px);
   width: min(calc(100% - 24px), 440px);
-  z-index: 1050;
-  background: rgba(15, 23, 42, 0.97);
+  z-index: 1065;
+  background: #0F172A;
   color: #F8FAFC;
   border: 2px solid #FFD100;
   border-radius: 16px;
