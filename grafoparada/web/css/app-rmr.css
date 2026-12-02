@@ -221,9 +221,15 @@ html, body {
   }
   #view-mapa.view-section.active > .map-wrapper {
     grid-column: 1;
+    grid-row: 4;
+  }
+  #view-mapa.view-section.active > .chips-row {
+    grid-column: 1 / -1;
+    grid-row: 5;
   }
   #view-mapa.view-section.active > #map-active-card {
     grid-column: 2;
+    grid-row: 4;
   }
   .galo-jarvis-fab {
     right: max(16px, calc((100vw - 880px) / 2 + 16px));
@@ -1661,9 +1667,15 @@ html, body {
   }
   #view-mapa.view-section.active > .map-wrapper {
     grid-column: 1;
+    grid-row: 4;
+  }
+  #view-mapa.view-section.active > .chips-row {
+    grid-column: 1 / -1;
+    grid-row: 5;
   }
   #view-mapa.view-section.active > #map-active-card {
     grid-column: 2;
+    grid-row: 4;
   }
   .galo-jarvis-fab {
     right: max(16px, calc((100vw - 880px) / 2 + 16px));
