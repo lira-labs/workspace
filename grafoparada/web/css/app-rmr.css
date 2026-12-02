@@ -813,12 +813,12 @@ html, body {
 .map-wrapper {
   position: relative;
   width: 100%;
-  height: clamp(410px, 58dvh, 600px);
+  height: clamp(430px, 60dvh, 620px);
   border-radius: 22px;
   overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.92);
-  background: #E6ECF8;
-  box-shadow: 0 12px 32px rgba(10, 61, 145, 0.16);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: #0F172A;
+  box-shadow: 0 14px 34px rgba(2, 6, 23, 0.26);
 }
 
 #rmr-map {
@@ -827,8 +827,7 @@ html, body {
 }
 
 #rmr-map .leaflet-tile-pane {
-  filter: sepia(0.08) hue-rotate(190deg) saturate(1.15) contrast(1.03) brightness(1.01);
-  opacity: 0.96;
+  opacity: 1;
 }
 
 #rmr-map .leaflet-overlay-pane svg path {
@@ -871,12 +870,67 @@ html, body {
 
 .map-search-bar input {
   flex: 1;
+  min-width: 0;
   border: none;
   background: transparent;
   outline: none;
   font-family: inherit;
   font-size: 0.9rem;
   color: var(--rmr-text);
+}
+
+.map-search-bar.map-search-floating {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 450;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 6px 8px 6px 12px;
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.32);
+}
+
+.map-search-bar.map-search-floating input {
+  color: #F8FAFC;
+}
+
+.map-search-bar.map-search-floating input::placeholder {
+  color: #94A3B8;
+}
+
+.map-bottom-sheet {
+  position: relative;
+  z-index: 460;
+  margin-top: -16px;
+  border-radius: 22px;
+  padding: 10px 14px 14px;
+  box-shadow: 0 -8px 28px rgba(2, 6, 23, 0.28);
+}
+
+.map-sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.45);
+  margin: 0 auto 10px;
+}
+
+@keyframes rmrGpsPulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.65); }
+  70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(59, 130, 246, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+}
+
+.rmr-user-gps-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #3B82F6;
+  border: 3px solid #FFFFFF;
+  animation: rmrGpsPulse 2s infinite;
 }
 
 .map-legend-bar {
@@ -1121,28 +1175,33 @@ html, body {
 
 .map-overlay-controls {
   position: absolute;
-  top: 52px;
-  right: 10px;
+  bottom: 28px;
+  right: 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   z-index: 450;
 }
 
 .map-fab {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  border: 1px solid var(--rmr-border);
-  background: #FFFFFF;
-  color: var(--rmr-blue);
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(12px);
+  color: #F8FAFC;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 6px 18px rgba(2, 6, 23, 0.32);
   font-weight: 800;
   font-size: 1.05rem;
+}
+
+.map-fab-gps {
+  color: #60A5FA;
 }
 
 /* Galo IA Assistant */

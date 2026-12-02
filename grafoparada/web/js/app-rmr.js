@@ -179,10 +179,10 @@
     initMap() {
       if (typeof L === 'undefined' || !document.getElementById('rmr-map')) return;
       this.map = L.map('rmr-map', { zoomControl: false, scrollWheelZoom: true, preferCanvas: true }).setView([-8.0578, -34.8829], 13);
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-        maxNativeZoom: 16,
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{y}/{x}{r}.png', {
+        subdomains: 'abcd',
         maxZoom: 19,
-        attribution: '&copy; Esri &copy; OpenStreetMap contributors'
+        attribution: '&copy; OpenStreetMap &copy; CARTO'
       }).addTo(this.map);
       this.mapCorridorsLayer = L.layerGroup().addTo(this.map);
       this.mapAiLayer = L.layerGroup().addTo(this.map);
@@ -190,6 +190,7 @@
       this.mapLandmarksLayer = L.layerGroup().addTo(this.map);
       this.mapBusLayer = L.layerGroup().addTo(this.map);
       this.mapNavLayer = L.layerGroup().addTo(this.map);
+      this.mapUserLayer = L.layerGroup().addTo(this.map);
       this.navState = { active: false, stopIndex: 0, stops: [], code: null };
       this.mapFilter = 'pontos';
       this.aiOverlayActive = false;
@@ -254,13 +255,10 @@
       if (viewName === 'mapa' && this.map) {
         setTimeout(() => {
           this.map.invalidateSize();
-          if (window.RealTransit && typeof window.RealTransit.fitActiveBounds === 'function' && !(this.navState && this.navState.active)) {
-            window.RealTransit.fitActiveBounds();
-          }
+          this.focusMapOnUser({ forceGps: false });
           this.renderCorridorsLayer();
           this.renderLandmarksLayer();
           this.renderMapInteractive();
-          this.updateMapCard();
           this.updateMapTrafficPill();
         }, 70);
       } else if (viewName === 'favoritos') {
@@ -584,6 +582,72 @@
         if (st.status === 'adapted' && st.stopName) {
           locLabel.textContent = `Perto de: ${st.stopName}`;
         }
+      }
+    },
+
+    renderUserLocationMarker(lat, lon) {
+      if (!this.mapUserLayer || typeof L === 'undefined' || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      this.mapUserLayer.clearLayers();
+      const icon = L.divIcon({
+        className: '',
+        html: '<div class="rmr-user-gps-dot" title="Você está aqui"></div>',
+        iconSize: [16, 16],
+        iconAnchor: [8, 8]
+      });
+      L.marker([lat, lon], { icon, zIndexOffset: 900 }).bindPopup('<strong>Você está aqui</strong>').addTo(this.mapUserLayer);
+    },
+
+    focusMapOnUser(opts = {}) {
+      const rt = window.RealTransit;
+      if (!this.map || !rt) return;
+      const forceGps = Boolean(opts && opts.forceGps);
+      const loc = rt.userLocation || (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? rt.userAdaptState : null);
+
+      const applyLocation = (lat, lon) => {
+        this.renderUserLocationMarker(lat, lon);
+        if (!(this.navState && this.navState.active)) {
+          this.map.setView([lat, lon], 15);
+        }
+        const nearest = typeof rt.findNearestCatalogStop === 'function' ? rt.findNearestCatalogStop(lat, lon) : null;
+        if (nearest && typeof rt.haversineKm === 'function') {
+          const distM = Math.round(rt.haversineKm(lat, lon, nearest.lat, nearest.lon) * 1000);
+          const stopName = this.humanizeStopName(nearest.name, nearest.lat, nearest.lon);
+          this.showStopInMapCard(stopName, nearest.lines || [], `Parada mais próxima · a ${distM}m de você`, nearest.lat, nearest.lon);
+        } else {
+          this.updateMapCard();
+        }
+        this.renderMapInteractive();
+      };
+
+      if (!forceGps && loc && Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lon))) {
+        applyLocation(Number(loc.lat), Number(loc.lon));
+        return;
+      }
+
+      if (navigator.geolocation && (!this._gpsAutoTried || forceGps)) {
+        this._gpsAutoTried = true;
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            this._gpsUnavailable = false;
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            rt.userLocation = { lat, lon, source: 'gps', ts: Date.now() };
+            if (typeof rt.adaptToUserLocation === 'function') {
+              rt.adaptToUserLocation(lat, lon, 'GPS em tempo real', { fit: false, originSource: 'gps' });
+            }
+            applyLocation(lat, lon);
+            this.updateGreeting();
+            this.renderHomeNearby();
+            if (forceGps) this.toast('Localização atualizada.');
+          },
+          () => {
+            this.updateMapCard();
+            if (forceGps) this.toast('Não foi possível acessar o GPS neste navegador.');
+          },
+          { enableHighAccuracy: true, timeout: 6000 }
+        );
+      } else {
+        this.updateMapCard();
       }
     },
 

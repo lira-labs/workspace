@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=72" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=73" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js?v=30"></script>
@@ -245,13 +245,6 @@
 
     <!-- 3C. MAPA DA RMR -->
     <section id="view-mapa" class="view-section" aria-label="Mapa da RMR">
-      <div class="map-search-bar" style="margin-bottom:8px;">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0A3D91" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="map-quick-search" type="text" placeholder="Buscar linha (199) ou parada (UFPE, TI)..." autocomplete="off" />
-        <button class="btn-primary" type="button" style="width:auto; padding:7px 12px; font-size:0.82rem;" onclick="RmrApp.runMapQuickSearch()">Ir</button>
-        <button id="btn-map-dir-toggle" class="btn-secondary" type="button" style="width:auto; padding:7px 10px; font-size:0.78rem; white-space:nowrap;" onclick="RmrApp.toggleMapDirection()">Ida ⇄</button>
-      </div>
-
       <!-- Modo Navegação HUD -->
       <div id="nav-hud-card" class="nav-hud-card" aria-live="polite">
         <div class="nav-hud-top">
@@ -273,24 +266,31 @@
       </div>
 
       <div class="map-wrapper">
+        <div class="map-search-bar map-search-floating">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#93C5FD" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="map-quick-search" type="text" placeholder="Buscar linha (199) ou parada..." autocomplete="off" />
+          <button class="btn-primary" type="button" style="width:auto; padding:6px 12px; font-size:0.8rem; border-radius:10px;" onclick="RmrApp.runMapQuickSearch()">Ir</button>
+          <button id="btn-map-dir-toggle" class="btn-secondary" type="button" style="width:auto; padding:6px 10px; font-size:0.76rem; border-radius:10px; white-space:nowrap;" onclick="RmrApp.toggleMapDirection()">Ida ⇄</button>
+        </div>
         <div id="rmr-map"></div>
         <div class="map-overlay-controls">
-          <button class="map-fab" type="button" aria-label="Minha localização" onclick="RmrApp.requestGps()">◎</button>
+          <button class="map-fab map-fab-gps" type="button" title="Onde estou" aria-label="Minha localização" onclick="RmrApp.focusMapOnUser({ forceGps: true })">◎</button>
           <button class="map-fab" type="button" aria-label="Aproximar mapa" onclick="RmrApp.zoomMap(1)">+</button>
           <button class="map-fab" type="button" aria-label="Afastar mapa" onclick="RmrApp.zoomMap(-1)">−</button>
         </div>
       </div>
 
-      <div id="map-active-card" class="card" style="padding:12px 14px; margin-top:8px;">
+      <div id="map-active-card" class="card map-bottom-sheet">
+        <div class="map-sheet-handle" aria-hidden="true"></div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
           <div class="stop-visual-row" style="flex:1; min-width:0;">
             <div id="map-card-thumb" class="stop-visual-thumb">🚏</div>
             <div style="flex:1; min-width:0;">
-              <div style="font-weight:800; font-size:0.94rem;" id="map-active-title">Parada próxima</div>
-              <div class="line-meta" id="map-active-sub">Toque em uma parada no mapa para ver os ônibus.</div>
+              <div style="font-weight:800; font-size:0.95rem;" id="map-active-title">Buscando parada próxima…</div>
+              <div class="line-meta" id="map-active-sub">Centralizando no seu ponto</div>
             </div>
           </div>
-          <button id="btn-map-nav-toggle" class="btn-primary yellow" type="button" style="width:auto; padding:8px 12px; font-size:0.82rem; white-space:nowrap;" onclick="RmrApp.toggleNavigation()">Acompanhar</button>
+          <button id="btn-map-nav-toggle" class="btn-primary yellow" type="button" style="width:auto; padding:8px 13px; font-size:0.82rem; border-radius:12px; white-space:nowrap;" onclick="RmrApp.toggleNavigation()">Acompanhar</button>
         </div>
         <div id="map-card-lines" class="map-mini-lines" style="margin-top:10px;"></div>
         <div id="map-streetview-wrap"></div>
@@ -522,7 +522,7 @@
     </div>
   </div>
 
-  <script src="js/laya-decision-engine.js?v=72"></script>
-  <script src="js/app-rmr.js?v=72"></script>
+  <script src="js/laya-decision-engine.js?v=73"></script>
+  <script src="js/app-rmr.js?v=73"></script>
 </body>
 </html>
