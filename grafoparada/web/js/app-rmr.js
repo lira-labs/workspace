@@ -90,8 +90,13 @@
       }, 55000);
       this.refreshTrackView();
       this.unlockGaloAudioOnGesture();
+      this.autoInitWakeWord();
       this.loadAlerts();
       this.checkSession();
+      if (this._proactiveCompanionTimer) clearInterval(this._proactiveCompanionTimer);
+      this._proactiveCompanionTimer = setInterval(() => {
+        if (!document.hidden) this.runProactiveGaloCompanionCheck();
+      }, 30000);
     },
 
     bindInputs() {
@@ -1521,6 +1526,31 @@
           return `Na ${stop.name} passam as linhas: ${top.join(', ')}.`;
         }
       }
+      if (/\b(perigosa|perigo|risco|segura|seguranca|segurança|assalto)\b/.test(q)) {
+        const stop = this.resolveTargetStopForVoice(null);
+        const rt = window.RealTransit;
+        if (stop && rt && typeof rt.getStopSafetyRisk === 'function') {
+          const risk = rt.getStopSafetyRisk(stop.name, stop.lat, stop.lon);
+          const waitInfo = typeof rt.getStopWaitingEstimate === 'function'
+            ? rt.getStopWaitingEstimate(stop.name, (stop.lines && stop.lines[0]) || rt.activeRouteCode, stop.lat, stop.lon)
+            : null;
+          const crowdTxt = waitInfo
+            ? (waitInfo.count > 0 ? ` No momento há cerca de ${waitInfo.count} ${waitInfo.count === 1 ? 'pessoa esperando' : 'pessoas esperando'} lá.` : ' A parada parece vazia agora.')
+            : '';
+          if (risk.riskyNow || risk.level === 'high') {
+            return `Atenção na ${stop.name}: corredor com alerta neste horário (${risk.windowsLabel || 'horário crítico'}).${crowdTxt} ${risk.tip || ''}`.trim();
+          }
+          return `A ${stop.name} está sem alerta crítico neste horário.${crowdTxt}`;
+        }
+      }
+      if (/\b(alguem|alguém|gente|pessoas|movimento|vazia|lotada)\b/.test(q)) {
+        const stop = this.resolveTargetStopForVoice(null);
+        const rt = window.RealTransit;
+        if (stop && rt && typeof rt.getStopWaitingEstimate === 'function') {
+          const waitInfo = rt.getStopWaitingEstimate(stop.name, (stop.lines && stop.lines[0]) || rt.activeRouteCode, stop.lat, stop.lon);
+          if (waitInfo) return `Na ${stop.name}: ${waitInfo.label}.`;
+        }
+      }
       if (/\b(chove|chuva|clima|bloqueio|greve|transito na rmr)\b/.test(q)) {
         const w = this.alertsData && this.alertsData.weather && this.alertsData.weather.summary
           ? this.alertsData.weather.summary
@@ -2121,6 +2151,15 @@
           extraHtml += `<div style="margin-top:6px;padding:6px 8px;border-radius:10px;background:rgba(239,68,68,0.14);color:#FCA5A5;font-size:0.76rem;line-height:1.35;"><strong>Atenção neste horário (${esc(safetyInfo.windowsLabel)})</strong></div>`;
         }
         svWrap.innerHTML = extraHtml;
+        if (!isOnBoard && rt) {
+          this.runProactiveGaloCompanionCheck({
+            stopTitle: title,
+            lat,
+            lon,
+            primaryCode,
+            fromStopSelect: true
+          });
+        }
       }
       if (linesEl) {
         const rt = window.RealTransit;
@@ -2499,6 +2538,75 @@
         `<button class="galo-proactive-btn" type="button" onclick="RmrApp.selectLineOnMap('${esc(alt.altCode)}');RmrApp.dismissProactiveGaloBar();">Ver linha ${esc(alt.altCode)}</button>` +
         `<button class="galo-proactive-btn ghost" type="button" onclick="RmrApp.dismissProactiveGaloBar()">Manter ${esc(lineCode)}</button>`
       );
+    },
+
+    canSpeakProactiveKey(key, cooldownMs = 180000) {
+      this._proactiveSpokenMap = this._proactiveSpokenMap || {};
+      const now = Date.now();
+      if (this._proactiveSpokenMap[key] && (now - this._proactiveSpokenMap[key]) < cooldownMs) {
+        return false;
+      }
+      this._proactiveSpokenMap[key] = now;
+      return true;
+    },
+
+    runProactiveGaloCompanionCheck(opts = {}) {
+      const rt = window.RealTransit;
+      if (!rt || this._galoSpeaking) return;
+      const isOnBoard = Boolean(this.navState && this.navState.active && this.navState.phase === 'on_board');
+      if (isOnBoard) return;
+
+      // 1. Aviso proativo de ônibus chegando (<= 3 min)
+      const activeCode = (this.navState && this.navState.active && this.navState.code)
+        || opts.primaryCode
+        || rt.activeRouteCode;
+      if (activeCode && typeof rt.getScheduledEstimate === 'function') {
+        const est = rt.getScheduledEstimate(String(activeCode), rt.activeDirection || 'ida');
+        if (est && !est.isNextDay && Number.isFinite(est.waitMin)) {
+          const mins = Math.round(est.waitMin);
+          if (mins >= 0 && mins <= 3 && this.canSpeakProactiveKey(`arriving:${activeCode}`, 180000)) {
+            const msg = mins <= 1
+              ? `Atenção! O ônibus da linha ${activeCode} está chegando agora na parada.`
+              : `Prepara! O ônibus da linha ${activeCode} está chegando em cerca de ${mins} minutos.`;
+            this.showQuickGaloPopup(msg, { autoHideMs: 9500 });
+            this.speakGalo(msg, 'arriving', { fastSpeech: true });
+            return;
+          }
+        }
+      }
+
+      // 2. Aviso proativo de parada perigosa e presença de pessoas ("ter alguém")
+      const stop = opts.stopTitle
+        ? { name: opts.stopTitle, lat: opts.lat, lon: opts.lon, lines: opts.primaryCode ? [opts.primaryCode] : [] }
+        : this.resolveTargetStopForVoice(null);
+      if (!stop || !stop.name) return;
+
+      const safety = typeof rt.getStopSafetyRisk === 'function'
+        ? rt.getStopSafetyRisk(stop.name, stop.lat, stop.lon)
+        : null;
+      const waitInfo = typeof rt.getStopWaitingEstimate === 'function'
+        ? rt.getStopWaitingEstimate(stop.name, activeCode || (stop.lines && stop.lines[0]) || '199', stop.lat, stop.lon)
+        : null;
+
+      const isDanger = Boolean(safety && (safety.riskyNow || safety.level === 'high'));
+      const count = waitInfo && Number.isFinite(waitInfo.count) ? waitInfo.count : null;
+
+      if (isDanger && this.canSpeakProactiveKey(`danger:${stop.name}`, 240000)) {
+        const peopleMsg = count === null
+          ? ''
+          : (count > 0
+            ? ` Tem cerca de ${count} ${count === 1 ? 'pessoa esperando' : 'pessoas esperando'} lá agora.`
+            : ' A parada parece vazia neste momento.');
+        const msg = `Atenção na ${stop.name}: área com alerta agora (${safety.windowsLabel || 'horário de atenção'}).${peopleMsg} Fique atento!`;
+        this.showQuickGaloPopup(msg, { autoHideMs: 11000 });
+        this.speakGalo(msg, 'alert', { fastSpeech: true });
+      } else if (opts.fromStopSelect && count !== null && this.canSpeakProactiveKey(`presence:${stop.name}`, 240000)) {
+        const msg = count > 0
+          ? `Na ${stop.name}, tem cerca de ${count} ${count === 1 ? 'pessoa esperando' : 'pessoas esperando'} agora.`
+          : `A ${stop.name} está bem vazia neste momento, aguarde em local iluminado.`;
+        this.showQuickGaloPopup(msg, { autoHideMs: 8500 });
+        this.speakGalo(msg, 'info', { fastSpeech: true });
+      }
     },
 
     toggleDestinationAlarm() {
@@ -3201,15 +3309,19 @@
         speechText = contextualReply;
       } else {
         try {
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), 4500) : null;
           const res = await fetch('/api/laya', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: query,
-            history: this.galoHistory.slice(-6),
-            grounded_context: grounded
-          })
-        });
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: ctrl ? ctrl.signal : undefined,
+            body: JSON.stringify({
+              message: query,
+              history: this.galoHistory.slice(-6),
+              grounded_context: grounded
+            })
+          });
+          if (timer) clearTimeout(timer);
         if (res.ok) {
           const data = await res.json();
           if (data && data.ok && data.reply_text) {
@@ -3278,7 +3390,7 @@
       }
     },
 
-    showQuickGaloPopup(text) {
+    showQuickGaloPopup(text, opts = {}) {
       const pop = document.getElementById('galo-quick-popup');
       const txt = document.getElementById('galo-quick-popup-text');
       if (txt) {
@@ -3289,41 +3401,101 @@
         txt.innerHTML = html;
       }
       if (pop) pop.style.display = 'block';
+      if (this._quickPopupTimer) {
+        clearTimeout(this._quickPopupTimer);
+        this._quickPopupTimer = null;
+      }
+      const hideMs = Number.isFinite(Number(opts.autoHideMs)) ? Number(opts.autoHideMs) : 10000;
+      if (hideMs > 0) {
+        this._quickPopupTimer = setTimeout(() => {
+          if (!this._galoSpeaking && !this._awaitingWakeCommand) {
+            this.closeQuickGaloPopup();
+          }
+        }, hideMs);
+      }
     },
 
     closeQuickGaloPopup() {
+      if (this._quickPopupTimer) {
+        clearTimeout(this._quickPopupTimer);
+        this._quickPopupTimer = null;
+      }
       const pop = document.getElementById('galo-quick-popup');
       if (pop) pop.style.display = 'none';
     },
 
-    async toggleWakeWordListener() {
+    autoInitWakeWord() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec || typeof navigator === 'undefined') return;
+      try {
+        if (localStorage.getItem('grafoparada_wake_muted') === '1') return;
+      } catch (_) {}
+
+      const bindGestureAutoStart = () => {
+        if (this._wakeGestureBound) return;
+        this._wakeGestureBound = true;
+        const startOnce = () => {
+          document.removeEventListener('pointerdown', startOnce, true);
+          document.removeEventListener('keydown', startOnce, true);
+          if (!this._wakeActive) {
+            this.startWakeWordListener({ silent: true });
+          }
+        };
+        document.addEventListener('pointerdown', startOnce, true);
+        document.addEventListener('keydown', startOnce, true);
+      };
+
+      if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+        navigator.permissions.query({ name: 'microphone' }).then((status) => {
+          if (status && status.state === 'granted') {
+            this.startWakeWordListener({ silent: true });
+          } else if (!status || status.state === 'prompt') {
+            bindGestureAutoStart();
+          }
+        }).catch(() => bindGestureAutoStart());
+      } else {
+        bindGestureAutoStart();
+      }
+    },
+
+    stopWakeWordListener(opts = {}) {
+      this._wakeActive = false;
+      this._awaitingWakeCommand = false;
+      if (opts && opts.manual) {
+        try { localStorage.setItem('grafoparada_wake_muted', '1'); } catch (_) {}
+      }
+      if (this._wakeRec) {
+        try { this._wakeRec.stop(); } catch (_) {}
+      }
+      const btn = document.getElementById('btn-galo-wake-fab');
+      if (btn) {
+        btn.classList.remove('active');
+        btn.setAttribute('aria-pressed', 'false');
+        btn.textContent = '🎙️ Ei Galo';
+      }
+      if (!opts || !opts.silent) {
+        this.toast('Escuta por nome desativada.');
+      }
+    },
+
+    async startWakeWordListener(opts = {}) {
+      const silent = Boolean(opts && opts.silent);
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       const btn = document.getElementById('btn-galo-wake-fab');
       if (!SpeechRec) {
-        this.toast('Reconhecimento de voz não suportado neste navegador. Use Chrome ou Edge.');
+        if (!silent) this.toast('Reconhecimento de voz não suportado neste navegador. Use Chrome ou Edge.');
         return;
       }
-      if (this._wakeActive) {
-        this._wakeActive = false;
-        this._awaitingWakeCommand = false;
-        if (this._wakeRec) {
-          try { this._wakeRec.stop(); } catch (_) {}
-        }
-        if (btn) {
-          btn.classList.remove('active');
-          btn.setAttribute('aria-pressed', 'false');
-          btn.textContent = '🎙️ Ei Galo';
-        }
-        this.toast('Escuta por nome desativada.');
-        return;
-      }
+      if (this._wakeActive) return;
+
+      try { localStorage.removeItem('grafoparada_wake_muted'); } catch (_) {}
 
       if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           stream.getTracks().forEach((t) => t.stop());
         } catch (_) {
-          this.toast('Permita o uso do microfone no cadeado do navegador para chamar o Galo.');
+          if (!silent) this.toast('Permita o uso do microfone no cadeado do navegador para chamar o Galo.');
           return;
         }
       }
@@ -3352,6 +3524,7 @@
         };
 
         rec.onresult = (ev) => {
+          if (this._galoSpeaking) return;
           if (!ev || !ev.results) return;
           const lastIdx = ev.results.length - 1;
           const res = ev.results[lastIdx];
@@ -3363,7 +3536,8 @@
             || spoken.match(/\bei\s+calo\b[\s,.:!?]*(.*)$/i);
           if (!res.isFinal) {
             if (wakeMatch) {
-              this.showQuickGaloPopup(`Ouvindo: "${spoken}"`);
+              this.setGaloMood('listening');
+              this.showQuickGaloPopup(`Ouvindo: "${spoken}"`, { autoHideMs: 0 });
             }
             return;
           }
@@ -3375,7 +3549,9 @@
               this.askGalo(rest, { quickOverlay: true });
             } else {
               this._awaitingWakeCommand = true;
-              this.showQuickGaloPopup('Oi! Estou ouvindo, pode falar o que você precisa.');
+              this.setGaloMood('listening');
+              this.showQuickGaloPopup('Oi! Estou ouvindo, pode falar o que você precisa.', { autoHideMs: 10000 });
+              this.speakGalo('Oi! Pode falar.', 'info', { fastSpeech: true });
             }
           } else if (this._awaitingWakeCommand) {
             this._awaitingWakeCommand = false;
@@ -3385,7 +3561,7 @@
 
         rec.onend = () => {
           if (this._wakeActive) {
-            setTimeout(startWake, 250);
+            setTimeout(startWake, 200);
           }
         };
 
@@ -3400,12 +3576,14 @@
             btn.setAttribute('aria-pressed', 'false');
             btn.textContent = '🎙️ Ei Galo';
           }
-          if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
-            this.toast('Microfone bloqueado. Libere a permissão no cadeado do navegador.');
-          } else if (errCode === 'network') {
-            this.showQuickGaloPopup('Reconhecimento de voz do navegador indisponível aqui (erro: network). Use o Google Chrome oficial ou toque em "Abrir chat" para digitar.');
-          } else {
-            this.showQuickGaloPopup(`Não foi possível captar a voz (${errCode}). Tente novamente ou toque em "Abrir chat".`);
+          if (!silent) {
+            if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
+              this.toast('Microfone bloqueado. Libere a permissão no cadeado do navegador.');
+            } else if (errCode === 'network') {
+              this.showQuickGaloPopup('Reconhecimento de voz do navegador indisponível aqui (erro: network). Use o Google Chrome oficial.');
+            } else {
+              this.showQuickGaloPopup(`Não foi possível captar a voz (${errCode}). Tente novamente.`);
+            }
           }
         };
 
@@ -3413,7 +3591,17 @@
       };
 
       startWake();
-      this.toast('Microfone ativo! Fale "Ei Galo" e faça seu pedido.');
+      if (!silent) {
+        this.toast('Microfone ativo! Fale "Ei Galo" em qualquer lugar.');
+      }
+    },
+
+    async toggleWakeWordListener() {
+      if (this._wakeActive) {
+        this.stopWakeWordListener({ manual: true });
+        return;
+      }
+      await this.startWakeWordListener({ silent: false });
     },
 
     captureGaloLearningGap(rawQuery, intent) {
@@ -3486,8 +3674,8 @@
       const utt = new SpeechSynthesisUtterance(clean);
       utt.lang = 'pt-BR';
       if (maleVoice) utt.voice = maleVoice;
-      utt.rate = 1.02;
-      utt.pitch = maleVoice && /(antonio|daniel|felipe|ricardo|tiago|male)/i.test(maleVoice.name || '') ? 0.94 : 0.76;
+      utt.rate = 1.0;
+      utt.pitch = maleVoice && /(antonio|daniel|felipe|ricardo|tiago|male)/i.test(maleVoice.name || '') ? 0.96 : 0.88;
       this._activeUtterance = utt;
 
       let started = false;
@@ -3495,11 +3683,13 @@
       const done = () => {
         if (settled) return;
         settled = true;
+        this._galoSpeaking = false;
         if (this._activeUtterance === utt) this._activeUtterance = null;
         finishSpeaking();
       };
       utt.onstart = () => {
         started = true;
+        this._galoSpeaking = true;
         if (this._galoSpeechSeq === speechSeq) this.setGaloMood('talking');
       };
       utt.onend = () => done();
@@ -3649,19 +3839,6 @@
       }
       this._lastSpokenText = clean;
       this._lastSpokenAt = nowMs;
-      if (opts && opts.fastSpeech && 'speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(clean);
-          u.lang = 'pt-BR';
-          u.rate = 1.08;
-          this.setGaloMood('speaking');
-          u.onend = () => this.setGaloMood('idle');
-          u.onerror = () => this.setGaloMood('idle');
-          window.speechSynthesis.speak(u);
-          return;
-        } catch (_) {}
-      }
       if (!this._galoAudio) {
         this._galoAudio = new Audio();
         this._galoAudio.preload = 'auto';
@@ -3669,16 +3846,20 @@
         try { this._galoAudio.pause(); } catch (_) {}
       }
       const speechSeq = (this._galoSpeechSeq = (this._galoSpeechSeq || 0) + 1);
-      await new Promise((r) => setTimeout(r, 140));
-      if (this._galoSpeechSeq !== speechSeq) return;
       const finishSpeaking = () => {
         if (this._galoSpeechSeq !== speechSeq) return;
+        this._galoSpeaking = false;
         if (this.voiceLoopActive) {
           this.toggleMic(true);
         } else {
           this.setGaloMood('idle');
         }
       };
+
+      if (opts && opts.fastSpeech) {
+        this.speakGaloMaleFallback(clean, speechSeq, finishSpeaking);
+        return;
+      }
 
       await this.checkCloudTtsStatus();
       if (this._galoSpeechSeq !== speechSeq) return;
@@ -3695,19 +3876,26 @@
           this._ttsInFlight = this._ttsInFlight || new Map();
           let urlPromise = this._ttsInFlight.get(cacheKey);
           if (!urlPromise) {
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), 1400) : null;
             urlPromise = fetch('/api/tts', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
+              signal: ctrl ? ctrl.signal : undefined,
               body: JSON.stringify({
                 text: clean.slice(0, 320),
                 voice_preset: 'galo_recife',
                 tone: tone || 'info'
               })
             }).then(async (res) => {
+              if (timer) clearTimeout(timer);
               if (!res.ok) return null;
               const blob = await res.blob();
               if (!blob || blob.size === 0) return null;
               return this.cacheTtsBlob(cacheKey, blob);
+            }).catch(() => {
+              if (timer) clearTimeout(timer);
+              return null;
             }).finally(() => {
               this._ttsInFlight.delete(cacheKey);
             });
