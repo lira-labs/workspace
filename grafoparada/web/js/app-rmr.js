@@ -370,7 +370,7 @@
         ? `encerrou hoje${ant.nextDepFormatted ? ` · amanhã às ${ant.nextDepFormatted}` : ''}`
         : `sai em ~${ant.waitMin} min`;
       insightEl.textContent = `Linha ${ant.code} · ${ant.name} — ${whenTxt}`;
-      if (goBtn) goBtn.textContent = `▶ Ir de ${ant.code} agora`;
+      if (goBtn) goBtn.textContent = ant.isNextDay ? `▶ Ver trajeto da ${ant.code}` : `▶ Ir de ${ant.code} agora`;
       if (voiceBtn) {
         const on = Boolean(this.prefs && this.prefs.voiceAuto);
         voiceBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -519,9 +519,20 @@
       const queryEl = document.getElementById('lines-search-input');
       const q = norm(queryEl ? queryEl.value : '');
       const cityWords = CITY_KEYWORDS[this.cityFilter] || [];
+      const rt = window.RealTransit;
+      const knLines = (rt && rt.routeKnowledge && rt.routeKnowledge.lines) || {};
 
       const filtered = lines.filter((line) => {
-        const hay = norm(`${line.code} ${line.name}`);
+        const kn = knLines[line.code];
+        const extra = kn
+          ? [
+              ...(kn.cities || []),
+              ...(kn.neighborhoods || []),
+              ...(kn.nearby_landmarks || []),
+              ...(kn.informal_aliases || [])
+            ].join(' ')
+          : '';
+        const hay = norm(`${line.code} ${line.name} ${extra}`);
         if (q && !hay.includes(q)) return false;
         if (cityWords.length && !cityWords.some((kw) => hay.includes(kw))) return false;
         return true;
@@ -618,6 +629,8 @@
 
     openLine(code) {
       const rt = window.RealTransit;
+      const mapSearchEl = document.getElementById('map-search-input');
+      if (mapSearchEl && mapSearchEl.value) mapSearchEl.value = '';
       if (rt && typeof rt.loadRoute === 'function') {
         rt.loadRoute(String(code), { fit: true });
       }
@@ -674,7 +687,9 @@
       const upcoming = Array.isArray(est.upcomingFormatted) ? est.upcomingFormatted : [];
       const isNextDay = Boolean(est.isNextDay || baseEta > 90);
       if (statusPill) {
-        statusPill.textContent = isNextDay ? '● Sem viagens programadas agora' : '● Programado · GTFS';
+        statusPill.textContent = isNextDay
+          ? (est.nextDepFormatted ? `🟡 Próxima saída às ${est.nextDepFormatted}` : '🟡 Fora de operação agora')
+          : '● Programado · GTFS';
       }
       const arrivals = [
         { min: baseEta, label: est.nextDepFormatted ? `Saída ${est.nextDepFormatted}` : 'Próximo horário', nextDay: isNextDay },
@@ -847,10 +862,14 @@
           const codes = (opt.codes || []).join(' + ');
           const totalMin = Math.round(opt.totalMin || 30);
           const cleanHubs = Array.isArray(opt.hubs)
-            ? opt.hubs.map((h) => String(h || '').replace(/\bTi\b/g, 'TI'))
+            ? opt.hubs.map((h) => String(h || '')
+                .replace(/\bTi\b/gi, 'TI')
+                .replace(/\b(Cdu|Tip|Pe-15|Ur-7|Caxanga)\b/gi, (m) => m.toUpperCase()))
             : [];
           const transfers = opt.isDirect ? 'Direto' : `${Math.max(1, (opt.codes || []).length - 1)} integração`;
-          let tag = String(opt.tag || 'Rota sugerida').replace(/\bTi\b/g, 'TI');
+          let tag = String(opt.tag || 'Rota sugerida')
+            .replace(/\bTi\b/gi, 'TI')
+            .replace(/\bTI\s+([a-z]{2,4})\b/gi, (_, a) => `TI ${a.toUpperCase()}`);
           if (opt.isDirect && totalMin > minTotal) {
             tag = 'Rota Direta (sem baldeação)';
           } else if (!opt.isDirect && totalMin === minTotal) {
@@ -879,15 +898,55 @@
       Array.from(listEl.querySelectorAll('.line-item')).forEach((btn, idx) => {
         btn.onclick = () => {
           const opt = options[idx];
-          if (!opt) return;
-          if (opt.isDirect && opt.codes[0]) {
-            this.openLine(opt.codes[0]);
-          } else if (opt.codes && opt.codes.length && typeof window.RealTransit.renderMultiLegRoute === 'function') {
-            window.RealTransit.renderMultiLegRoute(opt.codes, opt.hubs || []);
-            this.navigate('mapa');
-          }
+          if (opt) this.selectPlannedRoute(opt, { origin: originText, dest: destText });
         };
       });
+      return options;
+    },
+
+    selectPlannedRoute(opt, meta = {}) {
+      if (!opt || !window.RealTransit) return;
+      const rt = window.RealTransit;
+      const codes = Array.isArray(opt.codes) ? opt.codes.filter(Boolean) : [];
+      const totalMin = Math.round(opt.totalMin || 30);
+      const mapSearchEl = document.getElementById('map-search-input');
+      if (mapSearchEl && mapSearchEl.value) mapSearchEl.value = '';
+
+      if (opt.isDirect && codes[0]) {
+        if (typeof rt.loadRoute === 'function') {
+          rt.loadRoute(String(codes[0]), { fit: true });
+        }
+        this.navigate('mapa');
+        setTimeout(() => {
+          if (this.map) this.map.invalidateSize();
+          if (typeof rt.fitActiveRoute === 'function') rt.fitActiveRoute();
+        }, 90);
+        const destLabel = meta.dest ? ` até ${meta.dest}` : '';
+        this.showStopInMapCard(
+          `Rota Direta · Linha ${codes[0]}${destLabel}`,
+          [codes[0]],
+          `≈ ${totalMin} min · Toque em ▶ Navegar para acompanhar parada a parada`,
+          null,
+          null
+        );
+      } else if (codes.length && typeof rt.renderMultiLegRoute === 'function') {
+        rt.renderMultiLegRoute(codes, opt.hubs || []);
+        this.navigate('mapa');
+        setTimeout(() => {
+          if (this.map) this.map.invalidateSize();
+        }, 90);
+        const hubs = (opt.hubs || []).map((h) => String(h || '').replace(/\bTi\b/gi, 'TI').replace(/\b(Cdu|Tip)\b/gi, (m) => m.toUpperCase())).join(', ');
+        const stepText = codes.length >= 2
+          ? `1ª perna: Linha ${codes[0]}${hubs ? ` → Conexão ${hubs}` : ''} → 2ª perna: Linha ${codes[1]} (≈ ${totalMin} min)`
+          : `≈ ${totalMin} min`;
+        this.showStopInMapCard(
+          `Rota Integrada · ${codes.join(' + ')}`,
+          codes,
+          stepText,
+          null,
+          null
+        );
+      }
     },
 
     zoomMap(delta) {
@@ -1522,11 +1581,12 @@
           ? rt.getStopSafetyRisk(title, lat, lon)
           : null;
 
+        const isOnBoard = Boolean(this.navState && this.navState.active && this.navState.phase === 'on_board');
         let extraHtml = '';
-        if (waitInfo) {
+        if (waitInfo && !isOnBoard) {
           extraHtml += `<div style="margin-top:6px;font-size:0.8rem;font-weight:700;color:#0A3D91;">👥 ${esc(waitInfo.label)}</div>`;
         }
-        if (safetyInfo && (safetyInfo.level === 'high' || safetyInfo.level === 'caution')) {
+        if (!isOnBoard && safetyInfo && (safetyInfo.level === 'high' || safetyInfo.level === 'caution')) {
           const badgeColor = safetyInfo.riskyNow ? '#B91C1C' : '#B45309';
           const bgColor = safetyInfo.riskyNow ? '#FEF2F2' : '#FFFBEB';
           const titleTxt = safetyInfo.riskyNow
@@ -2137,18 +2197,24 @@
       const rt = window.RealTransit;
       if (action.type === 'navigate' && action.target) {
         this.navigate(action.target);
+        this.closeJarvis();
       } else if (action.type === 'plan_route') {
         const o = document.getElementById('route-origin-input');
         const d = document.getElementById('route-dest-input');
         if (o && action.origin) o.value = action.origin;
         if (d && action.dest) d.value = action.dest;
         this.navigate('rotas');
-        this.findRoutes({
+        const options = this.findRoutes({
           preferDirect: Boolean(action.prefer_direct),
           lessWalking: Boolean(action.less_walking)
         });
+        this.closeJarvis();
+        if (Array.isArray(options) && options.length) {
+          this.selectPlannedRoute(options[0], { origin: action.origin, dest: action.dest });
+        }
       } else if (action.type === 'load_route' && action.route_code) {
         this.openLine(action.route_code);
+        this.closeJarvis();
       } else if (action.type === 'start_navigation') {
         if (action.route_code && rt) rt.loadRoute(action.route_code, { fit: true });
         this.navigate('mapa');
@@ -2323,8 +2389,8 @@
         acts.push({ type: 'set_map_filter', target: 'referencias' });
       } else if (/\b(corredor|corredores).*\b(mapa)\b/.test(q)) {
         acts.push({ type: 'set_map_filter', target: 'corredores' });
-      } else if (/\b(abre o mapa|abrir mapa|ver no mapa)\b/.test(q)) {
-        acts.push({ type: 'navigate', target: 'mapa' });
+      } else if (/\b(abre|abrir|ver|mostra|mostrar|ir para)\b.*\bmapa\b/.test(q)) {
+        acts.push({ type: 'focus_map' });
       }
       const destMatch = q.match(/(?:ir para|ir pra|ir pro|rota ate|rota para|me leva ate|me leva pra|chegar em|chegar no|chegar na)\s+([a-z0-9\s-]{3,45})/);
       if (destMatch && destMatch[1]) {
@@ -2457,11 +2523,11 @@
       const actionsToRun = cloudActions.length ? cloudActions : localInferred;
       const executedLabels = this.executeGaloActionChain(actionsToRun);
 
-      // Grounding determinístico: se o app traçou rota real em #routes-results, sincronizar com a resposta do Galo
+      // Grounding determinístico: se o app traçou rota real em #route-results-list, sincronizar com a resposta do Galo
       const routeAction = actionsToRun.find((a) => a && a.type === 'plan_route');
       if (routeAction) {
-        const firstRouteBadge = document.querySelector('#routes-results .line-code-badge');
-        const firstRouteMeta = document.querySelector('#routes-results .line-meta');
+        const firstRouteBadge = document.querySelector('#route-results-list .line-code-badge');
+        const firstRouteMeta = document.querySelector('#route-results-list .line-meta');
         const realCodes = firstRouteBadge ? firstRouteBadge.textContent.trim() : '';
         const realMeta = firstRouteMeta ? firstRouteMeta.textContent.trim() : '';
         if (realCodes && !replyText.includes(realCodes.split(' ')[0])) {
@@ -2495,10 +2561,9 @@
 
       this.galoHistory.push({ role: 'user', text: query }, { role: 'model', text: replyText });
       this.appendChatBubble('galo', displayReply);
+      this.setGaloMood('idle');
       if (this.voiceEnabled) {
         await this.speakGalo(speechText, replyTone);
-      } else {
-        this.setGaloMood('idle');
       }
     },
 
@@ -2757,8 +2822,13 @@
           } catch (_) {}
         }
         try {
+          if (this._ttsAbortController) {
+            try { this._ttsAbortController.abort(); } catch (_) {}
+          }
+          this._ttsAbortController = typeof AbortController !== 'undefined' ? new AbortController() : null;
           const res = await fetch('/api/tts', {
             method: 'POST',
+            signal: this._ttsAbortController ? this._ttsAbortController.signal : undefined,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               text: clean.slice(0, 320),
@@ -2807,7 +2877,14 @@
       const micBtn = document.getElementById('btn-galo-mic');
       if (!SpeechRec) {
         this.voiceLoopActive = false;
-        this.toast('Reconhecimento de voz não suportado neste navegador.');
+        const voiceBtn = document.getElementById('btn-galo-voice-loop');
+        if (voiceBtn) {
+          voiceBtn.classList.remove('active');
+          voiceBtn.setAttribute('aria-pressed', 'false');
+          voiceBtn.textContent = '🎙️ Conversar por voz';
+        }
+        this.setGaloMood('idle');
+        this.toast('Microfone indisponível neste navegador. Digite sua pergunta abaixo.');
         return;
       }
       if (this.isListening && this.recognition) {
@@ -2846,6 +2923,7 @@
         }
         this.setGaloMood('idle');
         if (micBtn) micBtn.classList.remove('listening');
+        this.toast('Microfone bloqueado ou indisponível. Digite sua pergunta abaixo.');
       };
       this.recognition.start();
     },

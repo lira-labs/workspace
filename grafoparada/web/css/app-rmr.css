@@ -51,7 +51,7 @@ html, body {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 12px);
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 76px);
 }
 
 .app-shell.theme-praia {
@@ -92,10 +92,24 @@ html, body {
 .app-shell.theme-night .line-item,
 .app-shell.theme-night .bottom-nav,
 .app-shell.theme-night .galo-jarvis-sheet,
-.app-shell.theme-night .eta-row {
-  background: rgba(30, 41, 59, 0.94);
+.app-shell.theme-night .eta-row,
+.app-shell.theme-night .btn-secondary,
+.app-shell.theme-night .chip-btn,
+.app-shell.theme-night .suggestions-list,
+.app-shell.theme-night .suggestion-item {
+  background: rgba(30, 41, 59, 0.96);
   color: #F8FAFC;
-  border-color: #334155;
+  border-color: #475569;
+}
+
+.app-shell.theme-night .chip-btn.active {
+  background: #2563EB;
+  border-color: #60A5FA;
+  color: #FFFFFF;
+}
+
+.app-shell.theme-night .suggestion-item:hover {
+  background: #334155;
 }
 
 .app-shell.a11y-high-contrast {
@@ -127,6 +141,20 @@ html, body {
     box-shadow: 0 0 48px rgba(7, 23, 56, 0.45);
     border-left: 1px solid rgba(255, 255, 255, 0.3);
     border-right: 1px solid rgba(255, 255, 255, 0.3);
+  }
+}
+
+@media (min-width: 900px) {
+  .app-shell,
+  .bottom-nav {
+    max-width: 880px;
+  }
+  .chips-row {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  .galo-jarvis-fab {
+    right: max(16px, calc((100vw - 880px) / 2 + 16px));
   }
 }
 
@@ -164,6 +192,7 @@ html, body {
   font-size: 1.08rem;
   font-weight: 800;
   letter-spacing: -0.02em;
+  color: #FFFFFF;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1207,8 +1236,8 @@ html, body {
 /* Floating Animated Galinho Mascot */
 .galo-jarvis-fab {
   position: fixed;
-  right: max(14px, calc((100vw - 540px) / 2 + 14px));
-  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 10px);
+  right: max(12px, calc((100vw - 540px) / 2 + 12px));
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 8px);
   z-index: 1060;
   display: inline-flex;
   flex-direction: column;
@@ -1216,9 +1245,11 @@ html, body {
   gap: 2px;
   background: transparent;
   border: none;
-  padding: 4px;
+  padding: 2px;
   cursor: pointer;
   font-family: inherit;
+  transform: scale(0.86);
+  transform-origin: bottom right;
   transition: transform 0.14s ease;
 }
 
@@ -1491,8 +1522,9 @@ html, body {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  bottom: 88px;
-  width: min(calc(100% - 24px), 420px);
+  top: calc(72px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+  width: min(calc(100% - 24px), 440px);
   z-index: 1050;
   background: rgba(15, 23, 42, 0.97);
   color: #F8FAFC;
