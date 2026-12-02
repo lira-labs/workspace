@@ -585,6 +585,10 @@ html, body {
   outline: none;
 }
 
+.input-group:has(.swap-btn) .field-input {
+  padding-right: 52px;
+}
+
 .swap-btn {
   position: absolute;
   right: 12px;
@@ -1799,12 +1803,19 @@ html, body {
     right: max(16px, calc((100vw - 880px) / 2 + 16px));
     transform: scale(0.8);
   }
+  .galo-wake-fab {
+    right: max(16px, calc((100vw - 880px) / 2 + 16px));
+  }
 }
 
 @media (min-width: 1120px) {
   .galo-jarvis-fab {
     right: max(18px, calc((100vw - 880px) / 2 - 104px));
     bottom: 20px;
+  }
+  .galo-wake-fab {
+    right: max(18px, calc((100vw - 880px) / 2 - 104px));
+    bottom: 102px;
   }
 }
 

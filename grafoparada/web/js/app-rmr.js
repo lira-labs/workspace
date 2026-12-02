@@ -361,16 +361,16 @@
 
     getWaitBadgeStyle(waitMin, isDelayed) {
       if (isDelayed) {
-        return { bg: 'rgba(250, 204, 21, 0.2)', border: 'rgba(250, 204, 21, 0.55)', color: '#FDE047' };
+        return { bg: '#CA8A04', border: '#FACC15', color: '#FFFFFF' };
       }
       const m = Number(waitMin);
       if (Number.isFinite(m) && m <= 5) {
-        return { bg: 'rgba(239, 68, 68, 0.22)', border: 'rgba(239, 68, 68, 0.55)', color: '#FCA5A5' };
+        return { bg: '#DC2626', border: '#F87171', color: '#FFFFFF' };
       }
       if (Number.isFinite(m) && m <= 12) {
-        return { bg: 'rgba(249, 115, 22, 0.22)', border: 'rgba(249, 115, 22, 0.55)', color: '#FDBA74' };
+        return { bg: '#EA580C', border: '#FB923C', color: '#FFFFFF' };
       }
-      return { bg: 'rgba(34, 197, 94, 0.20)', border: 'rgba(34, 197, 94, 0.50)', color: '#86EFAC' };
+      return { bg: '#16A34A', border: '#4ADE80', color: '#FFFFFF' };
     },
 
     renderWaitPill(waitMin, isDelayed) {
