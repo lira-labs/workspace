@@ -808,6 +808,16 @@ html, body {
   color: var(--rmr-blue);
 }
 
+.app-shell.theme-night .eta-time {
+  color: #93C5FD;
+}
+
+#btn-track-fav[aria-pressed="true"] {
+  color: #FACC15;
+  border-color: #FACC15;
+  background: rgba(250, 204, 21, 0.14);
+}
+
 .eta-sub {
   font-size: 0.8rem;
   color: var(--rmr-muted);

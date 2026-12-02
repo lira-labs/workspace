@@ -265,6 +265,9 @@
           this.updateMapTrafficPill();
         }, 70);
       } else if (viewName === 'favoritos') {
+        this._favReturnView = this._prevView === 'perfil' ? 'perfil' : 'inicio';
+        const favBack = document.getElementById('btn-fav-back');
+        if (favBack) favBack.textContent = this._favReturnView === 'perfil' ? '← Perfil' : '← Início';
         this.renderFavorites();
       } else if (viewName === 'acompanhar') {
         this.refreshTrackView();
@@ -277,6 +280,10 @@
     goBackFromAlerts() {
       const prev = this._prevView && this._prevView !== 'avisos' ? this._prevView : 'inicio';
       this.navigate(prev);
+    },
+
+    goBackFromFavorites() {
+      this.navigate(this._favReturnView === 'perfil' ? 'perfil' : 'inicio');
     },
 
     getTimeSlot() {
