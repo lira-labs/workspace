@@ -26,6 +26,7 @@ const ROUTINE_PATH = path.join(API_DIR, 'routine.js');
 const TELEMETRY_PATH = path.join(API_DIR, 'telemetry.js');
 const TTS_PATH = path.join(API_DIR, 'tts.js');
 const LAYA_PATH = path.join(API_DIR, 'laya.js');
+const AUTH_PATH = path.join(API_DIR, 'auth.js');
 
 const API_MODULE_PATHS = [
   DB_PATH,
@@ -33,6 +34,7 @@ const API_MODULE_PATHS = [
   LOGOUT_PATH,
   ROUTINE_PATH,
   TELEMETRY_PATH,
+  AUTH_PATH,
   TTS_PATH,
   LAYA_PATH
 ];
@@ -558,6 +560,7 @@ function loadApiEnvironment({
     routine: require(ROUTINE_PATH),
     telemetry: require(TELEMETRY_PATH),
     tts: require(TTS_PATH),
+    auth: require(AUTH_PATH),
     neonCalls,
     sqlInstance
   };
@@ -4832,6 +4835,224 @@ describe('P0-2 e P0-4 — fuso America/Recife e rate limit 429', () => {
     } finally {
       if (prevDgKey === undefined) delete process.env.DEEPGRAM_API_KEY;
       else process.env.DEEPGRAM_API_KEY = prevDgKey;
+    }
+  });
+});
+
+describe('/api/auth — Google OAuth, Email OTP gratuito e consentimento LGPD', () => {
+  it('GET /api/auth retorna status publico sem DATABASE_URL', async () => {
+    const prevGoogle = process.env.GOOGLE_CLIENT_ID;
+    const prevResend = process.env.RESEND_API_KEY;
+    process.env.GOOGLE_CLIENT_ID = 'mock-google-client.apps.googleusercontent.com';
+    process.env.RESEND_API_KEY = 're_mock_key';
+    try {
+      const { auth } = loadApiEnvironment({ databaseUrl: '' });
+      const res = createMockRes();
+      await auth(createMockReq({ method: 'GET' }), res);
+      assert.equal(res.statusCode, 200);
+      const body = res.json();
+      assert.equal(body.ok, true);
+      assert.equal(body.db_configured, false);
+      assert.equal(body.google_client_id, 'mock-google-client.apps.googleusercontent.com');
+      assert.equal(body.email_otp_enabled, true);
+    } finally {
+      if (prevGoogle === undefined) delete process.env.GOOGLE_CLIENT_ID;
+      else process.env.GOOGLE_CLIENT_ID = prevGoogle;
+      if (prevResend === undefined) delete process.env.RESEND_API_KEY;
+      else process.env.RESEND_API_KEY = prevResend;
+    }
+  });
+
+  it('POST /api/auth action=google valida id_token, rejeita aud invalido e cria sessao quando valido', async () => {
+    const prevGoogle = process.env.GOOGLE_CLIENT_ID;
+    process.env.GOOGLE_CLIENT_ID = 'expected-client-id';
+    try {
+      let insertedUser = null;
+      const { auth } = loadApiEnvironment({
+        databaseUrl: 'postgres://mock.local/gp_test',
+        sqlResponder: schemaReadyResponder(({ text, values }) => {
+          if (text.includes('FROM users') && text.includes('google_sub')) return [];
+          if (text.includes('FROM users') && text.includes('LOWER(TRIM(email))')) return [];
+          if (text.startsWith('INSERT INTO users')) {
+            insertedUser = {
+              id: values[0],
+              name: values[1],
+              email: values[3],
+              email_verified_at: values[4],
+              auth_provider: values[5],
+              telemetry_consent_at: values[7]
+            };
+            return [];
+          }
+          if (text.startsWith('SELECT id, name, contact_hint, email')) {
+            return insertedUser ? [insertedUser] : [];
+          }
+          return [];
+        }),
+        fetchImpl: async (url) => {
+          if (String(url).includes('bad-token')) {
+            return {
+              ok: true,
+              json: async () => ({
+                aud: 'wrong-client-id',
+                iss: 'https://accounts.google.com',
+                exp: String(Math.floor(Date.now() / 1000) + 3600),
+                email_verified: true,
+                email: 'user@example.com',
+                sub: 'g_123'
+              })
+            };
+          }
+          return {
+            ok: true,
+            json: async () => ({
+              aud: 'expected-client-id',
+              iss: 'https://accounts.google.com',
+              exp: String(Math.floor(Date.now() / 1000) + 3600),
+              email_verified: true,
+              email: 'passageiro@recife.pe.gov.br',
+              name: 'Caua Recife',
+              sub: 'g_sub_999'
+            })
+          };
+        }
+      });
+
+      const rBad = createMockRes();
+      await auth(
+        createAuthMutationReq({ method: 'POST', body: { action: 'google', credential: 'bad-token' } }),
+        rBad
+      );
+      assert.equal(rBad.statusCode, 401);
+      assert.equal(rBad.json().error, 'google_audience_mismatch');
+
+      const rOk = createMockRes();
+      await auth(
+        createAuthMutationReq({
+          method: 'POST',
+          body: { action: 'google', credential: 'valid-token', telemetry_consent: true }
+        }),
+        rOk
+      );
+      assert.equal(rOk.statusCode, 200);
+      const data = rOk.json();
+      assert.equal(data.authenticated, true);
+      assert.equal(data.user.auth_provider, 'google');
+      assert.equal(data.user.email, 'passageiro@recife.pe.gov.br');
+      assert.equal(data.user.telemetry_consent, true);
+      assert.ok(String(rOk.getHeader('set-cookie')).includes('gp_session='));
+    } finally {
+      if (prevGoogle === undefined) delete process.env.GOOGLE_CLIENT_ID;
+      else process.env.GOOGLE_CLIENT_ID = prevGoogle;
+    }
+  });
+
+  it('POST /api/auth request_otp e verify_otp enviam codigo de 6 digitos via Resend e verificam corretamente', async () => {
+    const prevResend = process.env.RESEND_API_KEY;
+    process.env.RESEND_API_KEY = 're_mock_key';
+    try {
+      let sentCode = null;
+      let storedOtp = null;
+      let createdUser = null;
+      const { auth } = loadApiEnvironment({
+        databaseUrl: 'postgres://mock.local/gp_test',
+        sqlResponder: schemaReadyResponder(({ text, values }) => {
+          if (text.startsWith('INSERT INTO auth_otp_codes')) {
+            storedOtp = {
+              id: values[0],
+              email_lower: values[1],
+              code_hash: values[2],
+              attempts: 0,
+              expires_at: values[3],
+              used_at: null
+            };
+            return [];
+          }
+          if (text.includes('FROM auth_otp_codes')) {
+            return storedOtp && !storedOtp.used_at ? [storedOtp] : [];
+          }
+          if (text.startsWith('UPDATE auth_otp_codes') && text.includes('attempts = attempts + 1')) {
+            if (storedOtp) storedOtp.attempts += 1;
+            return [];
+          }
+          if (text.startsWith('UPDATE auth_otp_codes') && text.includes('SET used_at')) {
+            if (storedOtp) storedOtp.used_at = values[0];
+            return [];
+          }
+          if (text.includes('FROM users') && text.includes('LOWER(TRIM(email))')) {
+            return [];
+          }
+          if (text.startsWith('INSERT INTO users')) {
+            createdUser = {
+              id: values[0],
+              name: values[1],
+              email: values[3],
+              email_verified_at: values[4],
+              auth_provider: values[5],
+              telemetry_consent_at: values[7]
+            };
+            return [];
+          }
+          if (text.startsWith('SELECT id, name, contact_hint, email')) {
+            return createdUser ? [createdUser] : [];
+          }
+          return [];
+        }),
+        fetchImpl: async (url, init) => {
+          assert.equal(String(url), 'https://api.resend.com/emails');
+          const payload = JSON.parse(init.body);
+          const m = String(payload.subject).match(/(\d{6})/);
+          sentCode = m ? m[1] : null;
+          return { ok: true, status: 200, json: async () => ({ id: 'email_123' }) };
+        }
+      });
+
+      const rReq = createMockRes();
+      await auth(
+        createAuthMutationReq({
+          method: 'POST',
+          body: { action: 'request_otp', email: 'caua@grafoparada.com.br' }
+        }),
+        rReq
+      );
+      assert.equal(rReq.statusCode, 200);
+      assert.equal(rReq.json().sent, true);
+      assert.ok(sentCode && sentCode.length === 6);
+
+      const rWrong = createMockRes();
+      await auth(
+        createAuthMutationReq({
+          method: 'POST',
+          body: { action: 'verify_otp', email: 'caua@grafoparada.com.br', code: '000000' }
+        }),
+        rWrong
+      );
+      assert.equal(rWrong.statusCode, 401);
+      assert.equal(rWrong.json().error, 'otp_mismatch');
+
+      const rVerify = createMockRes();
+      await auth(
+        createAuthMutationReq({
+          method: 'POST',
+          body: {
+            action: 'verify_otp',
+            email: 'caua@grafoparada.com.br',
+            code: sentCode,
+            name: 'Caua',
+            telemetry_consent: true
+          }
+        }),
+        rVerify
+      );
+      assert.equal(rVerify.statusCode, 200);
+      const vData = rVerify.json();
+      assert.equal(vData.authenticated, true);
+      assert.equal(vData.user.auth_provider, 'email');
+      assert.equal(vData.user.email_verified, true);
+      assert.equal(vData.user.telemetry_consent, true);
+    } finally {
+      if (prevResend === undefined) delete process.env.RESEND_API_KEY;
+      else process.env.RESEND_API_KEY = prevResend;
     }
   });
 });

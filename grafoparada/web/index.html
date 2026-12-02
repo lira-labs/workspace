@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=69" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=70" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js?v=30"></script>
@@ -332,14 +332,41 @@
       </div>
 
       <div id="profile-auth-card" class="card">
-        <div style="font-weight:700; font-size:0.92rem; margin-bottom:10px;">Salvar seu perfil e favoritos</div>
-        <div class="input-group">
-          <div class="field-box">
-            <input id="profile-name-input" class="field-input" type="text" placeholder="Seu nome (ex: Alyne)" />
+        <div style="font-weight:700; font-size:0.92rem; margin-bottom:10px;">Entrar ou salvar seu perfil</div>
+        <div id="profile-auth-providers" style="display:flex; flex-direction:column; gap:10px;">
+          <div id="google-signin-wrap" style="display:none;">
+            <div id="google-signin-btn"></div>
           </div>
-          <button id="btn-profile-save" class="btn-primary yellow" type="button" onclick="RmrApp.saveProfile()">Salvar perfil</button>
-          <button id="btn-profile-logout" class="btn-secondary" type="button" style="display:none;" onclick="RmrApp.logoutProfile()">Sair da conta</button>
+
+          <div style="display:flex; flex-direction:column; gap:8px; padding-top:4px;">
+            <div class="field-box">
+              <input id="profile-email-input" class="field-input" type="email" autocomplete="email" placeholder="Seu e-mail para receber código" />
+            </div>
+            <button id="btn-request-otp" class="btn-secondary" type="button" onclick="RmrApp.requestEmailOtp()">Enviar código no e-mail</button>
+          </div>
+
+          <div id="profile-otp-step" style="display:none; flex-direction:column; gap:8px; padding:10px; border-radius:10px; background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.22);">
+            <div style="font-size:0.78rem; color:#CBD5E1;">Digite o código de 6 dígitos enviado para o seu e-mail:</div>
+            <div class="field-box">
+              <input id="profile-otp-input" class="field-input" type="text" inputmode="numeric" maxlength="6" placeholder="000000" />
+            </div>
+            <button id="btn-verify-otp" class="btn-primary yellow" type="button" onclick="RmrApp.verifyEmailOtp()">Confirmar código</button>
+          </div>
+
+          <div style="border-top:1px solid rgba(148,163,184,0.18); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+            <div class="field-box">
+              <input id="profile-name-input" class="field-input" type="text" placeholder="Ou só seu nome (ex: Alyne)" />
+            </div>
+            <button id="btn-profile-save" class="btn-secondary" type="button" onclick="RmrApp.saveProfile()">Salvar nome neste aparelho</button>
+          </div>
         </div>
+
+        <label style="display:flex; align-items:flex-start; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid rgba(148,163,184,0.18); font-size:0.78rem; color:#CBD5E1; cursor:pointer;">
+          <input id="profile-telemetry-consent" type="checkbox" style="margin-top:2px;" onchange="RmrApp.toggleTelemetryConsent(this.checked)" />
+          <span>Compartilhar dados de navegação durante minhas viagens para melhorar as previsões da RMR (LGPD).</span>
+        </label>
+
+        <button id="btn-profile-logout" class="btn-secondary" type="button" style="display:none; margin-top:10px; width:100%;" onclick="RmrApp.logoutProfile()">Sair da conta</button>
       </div>
 
       <div class="list-stack">
@@ -517,7 +544,7 @@
     </div>
   </div>
 
-  <script src="js/laya-decision-engine.js?v=69"></script>
-  <script src="js/app-rmr.js?v=69"></script>
+  <script src="js/laya-decision-engine.js?v=70"></script>
+  <script src="js/app-rmr.js?v=70"></script>
 </body>
 </html>

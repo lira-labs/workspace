@@ -1460,6 +1460,19 @@ class TestRealBrowserE2E:
                 clean_path = parsed_url.path
                 qs = parse_qs(parsed_url.query)
 
+                if clean_path == "/api/auth":
+                    entry = self._get_session_entry()
+                    user = self._get_session_user() if entry else None
+                    self._send_json(200, {
+                        "ok": True,
+                        "db_configured": True,
+                        "google_client_id": None,
+                        "email_otp_enabled": False,
+                        "authenticated": bool(user),
+                        "user": user,
+                    })
+                    return
+
                 if clean_path == "/api/register":
                     is_session_check = (qs.get("session_check") or [""])[0] == "1"
                     entry = self._get_session_entry()
@@ -1561,6 +1574,19 @@ class TestRealBrowserE2E:
                     if ct != "application/json":
                         self._send_json(415, {"ok": False, "error": "unsupported_media_type"})
                         return
+
+                if clean_path == "/api/auth":
+                    entry = self._get_session_entry()
+                    user = self._get_session_user() if entry else None
+                    self._send_json(200, {
+                        "ok": True,
+                        "db_configured": True,
+                        "google_client_id": None,
+                        "email_otp_enabled": False,
+                        "authenticated": bool(user),
+                        "user": user,
+                    })
+                    return
 
                 if clean_path == "/api/register":
                     action = str(rec.get("action") or "").strip().lower()

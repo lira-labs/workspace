@@ -1945,6 +1945,7 @@
         this.toast('Selecione uma linha com paradas para iniciar a navegação.');
         return;
       }
+      this.trackNavTelemetry('nav_start', code, null, { dir });
       const findNearestStopIdx = (stopList) => {
         const loc = rt.userLocation || (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? rt.userAdaptState : null);
         if (loc && Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lon)) && typeof rt.haversineKm === 'function') {
@@ -3398,6 +3399,24 @@
     },
 
     async checkSession() {
+      const consentEl = document.getElementById('profile-telemetry-consent');
+      const savedConsent = Boolean(this.prefs && this.prefs.telemetryConsent);
+      if (consentEl) consentEl.checked = savedConsent;
+
+      try {
+        const res = await fetch('/api/auth');
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.google_client_id) {
+            this.initGoogleSignIn(data.google_client_id);
+          }
+          if (data && data.authenticated && data.user) {
+            this.applyAuthenticatedUser(data.user);
+            return;
+          }
+        }
+      } catch (_) {}
+
       try {
         const res = await fetch('/api/register?session_check=1');
         if (!res.ok) return;
@@ -3407,6 +3426,189 @@
           localStorage.setItem(STORAGE_NAME, this.userName);
           this.updateGreeting();
         }
+      } catch (_) {}
+    },
+
+    applyAuthenticatedUser(user) {
+      if (!user) return;
+      if (user.name) {
+        this.userName = user.name;
+        localStorage.setItem(STORAGE_NAME, user.name);
+      }
+      if (!this.prefs) this.prefs = {};
+      if (typeof user.telemetry_consent === 'boolean') {
+        this.prefs.telemetryConsent = user.telemetry_consent;
+        this.saveAdaptivePrefs();
+      }
+      const consentEl = document.getElementById('profile-telemetry-consent');
+      if (consentEl) consentEl.checked = Boolean(this.prefs.telemetryConsent);
+
+      const subEl = document.getElementById('profile-sub-display');
+      if (subEl) {
+        const badge = user.auth_provider === 'google'
+          ? 'Google verificado'
+          : (user.email_verified ? 'E-mail verificado' : 'Conta ativa');
+        subEl.textContent = user.email ? `${badge} · ${user.email}` : badge;
+      }
+      const providersEl = document.getElementById('profile-auth-providers');
+      if (providersEl && (user.auth_provider === 'google' || user.email_verified)) {
+        providersEl.style.display = 'none';
+      }
+      const logoutBtn = document.getElementById('btn-profile-logout');
+      if (logoutBtn) logoutBtn.style.display = 'block';
+      this.updateGreeting();
+    },
+
+    initGoogleSignIn(clientId) {
+      if (!clientId || this._googleGsiLoaded) return;
+      const wrap = document.getElementById('google-signin-wrap');
+      const target = document.getElementById('google-signin-btn');
+      if (!wrap || !target) return;
+      this._googleGsiLoaded = true;
+      wrap.style.display = 'block';
+
+      const renderBtn = () => {
+        if (!window.google || !window.google.accounts || !window.google.accounts.id) return;
+        window.google.accounts.id.initialize({
+          client_id: clientId,
+          callback: (resp) => this.handleGoogleCredential(resp)
+        });
+        window.google.accounts.id.renderButton(target, {
+          theme: 'filled_black',
+          size: 'large',
+          text: 'continue_with',
+          locale: 'pt-BR',
+          width: 280
+        });
+      };
+
+      if (window.google && window.google.accounts && window.google.accounts.id) {
+        renderBtn();
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      script.onload = renderBtn;
+      document.head.appendChild(script);
+    },
+
+    async handleGoogleCredential(response) {
+      if (!response || !response.credential) return;
+      const consentEl = document.getElementById('profile-telemetry-consent');
+      const telemetryConsent = consentEl ? consentEl.checked : Boolean(this.prefs && this.prefs.telemetryConsent);
+      try {
+        const res = await fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'google',
+            credential: response.credential,
+            telemetry_consent: telemetryConsent
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          this.toast('Não foi possível entrar com Google.');
+          return;
+        }
+        this.applyAuthenticatedUser(data.user);
+        this.toast(`Bem-vindo(a), ${data.user.name}!`);
+      } catch (_) {
+        this.toast('Erro de rede ao entrar com Google.');
+      }
+    },
+
+    async requestEmailOtp() {
+      const emailEl = document.getElementById('profile-email-input');
+      const email = emailEl ? emailEl.value.trim() : '';
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        this.toast('Digite um e-mail válido.');
+        return;
+      }
+      try {
+        const res = await fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'request_otp', email })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          this.toast(data.message || 'Envio de e-mail ainda não configurado no servidor.');
+          return;
+        }
+        const otpStep = document.getElementById('profile-otp-step');
+        if (otpStep) otpStep.style.display = 'flex';
+        this.toast('Código de 6 dígitos enviado para o seu e-mail!');
+      } catch (_) {
+        this.toast('Erro de conexão ao enviar código.');
+      }
+    },
+
+    async verifyEmailOtp() {
+      const emailEl = document.getElementById('profile-email-input');
+      const codeEl = document.getElementById('profile-otp-input');
+      const nameEl = document.getElementById('profile-name-input');
+      const consentEl = document.getElementById('profile-telemetry-consent');
+      const email = emailEl ? emailEl.value.trim() : '';
+      const code = codeEl ? codeEl.value.trim() : '';
+      if (!email || code.length !== 6) {
+        this.toast('Informe o e-mail e o código de 6 dígitos.');
+        return;
+      }
+      try {
+        const res = await fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'verify_otp',
+            email,
+            code,
+            name: nameEl ? nameEl.value.trim() : '',
+            telemetry_consent: consentEl ? consentEl.checked : false
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          this.toast(data.message || 'Código inválido ou expirado.');
+          return;
+        }
+        this.applyAuthenticatedUser(data.user);
+        this.toast('E-mail verificado com sucesso!');
+      } catch (_) {
+        this.toast('Erro de rede ao verificar código.');
+      }
+    },
+
+    async toggleTelemetryConsent(checked) {
+      if (!this.prefs) this.prefs = {};
+      this.prefs.telemetryConsent = Boolean(checked);
+      this.saveAdaptivePrefs();
+      try {
+        await fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'update_consent', telemetry_consent: Boolean(checked) })
+        });
+      } catch (_) {}
+      this.toast(checked ? 'Compartilhamento de navegação ativado.' : 'Compartilhamento de navegação desativado.');
+    },
+
+    trackNavTelemetry(eventType, routeCode, stopId, payload) {
+      if (!this.prefs || !this.prefs.telemetryConsent) return;
+      try {
+        fetch('/api/telemetry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'event',
+            event_type: eventType,
+            route_code: routeCode || null,
+            stop_id: stopId || null,
+            payload: payload || {}
+          })
+        }).catch(() => {});
       } catch (_) {}
     },
 
@@ -3433,6 +3635,12 @@
     async logoutProfile() {
       this.userName = '';
       localStorage.removeItem(STORAGE_NAME);
+      const providersEl = document.getElementById('profile-auth-providers');
+      if (providersEl) providersEl.style.display = 'flex';
+      const subEl = document.getElementById('profile-sub-display');
+      if (subEl) subEl.textContent = 'Sem conta vinculada neste aparelho';
+      const logoutBtn = document.getElementById('btn-profile-logout');
+      if (logoutBtn) logoutBtn.style.display = 'none';
       try {
         await fetch('/api/logout', {
           method: 'POST',
