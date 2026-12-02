@@ -903,11 +903,13 @@ html, body {
 
 .map-bottom-sheet {
   position: relative;
-  z-index: 460;
+  z-index: 455;
   margin-top: -16px;
   border-radius: 22px;
   padding: 10px 14px 14px;
   box-shadow: 0 -8px 28px rgba(2, 6, 23, 0.28);
+  max-height: 220px;
+  overflow-y: auto;
 }
 
 .map-sheet-handle {
@@ -955,16 +957,16 @@ html, body {
 
 .galo-wake-fab {
   position: fixed;
-  right: 16px;
-  bottom: 138px;
-  z-index: 955;
+  right: max(12px, calc((100vw - 540px) / 2 + 12px));
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 74px);
+  z-index: 1060;
   border: 1px solid rgba(148, 163, 184, 0.32);
   background: rgba(15, 23, 42, 0.9);
   backdrop-filter: blur(10px);
   color: #E2E8F0;
   border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 0.74rem;
+  padding: 5px 10px;
+  font-size: 0.7rem;
   font-weight: 800;
   cursor: pointer;
   box-shadow: 0 6px 18px rgba(2, 6, 23, 0.32);
@@ -1419,7 +1421,7 @@ html, body {
   border-top: 1px solid var(--rmr-border);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  z-index: 50;
+  z-index: 1050;
 }
 
 /* Accessible Focus Ring */

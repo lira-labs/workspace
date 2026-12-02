@@ -1799,7 +1799,11 @@
       const pickNearest = (stops) => {
         if (!Array.isArray(stops) || !stops.length) return { dist: Infinity, idx: null, dest: '' };
         const last = stops[stops.length - 1];
-        const dest = last ? this.humanizeStopName(last.name, last.lat, last.lon) : '';
+        const rawLast = last && last.name ? String(last.name).trim() : '';
+        const humanized = last ? this.humanizeStopName(last.name, last.lat, last.lon) : '';
+        const dest = (humanized && !humanized.startsWith('Parada perto de'))
+          ? humanized
+          : (lineObj.name || rawLast || humanized);
         if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon)) || typeof rt.haversineKm !== 'function') {
           return { dist: Infinity, idx: 0, dest };
         }

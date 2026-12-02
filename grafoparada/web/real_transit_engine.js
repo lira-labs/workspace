@@ -754,7 +754,7 @@
       try {
         const padOpts = (typeof window.getMapFitPadding === 'function')
           ? Object.assign({ maxZoom: 15, animate: true }, window.getMapFitPadding(), extraOpts || {})
-          : Object.assign({ paddingTopLeft: [24, 152], paddingBottomRight: [24, 325], maxZoom: 15, animate: true }, extraOpts || {});
+          : Object.assign({ paddingTopLeft: [24, 68], paddingBottomRight: [24, 40], maxZoom: 15, animate: true }, extraOpts || {});
 
         if (typeof L !== 'undefined' && typeof L.latLngBounds === 'function') {
           const bounds = L.latLngBounds([]);
