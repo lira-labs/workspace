@@ -948,37 +948,34 @@
       if (this.map) this.map.invalidateSize();
 
       if (opt.isDirect && codes[0]) {
-        if (typeof rt.loadRoute === 'function') {
-          rt.loadRoute(String(codes[0]), { fit: true });
-        }
-        setTimeout(() => {
-          if (this.map) this.map.invalidateSize();
-          if (typeof rt.fitActiveRoute === 'function') rt.fitActiveRoute();
-        }, 120);
         const destLabel = meta.dest ? ` até ${meta.dest}` : '';
-        this.showStopInMapCard(
-          `Rota Direta · Linha ${codes[0]}${destLabel}`,
-          [codes[0]],
-          `≈ ${totalMin} min · Toque em Navegar para acompanhar parada a parada`,
-          null,
-          null
-        );
-      } else if (codes.length && typeof rt.renderMultiLegRoute === 'function') {
-        rt.renderMultiLegRoute(codes, opt.hubs || []);
         setTimeout(() => {
           if (this.map) this.map.invalidateSize();
-        }, 120);
+          if (typeof rt.loadRoute === 'function') rt.loadRoute(String(codes[0]), { fit: true });
+          this.showStopInMapCard(
+            `Rota Direta · Linha ${codes[0]}${destLabel}`,
+            [codes[0]],
+            `≈ ${totalMin} min · Toque em Navegar para acompanhar parada a parada`,
+            null,
+            null
+          );
+        }, 80);
+      } else if (codes.length && typeof rt.renderMultiLegRoute === 'function') {
         const hubs = (opt.hubs || []).map((h) => String(h || '').replace(/\bTi\b/gi, 'TI').replace(/\b(Cdu|Tip|Pe-15)\b/gi, (m) => m.toUpperCase())).join(', ');
         const stepText = codes.length >= 2
           ? `1ª perna: Linha ${codes[0]}${hubs ? ` → Conexão ${hubs}` : ''} → 2ª perna: Linha ${codes[1]} (≈ ${totalMin} min)`
           : `≈ ${totalMin} min`;
-        this.showStopInMapCard(
-          `Rota Integrada · ${codes.join(' + ')}`,
-          codes,
-          stepText,
-          null,
-          null
-        );
+        setTimeout(() => {
+          if (this.map) this.map.invalidateSize();
+          rt.renderMultiLegRoute(codes, opt.hubs || []);
+          this.showStopInMapCard(
+            `Rota Integrada · ${codes.join(' + ')}`,
+            codes,
+            stepText,
+            null,
+            null
+          );
+        }, 80);
       }
     },
 

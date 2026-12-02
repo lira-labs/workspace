@@ -918,8 +918,8 @@
       if (bounds.isValid()) {
         try {
           const multiPad = (typeof window.getMapFitPadding === 'function')
-            ? Object.assign({ animate: true }, window.getMapFitPadding(), { maxZoom: 14 })
-            : { paddingTopLeft: [24, 152], paddingBottomRight: [24, 325], maxZoom: 14, animate: true };
+            ? Object.assign({ animate: false }, window.getMapFitPadding(), { maxZoom: 14 })
+            : { paddingTopLeft: [32, 54], paddingBottomRight: [32, 54], maxZoom: 14, animate: false };
           this.map.fitBounds(bounds, multiPad);
         } catch (e) {}
       }
