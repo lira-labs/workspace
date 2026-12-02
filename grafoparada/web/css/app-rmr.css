@@ -933,6 +933,63 @@ html, body {
   animation: rmrGpsPulse 2s infinite;
 }
 
+.rmr-user-galo-pin {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rmr-user-galo-pin::before {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.35);
+  animation: rmrGpsPulse 2s infinite;
+}
+
+.galo-wake-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 138px;
+  z-index: 955;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(15, 23, 42, 0.9);
+  backdrop-filter: blur(10px);
+  color: #E2E8F0;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(2, 6, 23, 0.32);
+}
+
+.galo-wake-fab.active {
+  background: #16A34A;
+  color: #FFFFFF;
+  border-color: #86EFAC;
+}
+
+.galo-quick-popup {
+  position: fixed;
+  right: 16px;
+  bottom: 182px;
+  z-index: 960;
+  width: min(320px, calc(100vw - 32px));
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 16px;
+  padding: 12px 14px;
+  box-shadow: 0 14px 32px rgba(2, 6, 23, 0.45);
+}
+
 .map-legend-bar {
   position: absolute;
   left: 10px;

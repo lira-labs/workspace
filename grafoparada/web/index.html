@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=75" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=76" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js?v=30"></script>
@@ -475,7 +475,23 @@
     <!-- Galo Proativo & Coletor Discreto de Demanda Censurada -->
     <div id="galo-proactive-bar" class="galo-proactive-bar" role="status" aria-live="polite"></div>
 
-    <!-- Bonequinho Flutuante Animado do Galinho -->
+    <!-- Mini-Painel Rápido do Galo (aparece ao chamar "Galo" / "Laya" sem abrir chat) -->
+    <div id="galo-quick-popup" class="galo-quick-popup" style="display:none;" role="status" aria-live="polite">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:1.15rem;">🐓</span>
+          <strong style="font-size:0.86rem; color:#F8FAFC;">Galinho · Ajuda rápida</strong>
+        </div>
+        <button type="button" onclick="RmrApp.closeQuickGaloPopup()" style="border:none; background:transparent; color:#94A3B8; font-size:0.9rem; cursor:pointer; padding:2px 6px;">✕</button>
+      </div>
+      <div id="galo-quick-popup-text" style="font-size:0.82rem; color:#E2E8F0; line-height:1.4;">Estou ouvindo! Pode falar.</div>
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <button type="button" class="btn-secondary" style="padding:4px 10px; min-height:28px; font-size:0.74rem;" onclick="RmrApp.openJarvis(); RmrApp.closeQuickGaloPopup();">Abrir chat</button>
+      </div>
+    </div>
+
+    <!-- Botão Wake-Word ("Ei Galo") + Bonequinho Flutuante do Galinho -->
+    <button id="btn-galo-wake-fab" class="galo-wake-fab" type="button" aria-pressed="false" title="Ativar escuta por voz (Ei Galo)" onclick="RmrApp.toggleWakeWordListener()">🎙️ Ei Galo</button>
     <button id="btn-galo-jarvis-fab" class="galo-jarvis-fab" type="button" aria-label="Conversar com o Galo" onclick="RmrApp.openJarvis()">
       <span id="galo-fab-sprite" class="galo-mascot-wrap mood-idle"></span>
       <span class="galo-fab-label">Fale com o Galo</span>
@@ -522,7 +538,7 @@
     </div>
   </div>
 
-  <script src="js/laya-decision-engine.js?v=75"></script>
-  <script src="js/app-rmr.js?v=75"></script>
+  <script src="js/laya-decision-engine.js?v=76"></script>
+  <script src="js/app-rmr.js?v=76"></script>
 </body>
 </html>

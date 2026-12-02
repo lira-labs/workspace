@@ -591,11 +591,24 @@
     renderUserLocationMarker(lat, lon) {
       if (!this.mapUserLayer || typeof L === 'undefined' || !Number.isFinite(lat) || !Number.isFinite(lon)) return;
       this.mapUserLayer.clearLayers();
+      const pixelGaloSvg =
+        '<div class="rmr-user-galo-pin" title="Você está aqui">' +
+        '<svg width="34" height="34" viewBox="0 0 16 16" shape-rendering="crispEdges" style="position:relative;z-index:2;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));" aria-hidden="true">' +
+        '<rect x="5" y="1" width="6" height="2" fill="#1D4ED8"/>' +
+        '<rect x="3" y="3" width="10" height="1" fill="#FACC15"/>' +
+        '<rect x="6" y="4" width="2" height="1" fill="#EF4444"/>' +
+        '<rect x="5" y="5" width="6" height="5" fill="#FFFFFF"/>' +
+        '<rect x="5" y="6" width="6" height="2" fill="#0F172A"/>' +
+        '<rect x="11" y="7" width="2" height="1" fill="#F59E0B"/>' +
+        '<rect x="4" y="10" width="8" height="4" fill="#E2E8F0"/>' +
+        '<rect x="5" y="14" width="2" height="1" fill="#F59E0B"/>' +
+        '<rect x="9" y="14" width="2" height="1" fill="#F59E0B"/>' +
+        '</svg></div>';
       const icon = L.divIcon({
         className: '',
-        html: '<div class="rmr-user-gps-dot" title="Você está aqui"></div>',
-        iconSize: [16, 16],
-        iconAnchor: [8, 8]
+        html: pixelGaloSvg,
+        iconSize: [38, 38],
+        iconAnchor: [19, 20]
       });
       L.marker([lat, lon], { icon, zIndexOffset: 900 }).bindPopup('<strong>Você está aqui</strong>').addTo(this.mapUserLayer);
     },
@@ -609,7 +622,7 @@
       const applyLocation = (lat, lon) => {
         this.renderUserLocationMarker(lat, lon);
         if (!(this.navState && this.navState.active)) {
-          this.map.setView([lat, lon], 15);
+          this.map.setView([lat, lon], 16);
         }
         const nearest = typeof rt.findNearestCatalogStop === 'function' ? rt.findNearestCatalogStop(lat, lon) : null;
         if (nearest && typeof rt.haversineKm === 'function') {
@@ -2946,9 +2959,13 @@
       this.askGalo(text);
     },
 
-    async askGalo(rawText) {
+    async askGalo(rawText, opts = {}) {
       const query = String(rawText || '').trim();
       if (!query) return;
+      const quickOverlay = Boolean(opts && opts.quickOverlay);
+      if (quickOverlay) {
+        this.showQuickGaloPopup('Pensando na melhor resposta…');
+      }
       this.appendChatBubble('user', query);
       this.setGaloMood('thinking');
 
@@ -2990,10 +3007,25 @@
           )
         : null;
 
+      const userLoc = rt && (rt.userLocation || (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? rt.userAdaptState : null));
+      const nearestStop = (userLoc && rt && typeof rt.findNearestCatalogStop === 'function')
+        ? rt.findNearestCatalogStop(Number(userLoc.lat), Number(userLoc.lon))
+        : null;
+      const nearbyStopsSample = (userLoc && rt && typeof rt.getStopsForPlace === 'function')
+        ? rt.getStopsForPlace(Number(userLoc.lat), Number(userLoc.lon), '', 5).map((s) => ({
+            name: s.stop_name || s.name,
+            lines: (s.lines || []).slice(0, 6)
+          }))
+        : [];
+
       const grounded = {
         active_view: this.activeView,
         active_city: activeCity,
+        total_lines_catalog: 393,
         local_landmarks: localLandmarks,
+        nearest_stop: nearestStop ? { name: nearestStop.name, lines: (nearestStop.lines || []).slice(0, 8) } : null,
+        selected_map_stop: this._lastSelectedStop || null,
+        nearby_stops_sample: nearbyStopsSample,
         active_route_code: activeCode,
         active_line_eta_min: activeEst && Number.isFinite(activeEst.waitMin) ? activeEst.waitMin : null,
         active_xai: activeXai,
@@ -3097,10 +3129,92 @@
 
       this.galoHistory.push({ role: 'user', text: query }, { role: 'model', text: replyText });
       this.appendChatBubble('galo', displayReply);
+      if (quickOverlay) {
+        this.showQuickGaloPopup(displayReply);
+      }
       this.setGaloMood('idle');
-      if (this.voiceEnabled) {
+      if (this.voiceEnabled || quickOverlay) {
         await this.speakGalo(speechText, replyTone);
       }
+    },
+
+    showQuickGaloPopup(text) {
+      const pop = document.getElementById('galo-quick-popup');
+      const txt = document.getElementById('galo-quick-popup-text');
+      if (txt) txt.textContent = String(text || '');
+      if (pop) pop.style.display = 'block';
+    },
+
+    closeQuickGaloPopup() {
+      const pop = document.getElementById('galo-quick-popup');
+      if (pop) pop.style.display = 'none';
+    },
+
+    toggleWakeWordListener() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const btn = document.getElementById('btn-galo-wake-fab');
+      if (!SpeechRec) {
+        this.toast('Reconhecimento de voz não suportado neste navegador.');
+        return;
+      }
+      if (this._wakeActive && this._wakeRec) {
+        this._wakeActive = false;
+        try { this._wakeRec.stop(); } catch (_) {}
+        if (btn) {
+          btn.classList.remove('active');
+          btn.setAttribute('aria-pressed', 'false');
+          btn.textContent = '🎙️ Ei Galo';
+        }
+        this.toast('Escuta por nome desativada.');
+        return;
+      }
+      this._wakeActive = true;
+      if (btn) {
+        btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
+        btn.textContent = '🎙️ Ouvindo "Galo"';
+      }
+      const startWake = () => {
+        if (!this._wakeActive) return;
+        const rec = new SpeechRec();
+        this._wakeRec = rec;
+        rec.lang = 'pt-BR';
+        rec.continuous = true;
+        rec.interimResults = false;
+        rec.onresult = (ev) => {
+          const last = ev.results && ev.results[ev.results.length - 1];
+          const spoken = last && last[0] ? String(last[0].transcript || '').trim() : '';
+          if (!spoken) return;
+          const wakeMatch = spoken.match(/^(?:ei\s+|oi\s+|olá\s+)?(?:galo|galinho|laya|laia)[\s,.:!?]*(.*)$/i);
+          if (wakeMatch) {
+            const rest = (wakeMatch[1] || '').trim();
+            if (rest.length >= 2) {
+              this.askGalo(rest, { quickOverlay: true });
+            } else {
+              this._awaitingWakeCommand = true;
+              this.showQuickGaloPopup('Oi! Pode falar o que você precisa.');
+            }
+          } else if (this._awaitingWakeCommand) {
+            this._awaitingWakeCommand = false;
+            this.askGalo(spoken, { quickOverlay: true });
+          }
+        };
+        rec.onend = () => {
+          if (this._wakeActive) setTimeout(startWake, 300);
+        };
+        rec.onerror = () => {
+          this._wakeActive = false;
+          if (btn) {
+            btn.classList.remove('active');
+            btn.setAttribute('aria-pressed', 'false');
+            btn.textContent = '🎙️ Ei Galo';
+          }
+          this.toast('Permita o microfone para chamar o Galo pelo nome.');
+        };
+        try { rec.start(); } catch (_) {}
+      };
+      startWake();
+      this.toast('Pode chamar "Galo" ou "Laya" a qualquer momento!');
     },
 
     captureGaloLearningGap(rawQuery, intent) {
