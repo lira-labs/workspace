@@ -188,7 +188,8 @@
         : `Linha ${ctx.code} sem operação imediata neste horário.`;
     } else {
       const adjustedPred = Math.round(currentPred * delayFactor);
-      if (adjustedPred > extraMin || (ctx.waitElapsedMin + extraMin) > (adjustedPred * 1.6 + 5)) {
+      const alreadyAbnormal = (ctx.waitElapsedMin || 0) > (adjustedPred * 1.6 + 5);
+      if (adjustedPred > extraMin || alreadyAbnormal) {
         projectedStatus = 'risco_espera_anormal';
         recommendation = bestAlt && Number(bestAlt.waitMin) < adjustedPred
           ? `Esperar +${extraMin} min pode não bastar (previsão ajustada ~${adjustedPred} min). A Linha ${bestAlt.code} sai antes (~${Math.round(bestAlt.waitMin)} min).`

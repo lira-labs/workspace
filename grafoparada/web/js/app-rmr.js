@@ -357,6 +357,26 @@
       };
     },
 
+    getWaitBadgeStyle(waitMin, isDelayed) {
+      if (isDelayed) {
+        return { bg: 'rgba(250, 204, 21, 0.2)', border: 'rgba(250, 204, 21, 0.55)', color: '#FDE047' };
+      }
+      const m = Number(waitMin);
+      if (Number.isFinite(m) && m <= 5) {
+        return { bg: 'rgba(239, 68, 68, 0.22)', border: 'rgba(239, 68, 68, 0.55)', color: '#FCA5A5' };
+      }
+      if (Number.isFinite(m) && m <= 12) {
+        return { bg: 'rgba(249, 115, 22, 0.22)', border: 'rgba(249, 115, 22, 0.55)', color: '#FDBA74' };
+      }
+      return { bg: 'rgba(34, 197, 94, 0.20)', border: 'rgba(34, 197, 94, 0.50)', color: '#86EFAC' };
+    },
+
+    renderWaitPill(waitMin, isDelayed) {
+      const m = Math.max(0, Math.round(Number(waitMin) || 0));
+      const st = this.getWaitBadgeStyle(m, isDelayed);
+      return `<span style="display:inline-block; padding:1px 7px; border-radius:7px; font-weight:900; letter-spacing:0.03em; font-size:0.86em; background:${st.bg}; border:1px solid ${st.border}; color:${st.color}; vertical-align:baseline;">${m} MIN</span>`;
+    },
+
     renderHomeJarvisCard() {
       const insightEl = document.getElementById('home-jarvis-insight');
       const cityPill = document.getElementById('home-jarvis-city-pill');
@@ -367,14 +387,16 @@
       const ant = this.getGaloAnticipation();
       this._lastJarvisAnticipation = ant;
       if (cityPill) cityPill.textContent = ant.city;
-      const whenTxt = ant.isNextDay
-        ? `encerrou hoje${ant.nextDepFormatted ? ` · amanhã às ${ant.nextDepFormatted}` : ''}`
-        : `sai em ~${ant.waitMin} min`;
+      const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
+      const isDelayed = delayFactor >= 1.25;
+      const whenHtml = ant.isNextDay
+        ? `encerrou hoje${ant.nextDepFormatted ? ` · amanhã às ${esc(ant.nextDepFormatted)}` : ''}`
+        : `sai em ${this.renderWaitPill(ant.waitMin, isDelayed)}`;
       const isRaining = Boolean(this.alertsData && this.alertsData.weather && this.alertsData.weather.is_raining);
       const contextTip = isRaining
         ? ' · Chuva na RMR: prefira parada coberta'
         : ((this.prefs && this.prefs.homePlace && new Date().getHours() >= 17) ? ` · Casa: ${this.prefs.homePlace}` : '');
-      insightEl.textContent = `Linha ${ant.code} · ${ant.name} — ${whenTxt}${contextTip}`;
+      insightEl.innerHTML = `Linha ${esc(ant.code)} · ${esc(ant.name)} — ${whenHtml}${esc(contextTip)}`;
       if (goBtn) goBtn.textContent = ant.isNextDay ? `Ver trajeto da ${ant.code}` : `Ir de ${ant.code} agora`;
       if (voiceBtn) {
         const on = Boolean(this.prefs && this.prefs.voiceAuto);
@@ -424,27 +446,19 @@
       const pill = document.getElementById('laya-radar-pill');
       if (pill) {
         pill.textContent = verdict.radarLabel;
-        pill.style.background = verdict.level === 2 ? '#FEF3C7' : (verdict.level === 1 ? '#E0F2FE' : '#F1F5F9');
-        pill.style.color = verdict.level === 2 ? '#92400E' : (verdict.level === 1 ? '#075985' : '#334155');
+        pill.style.background = verdict.level === 2 ? 'rgba(250, 204, 21, 0.2)' : (verdict.level === 1 ? 'rgba(56, 189, 248, 0.2)' : 'rgba(15, 23, 42, 0.65)');
+        pill.style.color = verdict.level === 2 ? '#FDE047' : (verdict.level === 1 ? '#7DD3FC' : '#CBD5E1');
+        pill.style.border = '1px solid rgba(148, 163, 184, 0.3)';
       }
 
       const explainEl = document.getElementById('laya-radar-explain');
       if (explainEl) {
-        const provHtml = ctx.provenance
-          .map((p) => `<span style="display:inline-block;margin-right:8px;"><strong>${esc(p.source)}:</strong> ${esc(p.detail)}</span>`)
-          .join('');
+        const gtfsStr = ctx.gtfsWaitMin !== null ? `GTFS ${Math.round(ctx.gtfsWaitMin)} MIN` : 'GTFS off';
+        const stgcnStr = ctx.stgcnWaitMin !== null ? `ST-GCN ${Math.round(ctx.stgcnWaitMin)} MIN` : 'ST-GCN off';
+        const fieldStr = ctx.hasFieldTelemetry ? `Campo ${Math.round(ctx.observedWaitMin)} MIN` : 'Sem GPS na rua';
         explainEl.innerHTML =
-          `<div><strong>${esc(verdict.headline)}</strong> · ${esc(verdict.explanation)}</div>` +
-          `<div style="margin-top:4px;font-size:0.74rem;color:#475569;">${provHtml}</div>`;
-      }
-
-      const tlEl = document.getElementById('laya-timeline-list');
-      if (tlEl) {
-        const startTime = new Date(ctx.journeyStartedAtMs).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-        tlEl.innerHTML =
-          `<div>• <strong>Jornada iniciada</strong> (${esc(startTime)}) · ${esc(ctx.stopName)}</div>` +
-          `<div>• <strong>Estimativa calculada</strong> · ${ctx.gtfsWaitMin !== null ? `~${Math.round(ctx.gtfsWaitMin)} min (GTFS)` : 'fora de operação'}</div>` +
-          `<div>• <strong>Evidência de campo</strong> · ${ctx.hasFieldTelemetry ? 'confirmada em rua' : 'sem observação real disponível'}</div>`;
+          `<div style="color:#F8FAFC;"><strong>${esc(verdict.headline)}</strong> · ${esc(verdict.explanation)}</div>` +
+          `<div style="margin-top:4px;font-size:0.72rem;color:#94A3B8;">${esc(gtfsStr)} · ${esc(stgcnStr)} · ${esc(fieldStr)}</div>`;
       }
 
       const navIntEl = document.getElementById('laya-nav-intervention');
@@ -475,7 +489,7 @@
       document.querySelectorAll('#home-nearby-list .eta-row').forEach((row) => {
         const badge = row.querySelector('.line-code-badge');
         const waitBtn = row.querySelector('button[onclick*="startLineNavFromHome"]');
-        const m = waitBtn ? waitBtn.textContent.match(/(\d+)\s*min/) : null;
+        const m = waitBtn ? waitBtn.textContent.match(/(\d+)\s*min/i) : null;
         if (badge && m) nearby.push({ code: badge.textContent.trim(), waitMin: Number(m[1]) });
       });
       const sim = window.LayaDecisionEngine.simulateWaitScenario({
@@ -755,8 +769,12 @@
         return;
       }
 
+      const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
+      const isDelayed = delayFactor >= 1.25;
       container.innerHTML = top
-        .map((it) => `
+        .map((it) => {
+          const st = this.getWaitBadgeStyle(it.waitMin, isDelayed);
+          return `
           <div class="eta-row" style="padding:10px 12px; gap:10px;">
             <button type="button" onclick="RmrApp.openLine('${esc(it.code)}')" style="display:flex; align-items:center; gap:10px; flex:1; min-width:0; border:none; background:transparent; text-align:left; cursor:pointer; font-family:inherit; padding:0;">
               <span class="line-code-badge" style="min-width:50px;">${esc(it.code)}</span>
@@ -765,11 +783,12 @@
                 <div class="eta-sub">${it.dep ? `Saída ${esc(it.dep)}` : 'Grade oficial'}${it.isLastTrip ? ' · <strong style="color:#DC2626;">Última viagem!</strong>' : ''}</div>
               </div>
             </button>
-            <button type="button" onclick="RmrApp.startLineNavFromHome('${esc(it.code)}')" style="border:none; background:var(--rmr-blue); color:#fff; border-radius:10px; padding:7px 10px; font-weight:800; font-size:0.78rem; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:5px;">
-              ${it.waitMin} min <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <button type="button" onclick="RmrApp.startLineNavFromHome('${esc(it.code)}')" style="border:1px solid ${st.border}; background:${st.bg}; color:${st.color}; border-radius:10px; padding:7px 10px; font-weight:900; font-size:0.78rem; letter-spacing:0.02em; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:5px;">
+              ${it.waitMin} MIN <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
             </button>
           </div>
-        `)
+        `;
+        })
         .join('');
     },
 
