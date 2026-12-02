@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=33" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=34" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js?v=30"></script>
@@ -291,6 +291,7 @@
 
       <div class="chips-row">
         <button class="chip-btn active" type="button" data-mapfilter="all" onclick="RmrApp.setMapFilter('all', this)">Linha + Referências</button>
+        <button id="btn-map-ai-overlay" class="chip-btn" type="button" aria-pressed="false" onclick="RmrApp.toggleAiSpatialOverlay(this)">🧠 IA: Alcance & Gargalos</button>
         <button class="chip-btn" type="button" data-mapfilter="referencias" onclick="RmrApp.setMapFilter('referencias', this)">Pontos famosos</button>
         <button class="chip-btn" type="button" data-mapfilter="terminais" onclick="RmrApp.setMapFilter('terminais', this)">Terminais SEI</button>
         <button class="chip-btn" type="button" data-mapfilter="pontos" onclick="RmrApp.setMapFilter('pontos', this)">Pontos próximos</button>
@@ -504,6 +505,6 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=42"></script>
+  <script src="js/app-rmr.js?v=43"></script>
 </body>
 </html>

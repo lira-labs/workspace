@@ -177,24 +177,32 @@
 
     initMap() {
       if (typeof L === 'undefined' || !document.getElementById('rmr-map')) return;
-      this.map = L.map('rmr-map', { zoomControl: false, scrollWheelZoom: false }).setView([-8.0578, -34.8829], 12);
+      this.map = L.map('rmr-map', { zoomControl: false, scrollWheelZoom: false, preferCanvas: true }).setView([-8.0578, -34.8829], 12);
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
         maxNativeZoom: 16,
         maxZoom: 19,
         attribution: '&copy; Esri &copy; OpenStreetMap contributors'
       }).addTo(this.map);
       this.mapCorridorsLayer = L.layerGroup().addTo(this.map);
+      this.mapAiLayer = L.layerGroup().addTo(this.map);
       this.mapExtraLayer = L.layerGroup().addTo(this.map);
       this.mapLandmarksLayer = L.layerGroup().addTo(this.map);
       this.mapBusLayer = L.layerGroup().addTo(this.map);
       this.mapNavLayer = L.layerGroup().addTo(this.map);
       this.navState = { active: false, stopIndex: 0, stops: [], code: null };
+      this.aiOverlayActive = false;
+      this._mapMoving = false;
       this.map.on('click', (ev) => this.handleMapClick(ev.latlng));
+      this.map.on('movestart', () => { this._mapMoving = true; });
       this.map.on('zoomend', () => {
+        this._mapMoving = false;
         this.renderLandmarksLayer();
         this.renderMapInteractive();
       });
-      this.map.on('moveend', () => this.renderLandmarksLayer());
+      this.map.on('moveend', () => {
+        this._mapMoving = false;
+        this.renderLandmarksLayer();
+      });
     },
 
     toast(msg) {
@@ -1110,6 +1118,67 @@
       this.findRoutes();
     },
 
+    toggleAiSpatialOverlay(btnEl) {
+      this.aiOverlayActive = !this.aiOverlayActive;
+      const btn = btnEl || document.getElementById('btn-map-ai-overlay');
+      if (btn) {
+        btn.classList.toggle('active', this.aiOverlayActive);
+        btn.setAttribute('aria-pressed', this.aiOverlayActive ? 'true' : 'false');
+      }
+      this.renderAiSpatialOverlay();
+      if (this.aiOverlayActive) {
+        this.toast('Camada IA ativada: alcance de 15/30 min e gargalos ST-GCN.');
+      }
+    },
+
+    renderAiSpatialOverlay() {
+      if (!this.mapAiLayer || typeof L === 'undefined') return;
+      this.mapAiLayer.clearLayers();
+      if (!this.aiOverlayActive) return;
+
+      const rt = window.RealTransit;
+      const loc = (rt && (rt.userLocation || (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? rt.userAdaptState : null)))
+        || (this.map ? { lat: this.map.getCenter().lat, lon: this.map.getCenter().lng } : { lat: -8.0578, lon: -34.8829 });
+      const lat = Number(loc.lat);
+      const lon = Number(loc.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+
+      const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
+      const radius30m = Math.round(6200 / Math.max(1, delayFactor));
+      const radius15m = Math.round(3100 / Math.max(1, delayFactor));
+
+      L.circle([lat, lon], {
+        radius: radius30m,
+        color: '#2563EB',
+        weight: 1.5,
+        dashArray: '5, 5',
+        fillColor: '#38BDF8',
+        fillOpacity: 0.11
+      }).bindPopup(`<strong>🧠 Isócrona IA · 30 min</strong><br/>Alcance estimado (~${(radius30m / 1000).toFixed(1)} km) ajustado pelo fator de clima/trânsito (×${delayFactor.toFixed(2)}).`).addTo(this.mapAiLayer);
+
+      L.circle([lat, lon], {
+        radius: radius15m,
+        color: '#0A3D91',
+        weight: 2,
+        fillColor: '#0A3D91',
+        fillOpacity: 0.16
+      }).bindPopup(`<strong>🧠 Isócrona IA · 15 min</strong><br/>Alcance rápido (~${(radius15m / 1000).toFixed(1)} km) a partir do ponto ativo.`).addTo(this.mapAiLayer);
+
+      const corridors = (rt && typeof rt.getDangerousCorridorsCatalog === 'function')
+        ? rt.getDangerousCorridorsCatalog()
+        : [];
+      corridors.forEach((c) => {
+        if (!c || !Number.isFinite(c.lat) || !Number.isFinite(c.lon)) return;
+        L.circle([c.lat, c.lon], {
+          radius: Math.round((c.radiusKm || 1.2) * 550),
+          color: '#D97706',
+          weight: 2,
+          fillColor: '#F59E0B',
+          fillOpacity: 0.22
+        }).bindPopup(`<strong>⚠️ Gargalo / Atenção ST-GCN</strong><br/>${esc(c.name)}<br/>Janela crítica: ${esc(c.windowsLabel || 'Pico')}`).addTo(this.mapAiLayer);
+      });
+    },
+
     setMapFilter(filter, btnEl) {
       this.mapFilter = filter;
       document.querySelectorAll('[data-mapfilter]').forEach((b) => {
@@ -1283,7 +1352,11 @@
         L.marker([bSt.lat, bSt.lon], { icon: bIcon, zIndexOffset: 220, title: 'Seu Embarque', alt: 'Seu Embarque' }).addTo(this.mapBusLayer);
       }
 
-      // 6) Marcador do ônibus com ícone SVG e seta direcional
+      // 6) Marcador do ônibus com ícone SVG, seta direcional e animação suave 60 FPS na polyline
+      if (this._busAnimRaf) {
+        cancelAnimationFrame(this._busAnimRaf);
+        this._busAnimRaf = null;
+      }
       const busStop = stops[busStopIdx];
       if (busStop && Number.isFinite(busStop.lat) && Number.isFinite(busStop.lon)) {
         const nextStop = stops[Math.min(stops.length - 1, busStopIdx + 1)] || busStop;
@@ -1292,15 +1365,51 @@
         const dx = (nextStop.lon - prevStop.lon) || 0;
         const bearingDeg = Math.round((Math.atan2(dx, dy) * 180) / Math.PI);
         const icon = L.divIcon({
-          className: '',
+          className: 'rmr-bus-live-pin',
           html: this.createMapBusPinHtml(code, eta, bearingDeg, activeColor),
           iconSize: [104, 28],
           iconAnchor: [52, 32]
         });
-        L.marker([busStop.lat, busStop.lon], { icon, zIndexOffset: 300, title: `Ônibus ${code}`, alt: `Ônibus ${code}` })
-          .bindPopup(`<strong>Linha ${esc(code)} (${activeDir.toUpperCase()})</strong><br/>Previsão: ~${eta} min · Velocidade ~22 km/h`)
+        const busMarker = L.marker([busStop.lat, busStop.lon], { icon, zIndexOffset: 300, title: `Ônibus ${code}`, alt: `Ônibus ${code}` })
+          .bindPopup(`<strong>Linha ${esc(code)} (${activeDir.toUpperCase()})</strong><br/>Previsão programada: ~${eta} min`)
           .addTo(this.mapBusLayer);
+
+        const animPts = poly.length >= 4 ? poly.slice(Math.max(0, Math.floor((busStopIdx / Math.max(1, stops.length - 1)) * (poly.length - 1)))) : [];
+        if (animPts.length >= 2) {
+          this.startBusPathAnimation(busMarker, animPts);
+        }
       }
+      this.renderAiSpatialOverlay();
+    },
+
+    startBusPathAnimation(marker, pts) {
+      if (!marker || !Array.isArray(pts) || pts.length < 2) return;
+      let startTs = null;
+      const durationMs = 26000;
+      const step = (ts) => {
+        if (!this.map || this.activeView !== 'mapa') {
+          this._busAnimRaf = null;
+          return;
+        }
+        if (!this._mapMoving) {
+          if (!startTs) startTs = ts;
+          const t = ((ts - startTs) % durationMs) / durationMs;
+          const totalSeg = pts.length - 1;
+          const exact = t * totalSeg;
+          const idx = Math.min(totalSeg - 1, Math.floor(exact));
+          const frac = exact - idx;
+          const p1 = pts[idx];
+          const p2 = pts[idx + 1];
+          if (p1 && p2) {
+            marker.setLatLng([
+              p1[0] + (p2[0] - p1[0]) * frac,
+              p1[1] + (p2[1] - p1[1]) * frac
+            ]);
+          }
+        }
+        this._busAnimRaf = requestAnimationFrame(step);
+      };
+      this._busAnimRaf = requestAnimationFrame(step);
     },
 
     handleMapClick(latlng) {
