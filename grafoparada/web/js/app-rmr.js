@@ -1162,9 +1162,14 @@
           });
           if (!Number.isFinite(minKm)) return opt;
           const walkMin = Math.min(12, Math.max(1, Math.round(minKm * 12)));
+          const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(String(firstCode)) : null;
+          const waitWeight = (est && Number.isFinite(est.waitMin) && !est.isNextDay) ? Math.min(14, Math.round(est.waitMin * 0.35)) : 2;
+          const transferPenalty = !opt.isDirect ? (7 + Math.max(0, ((opt.codes || []).length - 2) * 5)) : 0;
+          const stopSpread = Math.min(8, Math.round((stops.length || 30) * 0.06));
           return Object.assign({}, opt, {
             walkMeters: Math.round(minKm * 1000),
-            totalMin: Math.round((opt.totalMin || 30) + walkMin * 0.5)
+            waitMin: (est && Number.isFinite(est.waitMin) && !est.isNextDay) ? Math.round(est.waitMin) : null,
+            totalMin: Math.round((opt.totalMin || 28) + walkMin * 0.5 + waitWeight + transferPenalty + stopSpread)
           });
         }).sort((a, b) => (a.totalMin || 30) - (b.totalMin || 30));
       }
