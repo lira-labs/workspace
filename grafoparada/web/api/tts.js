@@ -286,6 +286,7 @@ module.exports = async function handler(req, res) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
 
+  let lastUpstreamStatus = 0;
   try {
     for (const modelName of candidateModels) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
@@ -319,6 +320,7 @@ module.exports = async function handler(req, res) {
       }
 
       if (upstreamRes.status === 429 || !upstreamRes.ok) {
+        lastUpstreamStatus = upstreamRes.status || 0;
         if (upstreamRes.status === 404 || upstreamRes.status === 400) {
           failedModelsUntil.set(modelName, Date.now() + FAILED_MODEL_TTL_MS);
         }
@@ -347,8 +349,14 @@ module.exports = async function handler(req, res) {
       return;
     }
 
+    if (lastUpstreamStatus) {
+      res.setHeader('X-Laya-TTS-Upstream-Status', String(lastUpstreamStatus));
+    }
     sendJsonFallback(res, 503, 'upstream_unavailable');
   } catch (_) {
+    if (lastUpstreamStatus) {
+      res.setHeader('X-Laya-TTS-Upstream-Status', String(lastUpstreamStatus));
+    }
     sendJsonFallback(res, 503, 'upstream_unavailable');
   } finally {
     clearTimeout(timeoutId);

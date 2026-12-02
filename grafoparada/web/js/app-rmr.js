@@ -2547,6 +2547,74 @@
       document.addEventListener('keydown', unlock, true);
     },
 
+    speakGaloMaleFallback(clean, speechSeq, finishSpeaking) {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+        this.toast(clean.slice(0, 120));
+        finishSpeaking();
+        return;
+      }
+      const synth = window.speechSynthesis;
+      const voices = typeof synth.getVoices === 'function' ? (synth.getVoices() || []) : [];
+      const ptVoices = voices.filter((v) => /^pt[-_]?br/i.test(v.lang || '') || /portugu[eê]s/i.test(v.name || ''));
+      const pool = ptVoices.length ? ptVoices : voices;
+      const maleVoice = pool.find((v) => /(antonio|daniel|felipe|ricardo|tiago|male|homem)/i.test(v.name || ''))
+        || pool.find((v) => v.localService)
+        || pool[0]
+        || null;
+
+      const utt = new SpeechSynthesisUtterance(clean);
+      utt.lang = 'pt-BR';
+      if (maleVoice) utt.voice = maleVoice;
+      utt.rate = 1.02;
+      utt.pitch = maleVoice && /(antonio|daniel|felipe|ricardo|tiago|male)/i.test(maleVoice.name || '') ? 0.94 : 0.76;
+      this._activeUtterance = utt;
+
+      let started = false;
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        if (this._activeUtterance === utt) this._activeUtterance = null;
+        finishSpeaking();
+      };
+      utt.onstart = () => {
+        started = true;
+        if (this._galoSpeechSeq === speechSeq) this.setGaloMood('talking');
+      };
+      utt.onend = () => done();
+      utt.onerror = () => {
+        if (!started) this.toast(clean.slice(0, 120));
+        done();
+      };
+
+      const startSpeak = () => {
+        if (this._galoSpeechSeq !== speechSeq || settled) return;
+        try {
+          if (synth.paused) synth.resume();
+          this.setGaloMood('talking');
+          synth.speak(utt);
+        } catch (_) {
+          this.toast(clean.slice(0, 120));
+          done();
+          return;
+        }
+        setTimeout(() => {
+          if (this._galoSpeechSeq !== speechSeq || settled || started) return;
+          if (!synth.speaking && !synth.pending) {
+            this.toast(clean.slice(0, 120));
+            done();
+          }
+        }, 900);
+      };
+
+      if (synth.speaking || synth.pending) {
+        try { synth.cancel(); } catch (_) {}
+        setTimeout(startSpeak, 50);
+      } else {
+        startSpeak();
+      }
+    },
+
     async speakGalo(text, tone = 'info') {
       const clean = String(text || '').trim();
       if (!clean) {
@@ -2590,9 +2658,9 @@
         } catch (_) {}
       }
 
-      // Mantém exclusivamente a voz masculina do Galinho ('galo_recife') em todo o app — sem fallback robótico
-      for (let attempt = 0; attempt < 2; attempt++) {
-        if (this._galoSpeechSeq !== speechSeq) return;
+      const inCooldown = Boolean(this._ttsCooldownUntil && Date.now() < this._ttsCooldownUntil);
+      if (!inCooldown) {
+        // Voz masculina do Galinho ('galo_recife' / Puck) via /api/tts
         const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const timer = ctrl ? setTimeout(() => ctrl.abort(), 9500) : null;
         try {
@@ -2621,18 +2689,19 @@
               await playBlobUrl(url);
               return;
             }
+          } else if (res.status === 501 || res.status === 503 || res.status === 429) {
+            this._ttsCooldownUntil = Date.now() + 45000;
           }
-        } catch (_) {
+        } catch (err) {
           if (timer) clearTimeout(timer);
-        }
-        if (attempt === 0) {
-          await new Promise((r) => setTimeout(r, 250));
+          if (!err || err.name !== 'AbortError') {
+            this._ttsCooldownUntil = Date.now() + 30000;
+          }
         }
       }
 
       if (this._galoSpeechSeq !== speechSeq) return;
-      this.toast(clean.slice(0, 120));
-      finishSpeaking();
+      this.speakGaloMaleFallback(clean, speechSeq, finishSpeaking);
     },
 
     toggleVoiceConversation() {
