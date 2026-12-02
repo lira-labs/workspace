@@ -1493,6 +1493,34 @@
           ? `A linha ${code} já encerrou hoje.${nextDepFormatted ? ` Próxima saída prevista às ${nextDepFormatted}.` : ''}`
           : `A linha ${code} tem previsão de chegada em cerca de ${busWaitMin || 6} minutos.`;
       }
+      if (/\b(que horas|quanto tempo|quando passa|quando sai|proximo|próximo).*\b(\d{2,4})\b|\b(\d{2,4})\b.*(sai|passa|demora|chega)/.test(q)) {
+        const m = q.match(/\b(\d{2,4})\b/);
+        const code = m ? m[1] : null;
+        const rt = window.RealTransit;
+        const lineObj = code && rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
+        if (lineObj && typeof rt.getScheduledEstimate === 'function') {
+          const est = rt.getScheduledEstimate(code, rt.activeDirection || 'ida');
+          if (est && est.isNextDay) {
+            return `A linha ${code} (${lineObj.name}) já encerrou hoje.${est.nextDepFormatted ? ` Próxima saída às ${est.nextDepFormatted}.` : ''}`;
+          }
+          if (est && Number.isFinite(est.waitMin)) {
+            return `A linha ${code} (${lineObj.name}) sai em cerca de ${Math.max(1, Math.round(est.waitMin))} minutos${est.nextDepFormatted ? ` (às ${est.nextDepFormatted})` : ''}.`;
+          }
+        }
+      }
+      if (/\b(passa aqui|passam aqui|onibus aqui|ônibus aqui|passa perto|passam perto|parada perto|linhas daqui)\b/.test(q)) {
+        const stop = this.resolveTargetStopForVoice(null);
+        const rt = window.RealTransit;
+        if (stop && Array.isArray(stop.lines) && stop.lines.length) {
+          const top = stop.lines.slice(0, 4).map((c) => {
+            const est = rt && typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(String(c)) : null;
+            return (est && Number.isFinite(est.waitMin) && !est.isNextDay)
+              ? `${c} em ${Math.max(1, Math.round(est.waitMin))} min`
+              : String(c);
+          });
+          return `Na ${stop.name} passam as linhas: ${top.join(', ')}.`;
+        }
+      }
       if (/\b(chove|chuva|clima|bloqueio|greve|transito na rmr)\b/.test(q)) {
         const w = this.alertsData && this.alertsData.weather && this.alertsData.weather.summary
           ? this.alertsData.weather.summary
@@ -3246,7 +3274,7 @@
       }
       this.setGaloMood('idle');
       if (this.voiceEnabled || quickOverlay) {
-        await this.speakGalo(speechText, replyTone);
+        await this.speakGalo(speechText, replyTone, { fastSpeech: quickOverlay });
       }
     },
 
@@ -3609,7 +3637,7 @@
       return false;
     },
 
-    async speakGalo(text, tone = 'info') {
+    async speakGalo(text, tone = 'info', opts = {}) {
       const clean = String(text || '').trim();
       if (!clean) {
         this.setGaloMood('idle');
@@ -3621,6 +3649,19 @@
       }
       this._lastSpokenText = clean;
       this._lastSpokenAt = nowMs;
+      if (opts && opts.fastSpeech && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(clean);
+          u.lang = 'pt-BR';
+          u.rate = 1.08;
+          this.setGaloMood('speaking');
+          u.onend = () => this.setGaloMood('idle');
+          u.onerror = () => this.setGaloMood('idle');
+          window.speechSynthesis.speak(u);
+          return;
+        } catch (_) {}
+      }
       if (!this._galoAudio) {
         this._galoAudio = new Audio();
         this._galoAudio.preload = 'auto';
