@@ -121,7 +121,7 @@ function parseRssAlerts(xmlText, limit = 5) {
     if (!title) continue;
     const lower = title.toLowerCase();
     const relevant = DISRUPTION_KEYWORDS.some((kw) => lower.includes(kw));
-    const noiseExcluded = /(moto roubada|morto|mortos|morrem|morreu|homicid|assassin|balead|tiroteio|trafico|tráfico|latrocin|latrocín|preso por|suspeito de|circo|trapezista|futebol|campeonato|novela)/i.test(lower);
+    const noiseExcluded = /(moto roubada|carro roubado|carro de luxo|veiculo roubado|veículo roubado|recupera carro|prf recupera|apreensao|apreensão|morto|mortos|morrem|morreu|homicid|assassin|balead|tiroteio|trafico|tráfico|latrocin|latrocín|preso por|suspeito de|circo|trapezista|futebol|campeonato|novela)/i.test(lower);
     const explicitTransit = /(onibus|ônibus|coletivo|brt|terminal|parada|consórcio|consorcio|metrorec|metrô|cttu|engarrafamento|bloqueio|desvio)/i.test(lower);
     if (!relevant || (noiseExcluded && !explicitTransit)) continue;
     const source = _stripXmlText(sourceMatch ? sourceMatch[1] : '') || 'Portal RMR';

@@ -672,8 +672,10 @@
     },
 
     openTrackCurrent() {
-      const code = (window.RealTransit && window.RealTransit.activeRouteCode) || this.favorites[0] || '199';
-      this.openLine(code);
+      this.navigate('linhas');
+      const input = document.getElementById('lines-search-input');
+      if (input) setTimeout(() => input.focus(), 60);
+      this.toast('Escolha ou busque a linha que deseja acompanhar.');
     },
 
     toggleDirection() {
@@ -2362,6 +2364,17 @@
     closeJarvis() {
       const ov = document.getElementById('galo-jarvis-overlay');
       if (ov) ov.classList.remove('open');
+      this.setGaloMood('idle');
+    },
+
+    resetGaloChat() {
+      this.galoHistory = [];
+      const log = document.getElementById('galo-chat-log');
+      if (log) log.innerHTML = '';
+      const prompts = document.getElementById('galo-quick-prompts');
+      if (prompts) prompts.style.display = 'flex';
+      this.updateCityAdaptedPrompts();
+      this.setGaloMood('idle');
     },
 
     executeGaloAction(action) {

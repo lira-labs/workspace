@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=58" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=59" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js?v=30"></script>
@@ -111,12 +111,12 @@
           <span class="tile-title">Favoritos</span>
         </button>
 
-        <a class="action-tile" href="https://play.google.com/store/apps/details?id=br.com.urbanape.cartaovem" target="_blank" rel="noopener noreferrer" aria-label="Recarga VEM — Baixar ou abrir o aplicativo Cartão VEM na Google Play Store">
+        <button class="action-tile" type="button" onclick="RmrApp.navigate('vem')" aria-label="Recarga VEM — Pontos de recarga e informações do cartão VEM">
           <div class="tile-icon green">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
           </div>
           <span class="tile-title">Recarga VEM</span>
-        </a>
+        </button>
 
         <button class="action-tile" type="button" onclick="RmrApp.openJarvis()">
           <span class="tile-badge">Voz</span>
@@ -467,7 +467,10 @@
       <div class="galo-jarvis-sheet">
         <div class="section-header">
           <strong id="galo-dialog-title" style="font-size:0.96rem; color:var(--rmr-blue);">Galo · Seu guia na RMR</strong>
-          <button class="btn-secondary" type="button" style="padding:8px 12px; min-height:40px;" aria-label="Fechar conversa com o Galo" onclick="RmrApp.closeJarvis()">✕ Fechar</button>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button class="btn-secondary" type="button" style="padding:8px 10px; min-height:40px;" aria-label="Nova conversa com o Galo" onclick="RmrApp.resetGaloChat()">Nova</button>
+            <button class="btn-secondary" type="button" style="padding:8px 12px; min-height:40px;" aria-label="Fechar conversa com o Galo" onclick="RmrApp.closeJarvis()">✕ Fechar</button>
+          </div>
         </div>
         <div class="galo-hero" style="padding:12px 14px;">
           <div id="galo-hero-sprite" class="galo-mascot-wrap mood-idle" style="flex-shrink:0;"></div>
@@ -500,6 +503,6 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=58"></script>
+  <script src="js/app-rmr.js?v=59"></script>
 </body>
 </html>
