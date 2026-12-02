@@ -244,9 +244,9 @@
         mapa: 'linhas',
         ia: 'ia',
         perfil: 'perfil',
-        favoritos: 'inicio',
+        favoritos: this._prevView === 'perfil' ? 'perfil' : 'inicio',
         vem: 'inicio',
-        avisos: 'inicio'
+        avisos: this._prevView === 'perfil' ? 'perfil' : 'inicio'
       };
       const activeTab = navTabMap[viewName] || 'inicio';
       document.querySelectorAll('.nav-tab').forEach((btn) => {
@@ -1008,7 +1008,7 @@
             : '';
           placesCard.style.display = 'block';
           placesCard.innerHTML =
-            `<div style="font-weight:800; font-size:0.94rem; color:var(--rmr-blue); margin-bottom:6px;">📍 Onde esta linha passa</div>` +
+            `<div style="font-weight:800; font-size:0.94rem; color:var(--rmr-text); margin-bottom:6px;">📍 Onde esta linha passa</div>` +
             (citiesTxt ? `<div class="line-meta" style="margin-bottom:4px;"><strong>Cidades:</strong> ${esc(citiesTxt)}</div>` : '') +
             (neighTxt ? `<div class="line-meta" style="margin-bottom:4px;"><strong>Bairros e polos:</strong> ${esc(neighTxt)}</div>` : '') +
             (refsTxt ? `<div class="line-meta"><strong>Pontos de referência:</strong> ${esc(refsTxt)}</div>` : '');
