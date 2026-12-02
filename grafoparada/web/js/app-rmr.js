@@ -518,6 +518,20 @@
 
       const queryEl = document.getElementById('lines-search-input');
       const q = norm(queryEl ? queryEl.value : '');
+      const landmarkAliasTerms = {
+        ufrpe: ['dois irmaos', '522', '523', '524', '532', '2930'],
+        ufpe: ['cidade universitaria', 'cdu', '202', '207', '440', '2437'],
+        ifpe: ['cidade universitaria', 'cdu', 'iputinga'],
+        'marco zero': ['recife', 'cais', 'praca', '117', '044'],
+        riomar: ['pina', 'cabanga', '011', '026'],
+        tacaruna: ['olinda', 'salgadinho', '1909', '1992']
+      };
+      const qTerms = [q];
+      if (q) {
+        Object.entries(landmarkAliasTerms).forEach(([alias, extras]) => {
+          if (q.includes(alias)) qTerms.push(...extras);
+        });
+      }
       const cityWords = CITY_KEYWORDS[this.cityFilter] || [];
       const rt = window.RealTransit;
       const knLines = (rt && rt.routeKnowledge && rt.routeKnowledge.lines) || {};
@@ -533,7 +547,7 @@
             ].join(' ')
           : '';
         const hay = norm(`${line.code} ${line.name} ${extra}`);
-        if (q && !hay.includes(q)) return false;
+        if (q && !qTerms.some((term) => hay.includes(term))) return false;
         if (cityWords.length && !cityWords.some((kw) => hay.includes(kw))) return false;
         return true;
       });
@@ -2822,27 +2836,31 @@
           } catch (_) {}
         }
         try {
-          if (this._ttsAbortController) {
-            try { this._ttsAbortController.abort(); } catch (_) {}
+          this._ttsInFlight = this._ttsInFlight || new Map();
+          let urlPromise = this._ttsInFlight.get(cacheKey);
+          if (!urlPromise) {
+            urlPromise = fetch('/api/tts', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                text: clean.slice(0, 320),
+                voice_preset: 'galo_recife',
+                tone: tone || 'info'
+              })
+            }).then(async (res) => {
+              if (!res.ok) return null;
+              const blob = await res.blob();
+              if (!blob || blob.size === 0) return null;
+              return this.cacheTtsBlob(cacheKey, blob);
+            }).finally(() => {
+              this._ttsInFlight.delete(cacheKey);
+            });
+            this._ttsInFlight.set(cacheKey, urlPromise);
           }
-          this._ttsAbortController = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const res = await fetch('/api/tts', {
-            method: 'POST',
-            signal: this._ttsAbortController ? this._ttsAbortController.signal : undefined,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              text: clean.slice(0, 320),
-              voice_preset: 'galo_recife',
-              tone: tone || 'info'
-            })
-          });
-          if (res.ok) {
-            const blob = await res.blob();
-            if (blob && blob.size > 0) {
-              const url = this.cacheTtsBlob(cacheKey, blob);
-              await this.playTtsBlobUrl(url, speechSeq, finishSpeaking);
-              return;
-            }
+          const url = await urlPromise;
+          if (url) {
+            await this.playTtsBlobUrl(url, speechSeq, finishSpeaking);
+            return;
           }
         } catch (_) {}
       }

@@ -108,6 +108,25 @@ html, body {
   color: #FFFFFF;
 }
 
+.app-shell.theme-night .nav-tab {
+  color: #94A3B8;
+}
+
+.app-shell.theme-night .nav-tab.active {
+  color: #93C5FD;
+}
+
+.app-shell.theme-night .btn-primary {
+  background: #2563EB;
+  color: #FFFFFF;
+}
+
+.app-shell.theme-night .map-stop-card,
+.app-shell.theme-night #map-active-title,
+.app-shell.theme-night #map-active-sub {
+  color: #F8FAFC;
+}
+
 .app-shell.theme-night .suggestion-item:hover {
   background: #334155;
 }
@@ -1563,4 +1582,25 @@ html, body {
 .galo-proactive-btn.ghost {
   background: rgba(255, 255, 255, 0.14);
   color: #F8FAFC;
+}
+
+@media (min-width: 900px) {
+  .app-shell,
+  .bottom-nav {
+    max-width: 880px;
+  }
+  .chips-row {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  .galo-jarvis-fab {
+    right: max(16px, calc((100vw - 880px) / 2 + 16px));
+  }
+}
+
+@media (min-width: 1080px) {
+  .galo-jarvis-fab {
+    right: max(18px, calc((100vw - 880px) / 2 - 110px));
+    bottom: 24px;
+  }
 }
