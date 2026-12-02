@@ -4799,4 +4799,39 @@ describe('P0-2 e P0-4 — fuso America/Recife e rate limit 429', () => {
       else process.env.GOOGLE_CLOUD_TTS_API_KEY = prevCloudKey;
     }
   });
+
+  it('/api/tts usa Deepgram Flux flux-renato-pt quando DEEPGRAM_API_KEY esta configurada', async () => {
+    const prevDgKey = process.env.DEEPGRAM_API_KEY;
+    process.env.DEEPGRAM_API_KEY = 'mock-deepgram-key';
+    try {
+      const fakeMp3 = Buffer.from('ID3-FAKE-DEEPGRAM-MP3');
+      const { tts } = loadApiEnvironment({
+        geminiApiKey: '',
+        fetchImpl: async (url, init) => {
+          assert.ok(String(url).includes('api.deepgram.com/v2/speak?model=flux-renato-pt'));
+          assert.equal(init.headers.Authorization, 'Token mock-deepgram-key');
+          return {
+            ok: true,
+            status: 200,
+            arrayBuffer: async () => fakeMp3.buffer.slice(fakeMp3.byteOffset, fakeMp3.byteOffset + fakeMp3.byteLength)
+          };
+        }
+      });
+
+      const getRes = createMockRes();
+      await tts(createMockReq({ method: 'GET' }), getRes);
+      assert.equal(getRes.statusCode, 200);
+      assert.equal(getRes.getHeader('x-laya-cloud-tts'), '1');
+
+      const postRes = createMockRes();
+      await tts(createAuthMutationReq({ method: 'POST', body: { text: 'Linha 199 chegando', voice_preset: 'galo_recife' } }), postRes);
+      assert.equal(postRes.statusCode, 200);
+      assert.equal(postRes.getHeader('content-type'), 'audio/mpeg');
+      assert.equal(postRes.getHeader('x-laya-tts-provider'), 'deepgram-flux');
+      assert.equal(postRes.getHeader('x-laya-tts-voice'), 'flux-renato-pt');
+    } finally {
+      if (prevDgKey === undefined) delete process.env.DEEPGRAM_API_KEY;
+      else process.env.DEEPGRAM_API_KEY = prevDgKey;
+    }
+  });
 });

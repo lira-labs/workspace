@@ -168,6 +168,28 @@ function buildCandidateVoice(modelName, baseVoice) {
 }
 
 const GOOGLE_CLOUD_TTS_ENDPOINT = 'https://texttospeech.googleapis.com/v1/text:synthesize';
+const DEEPGRAM_TTS_ENDPOINT = 'https://api.deepgram.com/v2/speak';
+
+async function synthesizeWithDeepgram(rawText, voicePresetKey, deepgramKey, signal) {
+  const voiceName = voicePresetKey === 'vindemiatrix_calm'
+    ? 'flux-rodrigo-pt'
+    : 'flux-renato-pt';
+  const url = `${DEEPGRAM_TTS_ENDPOINT}?model=${encodeURIComponent(voiceName)}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    signal,
+    headers: {
+      Authorization: `Token ${deepgramKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ text: rawText })
+  });
+  if (!res.ok) return { ok: false, status: res.status || 503 };
+  const ab = await res.arrayBuffer();
+  const buf = Buffer.from(ab);
+  if (!buf.length) return { ok: false, status: 503 };
+  return { ok: true, buffer: buf, voiceName, provider: 'deepgram-flux' };
+}
 
 async function synthesizeWithGoogleCloudTts(rawText, voicePresetKey, cloudKey, signal) {
   const voiceName = voicePresetKey === 'ptbr_warm' || voicePresetKey === 'sulafat_expressive' || voicePresetKey === 'vindemiatrix_calm'
@@ -197,7 +219,7 @@ async function synthesizeWithGoogleCloudTts(rawText, voicePresetKey, cloudKey, s
   }
   const buf = Buffer.from(data.audioContent, 'base64');
   if (!buf.length) return { ok: false, status: 503 };
-  return { ok: true, buffer: buf, voiceName };
+  return { ok: true, buffer: buf, voiceName, provider: 'google-cloud-tts' };
 }
 
 module.exports = async function handler(req, res) {
@@ -211,8 +233,9 @@ module.exports = async function handler(req, res) {
   if (req.method === 'GET') {
     const hasGeminiKey = Boolean(typeof process.env.GEMINI_API_KEY === 'string' && process.env.GEMINI_API_KEY.trim());
     const hasCloudTtsKey = Boolean(typeof process.env.GOOGLE_CLOUD_TTS_API_KEY === 'string' && process.env.GOOGLE_CLOUD_TTS_API_KEY.trim());
-    const hasKey = hasGeminiKey || hasCloudTtsKey;
-    res.setHeader('X-Laya-Cloud-TTS', hasCloudTtsKey ? '1' : '0');
+    const hasDeepgramKey = Boolean(typeof process.env.DEEPGRAM_API_KEY === 'string' && process.env.DEEPGRAM_API_KEY.trim());
+    const hasKey = hasGeminiKey || hasCloudTtsKey || hasDeepgramKey;
+    res.setHeader('X-Laya-Cloud-TTS', (hasCloudTtsKey || hasDeepgramKey) ? '1' : '0');
     sendJson(res, 200, {
       available: hasKey,
       fallback: 'web_speech',
@@ -253,7 +276,10 @@ module.exports = async function handler(req, res) {
   const cloudTtsKey = typeof process.env.GOOGLE_CLOUD_TTS_API_KEY === 'string'
     ? process.env.GOOGLE_CLOUD_TTS_API_KEY.trim()
     : '';
-  if (!apiKey && !cloudTtsKey) {
+  const deepgramKey = typeof process.env.DEEPGRAM_API_KEY === 'string'
+    ? process.env.DEEPGRAM_API_KEY.trim()
+    : '';
+  if (!apiKey && !cloudTtsKey && !deepgramKey) {
     sendJsonFallback(res, 501, 'missing_api_key');
     return;
   }
@@ -333,10 +359,19 @@ module.exports = async function handler(req, res) {
       res.setHeader('Content-Length', String(cloudResult.buffer.length));
       res.setHeader('Cache-Control', 'no-store');
       applySecurityHeaders(res);
-      res.setHeader('X-Laya-TTS-Provider', 'google-cloud-tts');
+      res.setHeader('X-Laya-TTS-Provider', cloudResult.provider || 'cloud-tts');
       res.setHeader('X-Laya-TTS-Voice', cloudResult.voiceName);
       res.end(cloudResult.buffer);
     };
+
+    if (deepgramKey) {
+      const dgRes = await synthesizeWithDeepgram(rawText, voicePresetKey, deepgramKey, controller.signal);
+      if (dgRes.ok) {
+        sendCloudMp3(dgRes);
+        return;
+      }
+      lastUpstreamStatus = dgRes.status || 0;
+    }
 
     if (cloudTtsKey) {
       const cloudRes = await synthesizeWithGoogleCloudTts(rawText, voicePresetKey, cloudTtsKey, controller.signal);
