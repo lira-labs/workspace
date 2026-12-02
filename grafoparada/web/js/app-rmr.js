@@ -1562,8 +1562,10 @@
         const recentReports = safeParseJson(localStorage.getItem('grafoparada_stop_reports') || '[]', [])
           .filter((r) => r && r.kind === 'crash' && (Date.now() - Number(r.ts || 0)) < 7200000);
         const rt = window.RealTransit;
-        const activeCode = (this.navState && this.navState.active && this.navState.code) || (rt && rt.activeRouteCode) || null;
-        const routePrefix = activeCode ? `Para a linha ${activeCode}: ` : '';
+        const ctx = this._voiceConvoContext || {};
+        const activeCode = (this.navState && this.navState.active && this.navState.code) || ctx.routeCode || (rt && rt.activeRouteCode) || null;
+        const routeLabel = ctx.destName ? `no caminho até ${ctx.destName}${activeCode ? ` (linha ${activeCode})` : ''}` : (activeCode ? `para a linha ${activeCode}` : '');
+        const routePrefix = routeLabel ? `No trajeto ${routeLabel}: ` : '';
 
         if (recentReports.length) {
           const lastRep = recentReports[recentReports.length - 1];
@@ -3307,6 +3309,7 @@
         favorites: this.favorites.slice(0, 8),
         nav_active: Boolean(this.navState && this.navState.active),
         user_name: this.userName || null,
+        conversation_context: this._voiceConvoContext || null,
         alerts_summary: (this.alertsData && this.alertsData.traffic_summary) || (this.alertsData && this.alertsData.weather && this.alertsData.weather.summary) || null
       };
 
@@ -3393,6 +3396,16 @@
 
       this.galoHistory.push({ role: 'user', text: query }, { role: 'model', text: replyText });
       this.appendChatBubble('galo', displayReply);
+      const ctxPatch = { lastQuery: query };
+      if (routeAction && routeAction.dest) ctxPatch.destName = routeAction.dest;
+      if (reqCode && reqLineObj) ctxPatch.routeCode = reqCode;
+      else if (routeAction && routeAction.route_code) ctxPatch.routeCode = routeAction.route_code;
+      else if (activeCode) ctxPatch.routeCode = activeCode;
+      if (opts && opts.fromVoice) {
+        this.touchVoiceConversation(ctxPatch);
+      } else {
+        this._voiceConvoContext = { ...(this._voiceConvoContext || {}), ...ctxPatch, updatedAt: Date.now() };
+      }
       if (quickOverlay) {
         this.showQuickGaloPopup(displayReply);
       }
@@ -3400,6 +3413,48 @@
       if (this.voiceEnabled || quickOverlay) {
         await this.speakGalo(speechText, replyTone, { fastSpeech: quickOverlay });
       }
+    },
+
+    touchVoiceConversation(patch = {}) {
+      this._voiceSessionActive = true;
+      this._voiceConvoContext = {
+        ...(this._voiceConvoContext || {}),
+        ...patch,
+        updatedAt: Date.now()
+      };
+      const btn = document.getElementById('btn-galo-wake-fab');
+      if (btn) btn.classList.add('in-convo');
+
+      if (this._voiceSessionTimer) clearTimeout(this._voiceSessionTimer);
+      this._voiceSessionTimer = setTimeout(() => {
+        this._voiceSessionActive = false;
+        this._awaitingWakeCommand = false;
+        const b = document.getElementById('btn-galo-wake-fab');
+        if (b) b.classList.remove('in-convo');
+      }, 45000);
+
+      if (this._voiceContextResetTimer) clearTimeout(this._voiceContextResetTimer);
+      this._voiceContextResetTimer = setTimeout(() => {
+        this.clearVoiceConversation();
+      }, 120000);
+    },
+
+    clearVoiceConversation() {
+      this._voiceSessionActive = false;
+      this._awaitingWakeCommand = false;
+      this._voiceConvoContext = null;
+      this.galoHistory = [];
+      if (this._voiceSessionTimer) {
+        clearTimeout(this._voiceSessionTimer);
+        this._voiceSessionTimer = null;
+      }
+      if (this._voiceContextResetTimer) {
+        clearTimeout(this._voiceContextResetTimer);
+        this._voiceContextResetTimer = null;
+      }
+      const btn = document.getElementById('btn-galo-wake-fab');
+      if (btn) btn.classList.remove('in-convo');
+      this.closeQuickGaloPopup();
     },
 
     showQuickGaloPopup(text, opts = {}) {
@@ -3516,7 +3571,7 @@
       if (btn) {
         btn.classList.add('active');
         btn.setAttribute('aria-pressed', 'true');
-        btn.textContent = '🎙️ Ouvindo "Ei Galo"';
+        btn.textContent = '🎙️ Ei Galo';
       }
 
       const startWake = () => {
@@ -3528,12 +3583,8 @@
         rec.interimResults = true;
         rec.maxAlternatives = 1;
 
-        rec.onspeechstart = () => {
-          if (btn && this._wakeActive) btn.textContent = '🎙️ Captando voz…';
-        };
-        rec.onspeechend = () => {
-          if (btn && this._wakeActive) btn.textContent = '🎙️ Ouvindo "Ei Galo"';
-        };
+        rec.onspeechstart = () => {};
+        rec.onspeechend = () => {};
 
         rec.onresult = (ev) => {
           if (this._galoSpeaking) return;
@@ -3558,16 +3609,22 @@
             const rest = (wakeMatch[2] !== undefined ? wakeMatch[2] : (wakeMatch[1] || '')).trim();
             if (rest.length >= 2) {
               this._awaitingWakeCommand = false;
-              this.askGalo(rest, { quickOverlay: true });
+              this.askGalo(rest, { quickOverlay: true, fromVoice: true });
             } else {
               this._awaitingWakeCommand = true;
+              this.touchVoiceConversation();
               this.setGaloMood('listening');
-              this.showQuickGaloPopup('Oi! Estou ouvindo, pode falar o que você precisa.', { autoHideMs: 10000 });
+              this.showQuickGaloPopup('Oi! Estou ouvindo, pode falar o que você precisa.', { autoHideMs: 12000 });
               this.speakGalo('Oi! Pode falar.', 'info', { fastSpeech: true });
             }
-          } else if (this._awaitingWakeCommand) {
+          } else if (this._awaitingWakeCommand || this._voiceSessionActive) {
             this._awaitingWakeCommand = false;
-            this.askGalo(spoken, { quickOverlay: true });
+            if (/\b(tchau|obrigado|obrigada|valeu|so isso|só isso|pode parar|encerra|ate mais|até mais)\b/i.test(norm(spoken))) {
+              this.clearVoiceConversation();
+              this.speakGalo('Valeu! Qualquer coisa é só chamar Ei Galo.', 'info', { fastSpeech: true });
+              return;
+            }
+            this.askGalo(spoken, { quickOverlay: true, fromVoice: true });
           }
         };
 
