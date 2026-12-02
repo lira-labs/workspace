@@ -370,7 +370,11 @@
       const whenTxt = ant.isNextDay
         ? `encerrou hoje${ant.nextDepFormatted ? ` · amanhã às ${ant.nextDepFormatted}` : ''}`
         : `sai em ~${ant.waitMin} min`;
-      insightEl.textContent = `Linha ${ant.code} · ${ant.name} — ${whenTxt}`;
+      const isRaining = Boolean(this.alertsData && this.alertsData.weather && this.alertsData.weather.is_raining);
+      const contextTip = isRaining
+        ? ' · Chuva na RMR: prefira parada coberta'
+        : ((this.prefs && this.prefs.homePlace && new Date().getHours() >= 17) ? ` · Casa: ${this.prefs.homePlace}` : '');
+      insightEl.textContent = `Linha ${ant.code} · ${ant.name} — ${whenTxt}${contextTip}`;
       if (goBtn) goBtn.textContent = ant.isNextDay ? `Ver trajeto da ${ant.code}` : `Ir de ${ant.code} agora`;
       if (voiceBtn) {
         const on = Boolean(this.prefs && this.prefs.voiceAuto);
@@ -1154,13 +1158,65 @@
       if (!promptsEl) return;
       const cityRefs = this.getCityLandmarks(city);
       const topRef = cityRefs[0] ? cityRefs[0].name : 'Boa Viagem';
-      const secondRef = cityRefs[1] ? cityRefs[1].name : 'TI Pelópidas';
       const firstLine = (window.RealTransit && window.RealTransit.userAdaptState && window.RealTransit.userAdaptState.lineCode) || '199';
+      if (this.navState && this.navState.active) {
+        if (this.navState.phase === 'on_board') {
+          promptsEl.innerHTML =
+            `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Quantas paradas faltam?')">Quantas paradas faltam?</button>` +
+            `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Qual é a parada final?')">Qual é a parada final?</button>` +
+            `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Encerrar navegação')">Encerrar viagem</button>`;
+        } else {
+          promptsEl.innerHTML =
+            `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Quanto tempo falta pro meu ônibus?')">Quanto falta pro ônibus?</button>` +
+            `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Avisar que a parada está sem luz')">Parada sem luz</button>` +
+            `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Abre o mapa da RMR')">Abrir Mapa da RMR</button>`;
+        }
+        return;
+      }
       promptsEl.innerHTML =
         `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Inicia a navegação na linha ${esc(firstLine)}')">Iniciar linha ${esc(firstLine)}</button>` +
         `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Qual a melhor rota até ${esc(topRef)}?')">Rota até ${esc(topRef)}</button>` +
-        `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Quais linhas passam perto de ${esc(secondRef)}?')">Linhas em ${esc(city)}</button>` +
+        `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Chove ou tem bloqueio na RMR?')">Clima e bloqueios</button>` +
         `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Abre o mapa da RMR')">Abrir Mapa da RMR</button>`;
+    },
+
+    answerContextualGaloLocal(query) {
+      const q = norm(query);
+      if (/\b(quantas paradas|falta quanto|onde eu desco|onde desco|parada final|proximo ponto)\b/.test(q) && this.navState && this.navState.active) {
+        const { stops = [], stopIndex = 0, code, phase, busWaitMin, isNextDay, nextDepFormatted } = this.navState;
+        const remaining = Math.max(0, stops.length - 1 - stopIndex);
+        const cur = stops[stopIndex];
+        const finalStop = stops[stops.length - 1];
+        const curName = this.humanizeStopName(cur && cur.name, cur && cur.lat, cur && cur.lon);
+        const finalName = this.humanizeStopName(finalStop && finalStop.name, finalStop && finalStop.lat, finalStop && finalStop.lon);
+        if (phase === 'waiting_bus') {
+          return isNextDay
+            ? `A linha ${code} em ${curName} já encerrou hoje.${nextDepFormatted ? ` Próxima saída às ${nextDepFormatted}.` : ''}`
+            : `Você está aguardando a linha ${code} em ${curName}, com previsão de ~${busWaitMin || 6} min.`;
+        }
+        return remaining === 0
+          ? `Você já chegou na parada final da linha ${code}: ${finalName}.`
+          : `Faltam ${remaining} parada(s) na linha ${code}. Próxima: ${curName}. Parada final: ${finalName}.`;
+      }
+      if (/\b(quanto tempo falta|quanto falta pro onibus|quanto falta para o onibus)\b/.test(q) && this.navState && this.navState.active) {
+        const { code, busWaitMin, isNextDay, nextDepFormatted } = this.navState;
+        return isNextDay
+          ? `A linha ${code} já encerrou hoje.${nextDepFormatted ? ` Próxima saída prevista às ${nextDepFormatted}.` : ''}`
+          : `A linha ${code} tem previsão de chegada em cerca de ${busWaitMin || 6} minutos.`;
+      }
+      if (/\b(chove|chuva|clima|bloqueio|greve|transito na rmr)\b/.test(q)) {
+        const w = this.alertsData && this.alertsData.weather && this.alertsData.weather.summary
+          ? this.alertsData.weather.summary
+          : 'Tempo estável na RMR';
+        const t = this.alertsData && this.alertsData.traffic_summary
+          ? this.alertsData.traffic_summary
+          : 'Operação normal nas principais vias';
+        const news = (this.alertsData && Array.isArray(this.alertsData.news_alerts) && this.alertsData.news_alerts[0])
+          ? ` Destaque: ${this.alertsData.news_alerts[0].title}.`
+          : '';
+        return `${w}. ${t}.${news}`;
+      }
+      return null;
     },
 
     getStopIcon(name) {
@@ -2716,8 +2772,13 @@
       let replyTone = 'info';
       let cloudActions = [];
 
-      try {
-        const res = await fetch('/api/laya', {
+      const contextualReply = this.answerContextualGaloLocal(query);
+      if (contextualReply) {
+        replyText = contextualReply;
+        speechText = contextualReply;
+      } else {
+        try {
+          const res = await fetch('/api/laya', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -2740,7 +2801,8 @@
             }
           }
         }
-      } catch (_) {}
+        } catch (_) {}
+      }
 
       const localInferred = this.inferLocalGaloActions(query);
       const actionsToRun = cloudActions.length ? cloudActions : localInferred;
