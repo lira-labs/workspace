@@ -1551,17 +1551,29 @@
           if (waitInfo) return `Na ${stop.name}: ${waitInfo.label}.`;
         }
       }
-      if (/\b(chove|chuva|clima|bloqueio|greve|transito na rmr)\b/.test(q)) {
-        const w = this.alertsData && this.alertsData.weather && this.alertsData.weather.summary
-          ? this.alertsData.weather.summary
-          : 'Tempo estável na RMR';
-        const t = this.alertsData && this.alertsData.traffic_summary
-          ? this.alertsData.traffic_summary
-          : 'Operação normal nas principais vias';
-        const news = (this.alertsData && Array.isArray(this.alertsData.news_alerts) && this.alertsData.news_alerts[0])
-          ? ` Destaque: ${this.alertsData.news_alerts[0].title}.`
-          : '';
-        return `${w}. ${t}.${news}`;
+      if (/\b(acidente|batida|colisao|transito|engarrafamento|congestionamento|lento|travado|alagamento|alagado|desvio|obra|interdicao|chove|chuva|clima|bloqueio|greve)\b/.test(q)) {
+        const ad = this.alertsData || {};
+        const weather = ad.weather && ad.weather.summary ? ad.weather.summary : 'Tempo estável na RMR';
+        const traffic = ad.traffic_summary || 'Trânsito normal nos principais corredores';
+        const delayFactor = Number(ad.estimated_delay_factor || 1.0);
+        const speed = ad.disruption_level === 'severe' ? '~14 km/h' : (ad.disruption_level === 'attention' ? '~18 km/h' : '~22 km/h');
+        const newsList = Array.isArray(ad.news_alerts) ? ad.news_alerts : [];
+        const incidentNews = newsList.find((n) => /\b(acidente|colisao|batida|bloqueio|interdicao|alagamento|greve|lento|congestionamento|transito|desvio)\b/.test(norm(n && n.title || ''))) || newsList[0] || null;
+        const recentReports = safeParseJson(localStorage.getItem('grafoparada_stop_reports') || '[]', [])
+          .filter((r) => r && r.kind === 'crash' && (Date.now() - Number(r.ts || 0)) < 7200000);
+        const rt = window.RealTransit;
+        const activeCode = (this.navState && this.navState.active && this.navState.code) || (rt && rt.activeRouteCode) || null;
+        const routePrefix = activeCode ? `Para a linha ${activeCode}: ` : '';
+
+        if (recentReports.length) {
+          const lastRep = recentReports[recentReports.length - 1];
+          return `${routePrefix}Há um relato recente de batida ou trânsito travado perto de ${lastRep.stopName || 'uma parada da região'}. ${traffic} (velocidade média ${speed}). ${weather}.`;
+        }
+        if (incidentNews && incidentNews.title) {
+          return `${routePrefix}${traffic}, velocidade média ${speed}. Alerta na RMR: ${incidentNews.title}. ${weather}.`;
+        }
+        const delayNote = delayFactor >= 1.15 ? ` (atraso estimado de +${Math.round((delayFactor - 1) * 100)}%)` : '';
+        return `${routePrefix}Sem registro de acidente específico no caminho agora. ${traffic}${delayNote}, com velocidade média de ${speed}. ${weather}.`;
       }
       return null;
     },
