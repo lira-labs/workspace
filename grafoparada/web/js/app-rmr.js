@@ -370,11 +370,11 @@
         ? `encerrou hoje${ant.nextDepFormatted ? ` · amanhã às ${ant.nextDepFormatted}` : ''}`
         : `sai em ~${ant.waitMin} min`;
       insightEl.textContent = `Linha ${ant.code} · ${ant.name} — ${whenTxt}`;
-      if (goBtn) goBtn.textContent = ant.isNextDay ? `▶ Ver trajeto da ${ant.code}` : `▶ Ir de ${ant.code} agora`;
+      if (goBtn) goBtn.textContent = ant.isNextDay ? `Ver trajeto da ${ant.code}` : `Ir de ${ant.code} agora`;
       if (voiceBtn) {
         const on = Boolean(this.prefs && this.prefs.voiceAuto);
         voiceBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        voiceBtn.textContent = on ? '🔊 Guia ativo' : '🔊 Modo Guia';
+        voiceBtn.textContent = on ? 'Guia ativo' : 'Modo Guia';
       }
     },
 
@@ -1621,9 +1621,9 @@
         const lonArg = Number.isFinite(Number(lon)) ? Number(lon) : 'null';
         extraHtml +=
           `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">` +
-          `<button class="btn-secondary" type="button" style="padding:5px 9px;min-height:32px;font-size:0.74rem;" onclick="RmrApp.reportStopEvent('crash','${esc(title)}',${latArg},${lonArg})">🚗 Batida</button>` +
-          `<button class="btn-secondary" type="button" style="padding:5px 9px;min-height:32px;font-size:0.74rem;" onclick="RmrApp.reportStopEvent('crowded','${esc(title)}',${latArg},${lonArg})">🚌 Lotado</button>` +
-          `<button class="btn-secondary" type="button" style="padding:5px 9px;min-height:32px;font-size:0.74rem;" onclick="RmrApp.reportStopEvent('dark','${esc(title)}',${latArg},${lonArg})">🌑 Sem luz</button>` +
+          `<button class="btn-secondary" type="button" style="padding:5px 9px;min-height:32px;font-size:0.74rem;" onclick="RmrApp.reportStopEvent('crash','${esc(title)}',${latArg},${lonArg})">Batida</button>` +
+          `<button class="btn-secondary" type="button" style="padding:5px 9px;min-height:32px;font-size:0.74rem;" onclick="RmrApp.reportStopEvent('crowded','${esc(title)}',${latArg},${lonArg})">Lotado</button>` +
+          `<button class="btn-secondary" type="button" style="padding:5px 9px;min-height:32px;font-size:0.74rem;" onclick="RmrApp.reportStopEvent('dark','${esc(title)}',${latArg},${lonArg})">Sem luz</button>` +
           `</div>`;
         svWrap.innerHTML = extraHtml;
       }
@@ -1728,21 +1728,15 @@
         busDistKm,
         isNextDay,
         nextDepFormatted,
-        alarmOn: false,
+        alarmOn: true,
         alarmTriggered: false,
-        alarmWatchId: null
+        alarmWatchId: null,
+        startedAtMs: Date.now()
       };
       const hud = document.getElementById('nav-hud-card');
       const btn = document.getElementById('btn-map-nav-toggle');
-      const alarmBtn = document.getElementById('btn-nav-alarm');
       if (hud) hud.classList.add('active');
-      if (btn) btn.textContent = '⏹ Parar';
-      if (alarmBtn) {
-        alarmBtn.textContent = '🔔 Me avise';
-        alarmBtn.setAttribute('aria-pressed', 'false');
-        alarmBtn.style.background = '';
-        alarmBtn.style.color = '';
-      }
+      if (btn) btn.textContent = 'Parar';
       this.renderNavStep();
       this.speakNavStep();
       const bStop = stops[boardingIndex];
@@ -1750,7 +1744,118 @@
         const bName = this.humanizeStopName(bStop.name, bStop.lat, bStop.lon);
         this.startWaitMonitor(code, bName, bStop.lat, bStop.lon);
         this.evaluateProactiveGaloTip(code, bStop.lat, bStop.lon);
+        this.startBehavioralTracking();
       }
+    },
+
+    evaluateBehavioralTripState(sample) {
+      if (!sample || typeof sample !== 'object') return { state: 'waiting', confidence: 0.5 };
+      const speed = Number(sample.speedKmh || 0);
+      const distStop = Number(sample.distFromStopM || 0);
+      const distTarget = Number(sample.distAlongTargetRouteM ?? 9999);
+      const distOther = Number(sample.distAlongOtherLineM ?? 9999);
+      const otherCode = sample.otherLineCode ? String(sample.otherLineCode) : null;
+      const waitMin = Number(sample.waitMinutes || 0);
+      const movingAway = Boolean(sample.movingAwayFromStops);
+
+      // 1. Passageiro em velocidade de ônibus dentro do corredor da linha alvo
+      if ((speed >= 14 || (speed >= 11 && distStop > 180)) && distTarget <= 130) {
+        return { state: 'boarded_target', confidence: 0.94 };
+      }
+      // 2. Passageiro em velocidade de ônibus fora da linha alvo, alinhado a outra linha da RMR
+      if (speed >= 14 && distTarget > 220 && otherCode && distOther <= 130) {
+        return { state: 'switched_bus', lineCode: otherCode, confidence: 0.9 };
+      }
+      // 3. Passageiro caminhando para longe da parada (desistiu / foi a pé)
+      if (speed >= 2.2 && speed < 11 && distStop > 180 && (movingAway || waitMin >= 2)) {
+        return { state: 'abandoned_walk', confidence: 0.88 };
+      }
+      return { state: 'waiting', confidence: 0.75 };
+    },
+
+    startBehavioralTracking() {
+      if (typeof navigator === 'undefined' || !navigator.geolocation || typeof navigator.geolocation.watchPosition !== 'function') {
+        return;
+      }
+      if (this.navState && this.navState.alarmWatchId != null) {
+        try { navigator.geolocation.clearWatch(this.navState.alarmWatchId); } catch (_) {}
+      }
+      let prevSample = null;
+      const watchId = navigator.geolocation.watchPosition((pos) => {
+        if (!this.navState || !this.navState.active || !pos || !pos.coords) return;
+        const rt = window.RealTransit;
+        if (!rt || typeof rt.haversineKm !== 'function') return;
+        const lat = Number(pos.coords.latitude);
+        const lon = Number(pos.coords.longitude);
+        const now = Date.now();
+        let speedKmh = Number.isFinite(pos.coords.speed) && pos.coords.speed >= 0
+          ? pos.coords.speed * 3.6
+          : 0;
+        if (!speedKmh && prevSample) {
+          const dtHours = Math.max(1e-4, (now - prevSample.ts) / 3600000);
+          speedKmh = rt.haversineKm(prevSample.lat, prevSample.lon, lat, lon) / dtHours;
+        }
+        prevSample = { lat, lon, ts: now };
+        if (this.navState.phase !== 'waiting_bus') return;
+
+        const stops = this.navState.stops || [];
+        const bStop = stops[this.navState.boardingIndex];
+        if (!bStop) return;
+        const distFromStopM = rt.haversineKm(lat, lon, Number(bStop.lat), Number(bStop.lon)) * 1000;
+        let distTargetM = Infinity;
+        stops.forEach((st) => {
+          const d = rt.haversineKm(lat, lon, Number(st.lat), Number(st.lon)) * 1000;
+          if (d < distTargetM) distTargetM = d;
+        });
+
+        let otherLineCode = null;
+        let distOtherM = Infinity;
+        if (distTargetM > 220 && rt.networkData && rt.networkData.popular_lines) {
+          for (const [c, lineObj] of Object.entries(rt.networkData.popular_lines)) {
+            if (c === this.navState.code) continue;
+            const dData = rt.getDirectionData ? rt.getDirectionData(lineObj, 'ida') : null;
+            const lStops = (dData && dData.stops) || [];
+            for (let i = 0; i < lStops.length; i += 3) {
+              const d = rt.haversineKm(lat, lon, Number(lStops[i].lat), Number(lStops[i].lon)) * 1000;
+              if (d < distOtherM) {
+                distOtherM = d;
+                otherLineCode = c;
+              }
+            }
+          }
+        }
+
+        const verdict = this.evaluateBehavioralTripState({
+          speedKmh,
+          distFromStopM,
+          distAlongTargetRouteM: distTargetM,
+          distAlongOtherLineM: distOtherM,
+          otherLineCode,
+          waitMinutes: (now - (this.navState.startedAtMs || now)) / 60000,
+          movingAwayFromStops: distTargetM > 180
+        });
+
+        if (verdict.state === 'boarded_target') {
+          this.navState.phase = 'on_board';
+          this.navState.stopIndex = Math.min(stops.length - 1, this.navState.boardingIndex + 1);
+          this.renderNavStep();
+          this.speakGalo(`Percebi que você embarcou na linha ${this.navState.code}. Vou acompanhar as paradas!`);
+        } else if (verdict.state === 'switched_bus' && verdict.lineCode) {
+          const newCode = verdict.lineCode;
+          this.toast(`Galo detectou embarque na linha ${newCode}.`);
+          if (typeof rt.loadRoute === 'function') rt.loadRoute(newCode, { fit: true });
+          this.startNavigation();
+          if (this.navState) {
+            this.navState.phase = 'on_board';
+            this.renderNavStep();
+          }
+          this.speakGalo(`Notei que você entrou na linha ${newCode}. Já troquei o mapa para acompanhar!`);
+        } else if (verdict.state === 'abandoned_walk') {
+          this.abandonWaitStop();
+          this.speakGalo('Notei que você seguiu a pé. Encerrei a espera por aqui.');
+        }
+      }, () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 });
+      if (this.navState) this.navState.alarmWatchId = watchId;
     },
 
     showProactiveGaloBar(title, body, actionsHtml) {
@@ -2015,7 +2120,7 @@
         }
         if (etaEl) etaEl.textContent = isNextDay ? (nextDepFormatted ? `Amanhã ${nextDepFormatted}` : 'Amanhã') : `~${busWaitMin} min`;
         if (fillEl) fillEl.style.width = '12%';
-        if (primaryBtn) primaryBtn.textContent = '🚌 Já peguei o ônibus';
+        if (primaryBtn) primaryBtn.textContent = 'Já peguei o ônibus';
 
         if (cur && Number.isFinite(cur.lat) && Number.isFinite(cur.lon)) {
           const pulseIcon = L.divIcon({ className: 'rmr-pulse-stop', iconSize: [18, 18], iconAnchor: [9, 9] });
@@ -2122,7 +2227,7 @@
       const hud = document.getElementById('nav-hud-card');
       const btn = document.getElementById('btn-map-nav-toggle');
       if (hud) hud.classList.remove('active');
-      if (btn) btn.textContent = '▶ Navegar';
+      if (btn) btn.textContent = 'Navegar';
       if (window.RealTransit && typeof window.RealTransit.fitActiveBounds === 'function') {
         window.RealTransit.fitActiveBounds();
       }
@@ -2879,7 +2984,7 @@
       if (btn) {
         btn.classList.toggle('active', this.voiceLoopActive);
         btn.setAttribute('aria-pressed', this.voiceLoopActive ? 'true' : 'false');
-        btn.textContent = this.voiceLoopActive ? '⏹ Parar conversa por voz' : '🎙️ Conversar por voz';
+        btn.textContent = this.voiceLoopActive ? 'Parar conversa por voz' : 'Conversar por voz';
       }
       if (this.voiceLoopActive) {
         this.voiceEnabled = true;
@@ -2899,7 +3004,7 @@
         if (voiceBtn) {
           voiceBtn.classList.remove('active');
           voiceBtn.setAttribute('aria-pressed', 'false');
-          voiceBtn.textContent = '🎙️ Conversar por voz';
+          voiceBtn.textContent = 'Conversar por voz';
         }
         this.setGaloMood('idle');
         this.toast('Microfone indisponível neste navegador. Digite sua pergunta abaixo.');
@@ -2937,7 +3042,7 @@
         if (btn) {
           btn.classList.remove('active');
           btn.setAttribute('aria-pressed', 'false');
-          btn.textContent = '🎙️ Conversar por voz';
+          btn.textContent = 'Conversar por voz';
         }
         this.setGaloMood('idle');
         if (micBtn) micBtn.classList.remove('listening');

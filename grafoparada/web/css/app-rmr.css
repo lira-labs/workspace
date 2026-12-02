@@ -127,6 +127,38 @@ html, body {
   color: #F8FAFC;
 }
 
+.app-shell.theme-night #home-galo-jarvis-card {
+  background: rgba(30, 41, 59, 0.96) !important;
+  border-color: #475569 !important;
+  color: #F8FAFC !important;
+}
+
+.app-shell.theme-night #home-galo-jarvis-card strong,
+.app-shell.theme-night #home-jarvis-insight {
+  color: #F8FAFC !important;
+}
+
+.app-shell.theme-night #home-jarvis-city-pill {
+  background: #1D4ED8 !important;
+  color: #FFFFFF !important;
+}
+
+.app-shell.theme-night .field-input,
+.app-shell.theme-night .map-search-bar,
+.app-shell.theme-night .map-search-bar input,
+.app-shell.theme-night #lines-search-input,
+.app-shell.theme-night #galo-input {
+  background: #1E293B !important;
+  color: #F8FAFC !important;
+  border-color: #475569 !important;
+}
+
+.app-shell.theme-night .field-input::placeholder,
+.app-shell.theme-night .map-search-bar input::placeholder,
+.app-shell.theme-night #galo-input::placeholder {
+  color: #94A3B8 !important;
+}
+
 .app-shell.theme-night .suggestion-item:hover {
   background: #334155;
 }
@@ -1598,9 +1630,9 @@ html, body {
   }
 }
 
-@media (min-width: 1080px) {
+@media (min-width: 1120px) {
   .galo-jarvis-fab {
-    right: max(18px, calc((100vw - 880px) / 2 - 110px));
-    bottom: 24px;
+    right: max(18px, calc((100vw - 880px) / 2 - 104px));
+    bottom: 20px;
   }
 }

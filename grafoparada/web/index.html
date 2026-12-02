@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=52" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=53" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js?v=30"></script>
@@ -67,8 +67,8 @@
           Observando seu horário e cidade para deixar sua próxima viagem pronta…
         </p>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="btn-jarvis-go-now" class="btn-primary" type="button" style="flex:1; min-width:140px; padding:10px 12px; font-size:0.85rem;" onclick="RmrApp.runJarvisAnticipation()">▶ Acompanhar agora</button>
-          <button id="btn-jarvis-voice-guide" class="btn-secondary" type="button" style="padding:10px 12px; font-size:0.82rem;" aria-pressed="false" onclick="RmrApp.toggleInclusiveVoiceGuide()">🔊 Modo Guia</button>
+          <button id="btn-jarvis-go-now" class="btn-primary" type="button" style="flex:1; min-width:140px; padding:10px 12px; font-size:0.85rem; display:inline-flex; align-items:center; justify-content:center; gap:6px;" onclick="RmrApp.runJarvisAnticipation()"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg> Acompanhar agora</button>
+          <button id="btn-jarvis-voice-guide" class="btn-secondary" type="button" style="padding:10px 12px; font-size:0.82rem; display:inline-flex; align-items:center; gap:6px;" aria-pressed="false" onclick="RmrApp.toggleInclusiveVoiceGuide()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Modo Guia</button>
         </div>
       </div>
 
@@ -235,7 +235,7 @@
       <div class="section-header">
         <button class="btn-secondary" type="button" onclick="RmrApp.navigate('linhas')">← Voltar</button>
         <h2 class="section-title">Mapa da RMR</h2>
-        <button id="btn-map-nav-toggle" class="btn-primary yellow" type="button" style="width:auto; padding:8px 12px; font-size:0.82rem;" onclick="RmrApp.toggleNavigation()">▶ Navegar</button>
+        <button id="btn-map-nav-toggle" class="btn-primary yellow" type="button" style="width:auto; padding:8px 12px; font-size:0.82rem; display:inline-flex; align-items:center; gap:6px;" onclick="RmrApp.toggleNavigation()"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg> Navegar</button>
       </div>
 
       <div class="map-search-bar">
@@ -258,12 +258,8 @@
           <div id="nav-progress-fill" class="nav-progress-fill" style="width:15%;"></div>
         </div>
         <div class="nav-hud-actions">
-          <button id="btn-nav-primary" class="nav-hud-btn primary" type="button" onclick="RmrApp.advanceNavStep()">🚌 Já peguei o ônibus</button>
-          <button id="btn-nav-abandon" class="nav-hud-btn ghost" type="button" onclick="RmrApp.abandonWaitStop()">🚶 Desisti / Fui a pé</button>
-          <button class="nav-hud-btn ghost" type="button" onclick="RmrApp.invertNavigationDirection()">⇄ Inverter sentido</button>
-          <button id="btn-nav-alarm" class="nav-hud-btn ghost" type="button" aria-pressed="false" onclick="RmrApp.toggleDestinationAlarm()">🔔 Me avise</button>
-          <button class="nav-hud-btn ghost" type="button" onclick="RmrApp.speakNavStep()">🔊 Ouvir</button>
-          <button class="nav-hud-btn ghost" type="button" onclick="RmrApp.stopNavigation()">Encerrar</button>
+          <button id="btn-nav-primary" class="nav-hud-btn primary" type="button" onclick="RmrApp.advanceNavStep()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg> Já peguei o ônibus</button>
+          <button class="nav-hud-btn ghost" type="button" onclick="RmrApp.stopNavigation()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg> Encerrar</button>
         </div>
       </div>
 
@@ -291,7 +287,6 @@
 
       <div class="chips-row">
         <button class="chip-btn active" type="button" data-mapfilter="all" onclick="RmrApp.setMapFilter('all', this)">Linha + Referências</button>
-        <button id="btn-map-ai-overlay" class="chip-btn" type="button" aria-pressed="false" onclick="RmrApp.toggleAiSpatialOverlay(this)">🧠 IA: Alcance & Gargalos</button>
         <button class="chip-btn" type="button" data-mapfilter="referencias" onclick="RmrApp.setMapFilter('referencias', this)">Pontos famosos</button>
         <button class="chip-btn" type="button" data-mapfilter="terminais" onclick="RmrApp.setMapFilter('terminais', this)">Terminais SEI</button>
         <button class="chip-btn" type="button" data-mapfilter="pontos" onclick="RmrApp.setMapFilter('pontos', this)">Pontos próximos</button>
@@ -351,7 +346,7 @@
         </button>
 
         <button id="btn-profile-voice" class="line-item" type="button" aria-pressed="true" onclick="RmrApp.toggleVoicePref()">
-          <div class="tile-icon green" style="width:40px; height:40px;" aria-hidden="true">🔊</div>
+          <div class="tile-icon green" style="width:40px; height:40px;" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></div>
           <div class="line-info">
             <div class="line-name">Voz do Galo</div>
             <div id="profile-voice-status" class="line-meta">Ativada nas respostas do assistente</div>
@@ -361,7 +356,7 @@
         <div class="card">
           <div style="font-weight:700; font-size:0.9rem; margin-bottom:8px;">Acessibilidade e Modo Noturno</div>
           <div class="chips-row wrap-chips">
-            <button id="btn-pref-night" class="chip-btn" type="button" aria-pressed="false" onclick="RmrApp.toggleAdaptiveFlag('nightMode', this)">🌙 Modo Noturno</button>
+            <button id="btn-pref-night" class="chip-btn" type="button" aria-pressed="false" onclick="RmrApp.toggleAdaptiveFlag('nightMode', this)" style="display:inline-flex; align-items:center; gap:6px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg> Modo Noturno</button>
             <button id="btn-pref-large" class="chip-btn" type="button" aria-pressed="false" onclick="RmrApp.toggleAdaptiveFlag('largeText', this)">Aa Letra Grande</button>
             <button id="btn-pref-contrast" class="chip-btn" type="button" aria-pressed="false" onclick="RmrApp.toggleAdaptiveFlag('highContrast', this)">◐ Alto Contraste</button>
           </div>
@@ -482,11 +477,11 @@
             <p class="galo-speech" style="font-size:0.82rem;">Controlo o app todo com você: peço rotas, abro o mapa, inicio navegação ou consulto horários!</p>
           </div>
         </div>
-        <button id="btn-galo-voice-loop" class="galo-voice-cta" type="button" aria-pressed="false" onclick="RmrApp.toggleVoiceConversation()">
-          🎙️ Conversar por voz
+        <button id="btn-galo-voice-loop" class="galo-voice-cta" type="button" aria-pressed="false" onclick="RmrApp.toggleVoiceConversation()" style="display:inline-flex; align-items:center; justify-content:center; gap:8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg> Conversar por voz
         </button>
         <div id="galo-quick-prompts" class="quick-prompts">
-          <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Inicia a navegação na linha 199')">▶ Iniciar navegação na linha 199</button>
+          <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Inicia a navegação na linha 199')">Iniciar navegação na linha 199</button>
           <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Qual a melhor rota até Boa Viagem?')">Qual a melhor rota até Boa Viagem?</button>
           <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Abre o mapa da RMR')">Abrir Mapa da RMR</button>
           <button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Ver avisos e recarga VEM')">Ver Recarga VEM</button>
@@ -505,6 +500,6 @@
     </div>
   </div>
 
-  <script src="js/app-rmr.js?v=52"></script>
+  <script src="js/app-rmr.js?v=53"></script>
 </body>
 </html>
