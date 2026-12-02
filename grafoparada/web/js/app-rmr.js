@@ -3316,6 +3316,13 @@
         rec.interimResults = true;
         rec.maxAlternatives = 1;
 
+        rec.onspeechstart = () => {
+          if (btn && this._wakeActive) btn.textContent = '🎙️ Captando voz…';
+        };
+        rec.onspeechend = () => {
+          if (btn && this._wakeActive) btn.textContent = '🎙️ Ouvindo "Ei Galo"';
+        };
+
         rec.onresult = (ev) => {
           if (!ev || !ev.results) return;
           const lastIdx = ev.results.length - 1;
@@ -3324,7 +3331,8 @@
           const spoken = String(res[0].transcript || '').trim();
           if (!spoken) return;
 
-          const wakeMatch = spoken.match(/\b(?:ei\s+|hey\s+|oi\s+|ok\s+|e\s+)?(galo|galinho|laya|laia)\b[\s,.:!?]*(.*)$/i);
+          const wakeMatch = spoken.match(/\b(?:ei\s+|hey\s+|oi\s+|ok\s+|e\s+|ai\s+)?(galo|galinho|galou|regalo|laya|laia)\b[\s,.:!?]*(.*)$/i)
+            || spoken.match(/\bei\s+calo\b[\s,.:!?]*(.*)$/i);
           if (!res.isFinal) {
             if (wakeMatch) {
               this.showQuickGaloPopup(`Ouvindo: "${spoken}"`);
@@ -3333,7 +3341,7 @@
           }
 
           if (wakeMatch) {
-            const rest = (wakeMatch[2] || '').trim();
+            const rest = (wakeMatch[2] !== undefined ? wakeMatch[2] : (wakeMatch[1] || '')).trim();
             if (rest.length >= 2) {
               this._awaitingWakeCommand = false;
               this.askGalo(rest, { quickOverlay: true });
@@ -3354,17 +3362,23 @@
         };
 
         rec.onerror = (ev) => {
-          const errCode = ev && ev.error ? String(ev.error) : '';
-          if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
-            this._wakeActive = false;
-            if (btn) {
-              btn.classList.remove('active');
-              btn.setAttribute('aria-pressed', 'false');
-              btn.textContent = '🎙️ Ei Galo';
-            }
-            this.toast('Microfone bloqueado. Libere a permissão no navegador.');
+          const errCode = ev && ev.error ? String(ev.error) : 'unknown';
+          if (errCode === 'no-speech' || errCode === 'aborted') {
+            return;
           }
-          // Erros como 'no-speech' ou 'aborted' apenas deixam o onend reiniciar a escuta contínua.
+          this._wakeActive = false;
+          if (btn) {
+            btn.classList.remove('active');
+            btn.setAttribute('aria-pressed', 'false');
+            btn.textContent = '🎙️ Ei Galo';
+          }
+          if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
+            this.toast('Microfone bloqueado. Libere a permissão no cadeado do navegador.');
+          } else if (errCode === 'network') {
+            this.showQuickGaloPopup('Reconhecimento de voz do navegador indisponível aqui (erro: network). Use o Google Chrome oficial ou toque em "Abrir chat" para digitar.');
+          } else {
+            this.showQuickGaloPopup(`Não foi possível captar a voz (${errCode}). Tente novamente ou toque em "Abrir chat".`);
+          }
         };
 
         try { rec.start(); } catch (_) {}
