@@ -1238,6 +1238,7 @@
       const mapSearchEl = document.getElementById('map-search-input');
       if (mapSearchEl && mapSearchEl.value) mapSearchEl.value = '';
 
+      this.mapShowFullRoute = true;
       this.navigate('mapa');
       if (this.map) this.map.invalidateSize();
 
@@ -1249,7 +1250,7 @@
           this.showStopInMapCard(
             `Rota Direta · Linha ${codes[0]}${destLabel}`,
             [codes[0]],
-            `≈ ${totalMin} min · Toque em Navegar para acompanhar parada a parada`,
+            `${totalMin} MIN · Toque em Acompanhar para seguir parada a parada`,
             null,
             null
           );

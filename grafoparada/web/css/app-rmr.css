@@ -335,7 +335,7 @@ html, body {
   display: none;
   flex-direction: column;
   gap: 14px;
-  padding: 16px 16px 124px;
+  padding: 16px 16px 156px;
   animation: fadeSlide 0.18s ease-out;
 }
 
