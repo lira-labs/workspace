@@ -934,7 +934,10 @@
 
       const rt = window.RealTransit;
       const plan = rt.planSmartTrip(originText, destText);
-      const origPlace = typeof rt.resolvePlaceLocation === 'function' ? rt.resolvePlaceLocation(originText) : null;
+      const isBoaVistaOrig = /\b(boa vista|hospicio|soledade|unicap)\b/.test(norm(originText));
+      const origPlace = isBoaVistaOrig
+        ? { lat: -8.0598, lon: -34.8878 }
+        : (typeof rt.resolvePlaceLocation === 'function' ? rt.resolvePlaceLocation(originText) : null);
       let options = (plan && Array.isArray(plan.routeOptions)) ? [...plan.routeOptions] : [];
       if (origPlace && Number.isFinite(Number(origPlace.lat)) && Number.isFinite(Number(origPlace.lon)) && rt.networkData && rt.networkData.popular_lines && typeof rt.haversineKm === 'function') {
         options = options.map((opt) => {
@@ -2437,8 +2440,6 @@
     appendChatBubble(role, text) {
       const log = document.getElementById('galo-chat-log');
       if (!log) return;
-      const prompts = document.getElementById('galo-quick-prompts');
-      if (prompts) prompts.style.display = 'none';
 
       const div = document.createElement('div');
       div.className = `chat-bubble ${role}`;

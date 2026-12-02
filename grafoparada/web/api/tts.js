@@ -170,25 +170,42 @@ function buildCandidateVoice(modelName, baseVoice) {
 const GOOGLE_CLOUD_TTS_ENDPOINT = 'https://texttospeech.googleapis.com/v1/text:synthesize';
 const DEEPGRAM_TTS_ENDPOINT = 'https://api.deepgram.com/v2/speak';
 
+function sanitizeSpokenText(raw) {
+  return String(raw || '')
+    .replace(/[·•|→]/g, ', ')
+    .replace(/~/g, 'cerca de ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 async function synthesizeWithDeepgram(rawText, voicePresetKey, deepgramKey, signal) {
   const voiceName = voicePresetKey === 'vindemiatrix_calm'
     ? 'flux-rodrigo-pt'
     : 'flux-renato-pt';
   const url = `${DEEPGRAM_TTS_ENDPOINT}?model=${encodeURIComponent(voiceName)}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    signal,
-    headers: {
-      Authorization: `Token ${deepgramKey}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ text: rawText })
-  });
-  if (!res.ok) return { ok: false, status: res.status || 503 };
-  const ab = await res.arrayBuffer();
-  const buf = Buffer.from(ab);
-  if (!buf.length) return { ok: false, status: 503 };
-  return { ok: true, buffer: buf, voiceName, provider: 'deepgram-flux' };
+  const spokenText = sanitizeSpokenText(rawText) || String(rawText || '').trim();
+  let lastStatus = 503;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch(url, {
+      method: 'POST',
+      signal,
+      headers: {
+        Authorization: `Token ${deepgramKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ text: spokenText })
+    });
+    if (res.ok) {
+      const ab = await res.arrayBuffer();
+      const buf = Buffer.from(ab);
+      if (buf.length) return { ok: true, buffer: buf, voiceName, provider: 'deepgram-flux' };
+      lastStatus = 503;
+    } else {
+      lastStatus = res.status || 503;
+      if (lastStatus !== 429 && lastStatus < 500) break;
+    }
+  }
+  return { ok: false, status: lastStatus };
 }
 
 async function synthesizeWithGoogleCloudTts(rawText, voicePresetKey, cloudKey, signal) {
