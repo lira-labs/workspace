@@ -396,7 +396,7 @@
       const contextTip = isRaining
         ? ' · Chuva na RMR: prefira parada coberta'
         : ((this.prefs && this.prefs.homePlace && new Date().getHours() >= 17) ? ` · Casa: ${this.prefs.homePlace}` : '');
-      insightEl.innerHTML = `Linha ${esc(ant.code)} · ${esc(ant.name)} — ${whenHtml}${esc(contextTip)}`;
+      insightEl.innerHTML = `Linha ${esc(ant.code)} · ${esc(ant.name)} · ${whenHtml}${esc(contextTip)}`;
       if (goBtn) goBtn.textContent = ant.isNextDay ? `Ver trajeto da ${ant.code}` : `Ir de ${ant.code} agora`;
       if (voiceBtn) {
         const on = Boolean(this.prefs && this.prefs.voiceAuto);
@@ -453,12 +453,10 @@
 
       const explainEl = document.getElementById('laya-radar-explain');
       if (explainEl) {
-        const gtfsStr = ctx.gtfsWaitMin !== null ? `GTFS ${Math.round(ctx.gtfsWaitMin)} MIN` : 'GTFS off';
-        const stgcnStr = ctx.stgcnWaitMin !== null ? `ST-GCN ${Math.round(ctx.stgcnWaitMin)} MIN` : 'ST-GCN off';
-        const fieldStr = ctx.hasFieldTelemetry ? `Campo ${Math.round(ctx.observedWaitMin)} MIN` : 'Sem GPS na rua';
-        explainEl.innerHTML =
-          `<div style="color:#F8FAFC;"><strong>${esc(verdict.headline)}</strong> · ${esc(verdict.explanation)}</div>` +
-          `<div style="margin-top:4px;font-size:0.72rem;color:#94A3B8;">${esc(gtfsStr)} · ${esc(stgcnStr)} · ${esc(fieldStr)}</div>`;
+        const shortMsg = verdict.level >= 1
+          ? verdict.explanation
+          : (ctx.hasFieldTelemetry ? 'Grade e campo alinhados.' : 'Sem GPS na rua. Horário pela grade oficial.');
+        explainEl.textContent = shortMsg;
       }
 
       const navIntEl = document.getElementById('laya-nav-intervention');
@@ -497,7 +495,7 @@
         ctx,
         alternatives: nearby
       });
-      outEl.innerHTML = `<strong>+${sim.extraMin} min:</strong> ${esc(sim.recommendation)} <span style="color:#64748B;">(${esc(sim.guarantee)})</span>`;
+      outEl.innerHTML = `<strong>+${sim.extraMin}m:</strong> ${esc(sim.recommendation)} <span style="color:#94A3B8;font-size:0.72rem;">(${esc(sim.guarantee)})</span>`;
     },
 
     runJarvisAnticipation() {
