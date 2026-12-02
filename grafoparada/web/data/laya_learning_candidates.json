@@ -1,12 +1,213 @@
 {
-  "generated_at": "2026-12-01T14:28:08Z",
+  "generated_at": "2026-12-02T05:48:51Z",
   "total_feedback_events": 0,
   "total_learning_gaps": 0,
   "unique_gap_queries": 0,
   "pii_filtered_count": 0,
   "candidates_count": 0,
-  "regression_cases_count": 0,
+  "regression_cases_count": 40,
   "intent_breakdown": {},
   "alias_candidates": [],
-  "regression_cases": []
+  "regression_cases": [
+    {
+      "query": "qual ônibus passa perto de mercearia da fia",
+      "city": "Itapissuma",
+      "expected_alias": "mercearia da fia"
+    },
+    {
+      "query": "quero ir pro instituto jessica costa",
+      "city": "Paulista",
+      "expected_alias": "instituto jessica costa"
+    },
+    {
+      "query": "me leva até casa dos frios",
+      "city": "Recife",
+      "expected_alias": "casa dos frios"
+    },
+    {
+      "query": "me leva até supermercado av.2",
+      "city": "Jaboatão dos Guararapes",
+      "expected_alias": "supermercado av.2"
+    },
+    {
+      "query": "tô na frente do compras mix atacarejo",
+      "city": "Moreno",
+      "expected_alias": "compras mix atacarejo"
+    },
+    {
+      "query": "qual ônibus passa perto de oncologia - hospital do cancer de pernambuco",
+      "city": "Recife",
+      "expected_alias": "oncologia - hospital do cancer de pernambuco"
+    },
+    {
+      "query": "me leva até centro educacional professora jovenila",
+      "city": "Camaragibe",
+      "expected_alias": "centro educacional professora jovenila"
+    },
+    {
+      "query": "descendo no policlinica beiro uchoa",
+      "city": "Moreno",
+      "expected_alias": "policlinica beiro uchoa"
+    },
+    {
+      "query": "qual ônibus passa perto de instituto rackel de menezes",
+      "city": "Paulista",
+      "expected_alias": "instituto rackel de menezes"
+    },
+    {
+      "query": "me leva até escola mundo infantil",
+      "city": "Paulista",
+      "expected_alias": "escola mundo infantil"
+    },
+    {
+      "query": "pegar o buzu pra pernambucano express",
+      "city": "Recife",
+      "expected_alias": "pernambucano express"
+    },
+    {
+      "query": "qual ônibus passa perto de grau tecnico",
+      "city": "Cabo de Santo Agostinho",
+      "expected_alias": "grau tecnico"
+    },
+    {
+      "query": "me leva até terminal loteamento sao jorge",
+      "city": "Camaragibe",
+      "expected_alias": "terminal loteamento sao jorge"
+    },
+    {
+      "query": "quero ir pro mercadinho",
+      "city": "Ipojuca",
+      "expected_alias": "mercadinho"
+    },
+    {
+      "query": "me leva até auto escola tatica",
+      "city": "Recife",
+      "expected_alias": "auto escola tatica"
+    },
+    {
+      "query": "tô na frente do mercadinho e frigorifico cumaru",
+      "city": "Paulista",
+      "expected_alias": "mercadinho e frigorifico cumaru"
+    },
+    {
+      "query": "me leva até senac",
+      "city": "Recife",
+      "expected_alias": "senac"
+    },
+    {
+      "query": "descendo no escola emidio bispo",
+      "city": "Paulista",
+      "expected_alias": "escola emidio bispo"
+    },
+    {
+      "query": "qual ônibus passa perto de psf sitio dos pintos",
+      "city": "Camaragibe",
+      "expected_alias": "psf sitio dos pintos"
+    },
+    {
+      "query": "descendo no 3472 junior frutas e verduras",
+      "city": "Paulista",
+      "expected_alias": "3472 junior frutas e verduras"
+    },
+    {
+      "query": "pegar o buzu pra aqui tem conveniencia e mercadinho",
+      "city": "Cabo de Santo Agostinho",
+      "expected_alias": "aqui tem conveniencia e mercadinho"
+    },
+    {
+      "query": "pegar o buzu pra instituto jessica costa",
+      "city": "Paulista",
+      "expected_alias": "instituto jessica costa"
+    },
+    {
+      "query": "descendo no escola de referencia em ensino medio epitacio pessoa",
+      "city": "Cabo de Santo Agostinho",
+      "expected_alias": "escola de referencia em ensino medio epitacio pessoa"
+    },
+    {
+      "query": "me leva até fajolca",
+      "city": "Ipojuca",
+      "expected_alias": "fajolca"
+    },
+    {
+      "query": "qual ônibus passa perto de 3705 - mercadinho el shaday",
+      "city": "Itapissuma",
+      "expected_alias": "3705 - mercadinho el shaday"
+    },
+    {
+      "query": "tô na frente do auto escola tatica",
+      "city": "Recife",
+      "expected_alias": "auto escola tatica"
+    },
+    {
+      "query": "tô na frente do ubs nossa prata",
+      "city": "Paulista",
+      "expected_alias": "ubs nossa prata"
+    },
+    {
+      "query": "tô na frente do hiper familly",
+      "city": "Abreu e Lima",
+      "expected_alias": "hiper familly"
+    },
+    {
+      "query": "tô no ponto do colegio gge (1º ao 9º ano)",
+      "city": "Recife",
+      "expected_alias": "colegio gge (1º ao 9º ano)"
+    },
+    {
+      "query": "quero ir pro ferreira costa",
+      "city": "Recife",
+      "expected_alias": "ferreira costa"
+    },
+    {
+      "query": "descendo no colegio ideia",
+      "city": "Recife",
+      "expected_alias": "colegio ideia"
+    },
+    {
+      "query": "pegar o buzu pra 3378 - mercadinho preco minimo",
+      "city": "Cabo de Santo Agostinho",
+      "expected_alias": "3378 - mercadinho preco minimo"
+    },
+    {
+      "query": "pegar o buzu pra kanela",
+      "city": "Paulista",
+      "expected_alias": "kanela"
+    },
+    {
+      "query": "me leva até instituto jessica costa",
+      "city": "Paulista",
+      "expected_alias": "instituto jessica costa"
+    },
+    {
+      "query": "descendo no terminal loteamento sao jorge",
+      "city": "Camaragibe",
+      "expected_alias": "terminal loteamento sao jorge"
+    },
+    {
+      "query": "tô no ponto do policlin - sassepe",
+      "city": "Paulista",
+      "expected_alias": "policlin - sassepe"
+    },
+    {
+      "query": "descendo no supermercado av.2",
+      "city": "Jaboatão dos Guararapes",
+      "expected_alias": "supermercado av.2"
+    },
+    {
+      "query": "qual ônibus passa perto de mercadinho pe cicero",
+      "city": "Abreu e Lima",
+      "expected_alias": "mercadinho pe cicero"
+    },
+    {
+      "query": "descendo no anglo lider",
+      "city": "São Lourenço da Mata",
+      "expected_alias": "anglo lider"
+    },
+    {
+      "query": "tô na frente do psf rosa selvagem",
+      "city": "Camaragibe",
+      "expected_alias": "psf rosa selvagem"
+    }
+  ]
 }

@@ -2,96 +2,2061 @@
   "version": "1.0",
   "cities_covered": 14,
   "aliases": [
-    { "alias": "girador de prazeres", "target": "TI Prazeres", "city": "Jaboatão dos Guararapes", "lat": -8.1656, "lon": -34.9371, "category": "apelido" },
-    { "alias": "mercadao de cavaleiro", "target": "TI Cavaleiro", "city": "Jaboatão dos Guararapes", "lat": -8.0972, "lon": -34.9725, "category": "feira" },
-    { "alias": "feira de cavaleiro", "target": "TI Cavaleiro", "city": "Jaboatão dos Guararapes", "lat": -8.0972, "lon": -34.9725, "category": "feira" },
-    { "alias": "dom helder", "target": "Hospital Dom Hélder Câmara", "city": "Cabo de Santo Agostinho", "lat": -8.2736, "lon": -35.0252, "category": "hospital" },
-    { "alias": "hospital dom helder", "target": "Hospital Dom Hélder Câmara", "city": "Cabo de Santo Agostinho", "lat": -8.2736, "lon": -35.0252, "category": "hospital" },
-    { "alias": "shopping guararapes", "target": "Shopping Guararapes", "city": "Jaboatão dos Guararapes", "lat": -8.1725, "lon": -34.9185, "category": "shopping" },
-    { "alias": "guararapes", "target": "Shopping Guararapes", "city": "Jaboatão dos Guararapes", "lat": -8.1725, "lon": -34.9185, "category": "shopping" },
-    { "alias": "curva do s", "target": "Ibura / Curva do S (BR-101)", "city": "Recife", "lat": -8.1165, "lon": -34.9482, "category": "apelido" },
-    { "alias": "estrada da batalha", "target": "Estrada da Batalha / Prazeres", "city": "Jaboatão dos Guararapes", "lat": -8.1512, "lon": -34.9228, "category": "apelido" },
-    { "alias": "cajueiro seco", "target": "TI Cajueiro Seco", "city": "Jaboatão dos Guararapes", "lat": -8.1680, "lon": -34.9345, "category": "terminal" },
-    { "alias": "north way", "target": "Paulista North Way Shopping", "city": "Paulista", "lat": -7.9408, "lon": -34.8732, "category": "shopping" },
-    { "alias": "norte way", "target": "Paulista North Way Shopping", "city": "Paulista", "lat": -7.9408, "lon": -34.8732, "category": "shopping" },
-    { "alias": "paulista shopping", "target": "Paulista North Way Shopping", "city": "Paulista", "lat": -7.9408, "lon": -34.8732, "category": "shopping" },
-    { "alias": "antigo bompreco do janga", "target": "Av. Cláudio Gueiros Leite (Janga)", "city": "Paulista", "lat": -7.9348, "lon": -34.8285, "category": "apelido" },
-    { "alias": "quatro torres", "target": "Janga / Quatro Torres", "city": "Paulista", "lat": -7.9315, "lon": -34.8265, "category": "apelido" },
-    { "alias": "pelopidas", "target": "TI Pelópidas Silveira", "city": "Paulista", "lat": -7.9408, "lon": -34.8732, "category": "terminal" },
-    { "alias": "camara shopping", "target": "Camará Shopping", "city": "Camaragibe", "lat": -8.0218, "lon": -34.9822, "category": "shopping" },
-    { "alias": "shopping camara", "target": "Camará Shopping", "city": "Camaragibe", "lat": -8.0218, "lon": -34.9822, "category": "shopping" },
-    { "alias": "vila da fabrica", "target": "Vila da Fábrica (Camaragibe)", "city": "Camaragibe", "lat": -8.0205, "lon": -34.9848, "category": "praca" },
-    { "alias": "km 10 aldeia", "target": "Estrada de Aldeia Km 10", "city": "Camaragibe", "lat": -7.9685, "lon": -34.9865, "category": "apelido" },
-    { "alias": "costa dourada", "target": "Shopping Costa Dourada", "city": "Cabo de Santo Agostinho", "lat": -8.2932, "lon": -35.0195, "category": "shopping" },
-    { "alias": "trevo de suape", "target": "Complexo de Suape (PE-60)", "city": "Ipojuca", "lat": -8.3851, "lon": -35.0424, "category": "polo" },
-    { "alias": "refinaria", "target": "Complexo de Suape / RNEST", "city": "Ipojuca", "lat": -8.3851, "lon": -35.0424, "category": "polo" },
-    { "alias": "ponte dos carvalhos", "target": "Ponte dos Carvalhos", "city": "Cabo de Santo Agostinho", "lat": -8.2485, "lon": -34.9965, "category": "praca" },
-    { "alias": "patteo", "target": "Shopping Patteo Olinda", "city": "Olinda", "lat": -7.9918, "lon": -34.8415, "category": "shopping" },
-    { "alias": "praca do carmo", "target": "Praça do Carmo (Olinda)", "city": "Olinda", "lat": -8.0125, "lon": -34.8520, "category": "praca" },
-    { "alias": "entrada de rio doce", "target": "TI Rio Doce (Olinda)", "city": "Olinda", "lat": -7.9598, "lon": -34.8415, "category": "apelido" },
-    { "alias": "sitio historico de igarassu", "target": "Centro / Sítio Histórico de Igarassu", "city": "Igarassu", "lat": -7.8342, "lon": -34.9068, "category": "praca" },
-    { "alias": "shopping igarassu", "target": "Shopping Igarassu / Cruz de Rebouças", "city": "Igarassu", "lat": -7.8482, "lon": -34.9112, "category": "shopping" },
-    { "alias": "cruz de reboucas", "target": "Cruz de Rebouças (Igarassu)", "city": "Igarassu", "lat": -7.8482, "lon": -34.9112, "category": "apelido" },
-    { "alias": "forte orange", "target": "Forte Orange (Ilha de Itamaracá)", "city": "Itamaracá", "lat": -7.8075, "lon": -34.8418, "category": "praia" },
-    { "alias": "jaguaribe itamaraca", "target": "Jaguaribe (Itamaracá)", "city": "Itamaracá", "lat": -7.7685, "lon": -34.8265, "category": "praia" },
-    { "alias": "ponte de itapissuma", "target": "Ponte / Centro de Itapissuma", "city": "Itapissuma", "lat": -7.7755, "lon": -34.8925, "category": "apelido" },
-    { "alias": "centro de aracoiaba", "target": "Centro de Araçoiaba", "city": "Araçoiaba", "lat": -7.7912, "lon": -35.0912, "category": "praca" },
-    { "alias": "caetes", "target": "Caetés I / II / III (Abreu e Lima)", "city": "Abreu e Lima", "lat": -7.9085, "lon": -34.9225, "category": "praca" },
-    { "alias": "arena pernambuco", "target": "Arena de Pernambuco", "city": "São Lourenço da Mata", "lat": -8.0406, "lon": -35.0081, "category": "polo" },
-    { "alias": "bonanca", "target": "Bonança / BR-232 (Moreno)", "city": "Moreno", "lat": -8.1185, "lon": -35.0915, "category": "apelido" },
-    { "alias": "hr", "target": "Hospital da Restauração (Derby)", "city": "Recife", "lat": -8.0528, "lon": -34.8955, "category": "hospital" },
-    { "alias": "hc", "target": "Hospital das Clínicas / UFPE", "city": "Recife", "lat": -8.0485, "lon": -34.9462, "category": "hospital" },
-    { "alias": "cdu", "target": "UFPE · Cidade Universitária (CDU)", "city": "Recife", "lat": -8.0518, "lon": -34.9502, "category": "universidade" },
-    { "alias": "tip", "target": "TI TIP (Curado)", "city": "Recife", "lat": -8.0752, "lon": -34.9852, "category": "terminal" },
-    { "alias": "ti jb", "target": "TI Joana Bezerra", "city": "Recife", "lat": -8.0689, "lon": -34.8958, "category": "terminal" },
-    { "alias": "antigo hiper", "target": "Av. Caxangá / Antigo Hiper", "city": "Recife", "lat": -8.0468, "lon": -34.9595, "category": "apelido" },
-    { "alias": "carrefour da torre", "target": "Torre / Carrefour", "city": "Recife", "lat": -8.0492, "lon": -34.9102, "category": "apelido" },
-    { "alias": "bomba do hemeterio", "target": "Bomba do Hemetério", "city": "Recife", "lat": -8.0185, "lon": -34.8925, "category": "apelido" },
-    { "alias": "largo da paz", "target": "Largo da Paz (Afogados)", "city": "Recife", "lat": -8.0785, "lon": -34.9065, "category": "praca" },
-    { "alias": "viaduto da tancredo", "target": "TI Tancredo Neves", "city": "Recife", "lat": -8.1220, "lon": -34.9125, "category": "apelido" },
-    { "alias": "lote 56", "target": "Lote 56 / Janga", "city": "Paulista", "lat": -7.9295, "lon": -34.8325, "category": "apelido" },
-    { "alias": "praca pedro serafim", "target": "Praça Pedro Serafim (Centro de Camela)", "city": "Ipojuca", "lat": -8.5149, "lon": -35.1235, "category": "praca" },
-    { "alias": "rua do comercio camela", "target": "Rua do Comércio / SPA de Camela", "city": "Ipojuca", "lat": -8.5158, "lon": -35.1242, "category": "hospital" },
-    { "alias": "spa de camela", "target": "SPA / Policlínica de Camela (PE-051)", "city": "Ipojuca", "lat": -8.5162, "lon": -35.1228, "category": "hospital" },
-    { "alias": "escola pedro serafim", "target": "Escola Municipal Pedro Serafim (Camela)", "city": "Ipojuca", "lat": -8.5142, "lon": -35.1219, "category": "apelido" },
-    { "alias": "pe-051 camela", "target": "Rodovia PE-051 / Entrada de Camela", "city": "Ipojuca", "lat": -8.5125, "lon": -35.1210, "category": "apelido" },
-    { "alias": "nossa senhora do o", "target": "Nossa Senhora do Ó (Praça / Igreja)", "city": "Ipojuca", "lat": -8.4368, "lon": -35.0215, "category": "praca" },
-    { "alias": "mercado publico de abreu e lima", "target": "Mercado Público / Centro de Abreu e Lima", "city": "Abreu e Lima", "lat": -7.9114, "lon": -34.9025, "category": "feira" },
-    { "alias": "tiuma", "target": "Tiúma / Estrada de São Lourenço", "city": "São Lourenço da Mata", "lat": -8.0085, "lon": -35.0412, "category": "praca" },
-    { "alias": "mercadao de moreno", "target": "Mercadão / Centro de Moreno", "city": "Moreno", "lat": -8.1185, "lon": -35.0915, "category": "feira" },
-    { "alias": "igreja sao goncalo itapissuma", "target": "Igreja de São Gonçalo / Centro de Itapissuma", "city": "Itapissuma", "lat": -7.7755, "lon": -34.8925, "category": "praca" },
-    { "alias": "pilar itamaraca", "target": "Pilar / Centro de Itamaracá", "city": "Itamaracá", "lat": -7.7485, "lon": -34.8265, "category": "praca" },
-    { "alias": "feira de aracoiaba", "target": "Praça Central / Feira de Araçoiaba", "city": "Araçoiaba", "lat": -7.7912, "lon": -35.0912, "category": "feira" },
-    { "alias": "mercado de casa amarela", "target": "Mercado de Casa Amarela", "city": "Recife", "lat": -8.0255, "lon": -34.9188, "category": "feira" },
-    { "alias": "mercado da encruzilhada", "target": "Mercado da Encruzilhada", "city": "Recife", "lat": -8.0365, "lon": -34.8925, "category": "feira" },
-    { "alias": "mercado da madalena", "target": "Mercado da Madalena", "city": "Recife", "lat": -8.0532, "lon": -34.9095, "category": "feira" },
-    { "alias": "praca do derby", "target": "Praça do Derby", "city": "Recife", "lat": -8.0558, "lon": -34.8950, "category": "praca" },
-    { "alias": "parcão macaxeira", "target": "Parque da Macaxeira / TI Macaxeira", "city": "Recife", "lat": -8.0061, "lon": -34.9298, "category": "praca" },
-    { "alias": "parque da jaqueira", "target": "Parque da Jaqueira", "city": "Recife", "lat": -8.0368, "lon": -34.9048, "category": "praca" },
-    { "alias": "don lindu", "target": "Parque Dona Lindu (Boa Viagem)", "city": "Recife", "lat": -8.1415, "lon": -34.9035, "category": "praca" },
-    { "alias": "pracinha de boa viagem", "target": "Praça de Boa Viagem", "city": "Recife", "lat": -8.1318, "lon": -34.9012, "category": "praca" },
-    { "alias": "cohab ibura", "target": "Cohab / Ibura de Cima", "city": "Recife", "lat": -8.1225, "lon": -34.9535, "category": "apelido" },
-    { "alias": "ur 01", "target": "UR-01 / Ibura", "city": "Recife", "lat": -8.1165, "lon": -34.9482, "category": "apelido" },
-    { "alias": "ur 07", "target": "UR-07 / Várzea", "city": "Recife", "lat": -8.0385, "lon": -34.9625, "category": "apelido" },
-    { "alias": "alto do ceu", "target": "Alto do Céu / Iputinga", "city": "Recife", "lat": -8.0325, "lon": -34.9412, "category": "apelido" },
-    { "alias": "morro da conceicao", "target": "Morro da Conceição", "city": "Recife", "lat": -8.0155, "lon": -34.9182, "category": "praca" },
-    { "alias": "porto digital", "target": "Porto Digital / Cais do Apolo", "city": "Recife", "lat": -8.0628, "lon": -34.8732, "category": "polo" },
-    { "alias": "cais de santa rita", "target": "Terminal Cais de Santa Rita", "city": "Recife", "lat": -8.0680, "lon": -34.8765, "category": "terminal" },
-    { "alias": "upa de olinda", "target": "UPA de Olinda (Tabajara / PE-15)", "city": "Olinda", "lat": -7.9912, "lon": -34.8576, "category": "hospital" },
-    { "alias": "varadouro olinda", "target": "Varadouro / Centro de Olinda", "city": "Olinda", "lat": -8.0148, "lon": -34.8562, "category": "praca" },
-    { "alias": "tres carneiros", "target": "Três Carneiros / Cohab", "city": "Recife", "lat": -8.1285, "lon": -34.9595, "category": "apelido" },
-    { "alias": "zumbi do pacheco", "target": "Zumbi do Pacheco (Jaboatão)", "city": "Jaboatão dos Guararapes", "lat": -8.1285, "lon": -34.9712, "category": "apelido" },
-    { "alias": "curado iv", "target": "Curado IV (Jaboatão)", "city": "Jaboatão dos Guararapes", "lat": -8.0795, "lon": -34.9962, "category": "apelido" },
-    { "alias": "lagoa do araca", "target": "Lagoa do Araçá (Imbiribeira)", "city": "Recife", "lat": -8.0995, "lon": -34.9162, "category": "praca" },
-    { "alias": "upa da imbiribeira", "target": "UPA da Imbiribeira", "city": "Recife", "lat": -8.1055, "lon": -34.9125, "category": "hospital" },
-    { "alias": "upa de paulista", "target": "UPA de Paulista (Jardim Paulista)", "city": "Paulista", "lat": -7.9485, "lon": -34.8812, "category": "hospital" },
-    { "alias": "paratibe", "target": "Paratibe (Paulista)", "city": "Paulista", "lat": -7.9512, "lon": -34.8885, "category": "praca" },
-    { "alias": "arthur lundgren", "target": "Arthur Lundgren I/II (Paulista)", "city": "Paulista", "lat": -7.9432, "lon": -34.8645, "category": "praca" },
-    { "alias": "enseada dos corais", "target": "Enseada dos Corais (Cabo)", "city": "Cabo de Santo Agostinho", "lat": -8.3345, "lon": -34.9585, "category": "praia" },
-    { "alias": "charneca cabo", "target": "Charneca (Cabo de Santo Agostinho)", "city": "Cabo de Santo Agostinho", "lat": -8.2995, "lon": -35.0512, "category": "apelido" },
-    { "alias": "timbi camaragibe", "target": "Timbi (Camaragibe)", "city": "Camaragibe", "lat": -8.0185, "lon": -34.9885, "category": "praca" },
-    { "alias": "alberto maia", "target": "Alberto Maia (Camaragibe)", "city": "Camaragibe", "lat": -8.0112, "lon": -34.9825, "category": "apelido" },
-    { "alias": "matriz da luz", "target": "Matriz da Luz (São Lourenço)", "city": "São Lourenço da Mata", "lat": -8.0145, "lon": -35.0685, "category": "praca" },
-    { "alias": "canal de santa cruz", "target": "Canal de Santa Cruz (Itapissuma)", "city": "Itapissuma", "lat": -7.7755, "lon": -34.8925, "category": "praia" }
+    {
+      "alias": "girador de prazeres",
+      "target": "TI Prazeres",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.1656,
+      "lon": -34.9371,
+      "category": "apelido"
+    },
+    {
+      "alias": "mercadao de cavaleiro",
+      "target": "TI Cavaleiro",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.0972,
+      "lon": -34.9725,
+      "category": "feira"
+    },
+    {
+      "alias": "feira de cavaleiro",
+      "target": "TI Cavaleiro",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.0972,
+      "lon": -34.9725,
+      "category": "feira"
+    },
+    {
+      "alias": "dom helder",
+      "target": "Hospital Dom Hélder Câmara",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2736,
+      "lon": -35.0252,
+      "category": "hospital"
+    },
+    {
+      "alias": "hospital dom helder",
+      "target": "Hospital Dom Hélder Câmara",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2736,
+      "lon": -35.0252,
+      "category": "hospital"
+    },
+    {
+      "alias": "shopping guararapes",
+      "target": "Shopping Guararapes",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.1725,
+      "lon": -34.9185,
+      "category": "shopping"
+    },
+    {
+      "alias": "guararapes",
+      "target": "Shopping Guararapes",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.1725,
+      "lon": -34.9185,
+      "category": "shopping"
+    },
+    {
+      "alias": "curva do s",
+      "target": "Ibura / Curva do S (BR-101)",
+      "city": "Recife",
+      "lat": -8.1165,
+      "lon": -34.9482,
+      "category": "apelido"
+    },
+    {
+      "alias": "estrada da batalha",
+      "target": "Estrada da Batalha / Prazeres",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.1512,
+      "lon": -34.9228,
+      "category": "apelido"
+    },
+    {
+      "alias": "cajueiro seco",
+      "target": "TI Cajueiro Seco",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.168,
+      "lon": -34.9345,
+      "category": "terminal"
+    },
+    {
+      "alias": "north way",
+      "target": "Paulista North Way Shopping",
+      "city": "Paulista",
+      "lat": -7.9408,
+      "lon": -34.8732,
+      "category": "shopping"
+    },
+    {
+      "alias": "norte way",
+      "target": "Paulista North Way Shopping",
+      "city": "Paulista",
+      "lat": -7.9408,
+      "lon": -34.8732,
+      "category": "shopping"
+    },
+    {
+      "alias": "paulista shopping",
+      "target": "Paulista North Way Shopping",
+      "city": "Paulista",
+      "lat": -7.9408,
+      "lon": -34.8732,
+      "category": "shopping"
+    },
+    {
+      "alias": "antigo bompreco do janga",
+      "target": "Av. Cláudio Gueiros Leite (Janga)",
+      "city": "Paulista",
+      "lat": -7.9348,
+      "lon": -34.8285,
+      "category": "apelido"
+    },
+    {
+      "alias": "quatro torres",
+      "target": "Janga / Quatro Torres",
+      "city": "Paulista",
+      "lat": -7.9315,
+      "lon": -34.8265,
+      "category": "apelido"
+    },
+    {
+      "alias": "pelopidas",
+      "target": "TI Pelópidas Silveira",
+      "city": "Paulista",
+      "lat": -7.9408,
+      "lon": -34.8732,
+      "category": "terminal"
+    },
+    {
+      "alias": "camara shopping",
+      "target": "Camará Shopping",
+      "city": "Camaragibe",
+      "lat": -8.0218,
+      "lon": -34.9822,
+      "category": "shopping"
+    },
+    {
+      "alias": "shopping camara",
+      "target": "Camará Shopping",
+      "city": "Camaragibe",
+      "lat": -8.0218,
+      "lon": -34.9822,
+      "category": "shopping"
+    },
+    {
+      "alias": "vila da fabrica",
+      "target": "Vila da Fábrica (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -8.0205,
+      "lon": -34.9848,
+      "category": "praca"
+    },
+    {
+      "alias": "km 10 aldeia",
+      "target": "Estrada de Aldeia Km 10",
+      "city": "Camaragibe",
+      "lat": -7.9685,
+      "lon": -34.9865,
+      "category": "apelido"
+    },
+    {
+      "alias": "costa dourada",
+      "target": "Shopping Costa Dourada",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2932,
+      "lon": -35.0195,
+      "category": "shopping"
+    },
+    {
+      "alias": "trevo de suape",
+      "target": "Complexo de Suape (PE-60)",
+      "city": "Ipojuca",
+      "lat": -8.3851,
+      "lon": -35.0424,
+      "category": "polo"
+    },
+    {
+      "alias": "refinaria",
+      "target": "Complexo de Suape / RNEST",
+      "city": "Ipojuca",
+      "lat": -8.3851,
+      "lon": -35.0424,
+      "category": "polo"
+    },
+    {
+      "alias": "ponte dos carvalhos",
+      "target": "Ponte dos Carvalhos",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2485,
+      "lon": -34.9965,
+      "category": "praca"
+    },
+    {
+      "alias": "patteo",
+      "target": "Shopping Patteo Olinda",
+      "city": "Olinda",
+      "lat": -7.9918,
+      "lon": -34.8415,
+      "category": "shopping"
+    },
+    {
+      "alias": "praca do carmo",
+      "target": "Praça do Carmo (Olinda)",
+      "city": "Olinda",
+      "lat": -8.0125,
+      "lon": -34.852,
+      "category": "praca"
+    },
+    {
+      "alias": "entrada de rio doce",
+      "target": "TI Rio Doce (Olinda)",
+      "city": "Olinda",
+      "lat": -7.9598,
+      "lon": -34.8415,
+      "category": "apelido"
+    },
+    {
+      "alias": "sitio historico de igarassu",
+      "target": "Centro / Sítio Histórico de Igarassu",
+      "city": "Igarassu",
+      "lat": -7.8342,
+      "lon": -34.9068,
+      "category": "praca"
+    },
+    {
+      "alias": "shopping igarassu",
+      "target": "Shopping Igarassu / Cruz de Rebouças",
+      "city": "Igarassu",
+      "lat": -7.8482,
+      "lon": -34.9112,
+      "category": "shopping"
+    },
+    {
+      "alias": "cruz de reboucas",
+      "target": "Cruz de Rebouças (Igarassu)",
+      "city": "Igarassu",
+      "lat": -7.8482,
+      "lon": -34.9112,
+      "category": "apelido"
+    },
+    {
+      "alias": "forte orange",
+      "target": "Forte Orange (Ilha de Itamaracá)",
+      "city": "Itamaracá",
+      "lat": -7.8075,
+      "lon": -34.8418,
+      "category": "praia"
+    },
+    {
+      "alias": "jaguaribe itamaraca",
+      "target": "Jaguaribe (Itamaracá)",
+      "city": "Itamaracá",
+      "lat": -7.7685,
+      "lon": -34.8265,
+      "category": "praia"
+    },
+    {
+      "alias": "ponte de itapissuma",
+      "target": "Ponte / Centro de Itapissuma",
+      "city": "Itapissuma",
+      "lat": -7.7755,
+      "lon": -34.8925,
+      "category": "apelido"
+    },
+    {
+      "alias": "centro de aracoiaba",
+      "target": "Centro de Araçoiaba",
+      "city": "Araçoiaba",
+      "lat": -7.7912,
+      "lon": -35.0912,
+      "category": "praca"
+    },
+    {
+      "alias": "caetes",
+      "target": "Caetés I / II / III (Abreu e Lima)",
+      "city": "Abreu e Lima",
+      "lat": -7.9085,
+      "lon": -34.9225,
+      "category": "praca"
+    },
+    {
+      "alias": "arena pernambuco",
+      "target": "Arena de Pernambuco",
+      "city": "São Lourenço da Mata",
+      "lat": -8.0406,
+      "lon": -35.0081,
+      "category": "polo"
+    },
+    {
+      "alias": "bonanca",
+      "target": "Bonança / BR-232 (Moreno)",
+      "city": "Moreno",
+      "lat": -8.1185,
+      "lon": -35.0915,
+      "category": "apelido"
+    },
+    {
+      "alias": "hr",
+      "target": "Hospital da Restauração (Derby)",
+      "city": "Recife",
+      "lat": -8.0528,
+      "lon": -34.8955,
+      "category": "hospital"
+    },
+    {
+      "alias": "hc",
+      "target": "Hospital das Clínicas / UFPE",
+      "city": "Recife",
+      "lat": -8.0485,
+      "lon": -34.9462,
+      "category": "hospital"
+    },
+    {
+      "alias": "cdu",
+      "target": "UFPE · Cidade Universitária (CDU)",
+      "city": "Recife",
+      "lat": -8.0518,
+      "lon": -34.9502,
+      "category": "universidade"
+    },
+    {
+      "alias": "tip",
+      "target": "TI TIP (Curado)",
+      "city": "Recife",
+      "lat": -8.0752,
+      "lon": -34.9852,
+      "category": "terminal"
+    },
+    {
+      "alias": "ti jb",
+      "target": "TI Joana Bezerra",
+      "city": "Recife",
+      "lat": -8.0689,
+      "lon": -34.8958,
+      "category": "terminal"
+    },
+    {
+      "alias": "antigo hiper",
+      "target": "Av. Caxangá / Antigo Hiper",
+      "city": "Recife",
+      "lat": -8.0468,
+      "lon": -34.9595,
+      "category": "apelido"
+    },
+    {
+      "alias": "carrefour da torre",
+      "target": "Torre / Carrefour",
+      "city": "Recife",
+      "lat": -8.0492,
+      "lon": -34.9102,
+      "category": "apelido"
+    },
+    {
+      "alias": "bomba do hemeterio",
+      "target": "Bomba do Hemetério",
+      "city": "Recife",
+      "lat": -8.0185,
+      "lon": -34.8925,
+      "category": "apelido"
+    },
+    {
+      "alias": "largo da paz",
+      "target": "Largo da Paz (Afogados)",
+      "city": "Recife",
+      "lat": -8.0785,
+      "lon": -34.9065,
+      "category": "praca"
+    },
+    {
+      "alias": "viaduto da tancredo",
+      "target": "TI Tancredo Neves",
+      "city": "Recife",
+      "lat": -8.122,
+      "lon": -34.9125,
+      "category": "apelido"
+    },
+    {
+      "alias": "lote 56",
+      "target": "Lote 56 / Janga",
+      "city": "Paulista",
+      "lat": -7.9295,
+      "lon": -34.8325,
+      "category": "apelido"
+    },
+    {
+      "alias": "praca pedro serafim",
+      "target": "Praça Pedro Serafim (Centro de Camela)",
+      "city": "Ipojuca",
+      "lat": -8.5149,
+      "lon": -35.1235,
+      "category": "praca"
+    },
+    {
+      "alias": "rua do comercio camela",
+      "target": "Rua do Comércio / SPA de Camela",
+      "city": "Ipojuca",
+      "lat": -8.5158,
+      "lon": -35.1242,
+      "category": "hospital"
+    },
+    {
+      "alias": "spa de camela",
+      "target": "SPA / Policlínica de Camela (PE-051)",
+      "city": "Ipojuca",
+      "lat": -8.5162,
+      "lon": -35.1228,
+      "category": "hospital"
+    },
+    {
+      "alias": "escola pedro serafim",
+      "target": "Escola Municipal Pedro Serafim (Camela)",
+      "city": "Ipojuca",
+      "lat": -8.5142,
+      "lon": -35.1219,
+      "category": "apelido"
+    },
+    {
+      "alias": "pe-051 camela",
+      "target": "Rodovia PE-051 / Entrada de Camela",
+      "city": "Ipojuca",
+      "lat": -8.5125,
+      "lon": -35.121,
+      "category": "apelido"
+    },
+    {
+      "alias": "nossa senhora do o",
+      "target": "Nossa Senhora do Ó (Praça / Igreja)",
+      "city": "Ipojuca",
+      "lat": -8.4368,
+      "lon": -35.0215,
+      "category": "praca"
+    },
+    {
+      "alias": "mercado publico de abreu e lima",
+      "target": "Mercado Público / Centro de Abreu e Lima",
+      "city": "Abreu e Lima",
+      "lat": -7.9114,
+      "lon": -34.9025,
+      "category": "feira"
+    },
+    {
+      "alias": "tiuma",
+      "target": "Tiúma / Estrada de São Lourenço",
+      "city": "São Lourenço da Mata",
+      "lat": -8.0085,
+      "lon": -35.0412,
+      "category": "praca"
+    },
+    {
+      "alias": "mercadao de moreno",
+      "target": "Mercadão / Centro de Moreno",
+      "city": "Moreno",
+      "lat": -8.1185,
+      "lon": -35.0915,
+      "category": "feira"
+    },
+    {
+      "alias": "igreja sao goncalo itapissuma",
+      "target": "Igreja de São Gonçalo / Centro de Itapissuma",
+      "city": "Itapissuma",
+      "lat": -7.7755,
+      "lon": -34.8925,
+      "category": "praca"
+    },
+    {
+      "alias": "pilar itamaraca",
+      "target": "Pilar / Centro de Itamaracá",
+      "city": "Itamaracá",
+      "lat": -7.7485,
+      "lon": -34.8265,
+      "category": "praca"
+    },
+    {
+      "alias": "feira de aracoiaba",
+      "target": "Praça Central / Feira de Araçoiaba",
+      "city": "Araçoiaba",
+      "lat": -7.7912,
+      "lon": -35.0912,
+      "category": "feira"
+    },
+    {
+      "alias": "mercado de casa amarela",
+      "target": "Mercado de Casa Amarela",
+      "city": "Recife",
+      "lat": -8.0255,
+      "lon": -34.9188,
+      "category": "feira"
+    },
+    {
+      "alias": "mercado da encruzilhada",
+      "target": "Mercado da Encruzilhada",
+      "city": "Recife",
+      "lat": -8.0365,
+      "lon": -34.8925,
+      "category": "feira"
+    },
+    {
+      "alias": "mercado da madalena",
+      "target": "Mercado da Madalena",
+      "city": "Recife",
+      "lat": -8.0532,
+      "lon": -34.9095,
+      "category": "feira"
+    },
+    {
+      "alias": "praca do derby",
+      "target": "Praça do Derby",
+      "city": "Recife",
+      "lat": -8.0558,
+      "lon": -34.895,
+      "category": "praca"
+    },
+    {
+      "alias": "parcão macaxeira",
+      "target": "Parque da Macaxeira / TI Macaxeira",
+      "city": "Recife",
+      "lat": -8.0061,
+      "lon": -34.9298,
+      "category": "praca"
+    },
+    {
+      "alias": "parque da jaqueira",
+      "target": "Parque da Jaqueira",
+      "city": "Recife",
+      "lat": -8.0368,
+      "lon": -34.9048,
+      "category": "praca"
+    },
+    {
+      "alias": "don lindu",
+      "target": "Parque Dona Lindu (Boa Viagem)",
+      "city": "Recife",
+      "lat": -8.1415,
+      "lon": -34.9035,
+      "category": "praca"
+    },
+    {
+      "alias": "pracinha de boa viagem",
+      "target": "Praça de Boa Viagem",
+      "city": "Recife",
+      "lat": -8.1318,
+      "lon": -34.9012,
+      "category": "praca"
+    },
+    {
+      "alias": "cohab ibura",
+      "target": "Cohab / Ibura de Cima",
+      "city": "Recife",
+      "lat": -8.1225,
+      "lon": -34.9535,
+      "category": "apelido"
+    },
+    {
+      "alias": "ur 01",
+      "target": "UR-01 / Ibura",
+      "city": "Recife",
+      "lat": -8.1165,
+      "lon": -34.9482,
+      "category": "apelido"
+    },
+    {
+      "alias": "ur 07",
+      "target": "UR-07 / Várzea",
+      "city": "Recife",
+      "lat": -8.0385,
+      "lon": -34.9625,
+      "category": "apelido"
+    },
+    {
+      "alias": "alto do ceu",
+      "target": "Alto do Céu / Iputinga",
+      "city": "Recife",
+      "lat": -8.0325,
+      "lon": -34.9412,
+      "category": "apelido"
+    },
+    {
+      "alias": "morro da conceicao",
+      "target": "Morro da Conceição",
+      "city": "Recife",
+      "lat": -8.0155,
+      "lon": -34.9182,
+      "category": "praca"
+    },
+    {
+      "alias": "porto digital",
+      "target": "Porto Digital / Cais do Apolo",
+      "city": "Recife",
+      "lat": -8.0628,
+      "lon": -34.8732,
+      "category": "polo"
+    },
+    {
+      "alias": "cais de santa rita",
+      "target": "Terminal Cais de Santa Rita",
+      "city": "Recife",
+      "lat": -8.068,
+      "lon": -34.8765,
+      "category": "terminal"
+    },
+    {
+      "alias": "upa de olinda",
+      "target": "UPA de Olinda (Tabajara / PE-15)",
+      "city": "Olinda",
+      "lat": -7.9912,
+      "lon": -34.8576,
+      "category": "hospital"
+    },
+    {
+      "alias": "varadouro olinda",
+      "target": "Varadouro / Centro de Olinda",
+      "city": "Olinda",
+      "lat": -8.0148,
+      "lon": -34.8562,
+      "category": "praca"
+    },
+    {
+      "alias": "tres carneiros",
+      "target": "Três Carneiros / Cohab",
+      "city": "Recife",
+      "lat": -8.1285,
+      "lon": -34.9595,
+      "category": "apelido"
+    },
+    {
+      "alias": "zumbi do pacheco",
+      "target": "Zumbi do Pacheco (Jaboatão)",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.1285,
+      "lon": -34.9712,
+      "category": "apelido"
+    },
+    {
+      "alias": "curado iv",
+      "target": "Curado IV (Jaboatão)",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.0795,
+      "lon": -34.9962,
+      "category": "apelido"
+    },
+    {
+      "alias": "lagoa do araca",
+      "target": "Lagoa do Araçá (Imbiribeira)",
+      "city": "Recife",
+      "lat": -8.0995,
+      "lon": -34.9162,
+      "category": "praca"
+    },
+    {
+      "alias": "upa da imbiribeira",
+      "target": "UPA da Imbiribeira",
+      "city": "Recife",
+      "lat": -8.1055,
+      "lon": -34.9125,
+      "category": "hospital"
+    },
+    {
+      "alias": "upa de paulista",
+      "target": "UPA de Paulista (Jardim Paulista)",
+      "city": "Paulista",
+      "lat": -7.9485,
+      "lon": -34.8812,
+      "category": "hospital"
+    },
+    {
+      "alias": "paratibe",
+      "target": "Paratibe (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9512,
+      "lon": -34.8885,
+      "category": "praca"
+    },
+    {
+      "alias": "arthur lundgren",
+      "target": "Arthur Lundgren I/II (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9432,
+      "lon": -34.8645,
+      "category": "praca"
+    },
+    {
+      "alias": "enseada dos corais",
+      "target": "Enseada dos Corais (Cabo)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.3345,
+      "lon": -34.9585,
+      "category": "praia"
+    },
+    {
+      "alias": "charneca cabo",
+      "target": "Charneca (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2995,
+      "lon": -35.0512,
+      "category": "apelido"
+    },
+    {
+      "alias": "timbi camaragibe",
+      "target": "Timbi (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -8.0185,
+      "lon": -34.9885,
+      "category": "praca"
+    },
+    {
+      "alias": "alberto maia",
+      "target": "Alberto Maia (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -8.0112,
+      "lon": -34.9825,
+      "category": "apelido"
+    },
+    {
+      "alias": "matriz da luz",
+      "target": "Matriz da Luz (São Lourenço)",
+      "city": "São Lourenço da Mata",
+      "lat": -8.0145,
+      "lon": -35.0685,
+      "category": "praca"
+    },
+    {
+      "alias": "canal de santa cruz",
+      "target": "Canal de Santa Cruz (Itapissuma)",
+      "city": "Itapissuma",
+      "lat": -7.7755,
+      "lon": -34.8925,
+      "category": "praia"
+    },
+    {
+      "alias": "colegio gge",
+      "target": "colégio GGE (Recife)",
+      "city": "Recife",
+      "lat": -8.062,
+      "lon": -34.8987,
+      "category": "apelido"
+    },
+    {
+      "alias": "escola politecnica - upe",
+      "target": "Escola Politécnica - UPE (Recife)",
+      "city": "Recife",
+      "lat": -8.0595,
+      "lon": -34.9034,
+      "category": "universidade"
+    },
+    {
+      "alias": "colegio gge (1º ao 9º ano)",
+      "target": "Colégio GGE (1º ao 9º ano) (Recife)",
+      "city": "Recife",
+      "lat": -8.0591,
+      "lon": -34.9018,
+      "category": "apelido"
+    },
+    {
+      "alias": "colegio equipe",
+      "target": "Colégio Equipe (Recife)",
+      "city": "Recife",
+      "lat": -8.0496,
+      "lon": -34.9054,
+      "category": "apelido"
+    },
+    {
+      "alias": "colegio ideia",
+      "target": "colégio ideia (Recife)",
+      "city": "Recife",
+      "lat": -8.0554,
+      "lon": -34.9089,
+      "category": "apelido"
+    },
+    {
+      "alias": "mednutre",
+      "target": "Mednutre (Recife)",
+      "city": "Recife",
+      "lat": -8.0511,
+      "lon": -34.9068,
+      "category": "hospital"
+    },
+    {
+      "alias": "escola encontro",
+      "target": "Escola Encontro (Recife)",
+      "city": "Recife",
+      "lat": -8.0491,
+      "lon": -34.9005,
+      "category": "apelido"
+    },
+    {
+      "alias": "escola despertar (bercario)",
+      "target": "Escola Despertar (berçário) (Recife)",
+      "city": "Recife",
+      "lat": -8.0451,
+      "lon": -34.9103,
+      "category": "apelido"
+    },
+    {
+      "alias": "casa dos frios",
+      "target": "Casa dos Frios (Recife)",
+      "city": "Recife",
+      "lat": -8.0483,
+      "lon": -34.899,
+      "category": "apelido"
+    },
+    {
+      "alias": "instituto capibaribe",
+      "target": "Instituto Capibaribe (Recife)",
+      "city": "Recife",
+      "lat": -8.0503,
+      "lon": -34.9021,
+      "category": "apelido"
+    },
+    {
+      "alias": "ti recife",
+      "target": "TI Recife (Recife)",
+      "city": "Recife",
+      "lat": -8.0685,
+      "lon": -34.8843,
+      "category": "terminal"
+    },
+    {
+      "alias": "senac",
+      "target": "SENAC (Recife)",
+      "city": "Recife",
+      "lat": -8.0526,
+      "lon": -34.8863,
+      "category": "apelido"
+    },
+    {
+      "alias": "colegio nossa senhora de lourdes",
+      "target": "Colégio Nossa Senhora de Lourdes (Recife)",
+      "city": "Recife",
+      "lat": -8.037,
+      "lon": -34.9018,
+      "category": "apelido"
+    },
+    {
+      "alias": "ferreira costa",
+      "target": "Ferreira Costa (Recife)",
+      "city": "Recife",
+      "lat": -8.0317,
+      "lon": -34.9026,
+      "category": "apelido"
+    },
+    {
+      "alias": "casas jose araujo",
+      "target": "Casas José Araújo (Recife)",
+      "city": "Recife",
+      "lat": -8.0329,
+      "lon": -34.9035,
+      "category": "apelido"
+    },
+    {
+      "alias": "pernambucano express",
+      "target": "Pernambucano Express (Recife)",
+      "city": "Recife",
+      "lat": -8.0533,
+      "lon": -34.908,
+      "category": "apelido"
+    },
+    {
+      "alias": "extrabom",
+      "target": "Extrabom (Recife)",
+      "city": "Recife",
+      "lat": -8.0371,
+      "lon": -34.8945,
+      "category": "apelido"
+    },
+    {
+      "alias": "hospital unimed recife",
+      "target": "Hospital Unimed Recife (Recife)",
+      "city": "Recife",
+      "lat": -8.0678,
+      "lon": -34.8942,
+      "category": "hospital"
+    },
+    {
+      "alias": "clinica homeopatica medicina interna",
+      "target": "Clínica Homeopática Medicina Interna (Recife)",
+      "city": "Recife",
+      "lat": -8.054,
+      "lon": -34.9027,
+      "category": "hospital"
+    },
+    {
+      "alias": "colegio boa viagem- jaqueira",
+      "target": "Colégio Boa Viagem- Jaqueira (Recife)",
+      "city": "Recife",
+      "lat": -8.0346,
+      "lon": -34.9017,
+      "category": "apelido"
+    },
+    {
+      "alias": "aba - associacao brasil america",
+      "target": "ABA - Associação Brasil América (Recife)",
+      "city": "Recife",
+      "lat": -8.0384,
+      "lon": -34.9,
+      "category": "apelido"
+    },
+    {
+      "alias": "maple bear",
+      "target": "Maple Bear (Recife)",
+      "city": "Recife",
+      "lat": -8.0381,
+      "lon": -34.8997,
+      "category": "apelido"
+    },
+    {
+      "alias": "sharing english",
+      "target": "Sharing English (Recife)",
+      "city": "Recife",
+      "lat": -8.0425,
+      "lon": -34.9002,
+      "category": "apelido"
+    },
+    {
+      "alias": "senai",
+      "target": "SENAI (Recife)",
+      "city": "Recife",
+      "lat": -8.0471,
+      "lon": -34.8779,
+      "category": "apelido"
+    },
+    {
+      "alias": "santa joana diagnosticos",
+      "target": "Santa Joana Diagnósticos (Recife)",
+      "city": "Recife",
+      "lat": -8.0576,
+      "lon": -34.895,
+      "category": "hospital"
+    },
+    {
+      "alias": "auto escola tatica",
+      "target": "Auto Escola Tática (Recife)",
+      "city": "Recife",
+      "lat": -8.0346,
+      "lon": -34.896,
+      "category": "apelido"
+    },
+    {
+      "alias": "hmar",
+      "target": "HMAR (Recife)",
+      "city": "Recife",
+      "lat": -8.0576,
+      "lon": -34.8849,
+      "category": "hospital"
+    },
+    {
+      "alias": "security center",
+      "target": "Security Center (Recife)",
+      "city": "Recife",
+      "lat": -8.0781,
+      "lon": -34.8934,
+      "category": "apelido"
+    },
+    {
+      "alias": "oncologia - hospital do cancer de pernambuco",
+      "target": "Oncologia - Hospital do Câncer de Pernambuco (Recife)",
+      "city": "Recife",
+      "lat": -8.0415,
+      "lon": -34.8733,
+      "category": "hospital"
+    },
+    {
+      "alias": "gerae",
+      "target": "Gerae (Recife)",
+      "city": "Recife",
+      "lat": -8.0493,
+      "lon": -34.8987,
+      "category": "hospital"
+    },
+    {
+      "alias": "parcao",
+      "target": "ParCão (Recife)",
+      "city": "Recife",
+      "lat": -8.0363,
+      "lon": -34.9035,
+      "category": "apelido"
+    },
+    {
+      "alias": "colegio nucleo",
+      "target": "Colégio Núcleo (Recife)",
+      "city": "Recife",
+      "lat": -8.0388,
+      "lon": -34.9046,
+      "category": "apelido"
+    },
+    {
+      "alias": "check point jiboia",
+      "target": "check point jibóia (Jaboatão dos Guararapes)",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.1272,
+      "lon": -35.0169,
+      "category": "terminal"
+    },
+    {
+      "alias": "cemei santo amaro",
+      "target": "CEMEI Santo Amaro (Jaboatão dos Guararapes)",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.1106,
+      "lon": -35.0071,
+      "category": "apelido"
+    },
+    {
+      "alias": "mercadinho de ze",
+      "target": "Mercadinho de zé (Jaboatão dos Guararapes)",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.1263,
+      "lon": -35.0255,
+      "category": "apelido"
+    },
+    {
+      "alias": "escola poeta mauro mota",
+      "target": "Escola Poeta Mauro Mota (Jaboatão dos Guararapes)",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.1033,
+      "lon": -34.9964,
+      "category": "apelido"
+    },
+    {
+      "alias": "terminal da cohab suassuna",
+      "target": "Terminal da CoHab Suassuna (Jaboatão dos Guararapes)",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.1388,
+      "lon": -35.0107,
+      "category": "terminal"
+    },
+    {
+      "alias": "supermercado av.2",
+      "target": "Supermercado Av.2 (Jaboatão dos Guararapes)",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.1191,
+      "lon": -35.0276,
+      "category": "apelido"
+    },
+    {
+      "alias": "mercadinho melhor preco",
+      "target": "Mercadinho Melhor Preço (Jaboatão dos Guararapes)",
+      "city": "Jaboatão dos Guararapes",
+      "lat": -8.1266,
+      "lon": -35.0283,
+      "category": "feira"
+    },
+    {
+      "alias": "terminal de maranguape ii",
+      "target": "Terminal de Maranguape II (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9273,
+      "lon": -34.8497,
+      "category": "terminal"
+    },
+    {
+      "alias": "hospital miguel arraes",
+      "target": "Hospital Miguel Arraes (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9202,
+      "lon": -34.8912,
+      "category": "hospital"
+    },
+    {
+      "alias": "terminal integrado de abreu e lima",
+      "target": "Terminal Integrado de Abreu e Lima (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9212,
+      "lon": -34.8952,
+      "category": "terminal"
+    },
+    {
+      "alias": "policlin - sassepe",
+      "target": "Policlin - Sassepe (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9398,
+      "lon": -34.8836,
+      "category": "hospital"
+    },
+    {
+      "alias": "padrao treinamentos, seguranca e medicina do trabalho",
+      "target": "Padrão Treinamentos, Segurança e Medicina do Trabalho (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9396,
+      "lon": -34.8797,
+      "category": "hospital"
+    },
+    {
+      "alias": "3472 junior frutas e verduras",
+      "target": "3472 Junior Frutas e Verduras (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9232,
+      "lon": -34.8926,
+      "category": "apelido"
+    },
+    {
+      "alias": "1981-mercadinho formosa",
+      "target": "1981-mercadinho formosa (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9395,
+      "lon": -34.8719,
+      "category": "apelido"
+    },
+    {
+      "alias": "centro medico paulista",
+      "target": "Centro Médico Paulista (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9419,
+      "lon": -34.8809,
+      "category": "hospital"
+    },
+    {
+      "alias": "escola emidio bispo",
+      "target": "Escola Emídio Bispo (Paulista)",
+      "city": "Paulista",
+      "lat": -7.928,
+      "lon": -34.8519,
+      "category": "apelido"
+    },
+    {
+      "alias": "mercadinho popular",
+      "target": "Mercadinho Popular (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9272,
+      "lon": -34.8518,
+      "category": "apelido"
+    },
+    {
+      "alias": "unidade de saude da familia maranguape ii a",
+      "target": "Unidade de Saúde da Família Maranguape II A (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9268,
+      "lon": -34.8518,
+      "category": "hospital"
+    },
+    {
+      "alias": "instituto princesa isabel",
+      "target": "Instituto Princesa Isabel (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9293,
+      "lon": -34.8579,
+      "category": "apelido"
+    },
+    {
+      "alias": "instituto rackel de menezes",
+      "target": "Instituto Rackel de Menezes (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9299,
+      "lon": -34.8569,
+      "category": "apelido"
+    },
+    {
+      "alias": "instituto jessica costa",
+      "target": "Instituto Jéssica Costa (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9322,
+      "lon": -34.8587,
+      "category": "apelido"
+    },
+    {
+      "alias": "escola mundo infantil",
+      "target": "Escola Mundo Infantil (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9306,
+      "lon": -34.8567,
+      "category": "apelido"
+    },
+    {
+      "alias": "unidade de saude da familia nossa senhora dos prazeres i e ii",
+      "target": "Unidade de Saúde da Família Nossa Senhora dos Prazeres I e II (Paulista)",
+      "city": "Paulista",
+      "lat": -7.933,
+      "lon": -34.8583,
+      "category": "hospital"
+    },
+    {
+      "alias": "policlinica jose correia mandu",
+      "target": "Policlínica José Correia Mandu (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9331,
+      "lon": -34.8602,
+      "category": "hospital"
+    },
+    {
+      "alias": "unidade de saude da familia maranguape ii b",
+      "target": "Unidade de Saúde da Família Maranguape II B (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9291,
+      "lon": -34.8516,
+      "category": "hospital"
+    },
+    {
+      "alias": "mercadinho e frigorifico cumaru",
+      "target": "Mercadinho e Frigorífico Cumarú (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9324,
+      "lon": -34.8572,
+      "category": "apelido"
+    },
+    {
+      "alias": "upa olinda – gregorio lourenco bezerra",
+      "target": "UPA Olinda – Gregório Lourenço Bezerra (Paulista)",
+      "city": "Paulista",
+      "lat": -7.971,
+      "lon": -34.8662,
+      "category": "hospital"
+    },
+    {
+      "alias": "terminal integrado pelopidas silveira",
+      "target": "Terminal Integrado Pelópidas Silveira (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9463,
+      "lon": -34.8779,
+      "category": "terminal"
+    },
+    {
+      "alias": "feira de maranguape ii",
+      "target": "Feira de Maranguape II (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9326,
+      "lon": -34.8566,
+      "category": "feira"
+    },
+    {
+      "alias": "ubs nossa prata",
+      "target": "UBS Nossa Prata (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9386,
+      "lon": -34.8587,
+      "category": "hospital"
+    },
+    {
+      "alias": "kanela",
+      "target": "Kanela (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9491,
+      "lon": -34.8966,
+      "category": "apelido"
+    },
+    {
+      "alias": "atacarejo central",
+      "target": "Atacarejo Central (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9489,
+      "lon": -34.8973,
+      "category": "apelido"
+    },
+    {
+      "alias": "erem prof. maria do carmo",
+      "target": "EREM Prof. Maria do Carmo (Paulista)",
+      "city": "Paulista",
+      "lat": -7.9511,
+      "lon": -34.8958,
+      "category": "apelido"
+    },
+    {
+      "alias": "aqui tem conveniencia e mercadinho",
+      "target": "Aqui Tem conveniência e mercadinho (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2855,
+      "lon": -35.0206,
+      "category": "apelido"
+    },
+    {
+      "alias": "mercearia do milson",
+      "target": "Mercearia do Milson (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.3072,
+      "lon": -35.0174,
+      "category": "apelido"
+    },
+    {
+      "alias": "2943 - mercearia do milson",
+      "target": "2943 - Mercearia do Milson (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.3072,
+      "lon": -35.0174,
+      "category": "apelido"
+    },
+    {
+      "alias": "2401 - mercadinho sao joao",
+      "target": "2401 - Mercadinho São João (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2882,
+      "lon": -35.0291,
+      "category": "apelido"
+    },
+    {
+      "alias": "3397 - varejao cohab",
+      "target": "3397 - VAREJÃO COHAB (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2925,
+      "lon": -35.0288,
+      "category": "apelido"
+    },
+    {
+      "alias": "3378 - mercadinho preco minimo",
+      "target": "3378 - MERCADINHO PREÇO MINIMO (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2928,
+      "lon": -35.0299,
+      "category": "apelido"
+    },
+    {
+      "alias": "hapvida cabo",
+      "target": "Hapvida Cabo (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2804,
+      "lon": -35.0316,
+      "category": "hospital"
+    },
+    {
+      "alias": "faculdade uninassau do cabo de santo agostinho",
+      "target": "Faculdade UNINASSAU do Cabo de Santo Agostinho (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2896,
+      "lon": -35.0441,
+      "category": "universidade"
+    },
+    {
+      "alias": "cei - charneca 2",
+      "target": "Centro Educacional Integrado (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2961,
+      "lon": -35.0596,
+      "category": "apelido"
+    },
+    {
+      "alias": "escola de referencia em ensino medio epitacio pessoa",
+      "target": "ESCOLA DE REFERENCIA EM ENSINO MEDIO EPITACIO PESSOA (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2798,
+      "lon": -35.031,
+      "category": "apelido"
+    },
+    {
+      "alias": "escola estadual madre iva bezerra de araujo",
+      "target": "ESCOLA ESTADUAL MADRE IVA BEZERRA DE ARAUJO (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2814,
+      "lon": -35.0302,
+      "category": "apelido"
+    },
+    {
+      "alias": "igreja batista nacional em merces",
+      "target": "Igreja Batista Nacional em Mercês (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2994,
+      "lon": -35.0612,
+      "category": "apelido"
+    },
+    {
+      "alias": "escola municipal aristheu figueiredo",
+      "target": "Escola Municipal Aristheu Figueiredo (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2991,
+      "lon": -35.0614,
+      "category": "apelido"
+    },
+    {
+      "alias": "grau tecnico",
+      "target": "Grau Técnico (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2919,
+      "lon": -35.0469,
+      "category": "universidade"
+    },
+    {
+      "alias": "reforco arte de ensinar",
+      "target": "Reforço Arte de Ensinar (Cabo de Santo Agostinho)",
+      "city": "Cabo de Santo Agostinho",
+      "lat": -8.2831,
+      "lon": -35.0217,
+      "category": "apelido"
+    },
+    {
+      "alias": "terminal ur-07",
+      "target": "Terminal Ur-07 (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -8.0378,
+      "lon": -34.9819,
+      "category": "terminal"
+    },
+    {
+      "alias": "ufrpe",
+      "target": "UFRPE (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -8.0163,
+      "lon": -34.9509,
+      "category": "universidade"
+    },
+    {
+      "alias": "cemec",
+      "target": "CEMEC (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -7.9988,
+      "lon": -34.9797,
+      "category": "hospital"
+    },
+    {
+      "alias": "centro oftalmologico de pernambuco",
+      "target": "Centro Oftalmológico de Pernambuco (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -8.0226,
+      "lon": -34.9933,
+      "category": "hospital"
+    },
+    {
+      "alias": "centro educacional professora jovenila",
+      "target": "Centro Educacional Professora Jovenila (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -8.014,
+      "lon": -34.969,
+      "category": "apelido"
+    },
+    {
+      "alias": "unidade de saude da familia - sitio sao braz",
+      "target": "Unidade de Saúde da Família - Sítio São Braz (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -8.0196,
+      "lon": -34.9576,
+      "category": "hospital"
+    },
+    {
+      "alias": "unidade de saude da familia - jardim tresopolis;usf jardim teresopolis",
+      "target": "USF Jardim Teresópolis (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -8.0344,
+      "lon": -34.9759,
+      "category": "hospital"
+    },
+    {
+      "alias": "psf rosa selvagem",
+      "target": "PSF Rosa Selvagem (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -8.0324,
+      "lon": -34.9779,
+      "category": "hospital"
+    },
+    {
+      "alias": "psf cosme e damiao",
+      "target": "PSF Cosme e Damião (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -8.033,
+      "lon": -34.9917,
+      "category": "hospital"
+    },
+    {
+      "alias": "psf sitio dos pintos",
+      "target": "PSF Sítio dos Pintos (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -8.0138,
+      "lon": -34.9578,
+      "category": "hospital"
+    },
+    {
+      "alias": "psf barreiras",
+      "target": "PSF Barreiras (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -8.0249,
+      "lon": -34.9637,
+      "category": "hospital"
+    },
+    {
+      "alias": "usf prof amaury de medeiros",
+      "target": "Unidade da Saúde da Família Professor Amaury de Medeiros (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -8.0363,
+      "lon": -34.9798,
+      "category": "hospital"
+    },
+    {
+      "alias": "terminal loteamento sao jorge",
+      "target": "Terminal Loteamento São Jorge (Camaragibe)",
+      "city": "Camaragibe",
+      "lat": -7.9951,
+      "lon": -34.9828,
+      "category": "terminal"
+    },
+    {
+      "alias": "2376 - mercearia do biu",
+      "target": "2376 - MERCEARIA DO BIU (Igarassu)",
+      "city": "Igarassu",
+      "lat": -7.8219,
+      "lon": -34.9039,
+      "category": "apelido"
+    },
+    {
+      "alias": "mercadinho rc",
+      "target": "Mercadinho RC (Igarassu)",
+      "city": "Igarassu",
+      "lat": -7.839,
+      "lon": -34.9065,
+      "category": "apelido"
+    },
+    {
+      "alias": "3290 - mercadinho do rosarinho",
+      "target": "3290 - Mercadinho do Rosarinho (Igarassu)",
+      "city": "Igarassu",
+      "lat": -7.8366,
+      "lon": -34.9083,
+      "category": "apelido"
+    },
+    {
+      "alias": "mercado avenida",
+      "target": "Mercado Avenida (Igarassu)",
+      "city": "Igarassu",
+      "lat": -7.8559,
+      "lon": -34.9044,
+      "category": "apelido"
+    },
+    {
+      "alias": "unidade mista de igarassu",
+      "target": "Unidade Mista de Igarassu (Igarassu)",
+      "city": "Igarassu",
+      "lat": -7.8314,
+      "lon": -34.9118,
+      "category": "hospital"
+    },
+    {
+      "alias": "1892 mercadinho caldas",
+      "target": "1892 Mercadinho Caldas (Igarassu)",
+      "city": "Igarassu",
+      "lat": -7.8098,
+      "lon": -34.9146,
+      "category": "apelido"
+    },
+    {
+      "alias": "escola orfanato sagrado coracao de jesus",
+      "target": "Escola Orfanato Sagrado Coração de Jesus (Igarassu)",
+      "city": "Igarassu",
+      "lat": -7.8413,
+      "lon": -34.9108,
+      "category": "apelido"
+    },
+    {
+      "alias": "mercadinho pe cicero",
+      "target": "Mercadinho Pe Cícero (Abreu e Lima)",
+      "city": "Abreu e Lima",
+      "lat": -7.9186,
+      "lon": -34.9085,
+      "category": "apelido"
+    },
+    {
+      "alias": "mercadinho medeiros",
+      "target": "Mercadinho Medeiros (Abreu e Lima)",
+      "city": "Abreu e Lima",
+      "lat": -7.9185,
+      "lon": -34.9116,
+      "category": "apelido"
+    },
+    {
+      "alias": "2686 mercadinho mini preco",
+      "target": "2686 MERCADINHO MINI PREÇO (Abreu e Lima)",
+      "city": "Abreu e Lima",
+      "lat": -7.921,
+      "lon": -34.9308,
+      "category": "apelido"
+    },
+    {
+      "alias": "3750 - mercadinho calixto",
+      "target": "3750 - MERCADINHO CALIXTO (Abreu e Lima)",
+      "city": "Abreu e Lima",
+      "lat": -7.9225,
+      "lon": -34.9135,
+      "category": "apelido"
+    },
+    {
+      "alias": "varejao limoeiro",
+      "target": "VAREJÃO LIMOEIRO (Abreu e Lima)",
+      "city": "Abreu e Lima",
+      "lat": -7.9142,
+      "lon": -34.9108,
+      "category": "apelido"
+    },
+    {
+      "alias": "mercadinho quase tudo",
+      "target": "MERCADINHO QUASE TUDO (Abreu e Lima)",
+      "city": "Abreu e Lima",
+      "lat": -7.9051,
+      "lon": -34.9187,
+      "category": "apelido"
+    },
+    {
+      "alias": "1951 mercadinho planalto",
+      "target": "1951 Mercadinho Planalto (Abreu e Lima)",
+      "city": "Abreu e Lima",
+      "lat": -7.9054,
+      "lon": -34.9176,
+      "category": "apelido"
+    },
+    {
+      "alias": "3775",
+      "target": "3775 (Abreu e Lima)",
+      "city": "Abreu e Lima",
+      "lat": -7.9046,
+      "lon": -34.9198,
+      "category": "apelido"
+    },
+    {
+      "alias": "cestao popular",
+      "target": "Cestão Popular (Abreu e Lima)",
+      "city": "Abreu e Lima",
+      "lat": -7.9193,
+      "lon": -34.9286,
+      "category": "apelido"
+    },
+    {
+      "alias": "hiper familly",
+      "target": "Hiper Familly (Abreu e Lima)",
+      "city": "Abreu e Lima",
+      "lat": -7.9179,
+      "lon": -34.9205,
+      "category": "apelido"
+    },
+    {
+      "alias": "ete pastor issac martins rodriges",
+      "target": "Ete Pastor issac Martins Rodriges (Abreu e Lima)",
+      "city": "Abreu e Lima",
+      "lat": -7.9088,
+      "lon": -34.8972,
+      "category": "apelido"
+    },
+    {
+      "alias": "anglo lider",
+      "target": "Anglo Líder (São Lourenço da Mata)",
+      "city": "São Lourenço da Mata",
+      "lat": -7.9953,
+      "lon": -35.0414,
+      "category": "apelido"
+    },
+    {
+      "alias": "pracinha do pau-brasil",
+      "target": "Pracinha do Pau-Brasil (São Lourenço da Mata)",
+      "city": "São Lourenço da Mata",
+      "lat": -8.0023,
+      "lon": -35.0391,
+      "category": "praca"
+    },
+    {
+      "alias": "3089 mercadinho xiboquinha",
+      "target": "3089 Mercadinho Xiboquinha (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.3934,
+      "lon": -35.0459,
+      "category": "apelido"
+    },
+    {
+      "alias": "3086 - ze do oleo",
+      "target": "3086 - ZÉ DO ÓLEO (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.3953,
+      "lon": -35.0575,
+      "category": "apelido"
+    },
+    {
+      "alias": "unidade mista santo cristo",
+      "target": "Unidade Mista Santo Cristo (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.3994,
+      "lon": -35.0615,
+      "category": "hospital"
+    },
+    {
+      "alias": "mercado publico de ipojuca",
+      "target": "Mercado Publico de Ipojuca (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.3987,
+      "lon": -35.0637,
+      "category": "feira"
+    },
+    {
+      "alias": "escola paroquial sao miguel",
+      "target": "Escola Paroquial São Miguel (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.398,
+      "lon": -35.0648,
+      "category": "apelido"
+    },
+    {
+      "alias": "mercadinho do ze",
+      "target": "Mercadinho do Ze (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.3982,
+      "lon": -35.0646,
+      "category": "feira"
+    },
+    {
+      "alias": "fajolca",
+      "target": "Fajolca (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.3996,
+      "lon": -35.0606,
+      "category": "universidade"
+    },
+    {
+      "alias": "centro educacional maria santissima",
+      "target": "Centro Educacional Maria Santíssima (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.3987,
+      "lon": -35.0614,
+      "category": "apelido"
+    },
+    {
+      "alias": "supermercado varejao",
+      "target": "Supermercado Varejão (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.3988,
+      "lon": -35.0634,
+      "category": "apelido"
+    },
+    {
+      "alias": "mercadinho",
+      "target": "Mercadinho (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.3969,
+      "lon": -35.0633,
+      "category": "feira"
+    },
+    {
+      "alias": "trevo supermercado",
+      "target": "Trevo Supermercado (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.4003,
+      "lon": -35.0636,
+      "category": "apelido"
+    },
+    {
+      "alias": "cestao pernambucano",
+      "target": "Cestao Pernambucano (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.3994,
+      "lon": -35.0635,
+      "category": "apelido"
+    },
+    {
+      "alias": "mercearia ponto certo",
+      "target": "Mercearia Ponto Certo (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.3968,
+      "lon": -35.0635,
+      "category": "apelido"
+    },
+    {
+      "alias": "clissom - clinica de ultrassonografia e espec. med",
+      "target": "Clissom - Clínica de Ultrassonografia e Espec. Méd (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.3998,
+      "lon": -35.0586,
+      "category": "hospital"
+    },
+    {
+      "alias": "escola joaquim do rego cavalcanti",
+      "target": "Escola Joaquim do Rêgo Cavalcanti (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.4003,
+      "lon": -35.0628,
+      "category": "apelido"
+    },
+    {
+      "alias": "colegio e curso exato",
+      "target": "Colegio e Curso Exato (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.3986,
+      "lon": -35.059,
+      "category": "apelido"
+    },
+    {
+      "alias": "mercadinho vitoria lins",
+      "target": "Mercadinho Vitória Lins (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.4107,
+      "lon": -35.0707,
+      "category": "feira"
+    },
+    {
+      "alias": "mercado de ruropoles",
+      "target": "Mercado De Ruropoles (Ipojuca)",
+      "city": "Ipojuca",
+      "lat": -8.4102,
+      "lon": -35.0698,
+      "category": "apelido"
+    },
+    {
+      "alias": "policlinica beiro uchoa",
+      "target": "Políclinica Beiró Uchôa (Moreno)",
+      "city": "Moreno",
+      "lat": -8.1238,
+      "lon": -35.0941,
+      "category": "hospital"
+    },
+    {
+      "alias": "eave frios",
+      "target": "Eave Frios (Moreno)",
+      "city": "Moreno",
+      "lat": -8.1254,
+      "lon": -35.0975,
+      "category": "feira"
+    },
+    {
+      "alias": "mercadinho santa maria",
+      "target": "Mercadinho Santa Maria (Moreno)",
+      "city": "Moreno",
+      "lat": -8.1198,
+      "lon": -35.1061,
+      "category": "feira"
+    },
+    {
+      "alias": "compras mix atacarejo",
+      "target": "Compras Mix Atacarejo (Moreno)",
+      "city": "Moreno",
+      "lat": -8.1186,
+      "lon": -35.1016,
+      "category": "apelido"
+    },
+    {
+      "alias": "2981 - mercearia da bia",
+      "target": "2981 - MERCEARIA DA BIA (Itapissuma)",
+      "city": "Itapissuma",
+      "lat": -7.7752,
+      "lon": -34.9001,
+      "category": "apelido"
+    },
+    {
+      "alias": "mercearia da fia",
+      "target": "Mercearia da Fía (Itapissuma)",
+      "city": "Itapissuma",
+      "lat": -7.7731,
+      "lon": -34.896,
+      "category": "apelido"
+    },
+    {
+      "alias": "2639 - padaria tres irmaos",
+      "target": "2639 - Padaria Três Irmãos (Itapissuma)",
+      "city": "Itapissuma",
+      "lat": -7.7935,
+      "lon": -34.9108,
+      "category": "apelido"
+    },
+    {
+      "alias": "3705 - mercadinho el shaday",
+      "target": "3705 - MERCADINHO EL SHADAY (Itapissuma)",
+      "city": "Itapissuma",
+      "lat": -7.7749,
+      "lon": -34.8992,
+      "category": "apelido"
+    },
+    {
+      "alias": "escola juiz antonio luis lins de barros",
+      "target": "Escola Juiz Antonio Luis Lins de Barros (Itapissuma)",
+      "city": "Itapissuma",
+      "lat": -7.7747,
+      "lon": -34.8772,
+      "category": "apelido"
+    },
+    {
+      "alias": "escola medico ruy do rego barros",
+      "target": "Escola Medico Ruy do Rego Barros (Itapissuma)",
+      "city": "Itapissuma",
+      "lat": -7.7625,
+      "lon": -34.8768,
+      "category": "apelido"
+    },
+    {
+      "alias": "a rural",
+      "target": "UFRPE · Dois Irmãos",
+      "city": "Recife",
+      "lat": -8.0164,
+      "lon": -34.9497,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "universidade rural",
+      "target": "UFRPE · Dois Irmãos",
+      "city": "Recife",
+      "lat": -8.0164,
+      "lon": -34.9497,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "unicap",
+      "target": "UNICAP · Boa Vista",
+      "city": "Recife",
+      "lat": -8.0556,
+      "lon": -34.8886,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "upe santo amaro",
+      "target": "UPE · Santo Amaro",
+      "city": "Recife",
+      "lat": -8.0468,
+      "lon": -34.8842,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "hospital oswaldo cruz",
+      "target": "Hospital Universitário Oswaldo Cruz",
+      "city": "Recife",
+      "lat": -8.0477,
+      "lon": -34.8835,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "hospital getulio vargas",
+      "target": "Hospital Getúlio Vargas · Cordeiro",
+      "city": "Recife",
+      "lat": -8.0493,
+      "lon": -34.9225,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "hgv",
+      "target": "Hospital Getúlio Vargas · Cordeiro",
+      "city": "Recife",
+      "lat": -8.0493,
+      "lon": -34.9225,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "shopping patteo",
+      "target": "Shopping Patteo Olinda",
+      "city": "Olinda",
+      "lat": -7.9912,
+      "lon": -34.8414,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "patteo olinda",
+      "target": "Shopping Patteo Olinda",
+      "city": "Olinda",
+      "lat": -7.9912,
+      "lon": -34.8414,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "casa caiada",
+      "target": "Casa Caiada · Olinda",
+      "city": "Olinda",
+      "lat": -7.9866,
+      "lon": -34.8404,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "bairro novo olinda",
+      "target": "Bairro Novo · Olinda",
+      "city": "Olinda",
+      "lat": -7.9977,
+      "lon": -34.8417,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "alto da se",
+      "target": "Alto da Sé · Olinda",
+      "city": "Olinda",
+      "lat": -8.0138,
+      "lon": -34.8492,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "hospital trindade",
+      "target": "Hospital Tricentenário · Olinda",
+      "city": "Olinda",
+      "lat": -7.9971,
+      "lon": -34.8438,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "jardim atlantico olinda",
+      "target": "Jardim Atlântico · Olinda",
+      "city": "Olinda",
+      "lat": -7.9718,
+      "lon": -34.8415,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "praia do pilar",
+      "target": "Pilar · Itamaracá",
+      "city": "Itamaracá",
+      "lat": -7.7483,
+      "lon": -34.8253,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "coroa do aviao",
+      "target": "Coroa do Avião · Igarassu/Itamaracá",
+      "city": "Itamaracá",
+      "lat": -7.8168,
+      "lon": -34.8388,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "ti cosme e damiao",
+      "target": "TI Cosme e Damião",
+      "city": "São Lourenço da Mata",
+      "lat": -8.0273,
+      "lon": -34.9964,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "centro sao lourenco",
+      "target": "Centro de São Lourenço da Mata",
+      "city": "São Lourenço da Mata",
+      "lat": -8.0018,
+      "lon": -35.0185,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "parque capibaribe",
+      "target": "Parque Capibaribe · São Lourenço",
+      "city": "São Lourenço da Mata",
+      "lat": -8.0102,
+      "lon": -35.0308,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "centro de moreno",
+      "target": "Centro de Moreno",
+      "city": "Moreno",
+      "lat": -8.1185,
+      "lon": -35.0921,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "bonança moreno",
+      "target": "Bonança · Moreno",
+      "city": "Moreno",
+      "lat": -8.116,
+      "lon": -35.0554,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "terminal aracoiaba",
+      "target": "Terminal de Araçoiaba",
+      "city": "Araçoiaba",
+      "lat": -7.7912,
+      "lon": -35.0902,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "shopping north way",
+      "target": "Paulista North Way Shopping",
+      "city": "Paulista",
+      "lat": -7.9408,
+      "lon": -34.8732,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "centro de abreu e lima",
+      "target": "Centro de Abreu e Lima",
+      "city": "Abreu e Lima",
+      "lat": -7.9116,
+      "lon": -34.9025,
+      "source": "curated_rmr"
+    },
+    {
+      "alias": "sitio historico igarassu",
+      "target": "Sítio Histórico de Igarassu",
+      "city": "Igarassu",
+      "lat": -7.8342,
+      "lon": -34.9061,
+      "source": "curated_rmr"
+    }
   ]
 }

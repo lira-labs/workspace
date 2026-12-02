@@ -218,8 +218,10 @@ def run_semantic_stress_test(sample_size: int = 35) -> tuple[int, int, list[dict
     ctx.window = ctx;
     vm.runInNewContext(fs.readFileSync('real_transit_engine.js', 'utf8'), ctx);
     const rt = ctx.RealTransit;
+    rt.networkData = JSON.parse(fs.readFileSync('data/gtfs_real_network.json', 'utf8'));
     rt.schedulesData = JSON.parse(fs.readFileSync('data/gtfs_schedules.json', 'utf8'));
     rt.routeKnowledge = JSON.parse(fs.readFileSync('data/laya_route_knowledge.json', 'utf8'));
+    rt.informalAliases = JSON.parse(fs.readFileSync('data/rmr_informal_aliases.json', 'utf8'));
     let hits = 0;
     const misses = [];
     for (const p of phrases) {
