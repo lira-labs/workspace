@@ -1393,8 +1393,71 @@
         `<button class="prompt-pill" type="button" onclick="RmrApp.askGalo('Abre o mapa da RMR')">Abrir Mapa da RMR</button>`;
     },
 
+    resolveTargetStopForVoice(routeCode) {
+      const rt = window.RealTransit;
+      if (!rt) return null;
+      const loc = rt.userLocation || (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? rt.userAdaptState : null);
+      let target = null;
+
+      if (routeCode && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[String(routeCode)]) {
+        const lineObj = rt.networkData.popular_lines[String(routeCode)];
+        const dData = typeof rt.getDirectionData === 'function' ? rt.getDirectionData(lineObj, rt.activeDirection || 'ida') : { stops: [] };
+        const stops = dData.stops || [];
+        if (stops.length) {
+          let chosen = stops[0];
+          if (loc && typeof rt.haversineKm === 'function') {
+            let bestD = Infinity;
+            stops.forEach((s) => {
+              if (!Number.isFinite(s.lat) || !Number.isFinite(s.lon)) return;
+              const d = rt.haversineKm(Number(loc.lat), Number(loc.lon), Number(s.lat), Number(s.lon));
+              if (d < bestD) { bestD = d; chosen = s; }
+            });
+          }
+          target = {
+            name: this.humanizeStopName(chosen.name, chosen.lat, chosen.lon),
+            lat: chosen.lat,
+            lon: chosen.lon,
+            lines: [String(routeCode)]
+          };
+        }
+      }
+      if (!target && this._lastSelectedStop && Number.isFinite(Number(this._lastSelectedStop.lat))) {
+        target = {
+          name: this._lastSelectedStop.name,
+          lat: Number(this._lastSelectedStop.lat),
+          lon: Number(this._lastSelectedStop.lon),
+          lines: this._lastSelectedStop.lines || []
+        };
+      }
+      if (!target && loc && typeof rt.findNearestCatalogStop === 'function') {
+        const nearest = rt.findNearestCatalogStop(Number(loc.lat), Number(loc.lon));
+        if (nearest) {
+          target = {
+            name: this.humanizeStopName(nearest.name, nearest.lat, nearest.lon),
+            lat: nearest.lat,
+            lon: nearest.lon,
+            lines: nearest.lines || []
+          };
+        }
+      }
+      if (!target || !Number.isFinite(Number(target.lat)) || !Number.isFinite(Number(target.lon))) return null;
+      const isTerminal = /\b(ti |terminal)\b/i.test(target.name);
+      const streetViewUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${target.lat},${target.lon}`;
+      return { ...target, isTerminal, streetViewUrl };
+    },
+
     answerContextualGaloLocal(query) {
       const q = norm(query);
+      if (/\b(nao sei onde fica|onde fica.*parada|mostra.*parada|ver.*parada|street view|como e a parada|dentro da integracao|baia|plataforma)\b/.test(q)) {
+        const m = q.match(/\b(\d{2,4})\b/);
+        const stop = this.resolveTargetStopForVoice(m ? m[1] : null);
+        if (!stop) {
+          return 'Toque em uma parada no mapa ou ative sua localização para eu abrir a visão dela no Google Street View.';
+        }
+        return stop.isTerminal
+          ? `${stop.name} é um terminal integrado fechado (sem foto interna no Street View). Mostrei no mapa e abri a entrada do terminal no Google Street View; confira a placa da linha na baia.`
+          : `Mostrando ${stop.name} no mapa e abrindo o Google Street View da rua para você reconhecer a parada!`;
+      }
       if (/\b(quantas paradas|falta quanto|onde eu desco|onde desco|parada final|proximo ponto)\b/.test(q) && this.navState && this.navState.active) {
         const { stops = [], stopIndex = 0, code, phase, busWaitMin, isNextDay, nextDepFormatted } = this.navState;
         const remaining = Math.max(0, stops.length - 1 - stopIndex);
@@ -2834,6 +2897,23 @@
       } else if (action.type === 'request_gps') {
         this.requestGps();
         this.closeJarvis();
+      } else if (action.type === 'show_stop_streetview') {
+        const stop = this.resolveTargetStopForVoice(action.route_code);
+        if (stop) {
+          this._lastStreetViewUrl = stop.streetViewUrl;
+          this.navigate('mapa');
+          if (this.map) {
+            this.map.setView([stop.lat, stop.lon], 17);
+          }
+          this.showStopInMapCard(
+            stop.name,
+            stop.lines || [],
+            stop.isTerminal ? 'Terminal Integrado · confira a baia da linha' : 'Parada localizada · Street View aberto',
+            stop.lat,
+            stop.lon
+          );
+          try { window.open(stop.streetViewUrl, '_blank', 'noopener,noreferrer'); } catch (_) {}
+        }
       }
     },
 
@@ -2859,7 +2939,8 @@
         go_home: 'Rota até sua Casa traçada',
         share_trip: 'Compartilhamento da viagem aberto',
         focus_map: 'Mapa focado',
-        open_routine: 'Favoritos / Rotina abertos'
+        open_routine: 'Favoritos / Rotina abertos',
+        show_stop_streetview: 'Parada localizada no Street View'
       };
       return map[action.type] || null;
     },
@@ -2915,6 +2996,10 @@
       if (/\b(atualiza gps|meu gps|onde eu to|minha localizacao)\b/.test(q)) {
         acts.push({ type: 'request_gps' });
       }
+      if (/\b(nao sei onde fica|onde fica.*parada|mostra.*parada|ver.*parada|street view|como e a parada|dentro da integracao|baia|plataforma)\b/.test(q)) {
+        const m = q.match(/\b(\d{2,4})\b/);
+        acts.push({ type: 'show_stop_streetview', route_code: m ? m[1] : null });
+      }
       const cityKeyMap = {
         olinda: 'olinda', jaboatao: 'jaboatao', paulista: 'paulista', cabo: 'cabo',
         camaragibe: 'camaragibe', igarassu: 'igarassu', ipojuca: 'ipojuca', recife: 'recife',
@@ -2962,6 +3047,7 @@
     async askGalo(rawText, opts = {}) {
       const query = String(rawText || '').trim();
       if (!query) return;
+      this._lastStreetViewUrl = null;
       const quickOverlay = Boolean(opts && opts.quickOverlay);
       if (quickOverlay) {
         this.showQuickGaloPopup('Pensando na melhor resposta…');
@@ -3141,7 +3227,13 @@
     showQuickGaloPopup(text) {
       const pop = document.getElementById('galo-quick-popup');
       const txt = document.getElementById('galo-quick-popup-text');
-      if (txt) txt.textContent = String(text || '');
+      if (txt) {
+        let html = esc(String(text || ''));
+        if (this._lastStreetViewUrl) {
+          html += `<div style="margin-top:6px;"><a href="${esc(this._lastStreetViewUrl)}" target="_blank" rel="noopener noreferrer" style="color:#93C5FD;font-weight:700;text-decoration:underline;">Abrir no Google Street View ↗</a></div>`;
+        }
+        txt.innerHTML = html;
+      }
       if (pop) pop.style.display = 'block';
     },
 
