@@ -532,6 +532,15 @@
           if (q.includes(alias)) qTerms.push(...extras);
         });
       }
+      const cityLabelMap = {
+        recife: 'recife',
+        jaboatao: 'jaboatao',
+        olinda: 'olinda',
+        camaragibe: 'camaragibe',
+        paulista: 'paulista',
+        cabo: 'cabo'
+      };
+      const targetCity = cityLabelMap[this.cityFilter] || '';
       const cityWords = CITY_KEYWORDS[this.cityFilter] || [];
       const rt = window.RealTransit;
       const knLines = (rt && rt.routeKnowledge && rt.routeKnowledge.lines) || {};
@@ -548,7 +557,16 @@
           : '';
         const hay = norm(`${line.code} ${line.name} ${extra}`);
         if (q && !qTerms.some((term) => hay.includes(term))) return false;
-        if (cityWords.length && !cityWords.some((kw) => hay.includes(kw))) return false;
+        if (this.cityFilter && this.cityFilter !== 'todas') {
+          if (kn && Array.isArray(kn.cities) && kn.cities.length && targetCity) {
+            const citiesNorm = norm(kn.cities.join(' '));
+            if (!citiesNorm.includes(targetCity)) return false;
+          } else if (cityWords.length) {
+            const lineNameNorm = norm(`${line.name} ${(kn && kn.neighborhoods ? kn.neighborhoods.join(' ') : '')}`);
+            const matched = cityWords.some((kw) => new RegExp(`(?:^|[^a-z0-9])${kw}(?:$|[^a-z0-9])`).test(lineNameNorm));
+            if (!matched) return false;
+          }
+        }
         return true;
       });
 
