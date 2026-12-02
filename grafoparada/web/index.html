@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=74" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=75" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js?v=30"></script>
@@ -270,7 +270,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#93C5FD" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input id="map-quick-search" type="text" placeholder="Buscar linha (199) ou parada..." autocomplete="off" />
           <button class="btn-primary" type="button" style="width:auto; padding:6px 12px; font-size:0.8rem; border-radius:10px;" onclick="RmrApp.runMapQuickSearch()">Ir</button>
-          <button id="btn-map-dir-toggle" class="btn-secondary" type="button" style="width:auto; padding:6px 10px; font-size:0.76rem; border-radius:10px; white-space:nowrap;" onclick="RmrApp.toggleMapDirection()">Ida ⇄</button>
+          <button id="btn-map-clear-route" class="btn-secondary" type="button" style="display:none; width:auto; padding:6px 10px; font-size:0.76rem; border-radius:10px; white-space:nowrap;" onclick="RmrApp.clearMapRoute()">Só paradas</button>
         </div>
         <div id="rmr-map"></div>
         <div class="map-overlay-controls">
@@ -522,7 +522,7 @@
     </div>
   </div>
 
-  <script src="js/laya-decision-engine.js?v=74"></script>
-  <script src="js/app-rmr.js?v=74"></script>
+  <script src="js/laya-decision-engine.js?v=75"></script>
+  <script src="js/app-rmr.js?v=75"></script>
 </body>
 </html>

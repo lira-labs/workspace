@@ -192,17 +192,20 @@
       this.mapUserLayer = L.layerGroup().addTo(this.map);
       this.navState = { active: false, stopIndex: 0, stops: [], code: null };
       this.mapFilter = 'pontos';
+      this.mapShowFullRoute = false;
       this.aiOverlayActive = false;
       this._mapMoving = false;
       this.map.on('click', (ev) => this.handleMapClick(ev.latlng));
       this.map.on('movestart', () => { this._mapMoving = true; });
       this.map.on('zoomend', () => {
         this._mapMoving = false;
+        this.renderNearbyStopsLayer();
         this.renderLandmarksLayer();
         this.renderMapInteractive();
       });
       this.map.on('moveend', () => {
         this._mapMoving = false;
+        this.renderNearbyStopsLayer();
         this.renderLandmarksLayer();
       });
     },
@@ -255,6 +258,7 @@
         setTimeout(() => {
           this.map.invalidateSize();
           this.focusMapOnUser({ forceGps: false });
+          this.renderNearbyStopsLayer();
           this.renderCorridorsLayer();
           this.renderLandmarksLayer();
           this.renderMapInteractive();
@@ -615,6 +619,7 @@
         } else {
           this.updateMapCard();
         }
+        this.renderNearbyStopsLayer();
         this.renderMapInteractive();
       };
 
@@ -1679,17 +1684,89 @@
       return `<div class="rmr-bus-pin" style="background:${color};color:#fff;border:2px solid #fff;display:inline-flex;align-items:center;gap:4px;">${arrowSvg}${busSvg}<span>${esc(code)} · ${eta}m</span></div>`;
     },
 
+    renderNearbyStopsLayer() {
+      const rt = window.RealTransit;
+      if (!this.mapExtraLayer || !rt || typeof L === 'undefined') return;
+      this.mapExtraLayer.clearLayers();
+      if (this.mapShowFullRoute || (this.navState && this.navState.active)) return;
+      const center = this.map ? this.map.getCenter() : { lat: -8.0578, lng: -34.8829 };
+      const stops = typeof rt.getStopsForPlace === 'function'
+        ? rt.getStopsForPlace(center.lat, center.lng, '', 16)
+        : [];
+      stops.forEach((st) => {
+        if (!Number.isFinite(st.lat) || !Number.isFinite(st.lon)) return;
+        const label = this.humanizeStopName(st.stop_name || st.name, st.lat, st.lon);
+        const icon = L.divIcon({
+          className: '',
+          html: '<div style="width:26px;height:26px;border-radius:999px;background:#0F172A;border:2.5px solid #FFFFFF;color:#FFD100;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 3px 10px rgba(2,6,23,0.38);">🚏</div>',
+          iconSize: [26, 26],
+          iconAnchor: [13, 13]
+        });
+        const marker = L.marker([st.lat, st.lon], { icon, zIndexOffset: 80, title: label, alt: label })
+          .addTo(this.mapExtraLayer);
+        marker.on('click', () => {
+          this._lastSelectedStop = { lat: st.lat, lon: st.lon, name: label };
+          this.showStopInMapCard(label, st.lines || [], 'Toque em um ônibus para ver a rota', st.lat, st.lon);
+        });
+      });
+    },
+
+    inferLineDirectionForStop(code, lat, lon) {
+      const rt = window.RealTransit;
+      const fallback = { dir: (rt && rt.activeDirection) || 'ida', stopIdx: null, destinationName: '' };
+      if (!rt || !rt.networkData || !rt.networkData.popular_lines) return fallback;
+      const lineObj = rt.networkData.popular_lines[String(code)];
+      if (!lineObj || typeof rt.getDirectionData !== 'function') return fallback;
+
+      const idaData = rt.getDirectionData(lineObj, 'ida');
+      const voltaData = rt.getDirectionData(lineObj, 'volta');
+      const pickNearest = (stops) => {
+        if (!Array.isArray(stops) || !stops.length) return { dist: Infinity, idx: null, dest: '' };
+        const last = stops[stops.length - 1];
+        const dest = last ? this.humanizeStopName(last.name, last.lat, last.lon) : '';
+        if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon)) || typeof rt.haversineKm !== 'function') {
+          return { dist: Infinity, idx: 0, dest };
+        }
+        let bestDist = Infinity;
+        let bestIdx = 0;
+        stops.forEach((s, idx) => {
+          if (!Number.isFinite(s.lat) || !Number.isFinite(s.lon)) return;
+          const d = rt.haversineKm(Number(lat), Number(lon), Number(s.lat), Number(s.lon));
+          if (d < bestDist) { bestDist = d; bestIdx = idx; }
+        });
+        return { dist: bestDist, idx: bestIdx, dest };
+      };
+
+      const a = pickNearest(idaData.stops || []);
+      const b = pickNearest(voltaData.stops || []);
+      if (b.dist < a.dist) {
+        return { dir: 'volta', stopIdx: b.idx, destinationName: b.dest };
+      }
+      return { dir: 'ida', stopIdx: a.idx, destinationName: a.dest };
+    },
+
+    clearMapRoute() {
+      this.mapShowFullRoute = false;
+      const clearBtn = document.getElementById('btn-map-clear-route');
+      if (clearBtn) clearBtn.style.display = 'none';
+      this.renderNearbyStopsLayer();
+      this.renderMapInteractive();
+      this.focusMapOnUser({ forceGps: false });
+    },
+
     renderMapInteractive() {
       const rt = window.RealTransit;
       if (!this.mapBusLayer || !rt || typeof L === 'undefined') return;
       this.mapBusLayer.clearLayers();
+      const clearBtn = document.getElementById('btn-map-clear-route');
+      const showRoute = Boolean(this.mapShowFullRoute || (this.navState && this.navState.active));
+      if (clearBtn) clearBtn.style.display = this.mapShowFullRoute && !(this.navState && this.navState.active) ? 'inline-flex' : 'none';
+      if (!showRoute) return;
       const code = rt.activeRouteCode;
       const lineObj = code && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
       if (!code || !lineObj) return;
 
       const activeDir = rt.activeDirection || 'ida';
-      const dirBtn = document.getElementById('btn-map-dir-toggle');
-      if (dirBtn) dirBtn.textContent = activeDir === 'ida' ? 'Ida ⇄' : 'Volta ⇄';
       const dirData = rt.getDirectionData ? rt.getDirectionData(lineObj, activeDir) : { stops: [], polyline: [] };
       const stops = dirData.stops || [];
       const poly = Array.isArray(dirData.polyline) ? dirData.polyline : [];
@@ -1929,28 +2006,22 @@
         const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
         const isDelayed = delayFactor >= 1.25;
         const list = Array.isArray(lines) ? lines.slice(0, 6) : [];
+        const latArg = Number.isFinite(Number(lat)) ? Number(lat) : 'null';
+        const lonArg = Number.isFinite(Number(lon)) ? Number(lon) : 'null';
         linesEl.innerHTML = list
           .map((c) => {
-            const est = (rt && typeof rt.getScheduledEstimate === 'function') ? rt.getScheduledEstimate(String(c)) : null;
+            const inferred = this.inferLineDirectionForStop(String(c), lat, lon);
+            const est = (rt && typeof rt.getScheduledEstimate === 'function')
+              ? rt.getScheduledEstimate(String(c), inferred.dir, inferred.stopIdx)
+              : null;
+            const destLabel = inferred.destinationName ? ` → ${esc(inferred.destinationName)}` : '';
             const waitPill = (est && Number.isFinite(est.waitMin) && !est.isNextDay)
               ? ` ${this.renderWaitPill(est.waitMin, isDelayed)}`
               : '';
-            return `<button class="map-mini-line-btn" type="button" onclick="RmrApp.selectLineOnMap('${esc(c)}')" style="display:inline-flex;align-items:center;gap:6px;">Linha ${esc(c)}${waitPill}</button>`;
+            return `<button class="map-mini-line-btn" type="button" onclick="RmrApp.selectLineOnMap('${esc(c)}', ${latArg}, ${lonArg})" style="display:inline-flex;align-items:center;gap:6px;"><span><strong>${esc(c)}</strong>${destLabel}</span>${waitPill}</button>`;
           })
           .join('');
       }
-    },
-
-    toggleMapDirection() {
-      const rt = window.RealTransit;
-      if (!rt) return;
-      const code = rt.activeRouteCode || '199';
-      const nextDir = (rt.activeDirection || 'ida') === 'ida' ? 'volta' : 'ida';
-      if (typeof rt.loadRoute === 'function') {
-        rt.loadRoute(String(code), { dir: nextDir, fit: true });
-      }
-      this.renderMapInteractive();
-      this.toast(`Sentido alterado para ${nextDir.toUpperCase()}`);
     },
 
     toggleNavigation() {
@@ -2553,10 +2624,16 @@
       this.updateMapCard();
     },
 
-    selectLineOnMap(code) {
-      if (window.RealTransit && typeof window.RealTransit.loadRoute === 'function') {
-        window.RealTransit.loadRoute(String(code), { fit: true });
+    selectLineOnMap(code, lat, lon) {
+      const rt = window.RealTransit;
+      this.mapShowFullRoute = true;
+      const refLat = Number.isFinite(Number(lat)) ? Number(lat) : (this._lastSelectedStop && this._lastSelectedStop.lat);
+      const refLon = Number.isFinite(Number(lon)) ? Number(lon) : (this._lastSelectedStop && this._lastSelectedStop.lon);
+      const inferred = this.inferLineDirectionForStop(String(code), refLat, refLon);
+      if (rt && typeof rt.loadRoute === 'function') {
+        rt.loadRoute(String(code), { dir: inferred.dir, fit: true });
       }
+      this.renderNearbyStopsLayer();
       this.renderMapInteractive();
       this.updateMapCard();
     },
@@ -2597,12 +2674,16 @@
       titleEl.textContent = `Linha ${code} · ${info.name}`;
       if (thumbEl) thumbEl.textContent = '🚌';
       if (svWrap) svWrap.innerHTML = '';
-      const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, rt.activeDirection || 'ida') : null;
+      const refStop = this._lastSelectedStop;
+      const inferred = this.inferLineDirectionForStop(code, refStop && refStop.lat, refStop && refStop.lon);
+      const activeDir = rt.activeDirection || inferred.dir || 'ida';
+      const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, activeDir, inferred.stopIdx) : null;
       const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
       const isDelayed = delayFactor >= 1.25;
+      const destTxt = inferred.destinationName ? `→ ${esc(inferred.destinationName)}` : '';
       subEl.innerHTML = est && Number.isFinite(est.waitMin) && !est.isNextDay
-        ? `Próximo ônibus em ${this.renderWaitPill(est.waitMin, isDelayed)} · Sentido ${(rt.activeDirection || 'ida').toUpperCase()}`
-        : `Sentido ${(rt.activeDirection || 'ida').toUpperCase()} · Toque em uma parada`;
+        ? `Próximo ônibus em ${this.renderWaitPill(est.waitMin, isDelayed)} ${destTxt}`
+        : `${destTxt || 'Toque em uma parada para detalhes'}`;
       if (linesEl) linesEl.innerHTML = '';
     },
 
