@@ -114,7 +114,8 @@
       const destInput = document.getElementById('route-dest-input');
       [originInput, destInput].forEach((inputEl) => {
         if (!inputEl) return;
-        inputEl.addEventListener('input', () => this.showPlaceSuggestions(inputEl));
+        inputEl.addEventListener('focus', () => this.showPlaceSuggestions(inputEl, true));
+        inputEl.addEventListener('input', () => this.showPlaceSuggestions(inputEl, true));
       });
 
       document.addEventListener('keydown', (e) => {
@@ -822,26 +823,62 @@
         .join('');
     },
 
-    showPlaceSuggestions(inputEl) {
+    showPlaceSuggestions(inputEl, showPopularOnEmpty = false) {
       const box = document.getElementById('route-place-suggestions');
-      if (!box || !window.RealTransit || typeof window.RealTransit.searchRmrPlaces !== 'function') return;
+      const rt = window.RealTransit;
+      if (!box || !rt) return;
       const q = inputEl.value.trim();
+      const qNorm = norm(q);
+      const matches = [];
+      const seen = new Set();
+      const pushPlace = (label, city) => {
+        const clean = String(label || '').trim();
+        const key = norm(clean);
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        matches.push({ label: clean, city: city || 'RMR' });
+      };
+
       if (q.length < 2) {
-        box.style.display = 'none';
-        return;
+        if (!showPopularOnEmpty) {
+          box.style.display = 'none';
+          return;
+        }
+        if (inputEl.id === 'route-origin-input') {
+          pushPlace('Minha localização atual', 'GPS');
+        }
+        ['Praça do Derby', 'Boa Viagem', 'UFRPE · Dois Irmãos', 'Marco Zero', 'Shopping Recife', 'TI Joana Bezerra'].forEach((p) => {
+          pushPlace(p, 'Recife');
+        });
+      } else {
+        const lmHits = (this.getRmrLandmarks() || []).filter((lm) => norm(`${lm.name} ${lm.city} ${lm.query || ''}`).includes(qNorm));
+        lmHits.slice(0, 4).forEach((lm) => pushPlace(lm.name, lm.city));
+
+        if (typeof rt.searchRmrPlaces === 'function') {
+          (rt.searchRmrPlaces(q, 5) || []).forEach((p) => pushPlace(p.label || p.name, p.city));
+        }
+
+        const aliasList = (rt.informalAliases && Array.isArray(rt.informalAliases.aliases)) ? rt.informalAliases.aliases : [];
+        for (let i = 0; i < aliasList.length && matches.length < 7; i++) {
+          const al = aliasList[i];
+          if (al && norm(`${al.alias} ${al.target || ''}`).includes(qNorm)) {
+            pushPlace(al.target || al.alias, al.city || 'RMR');
+          }
+        }
       }
-      const matches = window.RealTransit.searchRmrPlaces(q, 5) || [];
-      if (!matches.length) {
+
+      const finalSlice = matches.slice(0, 6);
+      if (!finalSlice.length) {
         box.style.display = 'none';
         return;
       }
       box.style.display = 'block';
-      box.innerHTML = matches
-        .map((place) => `<button class="suggestion-item" type="button"><span>${esc(place.label || place.name)}</span><span class="line-meta">${esc(place.city || 'RMR')}</span></button>`)
+      box.innerHTML = finalSlice
+        .map((place) => `<button class="suggestion-item" type="button"><span>${esc(place.label)}</span><span class="line-meta">${esc(place.city)}</span></button>`)
         .join('');
       Array.from(box.querySelectorAll('.suggestion-item')).forEach((btn, i) => {
         btn.onclick = () => {
-          inputEl.value = matches[i].label || matches[i].name;
+          inputEl.value = finalSlice[i].label;
           box.style.display = 'none';
         };
       });
@@ -2936,6 +2973,8 @@
         try { this._galoAudio.pause(); } catch (_) {}
       }
       const speechSeq = (this._galoSpeechSeq = (this._galoSpeechSeq || 0) + 1);
+      await new Promise((r) => setTimeout(r, 140));
+      if (this._galoSpeechSeq !== speechSeq) return;
       const finishSpeaking = () => {
         if (this._galoSpeechSeq !== speechSeq) return;
         if (this.voiceLoopActive) {

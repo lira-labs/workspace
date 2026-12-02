@@ -893,11 +893,12 @@
             .replace(/\bTi\b/gi, 'TI')
             .replace(/\b(Cdu|Tip|Pe-15|Ur-7)\b/gi, (m) => m.toUpperCase());
           const badge = L.marker([hubObj.lat, hubObj.lon], {
+            zIndexOffset: 900,
             icon: L.divIcon({
               className: '',
               html: `<div style="background:#0f172a; color:#fff; border:2px solid #fff; border-radius:999px; padding:3px 8px; font-size:10px; font-weight:800; white-space:nowrap; box-shadow:0 4px 12px rgba(0,0,0,0.3);">Conexão ${hIdx + 1}: ${this.escapeHtml(cleanHubLabel)}</div>`,
               iconSize: null,
-              iconAnchor: [45, 12]
+              iconAnchor: [54, 34]
             })
           }).addTo(this.extraLegsLayer);
           bounds.extend(badge.getLatLng());
@@ -906,10 +907,12 @@
 
       if (Array.isArray(destCoords)) {
         const destPin = L.marker(destCoords, {
+          zIndexOffset: 920,
           icon: L.divIcon({
             className: '',
             html: `<div style="background:#e11d48; color:#fff; border:2px solid #fff; border-radius:999px; padding:3px 8px; font-size:10.5px; font-weight:800; white-space:nowrap; box-shadow:0 4px 12px rgba(0,0,0,0.3);">Destino</div>`,
-            iconAnchor: [35, 12]
+            iconSize: null,
+            iconAnchor: [35, 32]
           })
         }).addTo(this.extraLegsLayer);
         bounds.extend(destPin.getLatLng());
