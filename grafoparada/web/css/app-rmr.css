@@ -813,7 +813,7 @@ html, body {
 .map-wrapper {
   position: relative;
   width: 100%;
-  height: clamp(340px, 47dvh, 490px);
+  height: clamp(410px, 58dvh, 600px);
   border-radius: 22px;
   overflow: hidden;
   border: 2px solid rgba(255, 255, 255, 0.92);

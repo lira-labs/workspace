@@ -178,7 +178,7 @@
 
     initMap() {
       if (typeof L === 'undefined' || !document.getElementById('rmr-map')) return;
-      this.map = L.map('rmr-map', { zoomControl: false, scrollWheelZoom: false, preferCanvas: true }).setView([-8.0578, -34.8829], 12);
+      this.map = L.map('rmr-map', { zoomControl: false, scrollWheelZoom: true, preferCanvas: true }).setView([-8.0578, -34.8829], 13);
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
         maxNativeZoom: 16,
         maxZoom: 19,
@@ -191,6 +191,7 @@
       this.mapBusLayer = L.layerGroup().addTo(this.map);
       this.mapNavLayer = L.layerGroup().addTo(this.map);
       this.navState = { active: false, stopIndex: 0, stops: [], code: null };
+      this.mapFilter = 'pontos';
       this.aiOverlayActive = false;
       this._mapMoving = false;
       this.map.on('click', (ev) => this.handleMapClick(ev.latlng));
@@ -1404,6 +1405,7 @@
     renderCorridorsLayer() {
       if (!this.mapCorridorsLayer || typeof L === 'undefined') return;
       this.mapCorridorsLayer.clearLayers();
+      if (this.mapFilter === 'pontos') return;
       const trunks = [
         { name: 'Corredor Norte–Sul (Pelópidas ↔ Centro)', color: '#00A8E8', pts: [[-7.9408, -34.8732], [-7.9912, -34.8576], [-8.0378, -34.8722], [-8.0680, -34.8765]] },
         { name: 'Corredor Leste–Oeste (Camaragibe ↔ Derby)', color: '#00A8E8', pts: [[-8.0235, -34.9788], [-8.0468, -34.9595], [-8.0558, -34.8950], [-8.0680, -34.8765]] },
@@ -1623,45 +1625,19 @@
       if (!code || !lineObj) return;
 
       const activeDir = rt.activeDirection || 'ida';
-      const otherDir = activeDir === 'ida' ? 'volta' : 'ida';
+      const dirBtn = document.getElementById('btn-map-dir-toggle');
+      if (dirBtn) dirBtn.textContent = activeDir === 'ida' ? 'Ida ⇄' : 'Volta ⇄';
       const dirData = rt.getDirectionData ? rt.getDirectionData(lineObj, activeDir) : { stops: [], polyline: [] };
-      const otherData = rt.getDirectionData ? rt.getDirectionData(lineObj, otherDir) : { stops: [], polyline: [] };
       const stops = dirData.stops || [];
       const poly = Array.isArray(dirData.polyline) ? dirData.polyline : [];
-      const otherStops = otherData.stops || [];
-      const otherPoly = Array.isArray(otherData.polyline) ? otherData.polyline : [];
 
       const activeColor = this.getLineColor(code, activeDir);
-      const otherColor = this.getLineColor(code, otherDir);
       const legendIdaDot = document.getElementById('legend-line-dot');
       if (legendIdaDot) legendIdaDot.style.background = this.getLineColor(code, 'ida');
 
-      const zoom = this.map ? this.map.getZoom() : 12;
+      const zoom = this.map ? this.map.getZoom() : 13;
       const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, activeDir) : null;
       const eta = est && Number.isFinite(est.waitMin) ? Math.max(1, Math.round(est.waitMin)) : 6;
-
-      // 1) Desenha o sentido oposto (Ida ou Volta) em traçado secundário para diferenciar paradas indo e voltando
-      if (otherPoly.length >= 2) {
-        L.polyline(otherPoly, { color: '#FFFFFF', weight: 7, opacity: 0.65 }).addTo(this.mapBusLayer);
-        L.polyline(otherPoly, { color: otherColor, weight: 3.5, opacity: 0.52, dashArray: '6, 6' }).addTo(this.mapBusLayer);
-      }
-      if (zoom >= 13 && otherStops.length) {
-        otherStops.forEach((st, idx) => {
-          if (!Number.isFinite(st.lat) || !Number.isFinite(st.lon)) return;
-          const label = this.humanizeStopName(st.name, st.lat, st.lon);
-          const isTerm = /\b(ti |terminal|estacao)\b/i.test(label) || idx === 0 || idx === otherStops.length - 1;
-          if (isTerm) return;
-          const icon = L.divIcon({
-            className: '',
-            html: this.createMapStopSvg(otherDir, false, otherColor, 14),
-            iconSize: [14, 14],
-            iconAnchor: [7, 7]
-          });
-          const m = L.marker([st.lat, st.lon], { icon, opacity: 0.82, title: label, alt: label }).addTo(this.mapBusLayer);
-          m.bindPopup(`<strong>${esc(label)}</strong><br/>Linha ${esc(code)} · <strong>Sentido ${otherDir.toUpperCase()}</strong>`);
-          m.on('click', () => this.showStopInMapCard(label, [code], `Sentido ${otherDir.toUpperCase()} · Parada #${idx + 1}`, st.lat, st.lon));
-        });
-      }
 
       // 2) Calcula embarque do usuário (sem colidir com o ônibus)
       const rawBusStopIdx = stops.length ? Math.min(stops.length - 1, Math.max(0, Math.floor(stops.length * 0.25))) : 0;
@@ -1880,39 +1856,38 @@
         if (waitInfo && !isOnBoard) {
           extraHtml += `<div style="margin-top:6px;font-size:0.8rem;font-weight:700;color:#0A3D91;">👥 ${esc(waitInfo.label)}</div>`;
         }
-        if (!isOnBoard && safetyInfo && (safetyInfo.level === 'high' || safetyInfo.level === 'caution')) {
-          const badgeColor = safetyInfo.riskyNow ? '#B91C1C' : '#B45309';
-          const bgColor = safetyInfo.riskyNow ? '#FEF2F2' : '#FFFBEB';
-          const titleTxt = safetyInfo.riskyNow
-            ? `⚠️ Atenção neste horário (${safetyInfo.windowsLabel})`
-            : `🛡️ Alerta de horário (${safetyInfo.windowsLabel || 'noturno'})`;
-          extraHtml += `<div style="margin-top:6px;padding:6px 8px;border-radius:10px;background:${bgColor};color:${badgeColor};font-size:0.78rem;line-height:1.35;"><strong>${esc(titleTxt)}</strong>${safetyInfo.corridor ? ' · ' + esc(safetyInfo.corridor) : ''}<br/>${esc(safetyInfo.tip)}</div>`;
+        if (!isOnBoard && safetyInfo && safetyInfo.level === 'high' && safetyInfo.riskyNow) {
+          extraHtml += `<div style="margin-top:6px;padding:6px 8px;border-radius:10px;background:rgba(239,68,68,0.14);color:#FCA5A5;font-size:0.76rem;line-height:1.35;"><strong>Atenção neste horário (${esc(safetyInfo.windowsLabel)})</strong></div>`;
         }
-        if (Number.isFinite(lat) && Number.isFinite(lon)) {
-          const svUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}`;
-          extraHtml += `<a class="stop-streetview-link" href="${svUrl}" target="_blank" rel="noopener noreferrer">📷 Ver fachada da parada no Street View</a>`;
-        }
-        const liveReps = this.getStopLiveReports(title);
-        if (liveReps.length) {
-          const summary = Array.from(new Set(liveReps.map((r) => r.label))).join(' · ');
-          extraHtml += `<div style="margin-top:6px;font-size:0.78rem;font-weight:700;color:#9A3412;">📣 Reportado agora: ${esc(summary)}</div>`;
-        }
-        const latArg = Number.isFinite(Number(lat)) ? Number(lat) : 'null';
-        const lonArg = Number.isFinite(Number(lon)) ? Number(lon) : 'null';
-        extraHtml +=
-          `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">` +
-          `<button class="btn-secondary" type="button" style="padding:5px 9px;min-height:32px;font-size:0.74rem;" onclick="RmrApp.reportStopEvent('crash','${esc(title)}',${latArg},${lonArg})">Batida</button>` +
-          `<button class="btn-secondary" type="button" style="padding:5px 9px;min-height:32px;font-size:0.74rem;" onclick="RmrApp.reportStopEvent('crowded','${esc(title)}',${latArg},${lonArg})">Lotado</button>` +
-          `<button class="btn-secondary" type="button" style="padding:5px 9px;min-height:32px;font-size:0.74rem;" onclick="RmrApp.reportStopEvent('dark','${esc(title)}',${latArg},${lonArg})">Sem luz</button>` +
-          `</div>`;
         svWrap.innerHTML = extraHtml;
       }
       if (linesEl) {
+        const rt = window.RealTransit;
+        const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
+        const isDelayed = delayFactor >= 1.25;
         const list = Array.isArray(lines) ? lines.slice(0, 6) : [];
         linesEl.innerHTML = list
-          .map((c) => `<button class="map-mini-line-btn" type="button" onclick="RmrApp.selectLineOnMap('${esc(c)}')">Linha ${esc(c)}</button>`)
+          .map((c) => {
+            const est = (rt && typeof rt.getScheduledEstimate === 'function') ? rt.getScheduledEstimate(String(c)) : null;
+            const waitPill = (est && Number.isFinite(est.waitMin) && !est.isNextDay)
+              ? ` ${this.renderWaitPill(est.waitMin, isDelayed)}`
+              : '';
+            return `<button class="map-mini-line-btn" type="button" onclick="RmrApp.selectLineOnMap('${esc(c)}')" style="display:inline-flex;align-items:center;gap:6px;">Linha ${esc(c)}${waitPill}</button>`;
+          })
           .join('');
       }
+    },
+
+    toggleMapDirection() {
+      const rt = window.RealTransit;
+      if (!rt) return;
+      const code = rt.activeRouteCode || '199';
+      const nextDir = (rt.activeDirection || 'ida') === 'ida' ? 'volta' : 'ida';
+      if (typeof rt.loadRoute === 'function') {
+        rt.loadRoute(String(code), { dir: nextDir, fit: true });
+      }
+      this.renderMapInteractive();
+      this.toast(`Sentido alterado para ${nextDir.toUpperCase()}`);
     },
 
     toggleNavigation() {
@@ -2560,9 +2535,11 @@
       if (thumbEl) thumbEl.textContent = '🚌';
       if (svWrap) svWrap.innerHTML = '';
       const est = typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(code, rt.activeDirection || 'ida') : null;
-      subEl.textContent = est && Number.isFinite(est.waitMin)
-        ? `Próximo ônibus em ~${Math.max(1, Math.round(est.waitMin))} min (${est.nextDepFormatted || 'GTFS'}) · Toque nas paradas para detalhes`
-        : `Sentido ${(rt.activeDirection || 'ida').toUpperCase()} · Toque nas paradas para detalhes`;
+      const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
+      const isDelayed = delayFactor >= 1.25;
+      subEl.innerHTML = est && Number.isFinite(est.waitMin) && !est.isNextDay
+        ? `Próximo ônibus em ${this.renderWaitPill(est.waitMin, isDelayed)} · Sentido ${(rt.activeDirection || 'ida').toUpperCase()}`
+        : `Sentido ${(rt.activeDirection || 'ida').toUpperCase()} · Toque em uma parada`;
       if (linesEl) linesEl.innerHTML = '';
     },
 
