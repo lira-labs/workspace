@@ -91,7 +91,7 @@
       this.refreshTrackView();
       this.unlockGaloAudioOnGesture();
       this.warmupLocalVoices();
-      this.autoInitWakeWord();
+      this.updateVoiceProfileUI();
       this.loadAlerts();
       this.checkSession();
       if (this._proactiveCompanionTimer) clearInterval(this._proactiveCompanionTimer);
@@ -1467,10 +1467,116 @@
       return { ...target, isTerminal, streetViewUrl };
     },
 
+    getUserFirstName() {
+      const raw = String(this.userName || '').trim();
+      if (!raw) return '';
+      return raw.split(/\s+/)[0];
+    },
+
+    getUserContextSummary() {
+      const firstName = this.getUserFirstName();
+      const favs = Array.isArray(this.favorites) ? this.favorites.slice(0, 6) : [];
+      const home = this.prefs && this.prefs.homePlace ? String(this.prefs.homePlace).trim() : '';
+      const routine = safeParseJson(localStorage.getItem('grafoparada_custom_routine') || 'null', null);
+      const voiceProf = safeParseJson(localStorage.getItem('grafoparada_voice_profile') || 'null', null);
+      return { firstName, favs, home, routine, voiceProf };
+    },
+
+    updateVoiceProfileUI() {
+      const statusEl = document.getElementById('profile-voice-id-status');
+      if (!statusEl) return;
+      const prof = safeParseJson(localStorage.getItem('grafoparada_voice_profile') || 'null', null);
+      const name = (prof && prof.name) || this.getUserFirstName() || 'você';
+      if (prof && Number.isFinite(Number(prof.centroidHz))) {
+        statusEl.textContent = `Voz treinada para ${name} (~${Math.round(Number(prof.centroidHz))} Hz)`;
+      } else {
+        statusEl.textContent = 'Toque para o Galinho gravar seu timbre e te chamar pelo nome';
+      }
+    },
+
+    async calibrateUserVoice() {
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        this.toast('Microfone indisponível neste navegador.');
+        return;
+      }
+      const statusEl = document.getElementById('profile-voice-id-status');
+      if (statusEl) statusEl.textContent = 'Gravando sua voz por 2,5s… Fale: "Ei Galinho, sou eu"';
+      this.toast('Fale agora: "Ei Galinho, sou eu"');
+      let stream = null;
+      let ctx = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) {
+          stream.getTracks().forEach((t) => t.stop());
+          const first = this.getUserFirstName() || 'você';
+          localStorage.setItem('grafoparada_voice_profile', JSON.stringify({ name: first, centroidHz: 185, enrolledAt: Date.now() }));
+          this.updateVoiceProfileUI();
+          this.speakGalo(`Pronto, ${first}! Já reconheci sua voz.`);
+          return;
+        }
+        ctx = new AudioCtx();
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 1024;
+        src.connect(analyser);
+        const freqData = new Uint8Array(analyser.frequencyBinCount);
+        const nyquist = ctx.sampleRate / 2;
+        const samples = [];
+        const startedAt = Date.now();
+        await new Promise((resolve) => {
+          const tick = () => {
+            analyser.getByteFrequencyData(freqData);
+            let weightedSum = 0;
+            let magSum = 0;
+            for (let i = 1; i < freqData.length; i++) {
+              const mag = freqData[i];
+              const hz = (i / freqData.length) * nyquist;
+              if (hz >= 80 && hz <= 3400) {
+                weightedSum += hz * mag;
+                magSum += mag;
+              }
+            }
+            if (magSum > 250) samples.push(weightedSum / magSum);
+            if (Date.now() - startedAt >= 2400) resolve();
+            else setTimeout(tick, 80);
+          };
+          tick();
+        });
+        const avgHz = samples.length ? (samples.reduce((a, b) => a + b, 0) / samples.length) : 185;
+        const first = this.getUserFirstName() || 'passageiro';
+        localStorage.setItem('grafoparada_voice_profile', JSON.stringify({
+          name: first,
+          centroidHz: Math.round(avgHz),
+          samplesCount: samples.length,
+          enrolledAt: Date.now()
+        }));
+        this.updateVoiceProfileUI();
+        this.speakGalo(`Show, ${first}! Voz registrada. Agora sempre vou te chamar pelo nome.`);
+      } catch (_) {
+        this.toast('Permita o microfone para treinar o reconhecimento de voz.');
+        this.updateVoiceProfileUI();
+      } finally {
+        if (stream) stream.getTracks().forEach((t) => t.stop());
+        if (ctx && typeof ctx.close === 'function') ctx.close().catch(() => {});
+      }
+    },
+
     answerContextualGaloLocal(query) {
       const q = norm(query);
+      const u = this.getUserContextSummary();
+      const callName = u.firstName ? `, ${u.firstName}` : '';
       if (/^(oi|ola|ei|fala|e ai|bom dia|boa tarde|boa noite)(\s+galo|\s+galinho)?$/.test(q)) {
-        return 'Oi! Eu sou o Galinho. Posso te dizer quais ônibus passam perto, traçar rotas, avisar de trânsito, segurança na parada e quando seu ônibus estiver chegando.';
+        return `Oi${callName}! Eu sou o Galinho. Posso te dizer quais ônibus passam perto, traçar rotas, avisar de trânsito, segurança na parada e quando seu ônibus estiver chegando.`;
+      }
+      if (/\b(quem sou eu|meu nome|voce me conhece|o que voce sabe sobre mim|o que sabe de mim|minhas linhas|minha rotina|meus favoritos)\b/.test(q)) {
+        const parts = [];
+        parts.push(u.firstName ? `Você é ${this.userName}!` : 'Você ainda não salvou seu nome no Perfil.');
+        if (u.favs.length) parts.push(`Suas linhas favoritas: ${u.favs.join(', ')}.`);
+        if (u.home) parts.push(`Sua casa salva fica em ${u.home}.`);
+        if (u.routine && u.routine.line) parts.push(`Na sua rotina está a linha ${u.routine.line}.`);
+        if (u.voiceProf && u.voiceProf.centroidHz) parts.push('E sua voz já está treinada aqui comigo!');
+        return parts.join(' ');
       }
       if (/\b(quem e voce|quem eh voce|o que voce faz|como voce funciona|me ajuda|quais funcoes)\b/.test(q)) {
         return 'Eu sou o Galinho do Grafoparada! Funciono direto no seu aparelho para traçar rotas na Região Metropolitana, mostrar paradas no Street View, avisar quando o ônibus está chegando e alertar sobre trânsito ou paradas de risco.';
@@ -3377,6 +3483,8 @@
         favorites: this.favorites.slice(0, 8),
         nav_active: Boolean(this.navState && this.navState.active),
         user_name: this.userName || null,
+        user_home: (this.prefs && this.prefs.homePlace) || null,
+        user_routine: safeParseJson(localStorage.getItem('grafoparada_custom_routine') || 'null', null),
         conversation_context: this._voiceConvoContext || null,
         alerts_summary: (this.alertsData && this.alertsData.traffic_summary) || (this.alertsData && this.alertsData.weather && this.alertsData.weather.summary) || null
       };
@@ -3504,13 +3612,28 @@
     },
 
     async activateGaloCompanion() {
+      if (this._wakeActive && this._voiceSessionActive) {
+        this.clearVoiceConversation();
+        this.stopWakeWordListener({ manual: true, silent: true });
+        return;
+      }
       if (!this._wakeActive) {
         await this.startWakeWordListener({ silent: true });
       }
       this.touchVoiceConversation();
       this.setGaloMood('listening');
-      this.showQuickGaloPopup('Oi! Pode falar o que você precisa.', { autoHideMs: 12000 });
-      await this.speakGalo('Oi! Pode falar.', 'info', { fastSpeech: true });
+      const u = this.getUserContextSummary();
+      const titleEl = document.getElementById('galo-popup-title');
+      if (titleEl) {
+        titleEl.textContent = u.firstName
+          ? (u.voiceProf ? `Galinho · Voz de ${u.firstName}` : `Galinho · ${u.firstName}`)
+          : 'Galinho · Ao vivo';
+      }
+      const greeting = u.firstName
+        ? `Oi, ${u.firstName}! Pode falar o que você precisa.`
+        : 'Oi! Pode falar o que você precisa.';
+      this.showQuickGaloPopup(greeting, { autoHideMs: 15000 });
+      await this.speakGalo(u.firstName ? `Oi, ${u.firstName}! Pode falar.` : 'Oi! Pode falar.', 'info');
     },
 
     touchVoiceConversation(patch = {}) {

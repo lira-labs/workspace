@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=97" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=98" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js?v=30"></script>
@@ -374,6 +374,14 @@
           </div>
         </button>
 
+        <button id="btn-profile-voice-id" class="line-item" type="button" onclick="RmrApp.calibrateUserVoice()">
+          <div class="tile-icon" style="width:40px; height:40px;" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg></div>
+          <div class="line-info">
+            <div class="line-name">Reconhecer minha voz</div>
+            <div id="profile-voice-id-status" class="line-meta">Toque para o Galinho gravar seu timbre e te chamar pelo nome</div>
+          </div>
+        </button>
+
         <div class="card">
           <div style="font-weight:700; font-size:0.9rem; margin-bottom:8px;">Acessibilidade e Modo Noturno</div>
           <div class="chips-row wrap-chips">
@@ -482,7 +490,7 @@
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
         <div style="display:flex; align-items:center; gap:8px;">
           <span id="galo-popup-sprite" class="galo-mascot-wrap mood-idle" style="display:inline-flex; height:26px;"></span>
-          <strong style="font-size:0.86rem; color:#F8FAFC;">Galinho · Ao vivo</strong>
+          <strong id="galo-popup-title" style="font-size:0.86rem; color:#F8FAFC;">Galinho · Ao vivo</strong>
         </div>
         <div style="display:flex; align-items:center; gap:4px;">
           <button type="button" title="Digitar pedido" aria-label="Digitar pedido" onclick="RmrApp.openJarvis(); RmrApp.closeQuickGaloPopup();" style="border:none; background:transparent; color:#94A3B8; font-size:0.82rem; cursor:pointer; padding:2px 6px;">⌨️</button>
@@ -540,7 +548,7 @@
     </div>
   </div>
 
-  <script src="js/laya-decision-engine.js?v=97"></script>
-  <script src="js/app-rmr.js?v=97"></script>
+  <script src="js/laya-decision-engine.js?v=98"></script>
+  <script src="js/app-rmr.js?v=98"></script>
 </body>
 </html>
