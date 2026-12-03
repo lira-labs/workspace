@@ -1689,12 +1689,17 @@
         });
         const avgHz = samples.length ? (samples.reduce((a, b) => a + b, 0) / samples.length) : 185;
         const first = this.getUserFirstName() || 'passageiro';
-        localStorage.setItem('grafoparada_voice_profile', JSON.stringify({
+        const profEntry = {
           name: first,
           centroidHz: Math.round(avgHz),
           samplesCount: samples.length,
           enrolledAt: Date.now()
-        }));
+        };
+        localStorage.setItem('grafoparada_voice_profile', JSON.stringify(profEntry));
+        const profList = safeParseJson(localStorage.getItem('grafoparada_voice_profiles') || '[]', []);
+        const filtered = Array.isArray(profList) ? profList.filter((p) => p && norm(p.name) !== norm(first)) : [];
+        filtered.push(profEntry);
+        localStorage.setItem('grafoparada_voice_profiles', JSON.stringify(filtered.slice(-8)));
         this.updateVoiceProfileUI();
         this.speakGalo(`Show, ${first}! Voz registrada. Agora sempre vou te chamar pelo nome.`);
       } catch (_) {
@@ -4008,7 +4013,7 @@
         rec.lang = 'pt-BR';
         rec.continuous = true;
         rec.interimResults = true;
-        rec.maxAlternatives = 1;
+        rec.maxAlternatives = 3;
 
         rec.onspeechstart = () => {};
         rec.onspeechend = () => {};
@@ -4018,7 +4023,14 @@
           const lastIdx = ev.results.length - 1;
           const res = ev.results[lastIdx];
           if (!res || !res[0]) return;
-          const spoken = String(res[0].transcript || '').trim();
+          let spoken = String(res[0].transcript || '').trim();
+          for (let a = 0; a < res.length; a++) {
+            const alt = String((res[a] && res[a].transcript) || '').trim();
+            if (alt && (/\b(galo|galinho|buzu|\d{3,4})\b/i.test(alt))) {
+              spoken = alt;
+              break;
+            }
+          }
           if (!spoken) return;
 
           const wakeMatch = spoken.match(/\b(?:ei\s+|hey\s+|oi\s+|ok\s+|e\s+|ai\s+)?(galo|galinho|galou|regalo|laya|laia)\b[\s,.:!?]*(.*)$/i)
@@ -4029,6 +4041,8 @@
             } else {
               return;
             }
+          } else if (this._lastSpeechEndAt && (Date.now() - this._lastSpeechEndAt) < 350 && !wakeMatch) {
+            return;
           }
           if (!res.isFinal) {
             if (wakeMatch) {
@@ -4062,8 +4076,10 @@
         };
 
         rec.onend = () => {
-          if (this._wakeActive) {
-            setTimeout(startWake, 200);
+          if (this._wakeActive && !(typeof document !== 'undefined' && document.hidden)) {
+            this._wakeRestartCount = (this._wakeRestartCount || 0) + 1;
+            const delayMs = Math.min(1200, 260 + this._wakeRestartCount * 120);
+            setTimeout(startWake, delayMs);
           }
         };
 
@@ -4472,6 +4488,7 @@
       const finishSpeaking = () => {
         if (this._galoSpeechSeq !== speechSeq) return;
         this._galoSpeaking = false;
+        this._lastSpeechEndAt = Date.now();
         if (Array.isArray(this._proactiveSpeechQueue) && this._proactiveSpeechQueue.length > 0) {
           const nextItem = this._proactiveSpeechQueue.shift();
           setTimeout(() => {

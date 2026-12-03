@@ -76,3 +76,14 @@ def test_colloquial_voice_destination_extraction():
     """)
     for item in res:
         assert item["dest"] and len(item["dest"]) >= 3, f"Não extraiu destino de: {item['phrase']}"
+
+
+def test_temporal_modifier_stripping_in_origin_dest():
+    res = _run_node_eval("""
+      const pair = rt.extractOriginDest('ir da Boa Vista para o Shopping Recife amanha de manha');
+      return pair;
+    """)
+    assert res is not None
+    assert "boa vista" in res["origin"]
+    assert res["dest"] == "shopping recife"
+
