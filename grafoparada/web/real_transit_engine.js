@@ -4042,7 +4042,7 @@
           .replace(/[:;?!.,]+/g, ' ')
           .replace(/^(?:oi|ola|ei|fala)\s+(?:laya\s+)?/i, '')
           .replace(/^laya\s+/i, '')
-          .replace(/\b(a noite|de noite|agora a noite|nesta noite|como volto|como faco|como chego|como ir|quero voltar|quero ir|preciso voltar|preciso ir|por favor|gastando o menor tempo possivel|com integracao se precisar|incluindo possiveis integracoes|usando transporte publico|e onde devo fazer baldeacao|qual linha e onde|quais linhas posso usar|qual rota devo fazer|de onibus me diga o trajeto|me diga o trajeto|me orienta|me passa o caminho|o que faco|na rmr)\b.*$/i, '')
+          .replace(/\b(a noite|de noite|agora a noite|nesta noite|amanha|de manha|pela manha|de tarde|a tarde|de madrugada|mais tarde|daqui a pouco|nesse horario|nessa hora|fim de semana|sabado|domingo|como volto|como faco|como chego|como ir|quero voltar|quero ir|preciso voltar|preciso ir|por favor|gastando o menor tempo possivel|com integracao se precisar|incluindo possiveis integracoes|usando transporte publico|e onde devo fazer baldeacao|qual linha e onde|quais linhas posso usar|qual rota devo fazer|de onibus me diga o trajeto|me diga o trajeto|me orienta|me passa o caminho|o que faco|na rmr)\b.*$/i, '')
           .replace(/^(?:saindo|partindo|sair|ir|voltar|indo|viajar|chegar|pegar|pega|estou|tou|to)\s+/i, '')
           .replace(/^(?:no ponto de|no|na|em|de|da|do|o|a|ao)\s+/i, '')
           .replace(/\s+/g, ' ')

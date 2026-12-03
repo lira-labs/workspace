@@ -1445,6 +1445,23 @@
           };
         }
       }
+      const ctx = (this._voiceConvoContext && (Date.now() - Number(this._voiceConvoContext.updatedAt || 0)) < 180000)
+        ? this._voiceConvoContext
+        : null;
+      if (!target && ctx && !routeCode && ctx.destName && typeof rt.resolvePlaceLocation === 'function') {
+        const destLoc = rt.resolvePlaceLocation(ctx.destName);
+        if (destLoc && Number.isFinite(Number(destLoc.lat)) && Number.isFinite(Number(destLoc.lon))) {
+          const near = typeof rt.findNearestCatalogStop === 'function'
+            ? rt.findNearestCatalogStop(Number(destLoc.lat), Number(destLoc.lon))
+            : null;
+          target = {
+            name: near ? this.humanizeStopName(near.name, near.lat, near.lon) : (destLoc.label || ctx.destName),
+            lat: near ? Number(near.lat) : Number(destLoc.lat),
+            lon: near ? Number(near.lon) : Number(destLoc.lon),
+            lines: (near && near.lines) || (ctx.routeCode ? [String(ctx.routeCode)] : [])
+          };
+        }
+      }
       if (!target && this._lastSelectedStop && Number.isFinite(Number(this._lastSelectedStop.lat))) {
         target = {
           name: this._lastSelectedStop.name,
@@ -2885,6 +2902,7 @@
       const activeCode = (this.navState && this.navState.active && this.navState.code)
         || opts.primaryCode
         || rt.activeRouteCode;
+      let spokeArrival = false;
       if (activeCode && typeof rt.getScheduledEstimate === 'function') {
         const est = rt.getScheduledEstimate(String(activeCode), rt.activeDirection || 'ida');
         if (est && !est.isNextDay && Number.isFinite(est.waitMin)) {
@@ -2895,14 +2913,14 @@
               : `Prepara! O ônibus da linha ${activeCode} está chegando em cerca de ${mins} minutos.`;
             this.showQuickGaloPopup(msg, { autoHideMs: 9500 });
             this.speakGalo(msg, 'arriving', { fastSpeech: true, proactive: true });
-            return;
+            spokeArrival = true;
           }
         }
       }
 
       // 2. Aviso proativo de parada perigosa e presença de pessoas ("ter alguém")
       const stop = opts.stopTitle
-        ? { name: opts.stopTitle, lat: opts.lat, lon: opts.lon, lines: opts.primaryCode ? [opts.primaryCode] : [] }
+        ? { name: this.humanizeStopName(opts.stopTitle, opts.lat, opts.lon), lat: opts.lat, lon: opts.lon, lines: opts.primaryCode ? [opts.primaryCode] : [] }
         : this.resolveTargetStopForVoice(null);
       if (!stop || !stop.name) return;
 
@@ -2923,9 +2941,9 @@
             ? ` Tem cerca de ${count} ${count === 1 ? 'pessoa esperando' : 'pessoas esperando'} lá agora.`
             : ' A parada parece vazia neste momento.');
         const msg = `Atenção na ${stop.name}: área com alerta agora (${safety.windowsLabel || 'horário de atenção'}).${peopleMsg} Fique atento!`;
-        this.showQuickGaloPopup(msg, { autoHideMs: 11000 });
+        if (!spokeArrival) this.showQuickGaloPopup(msg, { autoHideMs: 11000 });
         this.speakGalo(msg, 'alert', { fastSpeech: true, proactive: true });
-      } else if (opts.fromStopSelect && count !== null && this.canSpeakProactiveKey(`presence:${stop.name}`, 240000)) {
+      } else if (!spokeArrival && opts.fromStopSelect && count !== null && this.canSpeakProactiveKey(`presence:${stop.name}`, 240000)) {
         const msg = count > 0
           ? `Na ${stop.name}, tem cerca de ${count} ${count === 1 ? 'pessoa esperando' : 'pessoas esperando'} agora.`
           : `A ${stop.name} está bem vazia neste momento, aguarde em local iluminado.`;
