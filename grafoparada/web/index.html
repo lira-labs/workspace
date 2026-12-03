@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=95" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=96" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js?v=30"></script>
@@ -266,12 +266,6 @@
       </div>
 
       <div class="map-wrapper">
-        <div class="map-search-bar map-search-floating">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#93C5FD" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="map-quick-search" type="text" placeholder="Buscar linha (199) ou parada..." autocomplete="off" />
-          <button class="btn-primary" type="button" style="width:auto; padding:6px 12px; font-size:0.8rem; border-radius:10px;" onclick="RmrApp.runMapQuickSearch()">Ir</button>
-          <button id="btn-map-clear-route" class="btn-secondary" type="button" style="display:none; width:auto; padding:6px 10px; font-size:0.76rem; border-radius:10px; white-space:nowrap;" onclick="RmrApp.clearMapRoute()">Só paradas</button>
-        </div>
         <div id="rmr-map"></div>
         <div class="map-overlay-controls">
           <button class="map-fab map-fab-gps" type="button" title="Onde estou" aria-label="Minha localização" onclick="RmrApp.focusMapOnUser({ forceGps: true })">◎</button>
@@ -282,17 +276,25 @@
 
       <div id="map-active-card" class="card map-bottom-sheet">
         <div class="map-sheet-handle" aria-hidden="true"></div>
-        <div class="stop-visual-row">
+        <div class="map-search-bar map-search-sheet">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="map-quick-search" type="text" placeholder="Buscar linhas e locais..." autocomplete="off" />
+          <button class="btn-primary" type="button" style="width:auto; padding:6px 12px; font-size:0.78rem; border-radius:10px;" onclick="RmrApp.runMapQuickSearch()">Ir</button>
+        </div>
+        <div class="map-nearby-header">
+          <span>Paradas próximas</span>
+          <button id="btn-map-nav-toggle" class="btn-primary yellow" type="button" style="width:auto; padding:5px 12px; font-size:0.76rem; border-radius:999px; white-space:nowrap;" onclick="RmrApp.toggleNavigation()">Acompanhar</button>
+        </div>
+        <div id="map-nearby-switcher" class="map-nearby-switcher"></div>
+        <div class="stop-visual-row" style="margin-top:8px;">
           <div id="map-card-thumb" class="stop-visual-thumb">🚏</div>
           <div style="flex:1; min-width:0;">
-            <div style="font-weight:800; font-size:0.95rem;" id="map-active-title">Buscando parada próxima…</div>
+            <div style="font-weight:800; font-size:0.94rem;" id="map-active-title">Buscando parada próxima…</div>
             <div class="line-meta" id="map-active-sub">Centralizando no seu ponto</div>
           </div>
         </div>
-        <div style="margin-top:8px; display:flex; align-items:center; gap:8px;">
-          <button id="btn-map-nav-toggle" class="btn-primary yellow" type="button" style="width:auto; padding:7px 14px; font-size:0.82rem; border-radius:12px; white-space:nowrap;" onclick="RmrApp.toggleNavigation()">Acompanhar</button>
-        </div>
-        <div id="map-card-lines" class="map-mini-lines" style="margin-top:8px;"></div>
+        <div class="map-arrivals-label">Chegadas</div>
+        <div id="map-card-lines" class="map-mini-lines" style="margin-top:6px;"></div>
         <div id="map-streetview-wrap"></div>
       </div>
     </section>
@@ -538,7 +540,7 @@
     </div>
   </div>
 
-  <script src="js/laya-decision-engine.js?v=95"></script>
-  <script src="js/app-rmr.js?v=95"></script>
+  <script src="js/laya-decision-engine.js?v=96"></script>
+  <script src="js/app-rmr.js?v=96"></script>
 </body>
 </html>

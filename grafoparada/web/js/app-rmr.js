@@ -1643,18 +1643,6 @@
     renderCorridorsLayer() {
       if (!this.mapCorridorsLayer || typeof L === 'undefined') return;
       this.mapCorridorsLayer.clearLayers();
-      if (this.mapFilter === 'pontos') return;
-      const trunks = [
-        { name: 'Corredor Norte–Sul (Pelópidas ↔ Centro)', color: '#00A8E8', pts: [[-7.9408, -34.8732], [-7.9912, -34.8576], [-8.0378, -34.8722], [-8.0680, -34.8765]] },
-        { name: 'Corredor Leste–Oeste (Camaragibe ↔ Derby)', color: '#00A8E8', pts: [[-8.0235, -34.9788], [-8.0468, -34.9595], [-8.0558, -34.8950], [-8.0680, -34.8765]] },
-        { name: 'Corredor Sul (Cabo ↔ Boa Viagem ↔ Centro)', color: '#00A8E8', pts: [[-8.2851, -35.0324], [-8.1680, -34.9345], [-8.1220, -34.9125], [-8.0861, -34.8942], [-8.0680, -34.8765]] },
-        { name: 'Perimetral (Macaxeira ↔ CDU ↔ Barro)', color: '#10B981', pts: [[-8.0061, -34.9298], [-8.0518, -34.9502], [-8.0882, -34.9459], [-8.1680, -34.9345]] }
-      ];
-      trunks.forEach((t) => {
-        L.polyline(t.pts, { color: t.color, weight: 4, opacity: 0.42, dashArray: '8, 6' })
-          .bindPopup(`<strong>${esc(t.name)}</strong>`)
-          .addTo(this.mapCorridorsLayer);
-      });
     },
 
     runMapQuickSearch() {
@@ -1858,27 +1846,57 @@
       const rt = window.RealTransit;
       if (!this.mapExtraLayer || !rt || typeof L === 'undefined') return;
       this.mapExtraLayer.clearLayers();
-      if (this.mapShowFullRoute || (this.navState && this.navState.active)) return;
       const center = this.map ? this.map.getCenter() : { lat: -8.0578, lng: -34.8829 };
       const stops = typeof rt.getStopsForPlace === 'function'
         ? rt.getStopsForPlace(center.lat, center.lng, '', 16)
         : [];
+      const busSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z"/></svg>';
       stops.forEach((st) => {
         if (!Number.isFinite(st.lat) || !Number.isFinite(st.lon)) return;
         const label = this.humanizeStopName(st.stop_name || st.name, st.lat, st.lon);
+        const isSel = Boolean(this._lastSelectedStop && Math.abs(this._lastSelectedStop.lat - st.lat) < 1e-4 && Math.abs(this._lastSelectedStop.lon - st.lon) < 1e-4);
+        const bg = isSel ? '#4F46E5' : '#6D28D9';
         const icon = L.divIcon({
           className: '',
-          html: '<div style="width:26px;height:26px;border-radius:999px;background:#0F172A;border:2.5px solid #FFFFFF;color:#FFD100;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 3px 10px rgba(2,6,23,0.38);">🚏</div>',
-          iconSize: [26, 26],
-          iconAnchor: [13, 13]
+          html: `<div style="width:28px;height:28px;border-radius:8px;background:${bg};border:2px solid #FFFFFF;color:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(79,70,229,0.42);">${busSvg}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
         });
-        const marker = L.marker([st.lat, st.lon], { icon, zIndexOffset: 80, title: label, alt: label })
+        const marker = L.marker([st.lat, st.lon], { icon, zIndexOffset: isSel ? 140 : 80, title: label, alt: label })
           .addTo(this.mapExtraLayer);
         marker.on('click', () => {
-          this._lastSelectedStop = { lat: st.lat, lon: st.lon, name: label };
+          this._lastSelectedStop = { lat: st.lat, lon: st.lon, name: label, lines: st.lines || [] };
           this.showStopInMapCard(label, st.lines || [], 'Toque em um ônibus para ver a rota', st.lat, st.lon);
+          this.renderNearbyStopsLayer();
         });
       });
+
+      const switcherEl = document.getElementById('map-nearby-switcher');
+      if (switcherEl) {
+        const refLoc = rt.userLocation || { lat: center.lat, lon: center.lng };
+        const topStops = stops.slice(0, 4);
+        switcherEl.innerHTML = topStops.map((st) => {
+          const label = this.humanizeStopName(st.stop_name || st.name, st.lat, st.lon);
+          const distM = typeof rt.haversineKm === 'function'
+            ? Math.max(10, Math.round(rt.haversineKm(Number(refLoc.lat), Number(refLoc.lon), st.lat, st.lon) * 1000))
+            : null;
+          const isSel = Boolean(this._lastSelectedStop && Math.abs(this._lastSelectedStop.lat - st.lat) < 1e-4 && Math.abs(this._lastSelectedStop.lon - st.lon) < 1e-4);
+          return `<button type="button" class="map-nearby-pill${isSel ? ' active' : ''}" onclick="RmrApp.focusNearbyStopFromPill(${Number(st.lat)}, ${Number(st.lon)})"><span>${esc(label.slice(0, 22))}</span>${distM !== null ? `<span style="opacity:0.75;">${distM}m</span>` : ''}</button>`;
+        }).join('');
+      }
+    },
+
+    focusNearbyStopFromPill(lat, lon) {
+      const rt = window.RealTransit;
+      if (!rt || typeof rt.getStopsForPlace !== 'function') return;
+      const stops = rt.getStopsForPlace(lat, lon, '', 4);
+      const st = stops.find((s) => Math.abs(s.lat - lat) < 1e-4 && Math.abs(s.lon - lon) < 1e-4) || stops[0];
+      if (!st) return;
+      const label = this.humanizeStopName(st.stop_name || st.name, st.lat, st.lon);
+      this._lastSelectedStop = { lat: st.lat, lon: st.lon, name: label, lines: st.lines || [] };
+      if (this.map) this.map.setView([st.lat, st.lon], Math.max(this.map.getZoom() || 16, 16), { animate: true });
+      this.showStopInMapCard(label, st.lines || [], 'Toque em um ônibus para ver a rota', st.lat, st.lon);
+      this.renderNearbyStopsLayer();
     },
 
     inferLineDirectionForStop(code, lat, lon) {
