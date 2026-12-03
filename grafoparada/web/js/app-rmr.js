@@ -94,6 +94,7 @@
       this.updateVoiceProfileUI();
       this.loadAlerts();
       this.checkSession();
+      this.maybeShowWelcomeTour();
       if (this._proactiveCompanionTimer) clearInterval(this._proactiveCompanionTimer);
       this._proactiveCompanionTimer = setInterval(() => {
         if (!document.hidden) this.runProactiveGaloCompanionCheck();
@@ -149,11 +150,13 @@
       const homeJarvis = document.getElementById('home-jarvis-galo-sprite');
       const popupSprite = document.getElementById('galo-popup-sprite');
       const walker = document.getElementById('galo-stage-walker');
+      const welcomeSprite = document.getElementById('welcome-tour-sprite');
       if (fab) fab.innerHTML = window.GalinhoSprite.createSvg(58);
       if (hero) hero.innerHTML = window.GalinhoSprite.createSvg(66);
       if (home) home.innerHTML = window.GalinhoSprite.createSvg(48);
       if (homeJarvis) homeJarvis.innerHTML = window.GalinhoSprite.createSvg(36);
       if (popupSprite) popupSprite.innerHTML = window.GalinhoSprite.createSvg(26);
+      if (welcomeSprite) welcomeSprite.innerHTML = window.GalinhoSprite.createSvg(54);
       if (walker) walker.innerHTML = `<span class="galo-mascot-wrap mood-walking">${window.GalinhoSprite.createSvg(46)}</span>`;
     },
 
@@ -483,7 +486,7 @@
       if (navIntEl) {
         if (verdict.level >= 1 && this.navState && this.navState.active) {
           navIntEl.style.display = 'block';
-          navIntEl.innerHTML = `<strong>Laya (${esc(verdict.radarLabel)}):</strong> ${esc(verdict.explanation)}`;
+          navIntEl.innerHTML = `<strong>Galinho (${esc(verdict.radarLabel)}):</strong> ${esc(verdict.explanation)}`;
         } else {
           navIntEl.style.display = 'none';
         }
@@ -1465,6 +1468,130 @@
       const isTerminal = /\b(ti |terminal)\b/i.test(target.name);
       const streetViewUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${target.lat},${target.lon}`;
       return { ...target, isTerminal, streetViewUrl };
+    },
+
+    maybeShowWelcomeTour() {
+      if (typeof navigator !== 'undefined' && navigator.webdriver) return;
+      try {
+        if (localStorage.getItem('grafoparada_tour_done') === '1') return;
+      } catch (_) {}
+      setTimeout(() => this.openWelcomeTour(false), 650);
+    },
+
+    openWelcomeTour(force = false) {
+      const ov = document.getElementById('modal-welcome-tour');
+      if (!ov) return;
+      if (!force) {
+        try {
+          if (localStorage.getItem('grafoparada_tour_done') === '1') return;
+        } catch (_) {}
+      }
+      this._welcomeStep = 1;
+      this.renderWelcomeTourStep();
+      ov.classList.add('open');
+      ov.style.display = 'flex';
+    },
+
+    renderWelcomeTourStep() {
+      const step = this._welcomeStep || 1;
+      const pill = document.getElementById('welcome-tour-step-pill');
+      const title = document.getElementById('welcome-tour-title');
+      const sub = document.getElementById('welcome-tour-subtitle');
+      const body = document.getElementById('welcome-tour-body');
+      const prevBtn = document.getElementById('btn-welcome-prev');
+      const nextBtn = document.getElementById('btn-welcome-next');
+      const first = this.getUserFirstName();
+
+      if (pill) pill.textContent = `Passo ${step} de 3`;
+      if (prevBtn) prevBtn.style.display = step > 1 ? 'inline-flex' : 'none';
+      if (nextBtn) nextBtn.textContent = step === 3 ? 'Começar a usar 🚀' : 'Continuar';
+
+      if (step === 1) {
+        if (title) title.textContent = first ? `Oi, ${first}! Vamos configurar tudo 👋` : 'Olá! Eu sou o Galinho 👋';
+        if (sub) sub.textContent = 'Para eu te chamar pelo nome e guardar suas rotas favoritas.';
+        if (body) {
+          body.innerHTML = `
+            <div style="padding:10px 12px; border-radius:12px; background:rgba(30,41,59,0.55); border:1px solid rgba(148,163,184,0.2); margin-bottom:10px;">
+              <label for="welcome-name-input" style="display:block; font-size:0.78rem; color:#CBD5E1; margin-bottom:6px;">Como posso te chamar?</label>
+              <input id="welcome-name-input" class="field-input" type="text" value="${esc(this.userName || '')}" placeholder="Ex: Cauã, Alyne..." style="width:100%; background:#0F172A; color:#F8FAFC; border:1px solid rgba(148,163,184,0.3); border-radius:10px; padding:9px 12px;" />
+            </div>
+            <button type="button" class="btn-secondary" style="width:100%; font-size:0.82rem;" onclick="RmrApp.finishWelcomeTour(); RmrApp.navigate('perfil');">Entrar com Google ou E-mail no Perfil ↗</button>
+          `;
+        }
+      } else if (step === 2) {
+        if (title) title.textContent = 'Toque no Galinho e converse!';
+        if (sub) sub.textContent = 'Sem menu complicado: fale naturalmente onde quer ir.';
+        if (body) {
+          body.innerHTML = `
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <div style="padding:10px 12px; border-radius:12px; background:rgba(59,130,246,0.16); border:1px solid rgba(59,130,246,0.35);">
+                <div style="font-size:0.74rem; color:#93C5FD; font-weight:800;">VOCÊ FALA:</div>
+                <div style="font-weight:700; margin-top:2px;">"Tô indo pro Shopping Recife, tem trânsito no caminho?"</div>
+              </div>
+              <div style="padding:10px 12px; border-radius:12px; background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.35);">
+                <div style="font-size:0.74rem; color:#6EE7B7; font-weight:800;">O GALINHO FAZ NA HORA:</div>
+                <div style="margin-top:2px;">Traça a rota GTFS, diz o tempo de chegada, avisa se a parada é segura e se o ônibus está chegando!</div>
+              </div>
+              <button type="button" class="btn-secondary" style="width:100%; font-size:0.82rem;" onclick="RmrApp.runWelcomeVoiceDemo()">🔊 Ouvir exemplo do Galinho agora</button>
+            </div>
+          `;
+        }
+      } else {
+        if (title) title.textContent = 'Mapa limpo e voz treinada';
+        if (sub) sub.textContent = 'Tudo focado nas paradas perto de você.';
+        if (body) {
+          body.innerHTML = `
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <div style="padding:10px 12px; border-radius:12px; background:rgba(30,41,59,0.55); border:1px solid rgba(148,163,184,0.2);">
+                <div>📍 <strong>Paradas próximas:</strong> o mapa já abre perto de você para clicar e ver chegadas.</div>
+                <div style="margin-top:6px;">🎙️ <strong>Sua voz:</strong> treine seu timbre em 2s para eu te reconhecer e chamar pelo nome.</div>
+              </div>
+              <button type="button" class="btn-secondary" style="width:100%; font-size:0.82rem;" onclick="RmrApp.calibrateUserVoice()">🎙️ Treinar minha voz agora (2,4s)</button>
+            </div>
+          `;
+        }
+      }
+    },
+
+    stepWelcomeTour(delta) {
+      if (this._welcomeStep === 1) {
+        const nameEl = document.getElementById('welcome-name-input');
+        const val = nameEl ? nameEl.value.trim() : '';
+        if (val) {
+          this.userName = val;
+          try { localStorage.setItem(STORAGE_NAME, val); } catch (_) {}
+          this.updateGreeting();
+        }
+      }
+      const next = (this._welcomeStep || 1) + delta;
+      if (next < 1) return;
+      if (next > 3) {
+        this.finishWelcomeTour();
+        return;
+      }
+      this._welcomeStep = next;
+      this.renderWelcomeTourStep();
+    },
+
+    runWelcomeVoiceDemo() {
+      const first = this.getUserFirstName();
+      const who = first ? `, ${first}` : '';
+      this.speakGalo(`Oi${who}! Para ir ao Shopping Recife, você pode pegar o ônibus aqui na parada próxima em cerca de 6 minutos. O trânsito está normal e eu te aviso quando estiver chegando!`);
+    },
+
+    finishWelcomeTour() {
+      const nameEl = document.getElementById('welcome-name-input');
+      if (nameEl && nameEl.value.trim()) {
+        this.userName = nameEl.value.trim();
+        try { localStorage.setItem(STORAGE_NAME, this.userName); } catch (_) {}
+        this.updateGreeting();
+      }
+      try { localStorage.setItem('grafoparada_tour_done', '1'); } catch (_) {}
+      const ov = document.getElementById('modal-welcome-tour');
+      if (ov) {
+        ov.classList.remove('open');
+        ov.style.display = 'none';
+      }
     },
 
     getUserFirstName() {

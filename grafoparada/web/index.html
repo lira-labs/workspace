@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=98" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=99" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js?v=30"></script>
@@ -54,12 +54,12 @@
         <button id="btn-home-go-home" class="location-chip" type="button" style="display:none; margin-top:8px;" onclick="RmrApp.goHome()">🏠 Ir para Casa</button>
       </div>
 
-      <!-- Card Vivo da Laya · Copiloto de Mobilidade (Galinho avatar dos estados) -->
+      <!-- Card Vivo do Galinho · Copiloto de Mobilidade -->
       <div id="home-galo-jarvis-card" class="card" style="padding:14px; border:1.5px solid #BFDBFE; background:linear-gradient(135deg, rgba(239,246,255,0.96), rgba(255,255,255,0.96));">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:8px;">
             <span id="home-jarvis-galo-sprite" class="galo-mascot-wrap mood-idle" style="height:36px;"></span>
-            <strong style="font-size:0.94rem; color:#0A3D91;">Laya</strong>
+            <strong style="font-size:0.94rem; color:#0A3D91;">Galinho</strong>
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
             <button id="laya-radar-pill" type="button" class="rmr-pill" style="display:none; background:#F1F5F9; color:#334155; border:1px solid #CBD5E1; cursor:pointer;" aria-expanded="false" onclick="RmrApp.toggleLayaDrawer()">Atenção</button>
@@ -382,6 +382,14 @@
           </div>
         </button>
 
+        <button class="line-item" type="button" onclick="RmrApp.openWelcomeTour(true)">
+          <div class="tile-icon yellow" style="width:40px; height:40px;" aria-hidden="true">🐓</div>
+          <div class="line-info">
+            <div class="line-name">Como usar o app (Passo a passo)</div>
+            <div class="line-meta">Rever apresentação do Galinho e exemplo de rota por voz</div>
+          </div>
+        </button>
+
         <div class="card">
           <div style="font-weight:700; font-size:0.9rem; margin-bottom:8px;">Acessibilidade e Modo Noturno</div>
           <div class="chips-row wrap-chips">
@@ -500,12 +508,36 @@
       <div id="galo-quick-popup-text" style="font-size:0.82rem; color:#E2E8F0; line-height:1.4;">Estou ouvindo! Pode falar.</div>
     </div>
 
-    <!-- Botão Wake-Word ("Ei Galo") + Bonequinho Flutuante do Galinho -->
-    <button id="btn-galo-wake-fab" class="galo-wake-fab" type="button" aria-pressed="false" title="Ativar escuta por voz (Ei Galo)" onclick="RmrApp.toggleWakeWordListener()">🎙️ Ei Galo</button>
-    <button id="btn-galo-jarvis-fab" class="galo-jarvis-fab" type="button" aria-label="Chamar o Galinho por voz" onclick="RmrApp.activateGaloCompanion()">
+    <!-- Bonequinho Flutuante do Galinho (clique para ativar voz e conversar) -->
+    <button id="btn-galo-jarvis-fab" class="galo-jarvis-fab" type="button" aria-label="Tocar para conversar com o Galinho" onclick="RmrApp.activateGaloCompanion()">
       <span id="galo-fab-sprite" class="galo-mascot-wrap mood-idle"></span>
       <span class="galo-fab-label">Fale com o Galo</span>
     </button>
+
+    <!-- Passo a Passo Feliz de Boas-Vindas (1ª vez no app) -->
+    <div id="modal-welcome-tour" class="galo-jarvis-overlay" role="dialog" aria-modal="true" aria-labelledby="welcome-tour-title" style="display:none;">
+      <div class="galo-jarvis-sheet" style="max-width:420px; padding:18px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <span id="welcome-tour-step-pill" class="rmr-pill" style="background:#DBEAFE; color:#0A3D91; font-weight:800;">Passo 1 de 3</span>
+          <button type="button" onclick="RmrApp.finishWelcomeTour()" style="border:none; background:transparent; color:#94A3B8; font-size:0.82rem; font-weight:700; cursor:pointer;">Pular ✕</button>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+          <span id="welcome-tour-sprite" class="galo-mascot-wrap mood-idle" style="flex-shrink:0;"></span>
+          <div>
+            <h3 id="welcome-tour-title" style="margin:0; font-size:1.05rem; color:var(--rmr-text);">Olá! Eu sou o Galinho 👋</h3>
+            <p id="welcome-tour-subtitle" class="line-meta" style="margin:3px 0 0; font-size:0.82rem;">Seu guia inteligente de ônibus no Grande Recife.</p>
+          </div>
+        </div>
+
+        <div id="welcome-tour-body" style="font-size:0.86rem; color:var(--rmr-text); line-height:1.45;"></div>
+
+        <div style="display:flex; gap:8px; margin-top:14px;">
+          <button id="btn-welcome-prev" class="btn-secondary" type="button" style="display:none; width:auto; padding:10px 14px;" onclick="RmrApp.stepWelcomeTour(-1)">Voltar</button>
+          <button id="btn-welcome-next" class="btn-primary yellow" type="button" style="flex:1;" onclick="RmrApp.stepWelcomeTour(1)">Continuar</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Painel Flutuante do Galinho (acessível de qualquer tela) -->
     <div id="galo-jarvis-overlay" class="galo-jarvis-overlay" role="dialog" aria-modal="true" aria-labelledby="galo-dialog-title" onclick="if(event.target===this)RmrApp.closeJarvis()">
@@ -548,7 +580,7 @@
     </div>
   </div>
 
-  <script src="js/laya-decision-engine.js?v=98"></script>
-  <script src="js/app-rmr.js?v=98"></script>
+  <script src="js/laya-decision-engine.js?v=99"></script>
+  <script src="js/app-rmr.js?v=99"></script>
 </body>
 </html>
