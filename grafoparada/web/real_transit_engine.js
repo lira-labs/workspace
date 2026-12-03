@@ -4071,17 +4071,34 @@
         return null;
       }
       const lostCleaned = q
-        .replace(/\b(estou perdido|tou perdido|to perdido|me perdi|estou perdida|tou perdida|nao sei onde estou|me ajude|me ajuda|socorro)\b/g, ' ')
+        .replace(/\b(ei galo|oi galo|fala galo|galinho|galo|estou perdido|tou perdido|to perdido|me perdi|estou perdida|tou perdida|nao sei onde estou|me ajude|me ajuda|socorro|por favor|por gentileza)\b/g, ' ')
+        .replace(/\b(?:la|ali)\s+(?=(?:em|no|na|pro|pra|para|ao|ate)\b)/g, '')
+        .replace(/\b(?:pra|para)\s+(?:ir|chegar|voltar)\s+(?=(?:em|no|na|pro|pra|para|ao|ate)\b)/g, 'ir ')
         .replace(/\s+/g, ' ')
         .trim();
       const targetText = lostCleaned || q;
-      const m = targetText.match(/(?:ir|indo|chegar|chego|voltar|me leva|levar|rota|trajeto|caminho|onibus|busao|pegar|preciso ir)\s+(?:ate|para|pra|pro|no|na|ao|em)\s+(.+)/i)
+      const m = targetText.match(/(?:ir|vou|vai|indo|chegar|chego|voltar|me leva|levar|rota|trajeto|caminho|onibus|busao|pegar|pego|passa|partiu|preciso ir|quero ir)\s+(?:ate|para|pra|pro|no|na|ao|em)\s+(.+)/i)
         || targetText.match(/^(?:para|pra|pro|ate)\s+(.+)/i);
       if (m && m[1]) {
-        const cand = m[1].replace(/\b(por favor|hoje|agora|de onibus|mas tou perdido|mas estou perdido)\b/g, '').trim();
+        const cand = m[1].replace(/\b(por favor|hoje|agora|rapido|de onibus|mas tou perdido|mas estou perdido|sem baldeacao|direto|pouca caminhada)\b/g, '').trim();
         if (cand.length >= 3) {
           return cand;
         }
+      }
+      if (/\b(ir|vou|vai|indo|chegar|chego|voltar|leva|rota|onibus|busao|pegar|pego|passa|partiu)\b/.test(targetText)) {
+        const places = (this.schedulesData && Array.isArray(this.schedulesData.rmr_places))
+          ? this.schedulesData.rmr_places
+          : [];
+        let bestMatch = null;
+        for (let i = 0; i < places.length; i++) {
+          const p = places[i];
+          if (!p || !p.name) continue;
+          const pNorm = this.normalizeText(p.name.replace(/\s*\([^)]*\)/g, ' '));
+          if (pNorm.length >= 4 && targetText.includes(pNorm)) {
+            if (!bestMatch || pNorm.length > bestMatch.length) bestMatch = pNorm;
+          }
+        }
+        if (bestMatch) return bestMatch;
       }
       if (targetText.split(' ').length <= 4 && !/\?/.test(rawText) && this.resolvePlaceLocation(targetText)) {
         return targetText;

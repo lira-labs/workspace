@@ -3205,9 +3205,35 @@
       } else if (/\b(abre|abrir|ver|mostra|mostrar|ir para)\b.*\bmapa\b/.test(q)) {
         acts.push({ type: 'focus_map' });
       }
-      const destMatch = q.match(/(?:ir para|ir pra|ir pro|rota ate|rota para|me leva ate|me leva pra|chegar em|chegar no|chegar na)\s+([a-z0-9\s-]{3,45})/);
+      const rt = window.RealTransit;
+      if (rt && typeof rt.extractOriginDest === 'function') {
+        const pair = rt.extractOriginDest(query);
+        if (pair && pair.dest && pair.dest.length >= 2) {
+          acts.push({
+            type: 'plan_route',
+            origin: pair.origin || null,
+            dest: pair.dest,
+            prefer_direct: /\b(sem baldeacao|direto)\b/.test(q),
+            less_walking: /\b(pouca caminhada|andar pouco|idoso|idosa)\b/.test(q)
+          });
+          return acts;
+        }
+      }
+      if (rt && typeof rt.extractDestinationOnly === 'function') {
+        const destOnly = rt.extractDestinationOnly(query);
+        if (destOnly && destOnly.length >= 3) {
+          acts.push({
+            type: 'plan_route',
+            dest: destOnly,
+            prefer_direct: /\b(sem baldeacao|direto)\b/.test(q),
+            less_walking: /\b(pouca caminhada|andar pouco|idoso|idosa)\b/.test(q)
+          });
+          return acts;
+        }
+      }
+      const destMatch = q.match(/(?:ir|vou|vai|indo|chegar|chego|voltar|rota|caminho|trajeto|me leva|pego|pegar|passa)\s+(?:la\s+|ali\s+)?(?:para|pra|pro|ate|em|no|na|ao)\s+([a-z0-9\s-]{3,45})/);
       if (destMatch && destMatch[1]) {
-        const cleanDest = destMatch[1].replace(/\b(sem baldeacao|direto|pouca caminhada|por favor|com letra grande)\b/g, '').trim();
+        const cleanDest = destMatch[1].replace(/\b(sem baldeacao|direto|pouca caminhada|por favor|com letra grande|hoje|agora)\b/g, '').trim();
         if (cleanDest.length >= 3) {
           acts.push({
             type: 'plan_route',
@@ -3328,9 +3354,12 @@
       const localEngineAnswer = (!contextualReply && rt && typeof rt.answerLayaQuery === 'function')
         ? rt.answerLayaQuery(query, grounded)
         : null;
+      const localText = localEngineAnswer
+        ? (localEngineAnswer.reply_text || localEngineAnswer.text || localEngineAnswer.speech || '')
+        : '';
       const localConfident = Boolean(
         localEngineAnswer &&
-        (localEngineAnswer.reply_text || localEngineAnswer.text) &&
+        localText &&
         localEngineAnswer.intent &&
         localEngineAnswer.intent !== 'fallback' &&
         localEngineAnswer.intent !== 'need_destination'
@@ -3340,8 +3369,8 @@
         replyText = contextualReply;
         speechText = contextualReply;
       } else if (localConfident) {
-        replyText = localEngineAnswer.reply_text || localEngineAnswer.text;
-        speechText = localEngineAnswer.speech_text || replyText;
+        replyText = localText;
+        speechText = localEngineAnswer.speech_text || localEngineAnswer.speech || localText;
       } else if (typeof navigator === 'undefined' || navigator.onLine !== false) {
         if (quickOverlay) {
           this.showQuickGaloPopup('Consultando…', { autoHideMs: 0 });
@@ -3396,8 +3425,8 @@
 
       if (!replyText && rt && typeof rt.answerLayaQuery === 'function') {
         const local = rt.answerLayaQuery(query, grounded);
-        replyText = (local && (local.reply_text || local.text)) || '';
-        speechText = (local && local.speech_text) || replyText;
+        replyText = (local && (local.reply_text || local.text || local.speech)) || '';
+        speechText = (local && (local.speech_text || local.speech)) || replyText;
         if (!executedLabels.length && (!local || local.intent === 'need_destination' || local.intent === 'fallback')) {
           this.captureGaloLearningGap(query, (local && local.intent) || 'fallback');
         }
