@@ -3795,7 +3795,85 @@
         }
       }
 
+      // 4. Match fonético/aproximado para erros de ditado por voz (ex: "derbi", "joana beserra", "boa viagi")
+      const fuzzyHit = this._fuzzyMatchRmrPlace(pNorm);
+      if (fuzzyHit) {
+        return {
+          key: this.normalizeText(fuzzyHit.name),
+          label: fuzzyHit.name,
+          lat: Number(fuzzyHit.lat),
+          lon: Number(fuzzyHit.lon),
+          stopName: fuzzyHit.name,
+          city: fuzzyHit.city || 'Recife'
+        };
+      }
+
       return null;
+    },
+
+    _phoneticPtBr(raw) {
+      return this.normalizeText(raw || '')
+        .replace(/\b(ti|terminal|integrado|shopping|estacao|parada|praca|avenida|av|rua|de|da|do|dos|das)\b/g, ' ')
+        .replace(/ph/g, 'f')
+        .replace(/ch/g, 'x')
+        .replace(/lh/g, 'li')
+        .replace(/nh/g, 'ni')
+        .replace(/[cz](?=[ei])/g, 's')
+        .replace(/ss/g, 's')
+        .replace(/rr/g, 'r')
+        .replace(/y/g, 'i')
+        .replace(/w/g, 'u')
+        .replace(/qu/g, 'k')
+        .replace(/([a-z])\1+/g, '$1')
+        .replace(/\s+/g, ' ')
+        .trim();
+    },
+
+    _levenshteinDistance(a, b) {
+      const m = a.length;
+      const n = b.length;
+      if (!m) return n;
+      if (!n) return m;
+      const dp = new Array(n + 1);
+      for (let j = 0; j <= n; j++) dp[j] = j;
+      for (let i = 1; i <= m; i++) {
+        let prev = dp[0];
+        dp[0] = i;
+        for (let j = 1; j <= n; j++) {
+          const tmp = dp[j];
+          dp[j] = a[i - 1] === b[j - 1]
+            ? prev
+            : 1 + Math.min(prev, dp[j], dp[j - 1]);
+          prev = tmp;
+        }
+      }
+      return dp[n];
+    },
+
+    _fuzzyMatchRmrPlace(rawQuery) {
+      const qPhon = this._phoneticPtBr(rawQuery);
+      if (!qPhon || qPhon.length < 4) return null;
+      const places = (this.schedulesData && Array.isArray(this.schedulesData.rmr_places))
+        ? this.schedulesData.rmr_places
+        : [];
+      let best = null;
+      let bestScore = 0;
+      for (let i = 0; i < places.length; i++) {
+        const p = places[i];
+        if (!p || !p.name || !Number.isFinite(Number(p.lat)) || !Number.isFinite(Number(p.lon))) continue;
+        const pPhon = this._phoneticPtBr(p.name.replace(/\s*\([^)]*\)/g, ' '));
+        if (!pPhon || pPhon.length < 4) continue;
+        if (pPhon === qPhon) return p;
+        const maxLen = Math.max(qPhon.length, pPhon.length);
+        if (Math.abs(qPhon.length - pPhon.length) > Math.ceil(maxLen * 0.4)) continue;
+        const dist = this._levenshteinDistance(qPhon, pPhon);
+        const sim = 1 - dist / maxLen;
+        if (sim >= 0.72 && sim > bestScore) {
+          bestScore = sim;
+          best = p;
+        }
+      }
+      return best;
     },
 
     // Descobre TODAS as linhas reais (IDA + VOLTA) que atendem um raio geográfico ao redor de (lat, lon)
@@ -4099,6 +4177,8 @@
           }
         }
         if (bestMatch) return bestMatch;
+        const fuzzy = this._fuzzyMatchRmrPlace(targetText);
+        if (fuzzy && fuzzy.name) return fuzzy.name;
       }
       if (targetText.split(' ').length <= 4 && !/\?/.test(rawText) && this.resolvePlaceLocation(targetText)) {
         return targetText;

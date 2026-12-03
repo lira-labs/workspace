@@ -1,6 +1,6 @@
 // Service Worker Offline-First do GrafoParada
 // Nunca intercepta /api/* nem requisições cross-origin; garante operação na parada sem 4G estável.
-const CACHE_NAME = "grafoparada-shell-v99";
+const CACHE_NAME = "grafoparada-shell-v100";
 const PRECACHE_URLS = [
   "/",
   "/index.html",
@@ -45,8 +45,10 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
+  const isPiperCdn = (url.hostname === "cdn.jsdelivr.net" || url.hostname === "huggingface.co" || url.hostname.endsWith(".hf.co"))
+    && (url.pathname.includes("vits-web") || url.pathname.includes("piper") || url.pathname.endsWith(".onnx") || url.pathname.endsWith(".wasm") || url.pathname.endsWith(".json"));
+  if (url.origin !== self.location.origin && !isPiperCdn) return;
+  if (url.origin === self.location.origin && url.pathname.startsWith("/api/")) return;
 
   // Navegação / HTML: network-first com fallback offline para cache
   if (req.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html") {

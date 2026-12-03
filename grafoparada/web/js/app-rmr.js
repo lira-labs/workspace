@@ -1768,6 +1768,43 @@
           return `Na ${stop.name} passam as linhas: ${top.join(', ')}.`;
         }
       }
+      if (/\b(tarifa|passagem|quanto custa|valor da passagem|anel a|anel b|bilhete|preco)\b/.test(q)) {
+        return 'Na Região Metropolitana, a tarifa do SEI Anel A é de R$ 4,10 e a do Anel B é de R$ 5,60. Com o VEM Comum ou Trabalhador, você integra nos terminais em até 2 horas sem pagar outra passagem; estudantes pagam meia e idosos a partir de 65 anos têm gratuidade.';
+      }
+      if (/\b(lotado|lotada|lotacao|cheio|cheia|vagas|tem lugar)\b/.test(q)) {
+        const stop = this.resolveTargetStopForVoice(null);
+        const rt = window.RealTransit;
+        const activeCode = (this.navState && this.navState.active && this.navState.code) || (rt && rt.activeRouteCode) || '199';
+        const recentCrowded = safeParseJson(localStorage.getItem('grafoparada_stop_reports') || '[]', [])
+          .filter((r) => r && r.kind === 'crowded' && (Date.now() - Number(r.ts || 0)) < 3600000);
+        if (recentCrowded.length) {
+          return `Há relato recente de ônibus lotado perto de ${recentCrowded[recentCrowded.length - 1].stopName || 'sua região'}. Se puder, confira uma linha alternativa na parada.`;
+        }
+        if (stop && rt && typeof rt.getStopWaitingEstimate === 'function') {
+          const waitInfo = rt.getStopWaitingEstimate(stop.name, activeCode, stop.lat, stop.lon);
+          if (waitInfo) {
+            return `Na ${stop.name}, o movimento estimado agora é ${waitInfo.level} (${waitInfo.label}).`;
+          }
+        }
+      }
+      if (/\b(mais rapido|qual demora menos|melhor agora|vai demorar)\b/.test(q)) {
+        const stop = this.resolveTargetStopForVoice(null);
+        const rt = window.RealTransit;
+        if (stop && Array.isArray(stop.lines) && stop.lines.length && rt && typeof rt.getScheduledEstimate === 'function') {
+          const ranked = stop.lines
+            .map((c) => {
+              const est = rt.getScheduledEstimate(String(c));
+              return est && !est.isNextDay && Number.isFinite(est.waitMin)
+                ? { code: String(c), waitMin: Math.max(1, Math.round(est.waitMin)) }
+                : null;
+            })
+            .filter(Boolean)
+            .sort((a, b) => a.waitMin - b.waitMin);
+          if (ranked.length) {
+            return `Na ${stop.name}, a linha mais rápida agora é a ${ranked[0].code}, saindo em cerca de ${ranked[0].waitMin} minutos.`;
+          }
+        }
+      }
       if (/\b(perigosa|perigo|risco|segura|seguranca|segurança|assalto)\b/.test(q)) {
         const stop = this.resolveTargetStopForVoice(null);
         const rt = window.RealTransit;
@@ -4217,6 +4254,13 @@
       return this._cloudTtsReady;
     },
 
+    updatePiperVoiceStatusUI(ready, downloading = false) {
+      const el = document.getElementById('profile-voice-status');
+      if (!el || !this.voiceEnabled) return;
+      if (ready) el.textContent = 'Voz neural offline pronta no aparelho (Piper pt-BR)';
+      else if (downloading) el.textContent = 'Baixando voz neural offline… (usando voz local)';
+    },
+
     async ensurePiperTts() {
       if (this._piperVoiceReady && this._piperModule) return true;
       if (this._piperUnavailable || typeof window === 'undefined') return false;
@@ -4235,13 +4279,21 @@
           const cachedVoices = await this._piperModule.stored();
           if (Array.isArray(cachedVoices) && cachedVoices.includes(voiceId)) {
             this._piperVoiceReady = true;
+            this.updatePiperVoiceStatusUI(true);
             return true;
           }
         }
         if (!this._piperDownloadPromise && typeof this._piperModule.download === 'function') {
+          this.updatePiperVoiceStatusUI(false, true);
           this._piperDownloadPromise = this._piperModule.download(voiceId)
-            .then(() => { this._piperVoiceReady = true; })
-            .catch(() => { this._piperUnavailable = true; });
+            .then(() => {
+              this._piperVoiceReady = true;
+              this.updatePiperVoiceStatusUI(true);
+            })
+            .catch(() => {
+              this._piperUnavailable = true;
+              this.updatePiperVoiceStatusUI(false, false);
+            });
         }
       } catch (_) {
         this._piperUnavailable = true;
