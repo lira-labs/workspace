@@ -46,7 +46,7 @@ def _run_node_eval(js_body: str) -> dict:
 
 def test_phonetic_asr_fuzzy_matching_for_rmr_places():
     res = _run_node_eval("""
-      const probes = ['derbi', 'joana beserra', 'boa viagi', 'caxanga', 'tacaruna', 'pelopidas'];
+      const probes = ['derbi', 'joana beserra', 'boa viagi', 'caxanga', 'tacaruna', 'pelopidas', 'igarasu'];
       const resolved = {};
       for (const p of probes) {
         const hit = rt.resolvePlaceLocation(p);
@@ -66,6 +66,7 @@ def test_colloquial_voice_destination_extraction():
         'To indo pro Shopping Recife',
         'Qual onibus eu pego pra ir pra UFPE?',
         'Quero ir la em Boa Viagem',
+        'Qual o proximo onibus pra Boa Viagem?',
         'Partiu Olinda'
       ];
       return phrases.map((ph) => ({

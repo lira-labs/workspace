@@ -3814,10 +3814,13 @@
     _phoneticPtBr(raw) {
       return this.normalizeText(raw || '')
         .replace(/\b(ti|terminal|integrado|shopping|estacao|parada|praca|avenida|av|rua|de|da|do|dos|das)\b/g, ' ')
+        .replace(/\bh(?=[aeiou])/g, '')
         .replace(/ph/g, 'f')
+        .replace(/sc(?=[ei])/g, 's')
         .replace(/ch/g, 'x')
         .replace(/lh/g, 'li')
         .replace(/nh/g, 'ni')
+        .replace(/g(?=[ei])/g, 'j')
         .replace(/[cz](?=[ei])/g, 's')
         .replace(/ss/g, 's')
         .replace(/rr/g, 'r')
@@ -4145,7 +4148,8 @@
     // Extrai destino quando a pessoa fala só para onde vai (inclui frases de "Guia de Perdido")
     extractDestinationOnly(rawText) {
       const q = this.normalizeText(rawText);
-      if (!q || /\b(proximo onibus|proximo|horario|horarios|primeiro|primeira|ultimo|ultima|intervalo|frequencia|headway|que horas|tabela|partida|partidas|saida|saidas|quando passa|lotado|lotada|lotacao|vagas|mofar|esperando|demora|engarrafamento|congestionamento|acidente|over-smoothing|oversmoothing|parada segura|desembarque seguro|farol noturno|cittamobi|integracao|stgcn|st gcn|como funciona|banca|slides|pptx)\b/.test(q)) {
+      const hasExplicitDestPrep = /\b(?:para|pra|pro|ate)\s+[a-z]{3,}/.test(q);
+      if (!q || (!hasExplicitDestPrep && /\b(proximo onibus|proximo|horario|horarios|primeiro|primeira|ultimo|ultima|intervalo|frequencia|headway|que horas|tabela|partida|partidas|saida|saidas|quando passa|lotado|lotada|lotacao|vagas|mofar|esperando|demora|engarrafamento|congestionamento|acidente|over-smoothing|oversmoothing|parada segura|desembarque seguro|farol noturno|cittamobi|integracao|stgcn|st gcn|como funciona|banca|slides|pptx)\b/.test(q))) {
         return null;
       }
       const lostCleaned = q

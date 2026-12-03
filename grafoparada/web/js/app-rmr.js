@@ -1740,9 +1740,12 @@
           ? `A linha ${code} já encerrou hoje.${nextDepFormatted ? ` Próxima saída prevista às ${nextDepFormatted}.` : ''}`
           : `A linha ${code} tem previsão de chegada em cerca de ${busWaitMin || 6} minutos.`;
       }
-      if (/\b(que horas|quanto tempo|quando passa|quando sai|proximo|próximo).*\b(\d{2,4})\b|\b(\d{2,4})\b.*(sai|passa|demora|chega)/.test(q)) {
+      const freshCtx = (this._voiceConvoContext && (Date.now() - Number(this._voiceConvoContext.updatedAt || 0)) < 180000)
+        ? this._voiceConvoContext
+        : null;
+      if (/\b(que horas|quanto tempo|quando passa|quando sai|proximo|próximo|qual o proximo)\b/.test(q)) {
         const m = q.match(/\b(\d{2,4})\b/);
-        const code = m ? m[1] : null;
+        const code = (m && m[1]) || (freshCtx && freshCtx.routeCode) || (this.navState && this.navState.active && this.navState.code) || null;
         const rt = window.RealTransit;
         const lineObj = code && rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
         if (lineObj && typeof rt.getScheduledEstimate === 'function') {
@@ -3511,6 +3514,17 @@
       } else if (/\b(abre|abrir|ver|mostra|mostrar|ir para)\b.*\bmapa\b/.test(q)) {
         acts.push({ type: 'focus_map' });
       }
+      const freshCtx = (this._voiceConvoContext && (Date.now() - Number(this._voiceConvoContext.updatedAt || 0)) < 180000)
+        ? this._voiceConvoContext
+        : null;
+      if (/\b(e pra voltar|como volto|e a volta)\b/.test(q)) {
+        acts.push({ type: 'invert_direction' });
+        return acts;
+      }
+      if (freshCtx && freshCtx.destName && /\b(sem baldeacao|e direto|so direto|direto)\b/.test(q)) {
+        acts.push({ type: 'plan_route', dest: freshCtx.destName, prefer_direct: true, less_walking: false });
+        return acts;
+      }
       const rt = window.RealTransit;
       if (rt && typeof rt.extractOriginDest === 'function') {
         const pair = rt.extractOriginDest(query);
@@ -3972,7 +3986,6 @@
         rec.onspeechend = () => {};
 
         rec.onresult = (ev) => {
-          if (this._galoSpeaking) return;
           if (!ev || !ev.results) return;
           const lastIdx = ev.results.length - 1;
           const res = ev.results[lastIdx];
@@ -3982,6 +3995,13 @@
 
           const wakeMatch = spoken.match(/\b(?:ei\s+|hey\s+|oi\s+|ok\s+|e\s+|ai\s+)?(galo|galinho|galou|regalo|laya|laia)\b[\s,.:!?]*(.*)$/i)
             || spoken.match(/\bei\s+calo\b[\s,.:!?]*(.*)$/i);
+          if (this._galoSpeaking) {
+            if (res.isFinal && (wakeMatch || /\b(para|silencio|cala|chega)\b/i.test(norm(spoken)))) {
+              this.stopGaloSpeech();
+            } else {
+              return;
+            }
+          }
           if (!res.isFinal) {
             if (wakeMatch) {
               this.setGaloMood('listening');
@@ -4185,8 +4205,10 @@
       const utt = new SpeechSynthesisUtterance(clean);
       utt.lang = 'pt-BR';
       if (maleVoice) utt.voice = maleVoice;
-      utt.rate = 1.0;
-      utt.pitch = maleVoice && /(antonio|daniel|felipe|ricardo|tiago|male)/i.test(maleVoice.name || '') ? 0.96 : 1.0;
+      const toneStr = this._activeSpeechTone || 'info';
+      utt.rate = toneStr === 'arriving' ? 1.04 : (toneStr === 'alert' ? 0.96 : 1.0);
+      const basePitch = maleVoice && /(antonio|daniel|felipe|ricardo|tiago|male)/i.test(maleVoice.name || '') ? 0.96 : 1.0;
+      utt.pitch = toneStr === 'arriving' ? Math.min(1.06, basePitch + 0.03) : basePitch;
       this._activeUtterance = utt;
 
       let started = false;
@@ -4372,6 +4394,7 @@
       }
       this._lastSpokenText = clean;
       this._lastSpokenAt = nowMs;
+      this._activeSpeechTone = tone || 'info';
 
       this.stopGaloSpeech();
       if (!this._galoAudio) {
