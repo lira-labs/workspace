@@ -186,7 +186,7 @@
 
     initMap() {
       if (typeof L === 'undefined' || !document.getElementById('rmr-map')) return;
-      this.map = L.map('rmr-map', { zoomControl: false, scrollWheelZoom: true, preferCanvas: true }).setView([-8.0578, -34.8829], 13);
+      this.map = L.map('rmr-map', { zoomControl: false, scrollWheelZoom: true, preferCanvas: true }).setView([-8.0578, -34.8829], 16);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap contributors'
@@ -709,10 +709,10 @@
           const lon = pos.coords.longitude;
           if (window.RealTransit && typeof window.RealTransit.adaptToUserLocation === 'function') {
             window.RealTransit.userLocation = { lat, lon, source: 'gps', ts: Date.now() };
-            window.RealTransit.adaptToUserLocation(lat, lon, 'GPS em tempo real', { fit: true, originSource: 'gps' });
+            window.RealTransit.adaptToUserLocation(lat, lon, 'GPS em tempo real', { fit: false, originSource: 'gps' });
           }
           if (this.map) {
-            this.map.setView([lat, lon], 15);
+            this.map.setView([lat, lon], 16);
           }
           this.updateGreeting();
           this.updateCityAdaptedPrompts();
@@ -1937,6 +1937,17 @@
       return { dir: 'ida', stopIdx: a.idx, destinationName: a.dest };
     },
 
+    showFullRouteOnMap(routeCode) {
+      const rt = window.RealTransit;
+      const code = routeCode || (rt && rt.activeRouteCode) || '199';
+      this.mapShowFullRoute = true;
+      this.navigate('mapa');
+      if (rt && typeof rt.loadRoute === 'function') {
+        rt.loadRoute(String(code), { fit: true });
+      }
+      this.renderMapInteractive();
+    },
+
     clearMapRoute() {
       this.mapShowFullRoute = false;
       const clearBtn = document.getElementById('btn-map-clear-route');
@@ -2901,12 +2912,13 @@
       const refLon = Number.isFinite(Number(lon)) ? Number(lon) : (this._lastSelectedStop && this._lastSelectedStop.lon);
       const inferred = this.inferLineDirectionForStop(String(code), refLat, refLon);
       if (rt && typeof rt.loadRoute === 'function') {
-        rt.loadRoute(String(code), { dir: inferred.dir, fit: true });
+        rt.loadRoute(String(code), { dir: inferred.dir, fit: false });
       }
-      if (this.map && this.map.getZoom() < 12) {
-        const cLat = Number.isFinite(Number(refLat)) ? Number(refLat) : -8.0578;
-        const cLon = Number.isFinite(Number(refLon)) ? Number(refLon) : -34.8829;
-        this.map.setView([cLat, cLon], 13);
+      if (this.map) {
+        const userLoc = rt && rt.userLocation;
+        const cLat = Number.isFinite(Number(refLat)) ? Number(refLat) : (userLoc && Number.isFinite(Number(userLoc.lat)) ? Number(userLoc.lat) : -8.0578);
+        const cLon = Number.isFinite(Number(refLon)) ? Number(refLon) : (userLoc && Number.isFinite(Number(userLoc.lon)) ? Number(userLoc.lon) : -34.8829);
+        this.map.setView([cLat, cLon], Math.max(this.map.getZoom() || 16, 16), { animate: true });
       }
       this.renderNearbyStopsLayer();
       this.renderMapInteractive();
@@ -3093,6 +3105,8 @@
         const lat = rt && rt.userLocation ? rt.userLocation.lat : null;
         const lon = rt && rt.userLocation ? rt.userLocation.lon : null;
         this.reportStopEvent(action.target, stopName, lat, lon);
+      } else if (action.type === 'show_full_route') {
+        this.showFullRouteOnMap(action.route_code);
       } else if (action.type === 'request_gps') {
         this.requestGps();
         this.closeJarvis();
@@ -3195,6 +3209,10 @@
         acts.push({ type: 'report_stop', target: 'crowded' });
       } else if (/\b(sem luz|parada escura|muito escuro)\b/.test(q)) {
         acts.push({ type: 'report_stop', target: 'dark' });
+      }
+      if (/\b(rota completa|rota inteira|trajeto completo|tracado completo|ver toda a rota|mostrar toda a rota)\b/.test(q)) {
+        const m = q.match(/\b(\d{2,4})\b/);
+        acts.push({ type: 'show_full_route', route_code: m ? m[1] : null });
       }
       if (/\b(atualiza gps|meu gps|onde eu to|minha localizacao)\b/.test(q)) {
         acts.push({ type: 'request_gps' });
