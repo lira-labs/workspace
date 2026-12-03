@@ -2592,7 +2592,7 @@
               ? `Atenção! O ônibus da linha ${activeCode} está chegando agora na parada.`
               : `Prepara! O ônibus da linha ${activeCode} está chegando em cerca de ${mins} minutos.`;
             this.showQuickGaloPopup(msg, { autoHideMs: 9500 });
-            this.speakGalo(msg, 'arriving', { fastSpeech: true });
+            this.speakGalo(msg, 'arriving', { fastSpeech: true, proactive: true });
             return;
           }
         }
@@ -2622,13 +2622,13 @@
             : ' A parada parece vazia neste momento.');
         const msg = `Atenção na ${stop.name}: área com alerta agora (${safety.windowsLabel || 'horário de atenção'}).${peopleMsg} Fique atento!`;
         this.showQuickGaloPopup(msg, { autoHideMs: 11000 });
-        this.speakGalo(msg, 'alert', { fastSpeech: true });
+        this.speakGalo(msg, 'alert', { fastSpeech: true, proactive: true });
       } else if (opts.fromStopSelect && count !== null && this.canSpeakProactiveKey(`presence:${stop.name}`, 240000)) {
         const msg = count > 0
           ? `Na ${stop.name}, tem cerca de ${count} ${count === 1 ? 'pessoa esperando' : 'pessoas esperando'} agora.`
           : `A ${stop.name} está bem vazia neste momento, aguarde em local iluminado.`;
         this.showQuickGaloPopup(msg, { autoHideMs: 8500 });
-        this.speakGalo(msg, 'info', { fastSpeech: true });
+        this.speakGalo(msg, 'info', { fastSpeech: true, proactive: true });
       }
     },
 
@@ -3770,7 +3770,30 @@
       }
       setTimeout(() => {
         this.ensurePiperTts().catch(() => {});
-      }, 2200);
+      }, 250);
+    },
+
+    stopGaloSpeech() {
+      this._galoSpeechSeq = (this._galoSpeechSeq || 0) + 1;
+      this._galoSpeaking = false;
+      this._activeUtterance = null;
+      if (this._galoAudio) {
+        try {
+          this._galoAudio.onplay = null;
+          this._galoAudio.onended = null;
+          this._galoAudio.onerror = null;
+          this._galoAudio.pause();
+          this._galoAudio.currentTime = 0;
+        } catch (_) {}
+      }
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_) {}
+      }
+      this.setGaloMood('idle');
     },
 
     formatTextForSpeech(raw) {
@@ -3795,14 +3818,17 @@
         return;
       }
       const synth = window.speechSynthesis;
-      const voices = typeof synth.getVoices === 'function' ? (synth.getVoices() || []) : [];
-      const ptVoices = voices.filter((v) => /^pt[-_]?br/i.test(v.lang || '') || /portugu[eê]s/i.test(v.name || ''));
-      const pool = ptVoices.length ? ptVoices : voices;
-      const maleVoice = pool.find((v) => /(antonio|daniel|felipe|ricardo|tiago|male|homem)/i.test(v.name || ''))
-        || pool.find((v) => /google|microsoft|natural|neural/i.test(v.name || ''))
-        || pool.find((v) => v.localService)
-        || pool[0]
-        || null;
+      if (!this._lockedWebVoice) {
+        const voices = typeof synth.getVoices === 'function' ? (synth.getVoices() || []) : [];
+        const ptVoices = voices.filter((v) => /^pt[-_]?br/i.test(v.lang || '') || /portugu[eê]s/i.test(v.name || ''));
+        const pool = ptVoices.length ? ptVoices : voices;
+        this._lockedWebVoice = pool.find((v) => /(antonio|daniel|felipe|ricardo|tiago|male|homem)/i.test(v.name || ''))
+          || pool.find((v) => /google|microsoft|natural|neural/i.test(v.name || ''))
+          || pool.find((v) => v.localService)
+          || pool[0]
+          || null;
+      }
+      const maleVoice = this._lockedWebVoice;
 
       const utt = new SpeechSynthesisUtterance(clean);
       utt.lang = 'pt-BR';
@@ -3974,15 +4000,18 @@
       if (this._lastSpokenText === clean && (nowMs - (this._lastSpokenAt || 0)) < 1500) {
         return;
       }
+      if (opts && opts.proactive && this._galoSpeaking) {
+        return;
+      }
       this._lastSpokenText = clean;
       this._lastSpokenAt = nowMs;
+
+      this.stopGaloSpeech();
       if (!this._galoAudio) {
         this._galoAudio = new Audio();
         this._galoAudio.preload = 'auto';
-      } else {
-        try { this._galoAudio.pause(); } catch (_) {}
       }
-      const speechSeq = (this._galoSpeechSeq = (this._galoSpeechSeq || 0) + 1);
+      const speechSeq = this._galoSpeechSeq;
       const finishSpeaking = () => {
         if (this._galoSpeechSeq !== speechSeq) return;
         this._galoSpeaking = false;
@@ -3993,71 +4022,26 @@
         }
       };
 
-      this._ttsCache = this._ttsCache || new Map();
-      const piperKey = `piper:${clean.slice(0, 320)}`;
-      if (this._ttsCache.has(piperKey)) {
-        try {
-          await this.playTtsBlobUrl(this._ttsCache.get(piperKey), speechSeq, finishSpeaking);
-          return;
-        } catch (_) {}
+      // Trava um único motor de voz consistente durante a conversa para nunca trocar de voz no meio
+      if (!this._lockedVoiceEngine) {
+        this._lockedVoiceEngine = this._piperVoiceReady ? 'piper' : 'webspeech';
+      } else if (this._lockedVoiceEngine === 'webspeech' && !this._voiceSessionActive && this._piperVoiceReady) {
+        this._lockedVoiceEngine = 'piper';
       }
 
-      // Local-first: usa o modelo neural local Piper (pt_BR-faber-medium) no dispositivo quando pronto
-      if (this._piperVoiceReady && await this.speakWithPiper(clean, speechSeq, finishSpeaking)) {
-        return;
-      }
-
-      if (!(opts && opts.fastSpeech)) {
-        await this.checkCloudTtsStatus();
-        if (this._galoSpeechSeq !== speechSeq) return;
-        if (this._cloudTtsReady) {
-          const cacheKey = `${tone || 'info'}:${clean.slice(0, 320)}`;
-          if (this._ttsCache.has(cacheKey)) {
-            try {
-              await this.playTtsBlobUrl(this._ttsCache.get(cacheKey), speechSeq, finishSpeaking);
-              return;
-            } catch (_) {}
-          }
+      if (this._lockedVoiceEngine === 'piper') {
+        this._ttsCache = this._ttsCache || new Map();
+        const piperKey = `piper:${clean.slice(0, 320)}`;
+        if (this._ttsCache.has(piperKey)) {
           try {
-            this._ttsInFlight = this._ttsInFlight || new Map();
-            let urlPromise = this._ttsInFlight.get(cacheKey);
-            if (!urlPromise) {
-              const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-              const timer = ctrl ? setTimeout(() => ctrl.abort(), 2500) : null;
-              urlPromise = fetch('/api/tts', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                signal: ctrl ? ctrl.signal : undefined,
-                body: JSON.stringify({
-                  text: clean.slice(0, 320),
-                  voice_preset: 'galo_recife',
-                  tone: tone || 'info'
-                })
-              }).then(async (res) => {
-                if (timer) clearTimeout(timer);
-                if (!res.ok) return null;
-                const blob = await res.blob();
-                if (!blob || blob.size === 0) return null;
-                return this.cacheTtsBlob(cacheKey, blob);
-              }).catch(() => {
-                if (timer) clearTimeout(timer);
-                return null;
-              }).finally(() => {
-                this._ttsInFlight.delete(cacheKey);
-              });
-              this._ttsInFlight.set(cacheKey, urlPromise);
-            }
-            const url = await urlPromise;
-            if (url) {
-              await this.playTtsBlobUrl(url, speechSeq, finishSpeaking);
-              return;
-            }
+            await this.playTtsBlobUrl(this._ttsCache.get(piperKey), speechSeq, finishSpeaking);
+            return;
           } catch (_) {}
         }
+        if (await this.speakWithPiper(clean, speechSeq, finishSpeaking)) {
+          return;
+        }
       }
-
-      if (this._galoSpeechSeq !== speechSeq) return;
-      if (await this.speakWithPiper(clean, speechSeq, finishSpeaking)) return;
 
       if (this._galoSpeechSeq !== speechSeq) return;
       this.speakGaloMaleFallback(clean, speechSeq, finishSpeaking);
