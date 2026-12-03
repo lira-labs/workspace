@@ -3450,6 +3450,14 @@
       return executed;
     },
 
+    sanitizeSpokenDestination(raw) {
+      return String(raw || '')
+        .replace(/\b(daqui a pouco|mais tarde|amanha|depois|agora de manha|de manha|de tarde|de noite|sem baldeacao|direto|pouca caminhada|por favor|por gentileza|com letra grande|hoje|agora|obrigad[oa]|valeu|galo|galinho)\b.*$/i, '')
+        .replace(/\b(?:as|às)\s+\d{1,2}(?:h|:\d{2}|\s*horas?)\b.*$/i, '')
+        .replace(/\s+(?:e|mas|entao|porque)\s*$/i, '')
+        .trim();
+    },
+
     inferLocalGaloActions(query) {
       const q = norm(query);
       const acts = [];
@@ -3528,11 +3536,12 @@
       const rt = window.RealTransit;
       if (rt && typeof rt.extractOriginDest === 'function') {
         const pair = rt.extractOriginDest(query);
-        if (pair && pair.dest && pair.dest.length >= 2) {
+        const pairDest = pair && pair.dest ? this.sanitizeSpokenDestination(pair.dest) : '';
+        if (pair && pairDest.length >= 2) {
           acts.push({
             type: 'plan_route',
             origin: pair.origin || null,
-            dest: pair.dest,
+            dest: pairDest,
             prefer_direct: /\b(sem baldeacao|direto)\b/.test(q),
             less_walking: /\b(pouca caminhada|andar pouco|idoso|idosa)\b/.test(q)
           });
@@ -3540,7 +3549,8 @@
         }
       }
       if (rt && typeof rt.extractDestinationOnly === 'function') {
-        const destOnly = rt.extractDestinationOnly(query);
+        const destRaw = rt.extractDestinationOnly(query);
+        const destOnly = destRaw ? this.sanitizeSpokenDestination(destRaw) : '';
         if (destOnly && destOnly.length >= 3) {
           acts.push({
             type: 'plan_route',
@@ -3553,7 +3563,7 @@
       }
       const destMatch = q.match(/(?:ir|vou|vai|indo|chegar|chego|voltar|rota|caminho|trajeto|me leva|pego|pegar|passa)\s+(?:la\s+|ali\s+)?(?:para|pra|pro|ate|em|no|na|ao)\s+([a-z0-9\s-]{3,45})/);
       if (destMatch && destMatch[1]) {
-        const cleanDest = destMatch[1].replace(/\b(sem baldeacao|direto|pouca caminhada|por favor|com letra grande|hoje|agora)\b/g, '').trim();
+        const cleanDest = this.sanitizeSpokenDestination(destMatch[1]);
         if (cleanDest.length >= 3) {
           acts.push({
             type: 'plan_route',
@@ -4336,45 +4346,80 @@
       return url;
     },
 
+    splitSpeechChunks(text, maxLen = 280) {
+      const clean = String(text || '').trim();
+      if (!clean || clean.length <= maxLen) return clean ? [clean] : [];
+      const sentences = clean.split(/(?<=[.!?])\s+/);
+      const chunks = [];
+      let cur = '';
+      for (const s of sentences) {
+        if ((cur ? `${cur} ${s}` : s).length <= maxLen) {
+          cur = cur ? `${cur} ${s}` : s;
+        } else {
+          if (cur) chunks.push(cur);
+          if (s.length <= maxLen) {
+            cur = s;
+          } else {
+            chunks.push(s.slice(0, maxLen));
+            cur = '';
+          }
+        }
+      }
+      if (cur) chunks.push(cur);
+      return chunks;
+    },
+
     async playTtsBlobUrl(url, speechSeq, finishSpeaking) {
       if (this._galoSpeechSeq !== speechSeq) return;
       const audio = this._galoAudio;
       audio.src = url;
       audio.muted = false;
-      audio.onplay = () => {
+      const toneStr = this._activeSpeechTone || 'info';
+      audio.playbackRate = toneStr === 'arriving' ? 1.04 : (toneStr === 'alert' ? 0.97 : 1.0);
+      await new Promise((resolve) => {
+        let done = false;
+        const settle = () => {
+          if (done) return;
+          done = true;
+          resolve();
+        };
+        audio.onplay = () => {
+          this._galoSpeaking = true;
+          if (this._galoSpeechSeq === speechSeq) this.setGaloMood('talking');
+        };
+        audio.onended = () => { settle(); if (typeof finishSpeaking === 'function') finishSpeaking(); };
+        audio.onerror = () => { settle(); if (typeof finishSpeaking === 'function') finishSpeaking(); };
         this._galoSpeaking = true;
-        if (this._galoSpeechSeq === speechSeq) this.setGaloMood('talking');
-      };
-      audio.onended = () => finishSpeaking();
-      audio.onerror = () => finishSpeaking();
-      this._galoSpeaking = true;
-      this.setGaloMood('talking');
-      await audio.play();
+        this.setGaloMood('talking');
+        Promise.resolve(audio.play()).catch(() => { settle(); if (typeof finishSpeaking === 'function') finishSpeaking(); });
+      });
     },
 
     async speakWithPiper(clean, speechSeq, finishSpeaking) {
       const ready = await this.ensurePiperTts();
       if (!ready || this._galoSpeechSeq !== speechSeq || !this._piperModule) return false;
-      const snippet = clean.slice(0, 320);
-      const cacheKey = `piper:${snippet}`;
+      const chunks = this.splitSpeechChunks(clean, 280);
+      if (!chunks.length) return false;
       this._ttsCache = this._ttsCache || new Map();
-      if (this._ttsCache.has(cacheKey)) {
-        try {
-          await this.playTtsBlobUrl(this._ttsCache.get(cacheKey), speechSeq, finishSpeaking);
-          return true;
-        } catch (_) {}
-      }
       try {
-        const wavBlob = await this._piperModule.predict({
-          text: snippet,
-          voiceId: 'pt_BR-faber-medium'
-        });
-        if (this._galoSpeechSeq !== speechSeq) return true;
-        if (wavBlob && wavBlob.size > 0) {
-          const url = this.cacheTtsBlob(cacheKey, wavBlob);
-          await this.playTtsBlobUrl(url, speechSeq, finishSpeaking);
-          return true;
+        for (let i = 0; i < chunks.length; i++) {
+          if (this._galoSpeechSeq !== speechSeq) return true;
+          const snippet = chunks[i];
+          const cacheKey = `piper:${snippet}`;
+          let url = this._ttsCache.get(cacheKey) || null;
+          if (!url) {
+            const wavBlob = await this._piperModule.predict({
+              text: snippet,
+              voiceId: 'pt_BR-faber-medium'
+            });
+            if (this._galoSpeechSeq !== speechSeq) return true;
+            if (!wavBlob || wavBlob.size === 0) return false;
+            url = this.cacheTtsBlob(cacheKey, wavBlob);
+          }
+          const isLast = i === chunks.length - 1;
+          await this.playTtsBlobUrl(url, speechSeq, isLast ? finishSpeaking : null);
         }
+        return true;
       } catch (_) {}
       return false;
     },
@@ -4390,6 +4435,10 @@
         return;
       }
       if (opts && opts.proactive && this._galoSpeaking) {
+        this._proactiveSpeechQueue = this._proactiveSpeechQueue || [];
+        if (this._proactiveSpeechQueue.length < 3 && !this._proactiveSpeechQueue.some((q) => q.text === clean)) {
+          this._proactiveSpeechQueue.push({ text: clean, tone: tone || 'info' });
+        }
         return;
       }
       this._lastSpokenText = clean;
@@ -4405,6 +4454,13 @@
       const finishSpeaking = () => {
         if (this._galoSpeechSeq !== speechSeq) return;
         this._galoSpeaking = false;
+        if (Array.isArray(this._proactiveSpeechQueue) && this._proactiveSpeechQueue.length > 0) {
+          const nextItem = this._proactiveSpeechQueue.shift();
+          setTimeout(() => {
+            if (!this._galoSpeaking) this.speakGalo(nextItem.text, nextItem.tone, { proactive: true });
+          }, 350);
+          return;
+        }
         if (this.voiceLoopActive) {
           this.toggleMic(true);
         } else {
@@ -4412,27 +4468,9 @@
         }
       };
 
-      // Trava um único motor de voz consistente durante a conversa para nunca trocar de voz no meio
-      if (!this._lockedVoiceEngine) {
-        this._lockedVoiceEngine = this._piperVoiceReady ? 'piper' : 'webspeech';
-      } else if (this._lockedVoiceEngine === 'webspeech' && !this._voiceSessionActive && this._piperVoiceReady) {
-        this._lockedVoiceEngine = 'piper';
+      if (this._piperVoiceReady && await this.speakWithPiper(clean, speechSeq, finishSpeaking)) {
+        return;
       }
-
-      if (this._lockedVoiceEngine === 'piper') {
-        this._ttsCache = this._ttsCache || new Map();
-        const piperKey = `piper:${clean.slice(0, 320)}`;
-        if (this._ttsCache.has(piperKey)) {
-          try {
-            await this.playTtsBlobUrl(this._ttsCache.get(piperKey), speechSeq, finishSpeaking);
-            return;
-          } catch (_) {}
-        }
-        if (await this.speakWithPiper(clean, speechSeq, finishSpeaking)) {
-          return;
-        }
-      }
-
       if (this._galoSpeechSeq !== speechSeq) return;
       this.speakGaloMaleFallback(clean, speechSeq, finishSpeaking);
     },
