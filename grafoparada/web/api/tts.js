@@ -54,25 +54,25 @@ const VOICE_PRESETS = Object.freeze({
 const TONE_DIRECTIONS = Object.freeze({
   info: Object.freeze({
     audioProfile:
-      'Laya, assistente de mobilidade urbana do Recife. Voz feminina natural, acolhedora, calma e próxima.',
+      'Galinho, assistente de mobilidade urbana do Recife. Voz masculina natural, amigável, calma e próxima.',
     directorsNotes:
-      'Fale em português brasileiro coloquial e acolhedor, ritmo natural de conversa, sem entusiasmo exagerado, sem tom publicitário e sem voz robótica.'
+      'Fale em português brasileiro coloquial do Recife, ritmo natural de conversa, sem entusiasmo exagerado, sem tom publicitário e sem voz robótica.'
   }),
   arriving: Object.freeze({
     audioProfile:
-      'Laya, assistente de mobilidade urbana acolhedora avisando quem está na parada que o ônibus está se aproximando.',
+      'Galinho, companheiro de viagem atencioso avisando quem está na parada que o ônibus está se aproximando.',
     directorsNotes:
       'Tom levemente atento e prestativo, mantendo tranquilidade, calor humano e naturalidade em português brasileiro, sem urgência exagerada nem som de sirene.'
   }),
   alert: Object.freeze({
     audioProfile:
-      'Laya, guia urbana serena e empática orientando passageiros durante chuva, atraso ou desvio de rota.',
+      'Galinho, guia urbano sereno e cuidadoso alertando passageiros sobre parada perigosa, chuva, atraso ou desvio.',
     directorsNotes:
-      'Fala serena, calma, firme e reconfortante em português brasileiro, com pausas leves para passar segurança sem dramatizar nem soar robótica.'
+      'Fala serena, clara, firme e acolhedora em português brasileiro, com pausas leves para passar segurança sem dramatizar nem soar robótica.'
   }),
   cheerful: Object.freeze({
     audioProfile:
-      'Laya, amiga atenta compartilhando uma boa notícia cotidiana de ônibus livre ou conexão rápida.',
+      'Galinho, amigo atento compartilhando uma boa notícia de ônibus livre ou conexão rápida.',
     directorsNotes:
       'Tom leve, casual e satisfeito, com sorriso sutil na voz e ritmo conversacional fluido em português brasileiro, sem euforia artificial nem tom de comercial.'
   })
