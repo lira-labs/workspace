@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE_PATH = ROOT / "web" / "real_transit_engine.js"
+APP_PATH = ROOT / "web" / "js" / "app-rmr.js"
 SCHEDULES_PATH = ROOT / "web" / "data" / "gtfs_schedules.json"
 NETWORK_PATH = ROOT / "web" / "data" / "gtfs_real_network.json"
 
@@ -86,4 +87,84 @@ def test_temporal_modifier_stripping_in_origin_dest():
     assert res is not None
     assert "boa vista" in res["origin"]
     assert res["dest"] == "shopping recife"
+
+
+def test_answer_contextual_galo_local_intents():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const window = {{}};
+    const document = {{
+      addEventListener: () => {{}},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: () => null
+    }};
+    const ctx = vm.createContext({{
+      window,
+      document,
+      console,
+      Math,
+      Date,
+      Number,
+      String,
+      Array,
+      Object,
+      Map,
+      Set,
+      RegExp,
+      JSON,
+      isFinite,
+      parseInt,
+      parseFloat,
+      Intl,
+      fetch: undefined,
+      localStorage: {{
+        getItem: (k) => (k in store ? store[k] : null),
+        setItem: (k, v) => {{ store[k] = String(v); }},
+        removeItem: (k) => {{ delete store[k]; }}
+      }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    const rt = ctx.window.RealTransit;
+    rt.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    rt.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+    app.userName = 'Cauã Silva';
+    app.favorites = ['199', '2060'];
+    app.prefs = {{ homePlace: 'Boa Viagem' }};
+    app._lastSelectedStop = {{ name: 'Parada Derby', lat: -8.052, lon: -34.899, lines: ['199', '2060'] }};
+    app.alertsData = {{
+      traffic_summary: 'Av. Conde da Boa Vista lenta',
+      disruption_level: 'attention',
+      weather: {{ summary: 'Chuva fraca' }},
+      news_alerts: [{{ title: 'Acidente na Agamenon' }}]
+    }};
+    app._voiceConvoContext = {{ routeCode: '199', destName: 'Shopping Recife', updatedAt: Date.now() }};
+
+    const out = {{
+      greeting: app.answerContextualGaloLocal('oi galo'),
+      identity: app.answerContextualGaloLocal('o que voce sabe sobre mim'),
+      fare: app.answerContextualGaloLocal('quanto custa a passagem'),
+      crowding: app.answerContextualGaloLocal('ta lotado agora'),
+      fastest: app.answerContextualGaloLocal('qual o mais rapido agora'),
+      safety: app.answerContextualGaloLocal('essa parada e perigosa'),
+      traffic: app.answerContextualGaloLocal('tem acidente ou transito'),
+      followup: app.answerContextualGaloLocal('quando passa o proximo')
+    }};
+    process.stdout.write(JSON.stringify(out));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+    assert "Cauã" in out["greeting"]
+    assert "199" in out["identity"] and "Boa Viagem" in out["identity"]
+    assert "4,10" in out["fare"] and "5,60" in out["fare"]
+    assert "movimento" in out["crowding"].lower()
+    assert "mais rápida" in out["fastest"].lower()
+    assert out["safety"] and ("alerta" in out["safety"].lower() or "parada" in out["safety"].lower())
+    assert "Acidente na Agamenon" in out["traffic"] and "Shopping Recife" in out["traffic"]
+    assert "199" in out["followup"]
+
 

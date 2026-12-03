@@ -827,12 +827,18 @@ html, body {
 .map-wrapper {
   position: relative;
   width: 100%;
-  height: clamp(430px, 60dvh, 620px);
+  height: clamp(300px, 42dvh, 430px);
   border-radius: 22px;
   overflow: hidden;
   border: 1px solid rgba(148, 163, 184, 0.28);
   background: #0F172A;
   box-shadow: 0 14px 34px rgba(2, 6, 23, 0.26);
+}
+
+@media (min-width: 900px) {
+  .map-wrapper {
+    height: clamp(430px, 60dvh, 620px);
+  }
 }
 
 #rmr-map {
@@ -969,8 +975,9 @@ html, body {
   position: relative;
   z-index: 455;
   margin-top: -18px;
+  margin-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 10px);
   border-radius: 22px;
-  padding: 10px 14px 16px;
+  padding: 10px 14px 22px;
   box-shadow: 0 -8px 28px rgba(2, 6, 23, 0.22);
   max-height: 295px;
   overflow-y: auto;
