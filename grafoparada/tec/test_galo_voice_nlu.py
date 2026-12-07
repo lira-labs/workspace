@@ -159,7 +159,18 @@ def test_answer_contextual_galo_local_intents():
       actFav: app.inferLocalGaloActions('favorita a 199'),
       actStartNav: app.inferLocalGaloActions('inicia a viagem na 199'),
       actStopNav: app.inferLocalGaloActions('cheguei no destino'),
-      actGuideStop: app.inferLocalGaloActions('me guia ate a parada')
+      actGuideStop: app.inferLocalGaloActions('me guia ate a parada'),
+      actNavVem: app.inferLocalGaloActions('abre meu cartao vem'),
+      actNavAvisos: app.inferLocalGaloActions('mostrar os avisos'),
+      actNavFavs: app.inferLocalGaloActions('ver meus favoritos'),
+      actNavPerfil: app.inferLocalGaloActions('abrir meu perfil'),
+      actNextStopQ: app.inferLocalGaloActions('qual e a proxima parada'),
+      actNextStopCmd: app.inferLocalGaloActions('avancar parada'),
+      slowDown: app.answerContextualGaloLocal('fala mais devagar'),
+      slowRate: app._speechRate,
+      normalSpeed: app.answerContextualGaloLocal('velocidade normal'),
+      normalRate: app._speechRate,
+      repeatFallback: (() => {{ app._lastSpokenText = 'Linha 199 sai em 5 minutos.'; return app.answerContextualGaloLocal('pode repetir'); }})()
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -180,5 +191,15 @@ def test_answer_contextual_galo_local_intents():
     assert out["actStartNav"][0]["type"] == "start_navigation" and out["actStartNav"][0]["route_code"] == "199"
     assert out["actStopNav"][0]["type"] == "stop_navigation"
     assert out["actGuideStop"][0]["type"] == "guide_to_stop"
+    assert out["actNavVem"][0] == {"type": "navigate", "target": "vem"}
+    assert out["actNavAvisos"][0] == {"type": "navigate", "target": "avisos"}
+    assert out["actNavFavs"][0] == {"type": "navigate", "target": "favoritos"}
+    assert out["actNavPerfil"][0] == {"type": "navigate", "target": "perfil"}
+    assert not any(a.get("type") == "next_stop" for a in out["actNextStopQ"])
+    assert out["actNextStopCmd"][0]["type"] == "next_stop"
+    assert abs(out["slowRate"] - 0.82) < 1e-6 and "devagar" in out["slowDown"].lower()
+    assert abs(out["normalRate"] - 1.0) < 1e-6 and "normal" in out["normalSpeed"].lower()
+    assert out["repeatFallback"] == "Linha 199 sai em 5 minutos."
+
 
 

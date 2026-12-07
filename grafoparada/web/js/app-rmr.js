@@ -1715,6 +1715,19 @@
       const q = norm(query);
       const u = this.getUserContextSummary();
       const callName = u.firstName ? `, ${u.firstName}` : '';
+      if (/\b(repete|repita|fala de novo|pode repetir|nao entendi)\b/.test(q)) {
+        return this._lastSpokenText || 'Ainda não falei nada por aqui.';
+      }
+      if (/\b(mais devagar|fala devagar|devagarinho|reduz a velocidade)\b/.test(q)) {
+        this._speechRate = 0.82;
+        try { localStorage.setItem('grafoparada_speech_rate', '0.82'); } catch (_) {}
+        return 'Beleza, vou falar mais devagar agora.';
+      }
+      if (/\b(fala normal|velocidade normal|pode falar normal)\b/.test(q)) {
+        this._speechRate = 1.0;
+        try { localStorage.setItem('grafoparada_speech_rate', '1'); } catch (_) {}
+        return 'Certo, voltei para a velocidade normal.';
+      }
       if (/^(oi|ola|ei|fala|e ai|bom dia|boa tarde|boa noite)(\s+galo|\s+galinho)?$/.test(q)) {
         return `Oi${callName}! Eu sou o Galinho. Posso te dizer quais ônibus passam perto, traçar rotas, avisar de trânsito, segurança na parada e quando seu ônibus estiver chegando.`;
       }
@@ -1726,6 +1739,24 @@
         if (u.routine && u.routine.line) parts.push(`Na sua rotina está a linha ${u.routine.line}.`);
         if (u.voiceProf && u.voiceProf.centroidHz) parts.push('E sua voz já está treinada aqui comigo!');
         return parts.join(' ');
+      }
+      if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para|meu|meus|quais)\b.*\b(vem|cartao vem|saldo vem|bilhete)\b/.test(q)) {
+        return 'Abri a tela do VEM! A integração temporal no Grande Recife vale por até 2 horas no mesmo sentido com o cartão VEM Comum, Trabalhador ou Estudante.';
+      }
+      if (/\b(abr[aei]r?|ver|mostr[ae]r?|quais)\b.*\b(avisos|alertas|noticias)\b/.test(q)) {
+        const ad = this.alertsData || {};
+        const weather = ad.weather && ad.weather.summary ? ad.weather.summary : 'Tempo estável na RMR';
+        const traffic = ad.traffic_summary || 'Trânsito normal nos principais corredores';
+        const newsCount = Array.isArray(ad.news_alerts) ? ad.news_alerts.length : 0;
+        return `Abri os Avisos da RMR. Clima: ${weather}. ${traffic}.${newsCount ? ` Há ${newsCount} alerta(s) recentes na região.` : ''}`;
+      }
+      if (/\b(abr[aei]r?|ver|mostr[ae]r?|meus)\b.*\b(favoritos|linhas salvas)\b/.test(q)) {
+        if (!u.favs.length) return 'Abri seus Favoritos. Você ainda não salvou linhas favoritas; diga "favorita a linha 199" para adicionar.';
+        return `Abri seus Favoritos! Suas linhas salvas são: ${u.favs.slice(0, 4).join(', ')}.`;
+      }
+      if (/\b(abr[aei]r?|ver|mostr[ae]r?|meu)\b.*\b(perfil|conta|configuracoes)\b/.test(q)) {
+        const homeTxt = u.home ? `Casa salva em ${u.home}.` : 'Casa ainda não salva.';
+        return `Abri seu Perfil${callName}! ${homeTxt}`;
       }
       if (/\b(quem e voce|quem eh voce|o que voce faz|como voce funciona|me ajuda|quais funcoes)\b/.test(q)) {
         return 'Eu sou o Galinho do Grafoparada! Funciono direto no seu aparelho para traçar rotas na Região Metropolitana, mostrar paradas no Street View, avisar quando o ônibus está chegando e alertar sobre trânsito ou paradas de risco.';
@@ -1740,7 +1771,7 @@
           ? `${stop.name} é um terminal integrado fechado (sem foto interna no Street View). Mostrei no mapa e abri a entrada do terminal no Google Street View; confira a placa da linha na baia.`
           : `Mostrando ${stop.name} no mapa e abrindo o Google Street View da rua para você reconhecer a parada!`;
       }
-      if (/\b(quantas paradas|falta quanto|onde eu desco|onde desco|parada final|proximo ponto)\b/.test(q) && this.navState && this.navState.active) {
+      if ((/\b(quantas paradas|falta quanto|onde eu desco|onde desco|parada final|proximo ponto)\b/.test(q) || (/^(qual|onde)\b/.test(q) && /\bproxima parada\b/.test(q))) && this.navState && this.navState.active) {
         const { stops = [], stopIndex = 0, code, phase, busWaitMin, isNextDay, nextDepFormatted } = this.navState;
         const remaining = Math.max(0, stops.length - 1 - stopIndex);
         const cur = stops[stopIndex];
@@ -3177,6 +3208,7 @@
     },
 
     speakNavStep() {
+      if (this._suppressActionNavSpeech) return;
       if (!this.navState || !this.navState.active) return;
       const { stops, stopIndex, phase = 'on_board', code, busWaitMin = 6, isNextDay = false, nextDepFormatted = '' } = this.navState;
       const cur = stops[stopIndex];
@@ -3435,6 +3467,7 @@
         this.reportStopEvent(action.target, stopName, lat, lon);
       } else if (action.type === 'show_full_route') {
         this.showFullRouteOnMap(action.route_code);
+        this.closeJarvis();
       } else if (action.type === 'request_gps') {
         this.requestGps();
         this.closeJarvis();
@@ -3448,6 +3481,7 @@
             this.showStopInMapCard(stop.name, stop.lines || [], 'Parada guiada no mapa', stop.lat, stop.lon);
             this.renderNearbyStopsLayer();
           }, 140);
+          this.closeJarvis();
         }
       } else if (action.type === 'show_stop_streetview') {
         const stop = this.resolveTargetStopForVoice(action.route_code);
@@ -3455,6 +3489,7 @@
           this._lastStreetViewUrl = stop.streetViewUrl;
           this._lastSelectedStop = { lat: stop.lat, lon: stop.lon, name: stop.name, lines: stop.lines || [] };
           this.navigate('mapa');
+          this.closeJarvis();
           setTimeout(() => {
             if (this.map) {
               this.map.setView([stop.lat, stop.lon], 17);
@@ -3546,7 +3581,7 @@
       }
       if (/\b(ja peguei|subi no onibus|entrei no onibus|embarquei)\b/.test(q)) {
         acts.push({ type: 'confirm_boarding' });
-      } else if (/\b(proxima parada|avanca parada)\b/.test(q)) {
+      } else if (!/^(qual|onde|quantas)\b/.test(q) && /\b(avanc[ae]r? parada|pular parada|proxima parada|ja passei da parada)\b/.test(q)) {
         acts.push({ type: 'next_stop' });
       } else if (/\b(inverte|inverter|outro sentido|trocar sentido)\b/.test(q)) {
         acts.push({ type: 'invert_direction' });
@@ -3592,6 +3627,14 @@
         acts.push({ type: 'set_map_filter', target: 'corredores' });
       } else if (/\b(abre|abrir|ver|mostra|mostrar|ir para)\b.*\bmapa\b/.test(q)) {
         acts.push({ type: 'focus_map' });
+      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para|meu|meus|quais)\b.*\b(vem|cartao vem|saldo vem|bilhete)\b/.test(q)) {
+        acts.push({ type: 'navigate', target: 'vem' });
+      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|quais)\b.*\b(avisos|alertas|noticias)\b/.test(q)) {
+        acts.push({ type: 'navigate', target: 'avisos' });
+      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|meus)\b.*\b(favoritos|linhas salvas)\b/.test(q)) {
+        acts.push({ type: 'navigate', target: 'favoritos' });
+      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|meu)\b.*\b(perfil|conta|configuracoes)\b/.test(q)) {
+        acts.push({ type: 'navigate', target: 'perfil' });
       }
       const freshCtx = (this._voiceConvoContext && (Date.now() - Number(this._voiceConvoContext.updatedAt || 0)) < 180000)
         ? this._voiceConvoContext
@@ -3702,10 +3745,12 @@
         const abstainText = `Não encontrei a linha ${reqCode} no catálogo oficial das 393 linhas da RMR. Posso buscar pelo nome do bairro ou terminal?`;
         this.galoHistory.push({ role: 'user', text: query }, { role: 'model', text: abstainText });
         this.appendChatBubble('galo', abstainText);
-        if (this.voiceEnabled) {
-          await this.speakGalo(abstainText, 'info');
-        } else {
-          this.setGaloMood('idle');
+        if (quickOverlay) {
+          this.showQuickGaloPopup(abstainText);
+        }
+        this.setGaloMood('idle');
+        if (this.voiceEnabled || quickOverlay) {
+          await this.speakGalo(abstainText, 'info', { fastSpeech: quickOverlay });
         }
         return;
       }
@@ -3836,7 +3881,13 @@
 
       const localInferred = this.inferLocalGaloActions(query);
       const actionsToRun = cloudActions.length ? cloudActions : localInferred;
-      const executedLabels = this.executeGaloActionChain(actionsToRun);
+      let executedLabels = [];
+      this._suppressActionNavSpeech = true;
+      try {
+        executedLabels = this.executeGaloActionChain(actionsToRun);
+      } finally {
+        this._suppressActionNavSpeech = false;
+      }
 
       // Grounding determinístico: se o app traçou rota real em #route-results-list, sincronizar com a resposta do Galo
       const routeAction = actionsToRun.find((a) => a && a.type === 'plan_route');
@@ -4323,7 +4374,9 @@
       utt.lang = 'pt-BR';
       if (maleVoice) utt.voice = maleVoice;
       const toneStr = this._activeSpeechTone || 'info';
-      utt.rate = toneStr === 'arriving' ? 1.04 : (toneStr === 'alert' ? 0.96 : 1.0);
+      const userSpeechRate = Math.max(0.75, Math.min(1.25, Number(this._speechRate || localStorage.getItem('grafoparada_speech_rate') || 1.0)));
+      const baseRate = toneStr === 'arriving' ? 1.04 : (toneStr === 'alert' ? 0.96 : 1.0);
+      utt.rate = Math.max(0.75, Math.min(1.25, baseRate * userSpeechRate));
       const basePitch = maleVoice && /(antonio|daniel|felipe|ricardo|tiago|male)/i.test(maleVoice.name || '') ? 0.96 : 1.0;
       utt.pitch = toneStr === 'arriving' ? Math.min(1.06, basePitch + 0.03) : basePitch;
       this._activeUtterance = utt;
@@ -4482,7 +4535,9 @@
       audio.src = url;
       audio.muted = false;
       const toneStr = this._activeSpeechTone || 'info';
-      audio.playbackRate = toneStr === 'arriving' ? 1.04 : (toneStr === 'alert' ? 0.97 : 1.0);
+      const userSpeechRate = Math.max(0.75, Math.min(1.25, Number(this._speechRate || localStorage.getItem('grafoparada_speech_rate') || 1.0)));
+      const baseRate = toneStr === 'arriving' ? 1.04 : (toneStr === 'alert' ? 0.97 : 1.0);
+      audio.playbackRate = Math.max(0.75, Math.min(1.25, baseRate * userSpeechRate));
       await new Promise((resolve) => {
         let done = false;
         const settle = () => {
