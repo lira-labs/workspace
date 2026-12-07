@@ -3832,10 +3832,6 @@
         acts.push({ type: 'invert_direction' });
         return acts;
       }
-      if (freshCtx && freshCtx.destName && /\b(sem baldeacao|e direto|so direto|direto)\b/.test(q)) {
-        acts.push({ type: 'plan_route', dest: freshCtx.destName, prefer_direct: true, less_walking: false });
-        return acts;
-      }
       if (/\b(me guia|guiar|como chego|me leva)\s+(?:ate\s+)?(?:a\s+|na\s+|no\s+)?(parada|ponto)\b/.test(q)) {
         const m = q.match(/\b(\d{2,4})\b/);
         acts.push({ type: 'guide_to_stop', route_code: m ? m[1] : null });
@@ -3899,7 +3895,11 @@
             prefer_direct: /\b(sem baldeacao|direto)\b/.test(q),
             less_walking: /\b(pouca caminhada|andar pouco|idoso|idosa)\b/.test(q)
           });
+          return acts;
         }
+      }
+      if (freshCtx && freshCtx.destName && /\b(sem baldeacao|e direto|so direto|direto)\b/.test(q)) {
+        acts.push({ type: 'plan_route', dest: freshCtx.destName, prefer_direct: true, less_walking: false });
       }
       return acts;
     },

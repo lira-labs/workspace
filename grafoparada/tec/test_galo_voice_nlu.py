@@ -201,7 +201,12 @@ def test_answer_contextual_galo_local_intents():
       asrMil2060: app.normalizeSpokenPtBrAsr('linha dois mil e sessenta'),
       asrMil1967: app.normalizeSpokenPtBrAsr('linha mil novecentos e sessenta e sete'),
       asrNoE199: app.normalizeSpokenPtBrAsr('linha cento noventa nove'),
-      explicitOrigDest: app.inferLocalGaloActions('saindo la de casa amarela pro derby')
+      explicitOrigDest: app.inferLocalGaloActions('saindo la de casa amarela pro derby'),
+      newDestOverridesDirectCtx: (() => {{
+        app._voiceConvoContext = {{ routeCode: '630', destName: 'derby', updatedAt: Date.now() }};
+        return app.inferLocalGaloActions('quero ir para Boa Viagem sem baldeacao');
+      }})(),
+      followUpDirectCtx: app.inferLocalGaloActions('so direto')
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -248,6 +253,8 @@ def test_answer_contextual_galo_local_intents():
     assert "1967" in out["asrMil1967"] and "199" in out["asrNoE199"]
     assert out["explicitOrigDest"][0]["type"] == "plan_route"
     assert out["explicitOrigDest"][0]["origin"] == "casa amarela" and out["explicitOrigDest"][0]["dest"] == "derby"
+    assert out["newDestOverridesDirectCtx"][0]["type"] == "plan_route" and out["newDestOverridesDirectCtx"][0]["dest"] == "boa viagem" and out["newDestOverridesDirectCtx"][0]["prefer_direct"] is True
+    assert out["followUpDirectCtx"][0]["type"] == "plan_route" and out["followUpDirectCtx"][0]["dest"] == "derby" and out["followUpDirectCtx"][0]["prefer_direct"] is True
 
 
 
