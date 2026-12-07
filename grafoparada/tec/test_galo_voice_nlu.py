@@ -152,7 +152,14 @@ def test_answer_contextual_galo_local_intents():
       fastest: app.answerContextualGaloLocal('qual o mais rapido agora'),
       safety: app.answerContextualGaloLocal('essa parada e perigosa'),
       traffic: app.answerContextualGaloLocal('tem acidente ou transito'),
-      followup: app.answerContextualGaloLocal('quando passa o proximo')
+      followup: app.answerContextualGaloLocal('quando passa o proximo'),
+      briefing: app.answerContextualGaloLocal('resumo da parada'),
+      actGoHome: app.inferLocalGaloActions('me leva pra casa'),
+      actSaveHome: app.inferLocalGaloActions('minha casa fica em Boa Viagem'),
+      actFav: app.inferLocalGaloActions('favorita a 199'),
+      actStartNav: app.inferLocalGaloActions('inicia a viagem na 199'),
+      actStopNav: app.inferLocalGaloActions('cheguei no destino'),
+      actGuideStop: app.inferLocalGaloActions('me guia ate a parada')
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -166,5 +173,12 @@ def test_answer_contextual_galo_local_intents():
     assert out["safety"] and ("alerta" in out["safety"].lower() or "parada" in out["safety"].lower())
     assert "Acidente na Agamenon" in out["traffic"] and "Shopping Recife" in out["traffic"]
     assert "199" in out["followup"]
+    assert "Resumo da " in out["briefing"] and "199" in out["briefing"]
+    assert out["actGoHome"][0]["type"] == "go_home"
+    assert out["actSaveHome"][0]["type"] == "save_home" and "boa viagem" in out["actSaveHome"][0]["place"]
+    assert out["actFav"][0]["type"] == "toggle_favorite" and out["actFav"][0]["route_code"] == "199"
+    assert out["actStartNav"][0]["type"] == "start_navigation" and out["actStartNav"][0]["route_code"] == "199"
+    assert out["actStopNav"][0]["type"] == "stop_navigation"
+    assert out["actGuideStop"][0]["type"] == "guide_to_stop"
 
 

@@ -1780,6 +1780,34 @@
           }
         }
       }
+      if (/\b(resumo da parada|como ta (?:a |minha )?parada|como esta (?:a |minha )?parada|situacao da parada|status da parada|tudo sobre a parada|me atualiza da parada)\b/.test(q)) {
+        const m = q.match(/\b(\d{2,4})\b/);
+        const stop = this.resolveTargetStopForVoice(m ? m[1] : null);
+        const rt = window.RealTransit;
+        if (!stop) {
+          return 'Toque em uma parada no mapa ou ative seu GPS para eu fazer o resumo completo dela.';
+        }
+        const lines = Array.isArray(stop.lines) ? stop.lines.slice(0, 4) : [];
+        const topLines = lines.map((c) => {
+          const est = rt && typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(String(c)) : null;
+          return (est && Number.isFinite(est.waitMin) && !est.isNextDay)
+            ? `${c} em ${Math.max(1, Math.round(est.waitMin))} min`
+            : String(c);
+        });
+        const primaryCode = lines[0] || (rt && rt.activeRouteCode) || '199';
+        const waitInfo = (rt && typeof rt.getStopWaitingEstimate === 'function')
+          ? rt.getStopWaitingEstimate(stop.name, primaryCode, stop.lat, stop.lon)
+          : null;
+        const safety = (rt && typeof rt.getStopSafetyRisk === 'function')
+          ? rt.getStopSafetyRisk(stop.name, stop.lat, stop.lon)
+          : null;
+        const linesPart = topLines.length ? `Linhas próximas: ${topLines.join(', ')}.` : '';
+        const crowdPart = waitInfo ? ` ${waitInfo.label}.` : '';
+        const safetyPart = safety && (safety.riskyNow || safety.level === 'high')
+          ? ` Atenção: área em alerta neste horário (${safety.windowsLabel || 'horário crítico'}).`
+          : ' Sem alerta crítico de segurança agora.';
+        return `Resumo da ${stop.name}: ${linesPart}${crowdPart}${safetyPart}`.replace(/\s{2,}/g, ' ').trim();
+      }
       if (/\b(passa aqui|passam aqui|onibus aqui|ônibus aqui|passa perto|passam perto|parada perto|linhas daqui)\b/.test(q)) {
         const stop = this.resolveTargetStopForVoice(null);
         const rt = window.RealTransit;
@@ -3333,8 +3361,11 @@
         this.navigate('mapa');
         this.startNavigation();
         this.closeJarvis();
-      } else if (action.type === 'toggle_favorite' && action.route_code) {
-        if (rt) rt.loadRoute(action.route_code);
+      } else if (action.type === 'toggle_favorite') {
+        const favCode = action.route_code || (rt && rt.activeRouteCode) || (this.navState && this.navState.code) || null;
+        if (favCode && rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[String(favCode)]) {
+          rt.loadRoute(String(favCode));
+        }
         this.toggleFavoriteCurrent();
       } else if (action.type === 'set_accessibility') {
         if (action.reset) {
@@ -3356,8 +3387,9 @@
         this.saveAdaptivePrefs();
         this.applyAdaptivePrefs();
       } else if (action.type === 'go_home') {
+        const hasHome = Boolean(this.prefs && this.prefs.homePlace);
         this.goHome();
-        this.closeJarvis();
+        if (hasHome) this.closeJarvis();
       } else if (action.type === 'share_trip') {
         this.shareTrip();
       } else if (action.type === 'focus_map') {
@@ -3406,6 +3438,17 @@
       } else if (action.type === 'request_gps') {
         this.requestGps();
         this.closeJarvis();
+      } else if (action.type === 'guide_to_stop') {
+        const stop = this.resolveTargetStopForVoice(action.route_code);
+        if (stop) {
+          this._lastSelectedStop = { lat: stop.lat, lon: stop.lon, name: stop.name, lines: stop.lines || [] };
+          this.navigate('mapa');
+          setTimeout(() => {
+            if (this.map) this.map.setView([stop.lat, stop.lon], 17, { animate: true });
+            this.showStopInMapCard(stop.name, stop.lines || [], 'Parada guiada no mapa', stop.lat, stop.lon);
+            this.renderNearbyStopsLayer();
+          }, 140);
+        }
       } else if (action.type === 'show_stop_streetview') {
         const stop = this.resolveTargetStopForVoice(action.route_code);
         if (stop) {
@@ -3453,6 +3496,7 @@
         share_trip: 'Compartilhamento da viagem aberto',
         focus_map: 'Mapa focado',
         open_routine: 'Favoritos / Rotina abertos',
+        guide_to_stop: 'Parada guiada no mapa',
         show_stop_streetview: 'Parada localizada no Street View'
       };
       return map[action.type] || null;
@@ -3496,13 +3540,17 @@
       if (/\b(voltar ao normal|resetar visual|desativar acessibilidade)\b/.test(q)) {
         acts.push({ type: 'set_accessibility', reset: true });
       }
+      if (/\b(comec[ae]r?|inici[ae]r?|ativ[ae]r?|abr[ae]r?)\s+(?:a\s+)?(navegacao|viagem|rota guiada|guia)\b|\bvamos navegar\b/.test(q)) {
+        const m = q.match(/\b(\d{2,4})\b/);
+        acts.push({ type: 'start_navigation', route_code: m ? m[1] : null });
+      }
       if (/\b(ja peguei|subi no onibus|entrei no onibus|embarquei)\b/.test(q)) {
         acts.push({ type: 'confirm_boarding' });
       } else if (/\b(proxima parada|avanca parada)\b/.test(q)) {
         acts.push({ type: 'next_stop' });
       } else if (/\b(inverte|inverter|outro sentido|trocar sentido)\b/.test(q)) {
         acts.push({ type: 'invert_direction' });
-      } else if (/\b(parar navegacao|encerra navegacao|encerrar navegacao|desliga navegacao)\b/.test(q)) {
+      } else if (/\b(parar|encerra[r]?|desliga[r]?|finaliza[r]?|termina[r]?)\s+(?:a\s+)?(navegacao|viagem|rota)\b|\b(cheguei no destino|ja cheguei|cheguei na parada final|desci do onibus)\b/.test(q)) {
         acts.push({ type: 'stop_navigation' });
       } else if (/\b(me avise|me avisa|liga o alarme|alarme de descida|desembarque)\b/.test(q)) {
         acts.push({ type: 'toggle_alarm' });
@@ -3555,6 +3603,31 @@
       if (freshCtx && freshCtx.destName && /\b(sem baldeacao|e direto|so direto|direto)\b/.test(q)) {
         acts.push({ type: 'plan_route', dest: freshCtx.destName, prefer_direct: true, less_walking: false });
         return acts;
+      }
+      if (/\b(me guia|guiar|como chego|me leva)\s+(?:ate\s+)?(?:a\s+|na\s+|no\s+)?(parada|ponto)\b/.test(q)) {
+        const m = q.match(/\b(\d{2,4})\b/);
+        acts.push({ type: 'guide_to_stop', route_code: m ? m[1] : null });
+        return acts;
+      }
+      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b|\bquero ir pra casa\b/.test(q)) {
+        acts.push({ type: 'go_home' });
+        return acts;
+      }
+      const saveHomeMatch = q.match(/(?:minha\s+casa\s+(?:e|eh|fica)\s+(?:em|no|na)|moro\s+(?:em|no|na)|salv[ae]r?\s+(?:minha\s+)?casa\s+(?:em|no|na|como))\s+([a-z0-9\s,-]{3,45})/);
+      if (saveHomeMatch && saveHomeMatch[1]) {
+        const homePlace = this.sanitizeSpokenDestination(saveHomeMatch[1]);
+        if (homePlace.length >= 3) {
+          acts.push({ type: 'save_home', place: homePlace });
+          return acts;
+        }
+      }
+      if (/\b(favorit[ae]r?|salv[ae]r?|adicion[ae]r?\s+(?:aos|nos)\s+favoritos|remov[ae]r?\s+dos\s+favoritos)\b.*\b(linha|onibus|essa|este|atual|\d{2,4})\b|\b(favorita|salva)\s+(?:a\s+)?(\d{2,4})\b/.test(q)) {
+        const m = q.match(/\b(\d{2,4})\b/);
+        const favCode = (m && m[1]) || (window.RealTransit && window.RealTransit.activeRouteCode) || (this.navState && this.navState.code) || (freshCtx && freshCtx.routeCode) || null;
+        if (favCode) {
+          acts.push({ type: 'toggle_favorite', route_code: favCode });
+          return acts;
+        }
       }
       const rt = window.RealTransit;
       if (rt && typeof rt.extractOriginDest === 'function') {
