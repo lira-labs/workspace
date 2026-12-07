@@ -234,9 +234,17 @@ html, body {
 .app-shell.a11y-high-contrast .line-name,
 .app-shell.a11y-high-contrast .tile-title,
 .app-shell.a11y-high-contrast .eta-row button,
+.app-shell.a11y-high-contrast .eta-row button .line-name,
+.app-shell.a11y-high-contrast #home-nearby-list .line-name,
 .app-shell.a11y-high-contrast #home-galo-jarvis-card h2,
 .app-shell.a11y-high-contrast #profile-auth-card {
   color: #FFFFFF !important;
+}
+
+.app-shell.a11y-high-contrast .galo-fab-label {
+  background: #000000 !important;
+  color: #FFD100 !important;
+  border: 2px solid #FFD100 !important;
 }
 
 .app-shell.a11y-high-contrast #home-galo-jarvis-card .line-meta,
