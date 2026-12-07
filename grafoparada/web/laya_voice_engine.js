@@ -10,7 +10,7 @@
 (function(root) {
   'use strict';
 
-  const STORAGE_KEY_PROFILE = 'grafoparada_voice_profile';
+  const STORAGE_KEY_PROFILE = 'grafoparada_tts_voice_id';
   const STORAGE_KEY_MUTED = 'grafoparada_voice_muted';
   const STORAGE_KEY_VOICE_IDX = 'grafoparada_voice_idx';
 

@@ -127,7 +127,15 @@
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          this.closeJarvis();
+          const tourOv = document.getElementById('modal-welcome-tour');
+          if (tourOv && tourOv.classList.contains('open')) {
+            this.finishWelcomeTour();
+            return;
+          }
+          const galoOv = document.getElementById('galo-jarvis-overlay');
+          if (galoOv && galoOv.classList.contains('open')) {
+            this.closeJarvis();
+          }
         }
       });
 
@@ -261,7 +269,10 @@
       };
       const activeTab = navTabMap[viewName] || 'inicio';
       document.querySelectorAll('.nav-tab').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.tab === activeTab);
+        const isCurrent = btn.dataset.tab === activeTab;
+        btn.classList.toggle('active', isCurrent);
+        if (isCurrent) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
       });
       this.trackGaloNavigationPattern(viewName);
 
@@ -889,7 +900,7 @@
                 <div class="eta-sub">${it.dep ? `Saída ${esc(it.dep)}` : 'Grade oficial'}${it.isLastTrip ? ' · <strong style="color:#DC2626;">Última viagem!</strong>' : ''}</div>
               </div>
             </button>
-            <button type="button" onclick="RmrApp.startLineNavFromHome('${esc(it.code)}')" style="border:1px solid ${st.border}; background:${st.bg}; color:${st.color}; border-radius:10px; padding:7px 10px; font-weight:900; font-size:0.78rem; letter-spacing:0.02em; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:5px;">
+            <button type="button" aria-label="Acompanhar linha ${esc(it.code)} (${esc(it.name)}) no mapa, previsão em ${it.waitMin} minutos" onclick="RmrApp.startLineNavFromHome('${esc(it.code)}')" style="border:1px solid ${st.border}; background:${st.bg}; color:${st.color}; border-radius:10px; padding:7px 10px; font-weight:900; font-size:0.78rem; letter-spacing:0.02em; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:5px;">
               ${it.waitMin} MIN <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
             </button>
           </div>
@@ -1515,6 +1526,66 @@
       setTimeout(() => this.openWelcomeTour(false), 650);
     },
 
+    announceA11y(text) {
+      const el = document.getElementById('a11y-live-announcer');
+      if (!el || !text) return;
+      el.textContent = '';
+      setTimeout(() => { el.textContent = String(text); }, 30);
+    },
+
+    openModalA11y(modalEl, focusSelector) {
+      if (!modalEl) return;
+      this._lastFocusedBeforeModal = document.activeElement;
+      const shell = document.querySelector('.app-shell');
+      if (shell) {
+        Array.from(shell.children).forEach((ch) => {
+          if (ch !== modalEl && !ch.contains(modalEl) && ch.id !== 'a11y-live-announcer') {
+            ch.setAttribute('aria-hidden', 'true');
+            try { ch.inert = true; } catch (_) {}
+          }
+        });
+      }
+      if (!modalEl._trapBound) {
+        modalEl._trapBound = true;
+        modalEl.addEventListener('keydown', (e) => {
+          if (e.key !== 'Tab' || !modalEl.classList.contains('open')) return;
+          const focusables = Array.from(modalEl.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+            .filter((el) => el.offsetParent !== null);
+          if (!focusables.length) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        });
+      }
+      const target = (focusSelector && modalEl.querySelector(focusSelector)) || modalEl.querySelector('input, button, [tabindex="-1"]');
+      if (target && typeof target.focus === 'function') {
+        setTimeout(() => target.focus(), 80);
+      }
+    },
+
+    closeModalA11y(modalEl) {
+      const shell = document.querySelector('.app-shell');
+      if (shell) {
+        Array.from(shell.children).forEach((ch) => {
+          if (ch !== modalEl) {
+            ch.removeAttribute('aria-hidden');
+            try { ch.inert = false; } catch (_) {}
+          }
+        });
+      }
+      if (this._lastFocusedBeforeModal && typeof this._lastFocusedBeforeModal.focus === 'function') {
+        const prev = this._lastFocusedBeforeModal;
+        this._lastFocusedBeforeModal = null;
+        setTimeout(() => { try { prev.focus(); } catch (_) {} }, 40);
+      }
+    },
+
     openWelcomeTour(force = false) {
       const ov = document.getElementById('modal-welcome-tour');
       if (!ov) return;
@@ -1527,6 +1598,7 @@
       this.renderWelcomeTourStep();
       ov.classList.add('open');
       ov.style.display = 'flex';
+      this.openModalA11y(ov, '#welcome-name-input, #welcome-tour-title');
     },
 
     renderWelcomeTourStep() {
@@ -1630,6 +1702,7 @@
       if (ov) {
         ov.classList.remove('open');
         ov.style.display = 'none';
+        this.closeModalA11y(ov);
       }
       if (opts && opts.startVoice) {
         const first = this.getUserFirstName();
@@ -1660,12 +1733,32 @@
       const prof = safeParseJson(localStorage.getItem('grafoparada_voice_profile') || 'null', null);
       const name = (prof && prof.name) || this.getUserFirstName() || 'você';
       const msg = (prof && Number.isFinite(Number(prof.centroidHz)))
-        ? `Voz treinada para ${name} (~${Math.round(Number(prof.centroidHz))} Hz)`
-        : 'Toque para o Galinho gravar seu timbre e te chamar pelo nome';
+        ? `Timbre vocal salvo para ${name} (~${Math.round(Number(prof.centroidHz))} Hz) neste aparelho`
+        : 'Grave uma amostra de 2,4s para personalizar o Galinho com seu perfil vocal';
       ['profile-voice-id-status', 'welcome-voice-id-status'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.textContent = msg;
       });
+    },
+
+    verifySpeakerMatch(sampleHz) {
+      const hz = Number(sampleHz);
+      if (!Number.isFinite(hz) || hz < 60 || hz > 3500) return null;
+      const profList = safeParseJson(localStorage.getItem('grafoparada_voice_profiles') || '[]', []);
+      if (!Array.isArray(profList) || !profList.length) return null;
+      let best = null;
+      let bestRelDiff = Infinity;
+      profList.forEach((p) => {
+        const ref = Number(p && p.centroidHz);
+        if (!Number.isFinite(ref) || ref <= 0) return;
+        const relDiff = Math.abs(hz - ref) / ref;
+        if (relDiff < bestRelDiff) {
+          bestRelDiff = relDiff;
+          best = p;
+        }
+      });
+      if (!best || bestRelDiff > 0.35) return null;
+      return { name: best.name, confidence: Number((1 - bestRelDiff).toFixed(2)) };
     },
 
     async calibrateUserVoice() {
@@ -2258,7 +2351,7 @@
           iconSize: [28, 28],
           iconAnchor: [14, 14]
         });
-        const marker = L.marker([st.lat, st.lon], { icon, zIndexOffset: isSel ? 140 : 80, title: label, alt: label })
+        const marker = L.marker([st.lat, st.lon], { icon, zIndexOffset: isSel ? 140 : 80, title: label, alt: label, keyboard: false })
           .addTo(this.mapExtraLayer);
         marker.on('click', () => {
           this._lastSelectedStop = { lat: st.lat, lon: st.lon, name: label, lines: st.lines || [] };
@@ -2277,7 +2370,8 @@
             ? Math.max(10, Math.round(rt.haversineKm(Number(refLoc.lat), Number(refLoc.lon), st.lat, st.lon) * 1000))
             : null;
           const isSel = Boolean(this._lastSelectedStop && Math.abs(this._lastSelectedStop.lat - st.lat) < 1e-4 && Math.abs(this._lastSelectedStop.lon - st.lon) < 1e-4);
-          return `<button type="button" class="map-nearby-pill${isSel ? ' active' : ''}" onclick="RmrApp.focusNearbyStopFromPill(${Number(st.lat)}, ${Number(st.lon)})"><span>${esc(label.slice(0, 22))}</span>${distM !== null ? `<span style="opacity:0.75;">${distM}m</span>` : ''}</button>`;
+          const pillAria = distM !== null ? `${label}, a ${distM} metros` : label;
+          return `<button type="button" class="map-nearby-pill${isSel ? ' active' : ''}" aria-label="${esc(pillAria)}" aria-pressed="${isSel ? 'true' : 'false'}" onclick="RmrApp.focusNearbyStopFromPill(${Number(st.lat)}, ${Number(st.lon)})"><span aria-hidden="true">${esc(label.slice(0, 22))}</span>${distM !== null ? `<span aria-hidden="true" style="opacity:0.75;">${distM}m</span>` : ''}</button>`;
         }).join('');
       }
     },
@@ -2629,6 +2723,23 @@
             return `<button class="map-mini-line-btn" type="button" onclick="RmrApp.selectLineOnMap('${esc(c)}', ${latArg}, ${lonArg})" style="display:inline-flex;align-items:center;gap:6px;"><span><strong>${esc(c)}</strong>${destLabel}</span>${waitPill}</button>`;
           })
           .join('');
+      }
+      const itinEl = document.getElementById('map-text-itinerary');
+      if (itinEl) {
+        const rt = window.RealTransit;
+        const activeCode = (rt && rt.activeRouteCode) || (Array.isArray(lines) && lines[0]) || null;
+        const lineObj = activeCode && rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[String(activeCode)];
+        const dData = lineObj && typeof rt.getDirectionData === 'function' ? rt.getDirectionData(lineObj, rt.activeDirection || 'ida') : null;
+        const stops = (dData && Array.isArray(dData.stops)) ? dData.stops : [];
+        if (stops.length) {
+          const sample = stops.slice(0, 8).map((st, idx) => {
+            const sName = this.humanizeStopName(st.name || st.stop_name, st.lat, st.lon);
+            return `<li>${idx + 1}. ${esc(sName)}</li>`;
+          }).join('');
+          itinEl.innerHTML = `<details><summary style="font-size:0.78rem; font-weight:700; cursor:pointer;">Itinerário textual da linha ${esc(activeCode)} (${stops.length} paradas)</summary><ol style="margin:6px 0 0 18px; padding:0; font-size:0.76rem; line-height:1.45;">${sample}${stops.length > 8 ? `<li>… e mais ${stops.length - 8} parada(s) até o terminal final.</li>` : ''}</ol></details>`;
+        } else {
+          itinEl.innerHTML = '';
+        }
       }
     },
 
@@ -3423,14 +3534,18 @@
     openJarvis() {
       this.updateCityAdaptedPrompts();
       const ov = document.getElementById('galo-jarvis-overlay');
-      if (ov) ov.classList.add('open');
-      const input = document.getElementById('galo-input');
-      if (input) setTimeout(() => input.focus(), 80);
+      if (ov) {
+        ov.classList.add('open');
+        this.openModalA11y(ov, '#galo-input');
+      }
     },
 
     closeJarvis() {
       const ov = document.getElementById('galo-jarvis-overlay');
-      if (ov) ov.classList.remove('open');
+      if (ov && ov.classList.contains('open')) {
+        ov.classList.remove('open');
+        this.closeModalA11y(ov);
+      }
       this.setGaloMood('idle');
     },
 
@@ -4224,11 +4339,12 @@
         txt.innerHTML = html;
       }
       if (pop) pop.style.display = 'block';
+      this.announceA11y(text);
       if (this._quickPopupTimer) {
         clearTimeout(this._quickPopupTimer);
         this._quickPopupTimer = null;
       }
-      const hideMs = Number.isFinite(Number(opts.autoHideMs)) ? Number(opts.autoHideMs) : 10000;
+      const hideMs = Number.isFinite(Number(opts.autoHideMs)) ? Number(opts.autoHideMs) : 15000;
       this._quickPopupHideMs = hideMs;
       if (hideMs > 0) {
         const scheduleHide = (delayMs) => {

@@ -67,6 +67,11 @@ html, body {
   font-size: 18px;
 }
 
+.app-shell.a11y-large-text h1,
+.app-shell.a11y-large-text .hero-title {
+  font-size: 1.65rem;
+}
+
 .app-shell.a11y-large-text .tile-title,
 .app-shell.a11y-large-text .line-name,
 .app-shell.a11y-large-text .btn-primary,
@@ -173,7 +178,7 @@ html, body {
   --rmr-text: #FFFFFF;
   --rmr-muted: #FEF08A;
   background: #000000 !important;
-  color: #FFFFFF;
+  color: #FFFFFF !important;
 }
 
 .app-shell.a11y-high-contrast .action-tile,
@@ -181,10 +186,77 @@ html, body {
 .app-shell.a11y-high-contrast .line-item,
 .app-shell.a11y-high-contrast .bottom-nav,
 .app-shell.a11y-high-contrast .galo-jarvis-sheet,
-.app-shell.a11y-high-contrast .eta-row {
+.app-shell.a11y-high-contrast .eta-row,
+.app-shell.a11y-high-contrast .galo-hero-card,
+.app-shell.a11y-high-contrast .alert-card,
+.app-shell.a11y-high-contrast .map-active-card,
+.app-shell.a11y-high-contrast .nav-hud-card,
+.app-shell.a11y-high-contrast .galo-quick-popup,
+.app-shell.a11y-high-contrast .galo-proactive-bar,
+.app-shell.a11y-high-contrast .field-box,
+.app-shell.a11y-high-contrast .map-search-bar,
+.app-shell.a11y-high-contrast .chat-composer {
   background: #090D16 !important;
   color: #FFFFFF !important;
   border: 2px solid #FFD100 !important;
+}
+
+.app-shell.a11y-high-contrast .btn-secondary,
+.app-shell.a11y-high-contrast .chip-btn,
+.app-shell.a11y-high-contrast .map-fab,
+.app-shell.a11y-high-contrast .nav-tab,
+.app-shell.a11y-high-contrast .pill-btn,
+.app-shell.a11y-high-contrast .swap-btn,
+.app-shell.a11y-high-contrast .chat-bubble.galo,
+.app-shell.a11y-high-contrast .galo-quick-actions button {
+  background: #111827 !important;
+  color: #FFFFFF !important;
+  border: 2px solid #FFD100 !important;
+}
+
+.app-shell.a11y-high-contrast .btn-primary,
+.app-shell.a11y-high-contrast .chip-btn.active,
+.app-shell.a11y-high-contrast .nav-tab.active,
+.app-shell.a11y-high-contrast .chat-bubble.user {
+  background: #FFD100 !important;
+  color: #000000 !important;
+  border: 2px solid #FFFFFF !important;
+  font-weight: 800;
+}
+
+.app-shell.a11y-high-contrast h1,
+.app-shell.a11y-high-contrast h2,
+.app-shell.a11y-high-contrast h3,
+.app-shell.a11y-high-contrast p,
+.app-shell.a11y-high-contrast span,
+.app-shell.a11y-high-contrast strong,
+.app-shell.a11y-high-contrast label,
+.app-shell.a11y-high-contrast .line-name,
+.app-shell.a11y-high-contrast .tile-title {
+  color: inherit;
+}
+
+.app-shell.a11y-high-contrast .line-meta,
+.app-shell.a11y-high-contrast .tile-sub,
+.app-shell.a11y-high-contrast .section-sub,
+.app-shell.a11y-high-contrast .alert-sub,
+.app-shell.a11y-high-contrast #home-galo-summary,
+.app-shell.a11y-high-contrast #map-active-sub {
+  color: #FEF08A !important;
+}
+
+.app-shell.a11y-high-contrast input,
+.app-shell.a11y-high-contrast .field-input,
+.app-shell.a11y-high-contrast .chat-composer input,
+.app-shell.a11y-high-contrast .map-search-bar input {
+  background: #000000 !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+
+.app-shell.a11y-high-contrast input::placeholder {
+  color: #FDE047 !important;
+  opacity: 0.9;
 }
 
 @media (min-width: 640px) {
@@ -1520,10 +1592,43 @@ html, body {
   z-index: 1050;
 }
 
-/* Accessible Focus Ring */
-:focus-visible {
+/* Accessible Focus Ring & Screen Reader Utilities */
+:focus-visible,
+.map-search-bar:focus-within,
+.chat-composer:focus-within {
   outline: 3px solid var(--rmr-yellow);
   outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.sr-only-focusable:focus {
+  position: fixed !important;
+  top: 8px;
+  left: 8px;
+  z-index: 9999;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 10px 14px !important;
+  overflow: visible !important;
+  clip: auto !important;
+  background: #000000;
+  color: #FFD100;
+  border: 2px solid #FFD100;
+  border-radius: 10px;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 /* Floating Animated Galinho Mascot */

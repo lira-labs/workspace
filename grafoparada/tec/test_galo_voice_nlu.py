@@ -206,7 +206,12 @@ def test_answer_contextual_galo_local_intents():
         app._voiceConvoContext = {{ routeCode: '630', destName: 'derby', updatedAt: Date.now() }};
         return app.inferLocalGaloActions('quero ir para Boa Viagem sem baldeacao');
       }})(),
-      followUpDirectCtx: app.inferLocalGaloActions('so direto')
+      followUpDirectCtx: app.inferLocalGaloActions('so direto'),
+      speakerMatchOk: (() => {{
+        store['grafoparada_voice_profiles'] = JSON.stringify([{{ name: 'Caua', centroidHz: 180 }}]);
+        return app.verifySpeakerMatch(195);
+      }})(),
+      speakerMatchMiss: app.verifySpeakerMatch(420)
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -255,6 +260,8 @@ def test_answer_contextual_galo_local_intents():
     assert out["explicitOrigDest"][0]["origin"] == "casa amarela" and out["explicitOrigDest"][0]["dest"] == "derby"
     assert out["newDestOverridesDirectCtx"][0]["type"] == "plan_route" and out["newDestOverridesDirectCtx"][0]["dest"] == "boa viagem" and out["newDestOverridesDirectCtx"][0]["prefer_direct"] is True
     assert out["followUpDirectCtx"][0]["type"] == "plan_route" and out["followUpDirectCtx"][0]["dest"] == "derby" and out["followUpDirectCtx"][0]["prefer_direct"] is True
+    assert out["speakerMatchOk"] and out["speakerMatchOk"]["name"] == "Caua"
+    assert out["speakerMatchMiss"] is None
 
 
 
