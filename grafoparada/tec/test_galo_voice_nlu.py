@@ -194,7 +194,14 @@ def test_answer_contextual_galo_local_intents():
       a11yReset: app.answerContextualGaloLocal('voltar ao normal'),
       nightFalsePositive: app.inferLocalGaloActions('onibus hoje a noite'),
       homophoneDest: app.inferLocalGaloActions('quero ir para boas viagens'),
-      resetActs: app.inferLocalGaloActions('voltar ao normal')
+      resetActs: app.inferLocalGaloActions('voltar ao normal'),
+      asrZero061: app.normalizeSpokenPtBrAsr('linha zero sessenta e um'),
+      asrZeroMeia061: app.normalizeSpokenPtBrAsr('linha zero meia um'),
+      asrPair2460: app.normalizeSpokenPtBrAsr('linha vinte e quatro sessenta'),
+      asrMil2060: app.normalizeSpokenPtBrAsr('linha dois mil e sessenta'),
+      asrMil1967: app.normalizeSpokenPtBrAsr('linha mil novecentos e sessenta e sete'),
+      asrNoE199: app.normalizeSpokenPtBrAsr('linha cento noventa nove'),
+      explicitOrigDest: app.inferLocalGaloActions('saindo la de casa amarela pro derby')
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -236,6 +243,11 @@ def test_answer_contextual_galo_local_intents():
     assert not any(a.get("night_mode") for a in out["nightFalsePositive"])
     assert out["homophoneDest"][0]["type"] == "plan_route" and out["homophoneDest"][0]["dest"] == "boa viagem"
     assert [a["type"] for a in out["resetActs"]] == ["set_accessibility"] and out["resetActs"][0]["reset"] is True
+    assert "061" in out["asrZero061"] and "061" in out["asrZeroMeia061"]
+    assert "2460" in out["asrPair2460"] and "2060" in out["asrMil2060"]
+    assert "1967" in out["asrMil1967"] and "199" in out["asrNoE199"]
+    assert out["explicitOrigDest"][0]["type"] == "plan_route"
+    assert out["explicitOrigDest"][0]["origin"] == "casa amarela" and out["explicitOrigDest"][0]["dest"] == "derby"
 
 
 

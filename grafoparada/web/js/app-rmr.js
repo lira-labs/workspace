@@ -1156,7 +1156,7 @@
         return;
       }
       const origNorm = norm(originText);
-      const isPlaceholderOrigin = !originText || origNorm === 'atual' || origNorm === 'aqui' || origNorm === 'localizacao atual'
+      const isPlaceholderOrigin = !originText || origNorm === 'atual' || origNorm === 'aqui' || origNorm === 'daqui' || origNorm === 'localizacao atual'
         || origNorm.includes('minha localizacao') || origNorm.includes('minha posicao')
         || origNorm.includes('gps indisponivel') || origNorm.includes('escolha sua parada');
       if (isPlaceholderOrigin) {
@@ -3453,8 +3453,8 @@
       } else if (action.type === 'plan_route') {
         const o = document.getElementById('route-origin-input');
         const d = document.getElementById('route-dest-input');
-        if (o && action.origin) o.value = action.origin;
-        if (d && action.dest) d.value = action.dest;
+        if (o) o.value = action.origin ? this.sanitizeSpokenDestination(action.origin) : '';
+        if (d && action.dest) d.value = this.sanitizeSpokenDestination(action.dest);
         this.navigate('rotas');
         const options = this.findRoutes({
           preferDirect: Boolean(action.prefer_direct),
@@ -3671,7 +3671,7 @@
       if (!s) return '';
       const asrFixes = [
         [/\b(?:camara\s+gibe?|camara\s+jibe?|camaragib)\b/g, 'camaragibe'],
-        [/\b(?:ti\s+pelo\s+pidas|ter\s+pelopidas|pelopidas\s+silveira)\b/g, 'ti pelopidas'],
+        [/\b(?:ti\s+pelo\s+pidas|t\s+i\s+pelopidas?|ter\s+pelopidas|terminal\s+pelopidas|pelopidas\s+silveira|ti\s+pelopida)\b/g, 'ti pelopidas'],
         [/\b(?:boas\s+viagens|boa\s+viag[ei])\b/g, 'boa viagem'],
         [/\b(?:caixa\s+nga|cachanga)\b/g, 'caxanga'],
         [/\b(?:tijuanabezerra|joana\s+beserra)\b/g, 'joana bezerra'],
@@ -3679,6 +3679,7 @@
         [/\b(?:ti\s+p\s*15|ti\s+pe\s+quinze)\b/g, 'ti pe-15'],
         [/\b(?:t\s+i\s+p|tipi)\b/g, 'ti tip'],
         [/\b(?:c\s+d\s+u|se\s+de\s+u)\b/g, 'cdu'],
+        [/\b(?:be\s+erre\s+te|b\s+r\s+t|br\s+te)\b/g, 'brt'],
         [/\b(?:buzu|busu|buzum|busao)\b/g, 'onibus']
       ];
       for (const [re, rep] of asrFixes) s = s.replace(re, rep);
@@ -3687,19 +3688,62 @@
       const teens = { dez: 10, onze: 11, doze: 12, treze: 13, catorze: 14, quatorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19 };
       const tens = { vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90 };
       const hundreds = { cem: 100, cento: 100, duzentos: 200, trezentos: 300, quatrocentos: 400, quinhentos: 500, seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900 };
+      const ONES_RE = 'zero|um|uma|dois|duas|tres|quatro|cinco|seis|meia|sete|oito|nove';
+      const TEENS_RE = 'dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove';
+      const TENS_RE = 'vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa';
+      const HUNDREDS_RE = 'cem|cento|duzentos|trezentos|quatrocentos|quinhentos|seiscentos|setecentos|oitocentos|novecentos';
 
-      // 4-digit pair codes like "vinte sessenta" -> "2060", "dezenove sessenta e sete" -> "1967"
-      s = s.replace(/\b(dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta)\s+(?:e\s+)?(dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa)(?:\s+e\s+(um|uma|dois|duas|tres|quatro|cinco|seis|meia|sete|oito|nove))?\b/g, (_, hi, lo, o) => {
-        const a = teens[hi] ?? tens[hi] ?? 0;
+      const thouRe = new RegExp(
+        `\\b(?:(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove)\\s+)?mil` +
+        `(?:\\s+(?:e\\s+)?(${HUNDREDS_RE}))?` +
+        `(?:\\s+(?:e\\s+)?(${TEENS_RE}|${TENS_RE}))?` +
+        `(?:\\s+(?:e\\s+)?(${ONES_RE}))?\\b`,
+        'g'
+      );
+      s = s.replace(thouRe, (_, k, h, t, o) => {
+        const val = ((k ? (ones[k] ?? 1) : 1) * 1000)
+          + (h ? (hundreds[h] || 0) : 0)
+          + (t ? (teens[t] ?? tens[t] ?? 0) : 0)
+          + (o ? (ones[o] ?? 0) : 0);
+        return String(val);
+      });
+
+      const leadZeroRe = new RegExp(
+        `\\bzero\\s+(?:(${TEENS_RE}|${TENS_RE})(?:\\s+(?:e\\s+)?(${ONES_RE}))?|(${ONES_RE})\\s+(${ONES_RE}))\\b`,
+        'g'
+      );
+      s = s.replace(leadZeroRe, (_, t, o, d1, d2) => {
+        if (t) {
+          const val = (teens[t] ?? tens[t] ?? 0) + (o ? (ones[o] ?? 0) : 0);
+          return String(val).padStart(3, '0');
+        }
+        return `0${ones[d1] ?? 0}${ones[d2] ?? 0}`;
+      });
+
+      const pair4Re = new RegExp(
+        `\\b((?:${TEENS_RE})|(?:vinte|trinta)(?:\\s+e\\s+(?:${ONES_RE}))?)\\s+(?:e\\s+)?(${TEENS_RE}|${TENS_RE})(?:\\s+(?:e\\s+)?(${ONES_RE}))?\\b`,
+        'g'
+      );
+      s = s.replace(pair4Re, (_, hi, lo, o) => {
+        const hiParts = hi.split(/\s+e\s+/);
+        const a = hiParts.length === 2
+          ? (tens[hiParts[0]] ?? 0) + (ones[hiParts[1]] ?? 0)
+          : (teens[hi] ?? tens[hi] ?? 0);
         const b = (teens[lo] ?? tens[lo] ?? 0) + (o ? (ones[o] ?? 0) : 0);
         return String(a * 100 + b);
       });
 
-      // Compound hundreds like "cento e noventa e nove" -> "199", "quinhentos e vinte e dois" -> "522"
-      s = s.replace(/\b(cem|cento|duzentos|trezentos|quatrocentos|quinhentos|seiscentos|setecentos|oitocentos|novecentos)(?:\s+e\s+(dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa))?(?:\s+e\s+(um|uma|dois|duas|tres|quatro|cinco|seis|meia|sete|oito|nove))?\b/g, (_, h, t, o) => {
+      const hundRe = new RegExp(
+        `\\b(${HUNDREDS_RE})(?:\\s+(?:e\\s+)?(${TEENS_RE}|${TENS_RE}))?(?:\\s+(?:e\\s+)?(${ONES_RE}))?\\b`,
+        'g'
+      );
+      s = s.replace(hundRe, (_, h, t, o) => {
         const val = (hundreds[h] || 0) + (t ? (teens[t] ?? tens[t] ?? 0) : 0) + (o ? (ones[o] ?? 0) : 0);
         return String(val);
       });
+
+      const tensRe = new RegExp(`\\b(${TENS_RE})\\s+(?:e\\s+)?(${ONES_RE})\\b`, 'g');
+      s = s.replace(tensRe, (_, t, o) => String((tens[t] || 0) + (ones[o] ?? 0)));
 
       return s.replace(/\s+/g, ' ').trim();
     },
@@ -4367,7 +4411,7 @@
 
         rec.onend = () => {
           this._wakeRecRunning = false;
-          if (!this._wakeActive) return;
+          if (!this._wakeActive || this._wakePausedByMic) return;
           if (typeof document !== 'undefined' && document.hidden) {
             this._wakePausedByVisibility = true;
             return;
@@ -4725,11 +4769,14 @@
       audio.playbackRate = Math.max(0.75, Math.min(1.25, baseRate * userSpeechRate));
       await new Promise((resolve) => {
         let done = false;
+        let watchdog = null;
         const settle = () => {
           if (done) return;
           done = true;
+          if (watchdog) clearTimeout(watchdog);
           resolve();
         };
+        watchdog = setTimeout(() => { settle(); if (typeof finishSpeaking === 'function') finishSpeaking(); }, 18000);
         audio.onplay = () => {
           this._galoSpeaking = true;
           if (this._galoSpeechSeq === speechSeq) this.setGaloMood('talking');
@@ -4869,6 +4916,7 @@
         return;
       }
       if (this._wakeActive && this._wakeRec) {
+        this._wakePausedByMic = true;
         try { this._wakeRec.stop(); } catch (_) {}
       }
       this.recognition = new SpeechRec();
@@ -4879,16 +4927,23 @@
       if (micBtn) micBtn.classList.add('listening');
 
       this.recognition.onresult = (event) => {
-        const transcript = event.results && event.results[0] && event.results[0][0] ? event.results[0][0].transcript : '';
+        const transcript = event.results && event.results[0] && event.results[0][0] ? String(event.results[0][0].transcript || '').trim() : '';
         if (transcript) {
           this.askGalo(transcript);
         } else {
           this.setGaloMood('idle');
+          if (this.voiceLoopActive) {
+            setTimeout(() => { if (this.voiceLoopActive && !this._galoSpeaking) this.toggleMic(true); }, 450);
+          }
         }
       };
       this.recognition.onend = () => {
         this.isListening = false;
         if (micBtn) micBtn.classList.remove('listening');
+        if (this._wakePausedByMic && !this.voiceLoopActive) {
+          this._wakePausedByMic = false;
+          if (this._wakeActive && !this._wakeRecRunning) this.startWakeWordListener({ silent: true });
+        }
       };
       this.recognition.onerror = (ev) => {
         const errCode = ev && ev.error ? String(ev.error) : 'unknown';
@@ -4896,6 +4951,7 @@
         if (micBtn) micBtn.classList.remove('listening');
         if ((errCode === 'no-speech' || errCode === 'aborted') && this.voiceLoopActive) {
           this.setGaloMood('idle');
+          setTimeout(() => { if (this.voiceLoopActive && !this._galoSpeaking) this.toggleMic(true); }, 500);
           return;
         }
         this.voiceLoopActive = false;
