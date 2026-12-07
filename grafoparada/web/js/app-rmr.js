@@ -1563,10 +1563,12 @@
                 <div>📍 <strong>Paradas próximas:</strong> o mapa já abre perto de você para clicar e ver chegadas.</div>
                 <div style="margin-top:6px;">🎙️ <strong>Sua voz:</strong> treine seu timbre em 2s para eu te reconhecer e chamar pelo nome.</div>
               </div>
-              <button type="button" class="btn-secondary" style="width:100%; font-size:0.82rem;" onclick="RmrApp.calibrateUserVoice()">🎙️ Treinar minha voz agora (2,4s)</button>
+              <button id="btn-welcome-calibrate" type="button" class="btn-secondary" style="width:100%; font-size:0.82rem;" onclick="RmrApp.calibrateUserVoice()">🎙️ Treinar minha voz agora (2,4s)</button>
+              <div id="welcome-voice-id-status" class="line-meta" style="font-size:0.78rem; color:#CBD5E1; text-align:center;"></div>
             </div>
           `;
         }
+        this.updateVoiceProfileUI();
       }
     },
 
@@ -1583,7 +1585,7 @@
       const next = (this._welcomeStep || 1) + delta;
       if (next < 1) return;
       if (next > 3) {
-        this.finishWelcomeTour();
+        this.finishWelcomeTour({ startVoice: true });
         return;
       }
       this._welcomeStep = next;
@@ -1596,7 +1598,7 @@
       this.speakGalo(`Oi${who}! Para ir ao Shopping Recife, você pode pegar o ônibus aqui na parada próxima em cerca de 6 minutos. O trânsito está normal e eu te aviso quando estiver chegando!`);
     },
 
-    finishWelcomeTour() {
+    finishWelcomeTour(opts = {}) {
       const nameEl = document.getElementById('welcome-name-input');
       if (nameEl && nameEl.value.trim()) {
         this.userName = nameEl.value.trim();
@@ -1608,6 +1610,14 @@
       if (ov) {
         ov.classList.remove('open');
         ov.style.display = 'none';
+      }
+      if (opts && opts.startVoice) {
+        const first = this.getUserFirstName();
+        const promptMsg = first
+          ? `Pronto, ${first}! Toca no Galinho ou diga "Ei Galo, me leva pro Shopping Recife" para começar.`
+          : 'Pronto! Toca no Galinho ou diga "Ei Galo" para fazer seu primeiro pedido por voz.';
+        this.showQuickGaloPopup(promptMsg, { autoHideMs: 12000 });
+        this.speakGalo(promptMsg, 'info');
       }
     },
 
@@ -1627,15 +1637,15 @@
     },
 
     updateVoiceProfileUI() {
-      const statusEl = document.getElementById('profile-voice-id-status');
-      if (!statusEl) return;
       const prof = safeParseJson(localStorage.getItem('grafoparada_voice_profile') || 'null', null);
       const name = (prof && prof.name) || this.getUserFirstName() || 'você';
-      if (prof && Number.isFinite(Number(prof.centroidHz))) {
-        statusEl.textContent = `Voz treinada para ${name} (~${Math.round(Number(prof.centroidHz))} Hz)`;
-      } else {
-        statusEl.textContent = 'Toque para o Galinho gravar seu timbre e te chamar pelo nome';
-      }
+      const msg = (prof && Number.isFinite(Number(prof.centroidHz)))
+        ? `Voz treinada para ${name} (~${Math.round(Number(prof.centroidHz))} Hz)`
+        : 'Toque para o Galinho gravar seu timbre e te chamar pelo nome';
+      ['profile-voice-id-status', 'welcome-voice-id-status'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = msg;
+      });
     },
 
     async calibrateUserVoice() {
@@ -1731,15 +1741,6 @@
       if (/^(oi|ola|ei|fala|e ai|bom dia|boa tarde|boa noite)(\s+galo|\s+galinho)?$/.test(q)) {
         return `Oi${callName}! Eu sou o Galinho. Posso te dizer quais ônibus passam perto, traçar rotas, avisar de trânsito, segurança na parada e quando seu ônibus estiver chegando.`;
       }
-      if (/\b(quem sou eu|meu nome|voce me conhece|o que voce sabe sobre mim|o que sabe de mim|minhas linhas|minha rotina|meus favoritos)\b/.test(q)) {
-        const parts = [];
-        parts.push(u.firstName ? `Você é ${this.userName}!` : 'Você ainda não salvou seu nome no Perfil.');
-        if (u.favs.length) parts.push(`Suas linhas favoritas: ${u.favs.join(', ')}.`);
-        if (u.home) parts.push(`Sua casa salva fica em ${u.home}.`);
-        if (u.routine && u.routine.line) parts.push(`Na sua rotina está a linha ${u.routine.line}.`);
-        if (u.voiceProf && u.voiceProf.centroidHz) parts.push('E sua voz já está treinada aqui comigo!');
-        return parts.join(' ');
-      }
       if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para|meu|meus|quais)\b.*\b(vem|cartao vem|saldo vem|bilhete)\b/.test(q)) {
         return 'Abri a tela do VEM! A integração temporal no Grande Recife vale por até 2 horas no mesmo sentido com o cartão VEM Comum, Trabalhador ou Estudante.';
       }
@@ -1750,13 +1751,22 @@
         const newsCount = Array.isArray(ad.news_alerts) ? ad.news_alerts.length : 0;
         return `Abri os Avisos da RMR. Clima: ${weather}. ${traffic}.${newsCount ? ` Há ${newsCount} alerta(s) recentes na região.` : ''}`;
       }
-      if (/\b(abr[aei]r?|ver|mostr[ae]r?|meus)\b.*\b(favoritos|linhas salvas)\b/.test(q)) {
+      if (/\b(abr[aei]r?|ver|mostr[ae]r?|meus)\b.*\b(favoritos|linhas salvas)\b/.test(q) && !/\b(quem sou eu|voce sabe)\b/.test(q)) {
         if (!u.favs.length) return 'Abri seus Favoritos. Você ainda não salvou linhas favoritas; diga "favorita a linha 199" para adicionar.';
         return `Abri seus Favoritos! Suas linhas salvas são: ${u.favs.slice(0, 4).join(', ')}.`;
       }
       if (/\b(abr[aei]r?|ver|mostr[ae]r?|meu)\b.*\b(perfil|conta|configuracoes)\b/.test(q)) {
         const homeTxt = u.home ? `Casa salva em ${u.home}.` : 'Casa ainda não salva.';
         return `Abri seu Perfil${callName}! ${homeTxt}`;
+      }
+      if (/\b(quem sou eu|meu nome|voce me conhece|o que voce sabe sobre mim|o que sabe de mim|minhas linhas|minha rotina|meus favoritos)\b/.test(q)) {
+        const parts = [];
+        parts.push(u.firstName ? `Você é ${this.userName}!` : 'Você ainda não salvou seu nome no Perfil.');
+        if (u.favs.length) parts.push(`Suas linhas favoritas: ${u.favs.join(', ')}.`);
+        if (u.home) parts.push(`Sua casa salva fica em ${u.home}.`);
+        if (u.routine && u.routine.line) parts.push(`Na sua rotina está a linha ${u.routine.line}.`);
+        if (u.voiceProf && u.voiceProf.centroidHz) parts.push('E sua voz já está treinada aqui comigo!');
+        return parts.join(' ');
       }
       if (/\b(quem e voce|quem eh voce|o que voce faz|como voce funciona|me ajuda|quais funcoes)\b/.test(q)) {
         return 'Eu sou o Galinho do Grafoparada! Funciono direto no seu aparelho para traçar rotas na Região Metropolitana, mostrar paradas no Street View, avisar quando o ônibus está chegando e alertar sobre trânsito ou paradas de risco.';
@@ -2733,10 +2743,12 @@
       if (typeof navigator === 'undefined' || !navigator.geolocation || typeof navigator.geolocation.watchPosition !== 'function') {
         return;
       }
-      if (this.navState && this.navState.alarmWatchId != null) {
-        try { navigator.geolocation.clearWatch(this.navState.alarmWatchId); } catch (_) {}
+      if (this.navState && this.navState.behaviorWatchId != null) {
+        try { navigator.geolocation.clearWatch(this.navState.behaviorWatchId); } catch (_) {}
+        this.navState.behaviorWatchId = null;
       }
       let prevSample = null;
+      let prevTargetDistM = Infinity;
       const watchId = navigator.geolocation.watchPosition((pos) => {
         if (!this.navState || !this.navState.active || !pos || !pos.coords) return;
         const rt = window.RealTransit;
@@ -2752,6 +2764,37 @@
           speedKmh = rt.haversineKm(prevSample.lat, prevSample.lon, lat, lon) / dtHours;
         }
         prevSample = { lat, lon, ts: now };
+        if (this.navState.phase === 'on_board') {
+          const stops = this.navState.stops || [];
+          const idx = Number(this.navState.stopIndex || 0);
+          const curStop = stops[idx];
+          if (!curStop || idx >= stops.length - 1) return;
+          const distCurM = rt.haversineKm(lat, lon, Number(curStop.lat), Number(curStop.lon)) * 1000;
+          const passedCur = prevTargetDistM < 160 && distCurM > prevTargetDistM + 35;
+          prevTargetDistM = distCurM;
+          if (distCurM <= 120 || passedCur) {
+            prevTargetDistM = Infinity;
+            const nextIdx = Math.min(stops.length - 1, idx + 1);
+            this.navState.stopIndex = nextIdx;
+            this.renderNavStep();
+            const remaining = Math.max(0, stops.length - 1 - nextIdx);
+            const nextStop = stops[nextIdx];
+            const nextName = this.humanizeStopName(nextStop && nextStop.name, nextStop && nextStop.lat, nextStop && nextStop.lon);
+            if (remaining === 1 && !(this.navState.alarmOn && this.navState.alarmTriggered)) {
+              const msg = `Atenção: falta só 1 parada! Próxima parada: ${nextName}.`;
+              if (this.canSpeakProactiveKey(`onboard:rem1:${nextIdx}`, 60000)) {
+                this.showQuickGaloPopup(msg, { autoHideMs: 9000 });
+                this.speakGalo(msg, 'arriving', { fastSpeech: true, proactive: true });
+              }
+            } else if (remaining <= 3 && remaining > 1) {
+              const msg = `Faltam ${remaining} paradas. Próxima: ${nextName}.`;
+              if (this.canSpeakProactiveKey(`onboard:rem${remaining}:${nextIdx}`, 60000)) {
+                this.speakGalo(msg, 'info', { fastSpeech: true, proactive: true });
+              }
+            }
+          }
+          return;
+        }
         if (this.navState.phase !== 'waiting_bus') return;
 
         const stops = this.navState.stops || [];
@@ -2811,7 +2854,7 @@
           this.speakGalo('Notei que você seguiu a pé. Encerrei a espera por aqui.');
         }
       }, () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 });
-      if (this.navState) this.navState.alarmWatchId = watchId;
+      if (this.navState) this.navState.behaviorWatchId = watchId;
     },
 
     showProactiveGaloBar(title, body, actionsHtml) {
@@ -3246,6 +3289,10 @@
     },
 
     stopNavigation() {
+      if (this.navState && this.navState.behaviorWatchId != null && typeof navigator !== 'undefined' && navigator.geolocation) {
+        try { navigator.geolocation.clearWatch(this.navState.behaviorWatchId); } catch (_) {}
+        this.navState.behaviorWatchId = null;
+      }
       this.stopAlarmWatch();
       this.stopWaitMonitor();
       this.dismissProactiveGaloBar();
@@ -3540,8 +3587,27 @@
     executeGaloActionChain(actionList) {
       const executed = [];
       const seen = new Set();
-      (Array.isArray(actionList) ? actionList : []).forEach((act) => {
-        if (!act || !act.type || act.type === 'none') return;
+      const raw = (Array.isArray(actionList) ? actionList : []).filter((a) => a && a.type && a.type !== 'none');
+      const conflictGroup = {
+        start_navigation: 'nav_lifecycle',
+        stop_navigation: 'nav_lifecycle',
+        confirm_boarding: 'nav_lifecycle',
+        navigate: 'view_focus',
+        focus_map: 'view_focus',
+        open_routine: 'view_focus',
+        plan_route: 'view_focus',
+        load_route: 'view_focus',
+        filter_city: 'view_focus',
+        set_map_filter: 'view_focus'
+      };
+      const lastIndexByGroup = {};
+      raw.forEach((act, idx) => {
+        const g = conflictGroup[act.type];
+        if (g) lastIndexByGroup[g] = idx;
+      });
+      raw.forEach((act, idx) => {
+        const g = conflictGroup[act.type];
+        if (g && lastIndexByGroup[g] !== idx) return;
         const sig = JSON.stringify(act);
         if (seen.has(sig)) return;
         seen.add(sig);
@@ -4029,12 +4095,18 @@
         this._quickPopupTimer = null;
       }
       const hideMs = Number.isFinite(Number(opts.autoHideMs)) ? Number(opts.autoHideMs) : 10000;
+      this._quickPopupHideMs = hideMs;
       if (hideMs > 0) {
-        this._quickPopupTimer = setTimeout(() => {
-          if (!this._galoSpeaking && !this._awaitingWakeCommand) {
+        const scheduleHide = (delayMs) => {
+          this._quickPopupTimer = setTimeout(() => {
+            if (this._galoSpeaking || this._awaitingWakeCommand) {
+              scheduleHide(1500);
+              return;
+            }
             this.closeQuickGaloPopup();
-          }
-        }, hideMs);
+          }, delayMs);
+        };
+        scheduleHide(hideMs);
       }
     },
 
@@ -4628,6 +4700,13 @@
           this.toggleMic(true);
         } else {
           this.setGaloMood('idle');
+          const pop = document.getElementById('galo-quick-popup');
+          if (pop && pop.style.display === 'block' && (this._quickPopupHideMs || 0) > 0 && !this._awaitingWakeCommand) {
+            if (this._quickPopupTimer) clearTimeout(this._quickPopupTimer);
+            this._quickPopupTimer = setTimeout(() => {
+              if (!this._galoSpeaking && !this._awaitingWakeCommand) this.closeQuickGaloPopup();
+            }, 2500);
+          }
         }
       };
 
@@ -4983,6 +5062,14 @@
       }
       this.userName = name;
       localStorage.setItem(STORAGE_NAME, name);
+      try {
+        const vp = safeParseJson(localStorage.getItem('grafoparada_voice_profile') || 'null', null);
+        if (vp && typeof vp === 'object') {
+          vp.name = name.split(/\s+/)[0];
+          localStorage.setItem('grafoparada_voice_profile', JSON.stringify(vp));
+        }
+      } catch (_) {}
+      this.updateVoiceProfileUI();
       try {
         await fetch('/api/register', {
           method: 'POST',

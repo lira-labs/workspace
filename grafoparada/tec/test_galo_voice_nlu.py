@@ -170,7 +170,21 @@ def test_answer_contextual_galo_local_intents():
       slowRate: app._speechRate,
       normalSpeed: app.answerContextualGaloLocal('velocidade normal'),
       normalRate: app._speechRate,
-      repeatFallback: (() => {{ app._lastSpokenText = 'Linha 199 sai em 5 minutos.'; return app.answerContextualGaloLocal('pode repetir'); }})()
+      repeatFallback: (() => {{ app._lastSpokenText = 'Linha 199 sai em 5 minutos.'; return app.answerContextualGaloLocal('pode repetir'); }})(),
+      favScreenSummary: app.answerContextualGaloLocal('ver meus favoritos'),
+      dedupConflict: (() => {{
+        const ran = [];
+        const origExec = app.executeGaloAction.bind(app);
+        app.executeGaloAction = (a) => ran.push(a.type);
+        app.executeGaloActionChain([
+          {{ type: 'start_navigation', route_code: '199' }},
+          {{ type: 'stop_navigation' }},
+          {{ type: 'focus_map' }},
+          {{ type: 'navigate', target: 'avisos' }}
+        ]);
+        app.executeGaloAction = origExec;
+        return ran;
+      }})()
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -200,6 +214,8 @@ def test_answer_contextual_galo_local_intents():
     assert abs(out["slowRate"] - 0.82) < 1e-6 and "devagar" in out["slowDown"].lower()
     assert abs(out["normalRate"] - 1.0) < 1e-6 and "normal" in out["normalSpeed"].lower()
     assert out["repeatFallback"] == "Linha 199 sai em 5 minutos."
+    assert "favoritos" in out["favScreenSummary"].lower() and "199" in out["favScreenSummary"]
+    assert out["dedupConflict"] == ["stop_navigation", "navigate"]
 
 
 
