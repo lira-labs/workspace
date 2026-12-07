@@ -193,7 +193,8 @@ def test_answer_contextual_galo_local_intents():
       a11yLarge: app.answerContextualGaloLocal('ativar letra grande'),
       a11yReset: app.answerContextualGaloLocal('voltar ao normal'),
       nightFalsePositive: app.inferLocalGaloActions('onibus hoje a noite'),
-      homophoneDest: app.inferLocalGaloActions('quero ir para boas viagens')
+      homophoneDest: app.inferLocalGaloActions('quero ir para boas viagens'),
+      resetActs: app.inferLocalGaloActions('voltar ao normal')
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -234,6 +235,7 @@ def test_answer_contextual_galo_local_intents():
     assert "padrão" in out["a11yReset"].lower()
     assert not any(a.get("night_mode") for a in out["nightFalsePositive"])
     assert out["homophoneDest"][0]["type"] == "plan_route" and out["homophoneDest"][0]["dest"] == "boa viagem"
+    assert [a["type"] for a in out["resetActs"]] == ["set_accessibility"] and out["resetActs"][0]["reset"] is True
 
 
 

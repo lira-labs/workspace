@@ -1174,7 +1174,12 @@
       }
 
       const rt = window.RealTransit;
-      const plan = rt.planSmartTrip(originText, destText);
+      let plan = rt.planSmartTrip(originText, destText);
+      if (isPlaceholderOrigin && (!plan || !Array.isArray(plan.routeOptions) || !plan.routeOptions.length) && originText !== 'Centro do Recife') {
+        originText = 'Centro do Recife';
+        if (originEl) originEl.value = originText;
+        plan = rt.planSmartTrip(originText, destText);
+      }
       const isBoaVistaOrig = /\b(boa vista|hospicio|soledade|unicap)\b/.test(norm(originText));
       const origPlace = isBoaVistaOrig
         ? { lat: -8.0598, lon: -34.8878 }
@@ -3713,6 +3718,7 @@
       }
       if (/\b(voltar ao normal|resetar visual|desativar acessibilidade)\b/.test(q)) {
         acts.push({ type: 'set_accessibility', reset: true });
+        return acts;
       }
       if (/\b(comec[ae]r?|inici[ae]r?|ativ[ae]r?|abr[ae]r?)\s+(?:a\s+)?(navegacao|viagem|rota guiada|guia)\b|\bvamos navegar\b/.test(q)) {
         const m = q.match(/\b(\d{2,4})\b/);
