@@ -184,7 +184,12 @@ def test_answer_contextual_galo_local_intents():
         ]);
         app.executeGaloAction = origExec;
         return ran;
-      }})()
+      }})(),
+      asrSpoken199: app.normalizeSpokenPtBrAsr('inicia a viagem na cento e noventa e nove'),
+      asrSpoken2060: app.normalizeSpokenPtBrAsr('abre a linha vinte sessenta'),
+      asrHomophone: app.normalizeSpokenPtBrAsr('quero ir para boas viagens e camara gibe'),
+      actSpoken199: app.inferLocalGaloActions('inicia a viagem na cento e noventa e nove'),
+      sanitizedDest: app.sanitizeSpokenDestination('pro Shopping Recife ne')
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -216,6 +221,11 @@ def test_answer_contextual_galo_local_intents():
     assert out["repeatFallback"] == "Linha 199 sai em 5 minutos."
     assert "favoritos" in out["favScreenSummary"].lower() and "199" in out["favScreenSummary"]
     assert out["dedupConflict"] == ["stop_navigation", "navigate"]
+    assert "199" in out["asrSpoken199"]
+    assert "2060" in out["asrSpoken2060"]
+    assert "boa viagem" in out["asrHomophone"] and "camaragibe" in out["asrHomophone"]
+    assert out["actSpoken199"][0]["type"] == "start_navigation" and out["actSpoken199"][0]["route_code"] == "199"
+    assert out["sanitizedDest"] == "Shopping Recife"
 
 
 

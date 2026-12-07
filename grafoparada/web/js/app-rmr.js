@@ -1157,7 +1157,17 @@
       }
       const origNorm = norm(originText);
       if (!originText || origNorm === 'atual' || origNorm === 'aqui' || origNorm === 'localizacao atual' || origNorm.includes('minha localizacao') || origNorm.includes('minha posicao')) {
-        originText = (window.RealTransit.userAdaptState && window.RealTransit.userAdaptState.stopName) || 'Recife';
+        const cityFallback = typeof this.getActiveRmrCity === 'function' ? this.getActiveRmrCity() : 'recife';
+        const cityLabelMap = {
+          recife: 'Centro do Recife', olinda: 'Olinda', jaboatao: 'Jaboatão', paulista: 'Paulista',
+          cabo: 'Cabo de Santo Agostinho', camaragibe: 'Camaragibe', igarassu: 'Igarassu', ipojuca: 'Ipojuca',
+          abreu: 'Abreu e Lima', moreno: 'Moreno', itamaraca: 'Itamaracá', itapissuma: 'Itapissuma'
+        };
+        originText = (window.RealTransit.userAdaptState && window.RealTransit.userAdaptState.stopName)
+          || (this.prefs && this.prefs.homePlace)
+          || cityLabelMap[cityFallback]
+          || 'Centro do Recife';
+        if (originEl && !originEl.value.trim()) originEl.value = originText;
       }
 
       const rt = window.RealTransit;
@@ -1197,9 +1207,11 @@
         options.sort((a, b) => (a.walkMeters || 200) - (b.walkMeters || 200) || (a.totalMin || 30) - (b.totalMin || 30));
       }
       if (!options.length) {
+        this._lastPlannedOptions = [];
         listEl.innerHTML = '<div class="card empty-state">Nenhuma rota direta ou integrada encontrada. Tente um terminal ou bairro próximo.</div>';
-        return;
+        return [];
       }
+      this._lastPlannedOptions = options;
 
       const minTotal = options.reduce((m, o) => Math.min(m, Math.round(o.totalMin || 30)), Infinity);
       let fastestAssigned = false;
@@ -1722,7 +1734,7 @@
     },
 
     answerContextualGaloLocal(query) {
-      const q = norm(query);
+      const q = this.normalizeSpokenPtBrAsr(query);
       const u = this.getUserContextSummary();
       const callName = u.firstName ? `, ${u.firstName}` : '';
       if (/\b(repete|repita|fala de novo|pode repetir|nao entendi)\b/.test(q)) {
@@ -3620,14 +3632,53 @@
 
     sanitizeSpokenDestination(raw) {
       return String(raw || '')
-        .replace(/\b(daqui a pouco|mais tarde|amanha|depois|agora de manha|de manha|de tarde|de noite|sem baldeacao|direto|pouca caminhada|por favor|por gentileza|com letra grande|hoje|agora|obrigad[oa]|valeu|galo|galinho)\b.*$/i, '')
+        .replace(/^(?:para\s+|pra\s+|pro\s+|ao\s+|no\s+|na\s+|em\s+|ate\s+|até\s+)+/i, '')
+        .replace(/\b(daqui a pouco|mais tarde|amanha|depois|agora de manha|de manha|de tarde|de noite|sem baldeacao|direto|pouca caminhada|por favor|por gentileza|com letra grande|hoje|agora|obrigad[oa]|valeu|galo|galinho|ne|né|ta|tá|viu|certo|mesmo)\b.*$/i, '')
         .replace(/\b(?:as|às)\s+\d{1,2}(?:h|:\d{2}|\s*horas?)\b.*$/i, '')
         .replace(/\s+(?:e|mas|entao|porque)\s*$/i, '')
         .trim();
     },
 
+    normalizeSpokenPtBrAsr(raw) {
+      let s = norm(raw || '');
+      if (!s) return '';
+      const asrFixes = [
+        [/\b(?:camara\s+gibe?|camara\s+jibe?|camaragib)\b/g, 'camaragibe'],
+        [/\b(?:ti\s+pelo\s+pidas|ter\s+pelopidas|pelopidas\s+silveira)\b/g, 'ti pelopidas'],
+        [/\b(?:boas\s+viagens|boa\s+viag[ei])\b/g, 'boa viagem'],
+        [/\b(?:caixa\s+nga|cachanga)\b/g, 'caxanga'],
+        [/\b(?:tijuanabezerra|joana\s+beserra)\b/g, 'joana bezerra'],
+        [/\b(?:derbi|darby)\b/g, 'derby'],
+        [/\b(?:ti\s+p\s*15|ti\s+pe\s+quinze)\b/g, 'ti pe-15'],
+        [/\b(?:t\s+i\s+p|tipi)\b/g, 'ti tip'],
+        [/\b(?:c\s+d\s+u|se\s+de\s+u)\b/g, 'cdu'],
+        [/\b(?:buzu|busu|buzum|busao)\b/g, 'onibus']
+      ];
+      for (const [re, rep] of asrFixes) s = s.replace(re, rep);
+
+      const ones = { zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, meia: 6, sete: 7, oito: 8, nove: 9 };
+      const teens = { dez: 10, onze: 11, doze: 12, treze: 13, catorze: 14, quatorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19 };
+      const tens = { vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90 };
+      const hundreds = { cem: 100, cento: 100, duzentos: 200, trezentos: 300, quatrocentos: 400, quinhentos: 500, seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900 };
+
+      // 4-digit pair codes like "vinte sessenta" -> "2060", "dezenove sessenta e sete" -> "1967"
+      s = s.replace(/\b(dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta)\s+(?:e\s+)?(dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa)(?:\s+e\s+(um|uma|dois|duas|tres|quatro|cinco|seis|meia|sete|oito|nove))?\b/g, (_, hi, lo, o) => {
+        const a = teens[hi] ?? tens[hi] ?? 0;
+        const b = (teens[lo] ?? tens[lo] ?? 0) + (o ? (ones[o] ?? 0) : 0);
+        return String(a * 100 + b);
+      });
+
+      // Compound hundreds like "cento e noventa e nove" -> "199", "quinhentos e vinte e dois" -> "522"
+      s = s.replace(/\b(cem|cento|duzentos|trezentos|quatrocentos|quinhentos|seiscentos|setecentos|oitocentos|novecentos)(?:\s+e\s+(dez|onze|doze|treze|catorze|quatorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa))?(?:\s+e\s+(um|uma|dois|duas|tres|quatro|cinco|seis|meia|sete|oito|nove))?\b/g, (_, h, t, o) => {
+        const val = (hundreds[h] || 0) + (t ? (teens[t] ?? tens[t] ?? 0) : 0) + (o ? (ones[o] ?? 0) : 0);
+        return String(val);
+      });
+
+      return s.replace(/\s+/g, ' ').trim();
+    },
+
     inferLocalGaloActions(query) {
-      const q = norm(query);
+      const q = this.normalizeSpokenPtBrAsr(query);
       const acts = [];
       if (/\b(letra grande|aumentar fonte|aumenta a letra|enxergar melhor|baixa visao)\b/.test(q)) {
         acts.push({ type: 'set_accessibility', large_text: true });
@@ -3957,14 +4008,24 @@
 
       // Grounding determinístico: se o app traçou rota real em #route-results-list, sincronizar com a resposta do Galo
       const routeAction = actionsToRun.find((a) => a && a.type === 'plan_route');
-      if (routeAction) {
-        const firstRouteBadge = document.querySelector('#route-results-list .line-code-badge');
-        const firstRouteMeta = document.querySelector('#route-results-list .line-meta');
-        const realCodes = firstRouteBadge ? firstRouteBadge.textContent.trim() : '';
-        const realMeta = firstRouteMeta ? firstRouteMeta.textContent.trim() : '';
-        if (realCodes && !replyText.includes(realCodes.split(' ')[0])) {
-          replyText = `Pelo motor GTFS da RMR, a melhor opção para ${routeAction.dest || 'seu destino'} é ${realCodes} (${realMeta}).`;
+      if (routeAction && Array.isArray(this._lastPlannedOptions) && this._lastPlannedOptions.length) {
+        const best = this._lastPlannedOptions[0];
+        const codes = Array.isArray(best.codes) ? best.codes.filter(Boolean) : [];
+        const hubs = Array.isArray(best.hubs) ? best.hubs.filter(Boolean) : [];
+        const totalMin = Math.round(best.totalMin || 30);
+        const destLabel = routeAction.dest || 'seu destino';
+        if (codes.length >= 2 && !best.isDirect) {
+          const hubStr = hubs.length ? hubs.join(' e depois ') : 'o terminal de integração';
+          replyText = `Para ir até ${destLabel}, pegue primeiro a linha ${codes[0]}, faça integração em ${hubStr} e siga na linha ${codes[1]}. Tempo total estimado de ${totalMin} minutos.`;
           speechText = replyText;
+        } else if (codes.length >= 1) {
+          const walkNote = Number.isFinite(best.walkMeters) && best.walkMeters > 0
+            ? ` Caminhada de cerca de ${best.walkMeters} metros até a parada.`
+            : '';
+          if (!replyText || !replyText.includes(codes[0])) {
+            replyText = `Para ${destLabel}, a melhor opção direta é a linha ${codes[0]}, com cerca de ${totalMin} minutos.${walkNote}`;
+            speechText = replyText;
+          }
         }
       }
 
@@ -4232,12 +4293,11 @@
           const wakeMatch = spoken.match(/\b(?:ei\s+|hey\s+|oi\s+|ok\s+|e\s+|ai\s+)?(galo|galinho|galou|regalo|laya|laia)\b[\s,.:!?]*(.*)$/i)
             || spoken.match(/\bei\s+calo\b[\s,.:!?]*(.*)$/i);
           if (this._galoSpeaking) {
-            if (res.isFinal && (wakeMatch || /\b(para|silencio|cala|chega)\b/i.test(norm(spoken)))) {
+            if (res.isFinal && /\b(para|silencio|cala|chega)\b/i.test(norm(spoken))) {
               this.stopGaloSpeech();
-            } else {
-              return;
             }
-          } else if (this._lastSpeechEndAt && (Date.now() - this._lastSpeechEndAt) < 350 && !wakeMatch) {
+            return;
+          } else if (this._lastSpeechEndAt && (Date.now() - this._lastSpeechEndAt) < 950) {
             return;
           }
           if (!res.isFinal) {
@@ -4271,12 +4331,21 @@
           }
         };
 
+        rec.onstart = () => {
+          this._wakeRestartCount = 0;
+          this._wakeRecRunning = true;
+        };
+
         rec.onend = () => {
-          if (this._wakeActive && !(typeof document !== 'undefined' && document.hidden)) {
-            this._wakeRestartCount = (this._wakeRestartCount || 0) + 1;
-            const delayMs = Math.min(1200, 260 + this._wakeRestartCount * 120);
-            setTimeout(startWake, delayMs);
+          this._wakeRecRunning = false;
+          if (!this._wakeActive) return;
+          if (typeof document !== 'undefined' && document.hidden) {
+            this._wakePausedByVisibility = true;
+            return;
           }
+          this._wakeRestartCount = (this._wakeRestartCount || 0) + 1;
+          const delayMs = Math.min(2500, 260 + this._wakeRestartCount * 150);
+          setTimeout(startWake, delayMs);
         };
 
         rec.onerror = (ev) => {
@@ -4301,8 +4370,22 @@
           }
         };
 
-        try { rec.start(); } catch (_) {}
+        try { rec.start(); } catch (_) {
+          this._wakeRecRunning = false;
+          if (this._wakeActive) setTimeout(startWake, 900);
+        }
       };
+
+      if (!this._wakeVisBound && typeof document !== 'undefined') {
+        this._wakeVisBound = true;
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && this._wakeActive && this._wakePausedByVisibility && !this._wakeRecRunning) {
+            this._wakePausedByVisibility = false;
+            this._wakeRestartCount = 0;
+            startWake();
+          }
+        });
+      }
 
       startWake();
       if (!silent) {
@@ -4414,7 +4497,8 @@
         .replace(/https?:\/\/\S+/gi, '')
         .replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '')
         .replace(/[•·→↗↘↙↖]+/g, ', ')
-        .replace(/~/g, 'cerca de ')
+        .replace(/[≈~]/g, 'cerca de ')
+        .replace(/(\d+)\s*m\b/gi, '$1 metros')
         .replace(/\bTI\s+/g, 'Terminal Integrado ')
         .replace(/\bRMR\b/g, 'Região Metropolitana')
         .replace(/\bkm\/h\b/gi, 'quilômetros por hora')
@@ -4755,6 +4839,9 @@
         }
         return;
       }
+      if (this._wakeActive && this._wakeRec) {
+        try { this._wakeRec.stop(); } catch (_) {}
+      }
       this.recognition = new SpeechRec();
       this.recognition.lang = 'pt-BR';
       this.recognition.interimResults = false;
@@ -4774,8 +4861,14 @@
         this.isListening = false;
         if (micBtn) micBtn.classList.remove('listening');
       };
-      this.recognition.onerror = () => {
+      this.recognition.onerror = (ev) => {
+        const errCode = ev && ev.error ? String(ev.error) : 'unknown';
         this.isListening = false;
+        if (micBtn) micBtn.classList.remove('listening');
+        if ((errCode === 'no-speech' || errCode === 'aborted') && this.voiceLoopActive) {
+          this.setGaloMood('idle');
+          return;
+        }
         this.voiceLoopActive = false;
         const btn = document.getElementById('btn-galo-voice-loop');
         if (btn) {
@@ -4784,10 +4877,14 @@
           btn.textContent = 'Conversar por voz';
         }
         this.setGaloMood('idle');
-        if (micBtn) micBtn.classList.remove('listening');
         this.toast('Microfone bloqueado ou indisponível. Digite sua pergunta abaixo.');
       };
-      this.recognition.start();
+      try {
+        this.recognition.start();
+      } catch (_) {
+        this.isListening = false;
+        if (micBtn) micBtn.classList.remove('listening');
+      }
     },
 
     async loadAlerts() {
