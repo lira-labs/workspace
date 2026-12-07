@@ -1156,7 +1156,10 @@
         return;
       }
       const origNorm = norm(originText);
-      if (!originText || origNorm === 'atual' || origNorm === 'aqui' || origNorm === 'localizacao atual' || origNorm.includes('minha localizacao') || origNorm.includes('minha posicao')) {
+      const isPlaceholderOrigin = !originText || origNorm === 'atual' || origNorm === 'aqui' || origNorm === 'localizacao atual'
+        || origNorm.includes('minha localizacao') || origNorm.includes('minha posicao')
+        || origNorm.includes('gps indisponivel') || origNorm.includes('escolha sua parada');
+      if (isPlaceholderOrigin) {
         const cityFallback = typeof this.getActiveRmrCity === 'function' ? this.getActiveRmrCity() : 'recife';
         const cityLabelMap = {
           recife: 'Centro do Recife', olinda: 'Olinda', jaboatao: 'Jaboatão', paulista: 'Paulista',
@@ -1167,7 +1170,7 @@
           || (this.prefs && this.prefs.homePlace)
           || cityLabelMap[cityFallback]
           || 'Centro do Recife';
-        if (originEl && !originEl.value.trim()) originEl.value = originText;
+        if (originEl) originEl.value = originText;
       }
 
       const rt = window.RealTransit;
@@ -1749,6 +1752,18 @@
         this._speechRate = 1.0;
         try { localStorage.setItem('grafoparada_speech_rate', '1'); } catch (_) {}
         return 'Certo, voltei para a velocidade normal.';
+      }
+      if (/\b(voltar ao normal|resetar visual|desativar acessibilidade)\b/.test(q)) {
+        return 'Pronto! Restaurei o visual padrão do aplicativo.';
+      }
+      if (/\b(letra grande|aumentar fonte|aumenta a letra|enxergar melhor|baixa visao)\b/.test(q)) {
+        return 'Ativei a letra grande para facilitar sua leitura.';
+      }
+      if (/\b(alto contraste|contraste alto)\b/.test(q)) {
+        return 'Ativei o alto contraste na tela.';
+      }
+      if (/\b(modo noturno|modo escuro|tema escuro|ativar modo noite|tela escura)\b/.test(q)) {
+        return 'Ativei o modo escuro para você.';
       }
       if (/^(oi|ola|ei|fala|e ai|bom dia|boa tarde|boa noite)(\s+galo|\s+galinho)?$/.test(q)) {
         return `Oi${callName}! Eu sou o Galinho. Posso te dizer quais ônibus passam perto, traçar rotas, avisar de trânsito, segurança na parada e quando seu ônibus estiver chegando.`;
@@ -3459,6 +3474,7 @@
         }
         this.toggleFavoriteCurrent();
       } else if (action.type === 'set_accessibility') {
+        if (!this.prefs) this.prefs = {};
         if (action.reset) {
           this.prefs.largeText = false;
           this.prefs.highContrast = false;
@@ -3473,6 +3489,7 @@
         }
         this.saveAdaptivePrefs();
         this.applyAdaptivePrefs();
+        this.closeJarvis();
       } else if (action.type === 'save_home' && action.place) {
         this.prefs.homePlace = String(action.place).trim();
         this.saveAdaptivePrefs();
@@ -3543,9 +3560,12 @@
           this.closeJarvis();
         }
       } else if (action.type === 'show_stop_streetview') {
+        this._lastStreetViewUrl = null;
         const stop = this.resolveTargetStopForVoice(action.route_code);
         if (stop) {
-          this._lastStreetViewUrl = stop.streetViewUrl;
+          if (!stop.isTerminal) {
+            this._lastStreetViewUrl = stop.streetViewUrl;
+          }
           this._lastSelectedStop = { lat: stop.lat, lon: stop.lon, name: stop.name, lines: stop.lines || [] };
           this.navigate('mapa');
           this.closeJarvis();
@@ -3562,7 +3582,9 @@
             );
             this.renderNearbyStopsLayer();
           }, 140);
-          try { window.open(stop.streetViewUrl, '_blank', 'noopener,noreferrer'); } catch (_) {}
+          if (!stop.isTerminal) {
+            try { window.open(stop.streetViewUrl, '_blank', 'noopener,noreferrer'); } catch (_) {}
+          }
         }
       }
     },
@@ -3686,7 +3708,7 @@
       if (/\b(alto contraste|contraste alto)\b/.test(q)) {
         acts.push({ type: 'set_accessibility', high_contrast: true });
       }
-      if (/\b(modo noturno|modo escuro|tema escuro|noite)\b/.test(q)) {
+      if (/\b(modo noturno|modo escuro|tema escuro|ativar modo noite|tela escura)\b/.test(q)) {
         acts.push({ type: 'set_accessibility', night_mode: true });
       }
       if (/\b(voltar ao normal|resetar visual|desativar acessibilidade)\b/.test(q)) {
@@ -3791,7 +3813,7 @@
       }
       const rt = window.RealTransit;
       if (rt && typeof rt.extractOriginDest === 'function') {
-        const pair = rt.extractOriginDest(query);
+        const pair = rt.extractOriginDest(q || query);
         const pairDest = pair && pair.dest ? this.sanitizeSpokenDestination(pair.dest) : '';
         if (pair && pairDest.length >= 2) {
           acts.push({
@@ -3805,7 +3827,7 @@
         }
       }
       if (rt && typeof rt.extractDestinationOnly === 'function') {
-        const destRaw = rt.extractDestinationOnly(query);
+        const destRaw = rt.extractDestinationOnly(q || query);
         const destOnly = destRaw ? this.sanitizeSpokenDestination(destRaw) : '';
         if (destOnly && destOnly.length >= 3) {
           acts.push({
@@ -3849,15 +3871,16 @@
       this.appendChatBubble('user', query);
       this.setGaloMood('thinking');
 
+      const normalizedQuery = this.normalizeSpokenPtBrAsr(query) || query;
       const rt = window.RealTransit;
       const activeCode = (rt && rt.activeRouteCode) || null;
       const activeEst = (activeCode && rt && typeof rt.getScheduledEstimate === 'function')
         ? rt.getScheduledEstimate(activeCode, (rt && rt.activeDirection) || 'ida')
         : null;
-      const mentionedCodeMatch = query.match(/\b(\d{2,4})\b/);
+      const mentionedCodeMatch = normalizedQuery.match(/\b(\d{2,4})\b/);
       const reqCode = mentionedCodeMatch ? mentionedCodeMatch[1] : null;
       const reqLineObj = (reqCode && rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[reqCode]) || null;
-      const asksAboutLine = Boolean(reqCode && /\b(linha|onibus|ônibus|buzu|bus|horario|horário|sai|passa)\b/i.test(query));
+      const asksAboutLine = Boolean(reqCode && /\b(linha|onibus|bus|horario|sai|passa)\b/i.test(normalizedQuery));
       if (asksAboutLine && rt && rt.networkData && rt.networkData.popular_lines && !reqLineObj) {
         const abstainText = `Não encontrei a linha ${reqCode} no catálogo oficial das 393 linhas da RMR. Posso buscar pelo nome do bairro ou terminal?`;
         this.galoHistory.push({ role: 'user', text: query }, { role: 'model', text: abstainText });
@@ -3942,7 +3965,7 @@
 
       const contextualReply = this.answerContextualGaloLocal(query);
       const localEngineAnswer = (!contextualReply && rt && typeof rt.answerLayaQuery === 'function')
-        ? rt.answerLayaQuery(query, grounded)
+        ? rt.answerLayaQuery(normalizedQuery, grounded)
         : null;
       const localText = localEngineAnswer
         ? (localEngineAnswer.reply_text || localEngineAnswer.text || localEngineAnswer.speech || '')
@@ -4030,7 +4053,7 @@
       }
 
       if (!replyText && rt && typeof rt.answerLayaQuery === 'function') {
-        const local = rt.answerLayaQuery(query, grounded);
+        const local = rt.answerLayaQuery(normalizedQuery, grounded);
         replyText = (local && (local.reply_text || local.text || local.speech)) || '';
         speechText = (local && (local.speech_text || local.speech)) || replyText;
         if (!executedLabels.length && (!local || local.intent === 'need_destination' || local.intent === 'fallback')) {

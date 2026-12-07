@@ -189,7 +189,11 @@ def test_answer_contextual_galo_local_intents():
       asrSpoken2060: app.normalizeSpokenPtBrAsr('abre a linha vinte sessenta'),
       asrHomophone: app.normalizeSpokenPtBrAsr('quero ir para boas viagens e camara gibe'),
       actSpoken199: app.inferLocalGaloActions('inicia a viagem na cento e noventa e nove'),
-      sanitizedDest: app.sanitizeSpokenDestination('pro Shopping Recife ne')
+      sanitizedDest: app.sanitizeSpokenDestination('pro Shopping Recife ne'),
+      a11yLarge: app.answerContextualGaloLocal('ativar letra grande'),
+      a11yReset: app.answerContextualGaloLocal('voltar ao normal'),
+      nightFalsePositive: app.inferLocalGaloActions('onibus hoje a noite'),
+      homophoneDest: app.inferLocalGaloActions('quero ir para boas viagens')
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -226,6 +230,10 @@ def test_answer_contextual_galo_local_intents():
     assert "boa viagem" in out["asrHomophone"] and "camaragibe" in out["asrHomophone"]
     assert out["actSpoken199"][0]["type"] == "start_navigation" and out["actSpoken199"][0]["route_code"] == "199"
     assert out["sanitizedDest"] == "Shopping Recife"
+    assert "letra grande" in out["a11yLarge"].lower()
+    assert "padrão" in out["a11yReset"].lower()
+    assert not any(a.get("night_mode") for a in out["nightFalsePositive"])
+    assert out["homophoneDest"][0]["type"] == "plan_route" and out["homophoneDest"][0]["dest"] == "boa viagem"
 
 
 
