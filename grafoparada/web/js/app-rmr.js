@@ -639,7 +639,7 @@
         iconSize: [38, 38],
         iconAnchor: [19, 20]
       });
-      L.marker([lat, lon], { icon, zIndexOffset: 900 }).bindPopup('<strong>Você está aqui</strong>').addTo(this.mapUserLayer);
+      L.marker([lat, lon], { icon, zIndexOffset: 900, keyboard: false }).bindPopup('<strong>Você está aqui</strong>').addTo(this.mapUserLayer);
     },
 
     focusMapOnUser(opts = {}) {
@@ -2180,7 +2180,7 @@
           iconSize: null,
           iconAnchor: [42, 12]
         });
-        L.marker([c.lat, c.lon], { icon })
+        L.marker([c.lat, c.lon], { icon, keyboard: false })
           .bindPopup(`<strong>${esc(c.name)}</strong><br/><span style="font-size:0.8rem;">Horário crítico: ${esc(c.windowsLabel)}</span><br/><span style="font-size:0.78rem;color:#475569;">${esc(c.tip)}</span>`)
           .addTo(this.mapLandmarksLayer);
       });
@@ -2514,7 +2514,7 @@
           iconSize: [sz, sz],
           iconAnchor: [sz / 2, sz / 2]
         });
-        const m = L.marker([st.lat, st.lon], { icon, zIndexOffset: isTerminal ? 120 : 60, title: label, alt: label }).addTo(this.mapBusLayer);
+        const m = L.marker([st.lat, st.lon], { icon, zIndexOffset: isTerminal ? 120 : 60, title: label, alt: label, keyboard: false }).addTo(this.mapBusLayer);
         m.bindPopup(`<strong>${esc(label)}</strong><br/>Linha ${esc(code)} · <strong>Sentido ${activeDir.toUpperCase()}</strong> · ~${eta} min`);
         m.on('click', () => this.showStopInMapCard(label, [code], `Sentido ${activeDir.toUpperCase()} · Parada #${idx + 1} · ~${eta} min`, st.lat, st.lon));
       });
@@ -2529,7 +2529,7 @@
           iconSize: null,
           iconAnchor: [52, 34]
         });
-        L.marker([bSt.lat, bSt.lon], { icon: bIcon, zIndexOffset: 220, title: 'Seu Embarque', alt: 'Seu Embarque' }).addTo(this.mapBusLayer);
+        L.marker([bSt.lat, bSt.lon], { icon: bIcon, zIndexOffset: 220, title: 'Seu Embarque', alt: 'Seu Embarque', keyboard: false }).addTo(this.mapBusLayer);
       }
 
       // 6) Marcador do ônibus com ícone SVG, seta direcional e animação suave 60 FPS na polyline
@@ -2551,7 +2551,7 @@
           iconSize: [104, 28],
           iconAnchor: [52, 32]
         });
-        const busMarker = L.marker([busStop.lat, busStop.lon], { icon, zIndexOffset: 300, title: `Ônibus ${code}`, alt: `Ônibus ${code}` })
+        const busMarker = L.marker([busStop.lat, busStop.lon], { icon, zIndexOffset: 300, title: `Ônibus ${code}`, alt: `Ônibus ${code}`, keyboard: false })
           .bindPopup(`<strong>Linha ${esc(code)} (${activeDir.toUpperCase()})</strong><br/>Previsão programada: ~${eta} min`)
           .addTo(this.mapBusLayer);
 
@@ -3336,7 +3336,7 @@
 
         if (cur && Number.isFinite(cur.lat) && Number.isFinite(cur.lon)) {
           const pulseIcon = L.divIcon({ className: 'rmr-pulse-stop', iconSize: [18, 18], iconAnchor: [9, 9] });
-          L.marker([cur.lat, cur.lon], { icon: pulseIcon }).addTo(this.mapNavLayer);
+          L.marker([cur.lat, cur.lon], { icon: pulseIcon, keyboard: false }).addTo(this.mapNavLayer);
           const busIdx = Math.max(0, stopIndex - 2);
           const busStop = stops[busIdx];
           if (!isNextDay && busStop && busIdx !== stopIndex && Number.isFinite(busStop.lat) && Number.isFinite(busStop.lon)) {
@@ -3346,7 +3346,7 @@
               iconSize: null,
               iconAnchor: [34, 12]
             });
-            L.marker([busStop.lat, busStop.lon], { icon: busIcon }).addTo(this.mapNavLayer);
+            L.marker([busStop.lat, busStop.lon], { icon: busIcon, keyboard: false }).addTo(this.mapNavLayer);
           }
           if (this.map) {
             this.map.setView([cur.lat, cur.lon], 15, { animate: true });
@@ -3375,7 +3375,7 @@
 
       if (cur && Number.isFinite(cur.lat) && Number.isFinite(cur.lon)) {
         const pulseIcon = L.divIcon({ className: 'rmr-pulse-stop', iconSize: [18, 18], iconAnchor: [9, 9] });
-        L.marker([cur.lat, cur.lon], { icon: pulseIcon }).addTo(this.mapNavLayer);
+        L.marker([cur.lat, cur.lon], { icon: pulseIcon, keyboard: false }).addTo(this.mapNavLayer);
         if (this.map) {
           this.map.setView([cur.lat, cur.lon], 15, { animate: true });
         }
