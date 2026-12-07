@@ -196,8 +196,17 @@
     },
 
     initMap() {
-      if (typeof L === 'undefined' || !document.getElementById('rmr-map')) return;
-      this.map = L.map('rmr-map', { zoomControl: false, scrollWheelZoom: true, preferCanvas: true }).setView([-8.0578, -34.8829], 16);
+      const mapEl = document.getElementById('rmr-map');
+      if (typeof L === 'undefined' || !mapEl) return;
+      this.map = L.map('rmr-map', {
+        zoomControl: false,
+        scrollWheelZoom: true,
+        preferCanvas: true,
+        keyboard: false,
+        attributionControl: false
+      }).setView([-8.0578, -34.8829], 16);
+      mapEl.setAttribute('tabindex', '-1');
+      mapEl.setAttribute('aria-hidden', 'true');
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap contributors'
@@ -1761,26 +1770,17 @@
       return { name: best.name, confidence: Number((1 - bestRelDiff).toFixed(2)) };
     },
 
-    async calibrateUserVoice() {
+    async _sampleVoiceCentroidHz(durationMs = 2000) {
       if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-        this.toast('Microfone indisponível neste navegador.');
-        return;
+        return { error: 'no_mic', samples: [], avgHz: null };
       }
-      const statusEl = document.getElementById('profile-voice-id-status');
-      if (statusEl) statusEl.textContent = 'Gravando sua voz por 2,5s… Fale: "Ei Galinho, sou eu"';
-      this.toast('Fale agora: "Ei Galinho, sou eu"');
       let stream = null;
       let ctx = null;
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) {
-          stream.getTracks().forEach((t) => t.stop());
-          const first = this.getUserFirstName() || 'você';
-          localStorage.setItem('grafoparada_voice_profile', JSON.stringify({ name: first, centroidHz: 185, enrolledAt: Date.now() }));
-          this.updateVoiceProfileUI();
-          this.speakGalo(`Pronto, ${first}! Já reconheci sua voz.`);
-          return;
+          return { error: 'no_audiocontext', samples: [], avgHz: 185 };
         }
         ctx = new AudioCtx();
         const src = ctx.createMediaStreamSource(stream);
@@ -1805,33 +1805,89 @@
               }
             }
             if (magSum > 250) samples.push(weightedSum / magSum);
-            if (Date.now() - startedAt >= 2400) resolve();
+            if (Date.now() - startedAt >= durationMs) resolve();
             else setTimeout(tick, 80);
           };
           tick();
         });
-        const avgHz = samples.length ? (samples.reduce((a, b) => a + b, 0) / samples.length) : 185;
-        const first = this.getUserFirstName() || 'passageiro';
-        const profEntry = {
-          name: first,
-          centroidHz: Math.round(avgHz),
-          samplesCount: samples.length,
-          enrolledAt: Date.now()
-        };
-        localStorage.setItem('grafoparada_voice_profile', JSON.stringify(profEntry));
-        const profList = safeParseJson(localStorage.getItem('grafoparada_voice_profiles') || '[]', []);
-        const filtered = Array.isArray(profList) ? profList.filter((p) => p && norm(p.name) !== norm(first)) : [];
-        filtered.push(profEntry);
-        localStorage.setItem('grafoparada_voice_profiles', JSON.stringify(filtered.slice(-8)));
-        this.updateVoiceProfileUI();
-        this.speakGalo(`Show, ${first}! Voz registrada. Agora sempre vou te chamar pelo nome.`);
+        const avgHz = samples.length ? Math.round(samples.reduce((a, b) => a + b, 0) / samples.length) : null;
+        return { error: null, samples, avgHz };
       } catch (_) {
-        this.toast('Permita o microfone para treinar o reconhecimento de voz.');
-        this.updateVoiceProfileUI();
+        return { error: 'permission_denied', samples: [], avgHz: null };
       } finally {
         if (stream) stream.getTracks().forEach((t) => t.stop());
         if (ctx && typeof ctx.close === 'function') ctx.close().catch(() => {});
       }
+    },
+
+    async calibrateUserVoice() {
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        this.toast('Microfone indisponível neste navegador.');
+        return;
+      }
+      const statusEl = document.getElementById('profile-voice-id-status');
+      const welcomeStatusEl = document.getElementById('welcome-voice-id-status');
+      if (statusEl) statusEl.textContent = 'Gravando sua voz por 2,4s… Fale: "Ei Galinho, sou eu"';
+      if (welcomeStatusEl) welcomeStatusEl.textContent = 'Gravando sua voz por 2,4s… Fale: "Ei Galinho, sou eu"';
+      this.toast('Fale agora: "Ei Galinho, sou eu"');
+      const res = await this._sampleVoiceCentroidHz(2400);
+      if (res.error === 'permission_denied') {
+        this.toast('Permita o microfone para treinar o reconhecimento de voz.');
+        this.updateVoiceProfileUI();
+        return;
+      }
+      const first = this.getUserFirstName() || 'passageiro';
+      const avgHz = res.avgHz != null ? res.avgHz : 185;
+      const profEntry = {
+        name: first,
+        centroidHz: Math.round(avgHz),
+        samplesCount: res.samples.length,
+        enrolledAt: Date.now()
+      };
+      localStorage.setItem('grafoparada_voice_profile', JSON.stringify(profEntry));
+      const profList = safeParseJson(localStorage.getItem('grafoparada_voice_profiles') || '[]', []);
+      const filtered = Array.isArray(profList) ? profList.filter((p) => p && norm(p.name) !== norm(first)) : [];
+      filtered.push(profEntry);
+      localStorage.setItem('grafoparada_voice_profiles', JSON.stringify(filtered.slice(-8)));
+      this.updateVoiceProfileUI();
+      this.speakGalo(`Show, ${first}! Timbre vocal salvo neste aparelho.`);
+    },
+
+    async testUserVoice() {
+      const profList = safeParseJson(localStorage.getItem('grafoparada_voice_profiles') || '[]', []);
+      if (!Array.isArray(profList) || !profList.length) {
+        this.toast('Treine sua voz primeiro em "Reconhecer minha voz".');
+        this.speakGalo('Ainda não tenho nenhum timbre salvo. Toque em Reconhecer minha voz primeiro!', 'info');
+        return null;
+      }
+      const statusEl = document.getElementById('profile-voice-test-status');
+      if (statusEl) statusEl.textContent = 'Ouvindo por 1,5s… Fale qualquer frase';
+      this.toast('Fale algo por 1,5s para testar...');
+      const res = await this._sampleVoiceCentroidHz(1500);
+      if (res.error === 'no_mic' || res.error === 'permission_denied') {
+        this.toast('Permita o microfone para testar o reconhecimento de voz.');
+        if (statusEl) statusEl.textContent = 'Fale por 1,5s para o Galinho conferir seu timbre salvo';
+        return null;
+      }
+      if (!res.samples.length || res.avgHz == null) {
+        const retryMsg = 'Não captei voz suficiente. Tente falar mais perto do microfone.';
+        if (statusEl) statusEl.textContent = retryMsg;
+        this.speakGalo(retryMsg, 'info');
+        return null;
+      }
+      const match = this.verifySpeakerMatch(res.avgHz);
+      if (match && match.name) {
+        const msg = `Oi, ${match.name}! Reconheci sua voz (~${res.avgHz} Hz).`;
+        if (statusEl) statusEl.textContent = `${msg} (confiança ${Math.round(match.confidence * 100)}%)`;
+        this.showQuickGaloPopup(msg, { autoHideMs: 6000 });
+        this.speakGalo(msg, 'info');
+        return { ...match, avgHz: res.avgHz };
+      }
+      const missMsg = `Não reconheci esse timbre (~${res.avgHz} Hz) no perfil salvo.`;
+      if (statusEl) statusEl.textContent = missMsg;
+      this.showQuickGaloPopup(missMsg, { autoHideMs: 6000 });
+      this.speakGalo('Não reconheci esse timbre no perfil salvo.', 'info');
+      return null;
     },
 
     answerContextualGaloLocal(query) {

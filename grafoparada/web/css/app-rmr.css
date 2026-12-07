@@ -247,6 +247,17 @@ html, body {
   border: 2px solid #FFD100 !important;
 }
 
+.app-shell.a11y-high-contrast .line-code-badge {
+  background: #FFD100 !important;
+  color: #000000 !important;
+  border: 2px solid #FFFFFF !important;
+}
+
+.app-shell.a11y-high-contrast .nav-tab.active .nav-indicator {
+  background: #000000 !important;
+  color: #FFD100 !important;
+}
+
 .app-shell.a11y-high-contrast #home-galo-jarvis-card .line-meta,
 .app-shell.a11y-high-contrast #home-galo-jarvis-card p,
 .app-shell.a11y-high-contrast .eta-sub,

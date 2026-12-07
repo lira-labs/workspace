@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=117" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=118" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
   <script src="real_transit_engine.js?v=30"></script>
@@ -270,7 +270,7 @@
       </div>
 
       <div class="map-wrapper">
-        <div id="rmr-map" role="region" aria-label="Mapa interativo de linhas e paradas da RMR"></div>
+        <div id="rmr-map" tabindex="-1" aria-hidden="true"></div>
         <div class="map-overlay-controls">
           <button class="map-fab map-fab-gps" type="button" title="Onde estou" aria-label="Centralizar mapa na minha localização" onclick="RmrApp.focusMapOnUser({ forceGps: true })"><span aria-hidden="true">◎</span></button>
           <button class="map-fab" type="button" aria-label="Aproximar mapa" onclick="RmrApp.zoomMap(1)"><span aria-hidden="true">+</span></button>
@@ -385,6 +385,14 @@
           <div class="line-info">
             <div class="line-name">Reconhecer minha voz</div>
             <div id="profile-voice-id-status" class="line-meta">Toque para o Galinho gravar seu timbre e te chamar pelo nome</div>
+          </div>
+        </button>
+
+        <button id="btn-profile-voice-test" class="line-item" type="button" onclick="RmrApp.testUserVoice()">
+          <div class="tile-icon green" style="width:40px; height:40px;" aria-hidden="true">🎙️</div>
+          <div class="line-info">
+            <div class="line-name">Testar minha voz</div>
+            <div id="profile-voice-test-status" class="line-meta">Fale por 1,5s para o Galinho conferir seu timbre salvo</div>
           </div>
         </button>
 
@@ -587,7 +595,7 @@
     </div>
   </div>
 
-  <script src="js/laya-decision-engine.js?v=117"></script>
-  <script src="js/app-rmr.js?v=117"></script>
+  <script src="js/laya-decision-engine.js?v=118"></script>
+  <script src="js/app-rmr.js?v=118"></script>
 </body>
 </html>
