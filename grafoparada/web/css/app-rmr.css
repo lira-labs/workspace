@@ -258,6 +258,16 @@ html, body {
   color: #FFD100 !important;
 }
 
+.app-shell.a11y-high-contrast .nav-tab.active span:not(.nav-indicator) {
+  color: #000000 !important;
+}
+
+.app-shell.a11y-high-contrast .rmr-pill {
+  background: #000000 !important;
+  color: #FFD100 !important;
+  border: 1.5px solid #FFD100 !important;
+}
+
 .app-shell.a11y-high-contrast #home-galo-jarvis-card .line-meta,
 .app-shell.a11y-high-contrast #home-galo-jarvis-card p,
 .app-shell.a11y-high-contrast .eta-sub,

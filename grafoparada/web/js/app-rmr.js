@@ -207,6 +207,7 @@
       }).setView([-8.0578, -34.8829], 16);
       mapEl.setAttribute('tabindex', '-1');
       mapEl.setAttribute('aria-hidden', 'true');
+      try { mapEl.inert = true; } catch (_) {}
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap contributors'
