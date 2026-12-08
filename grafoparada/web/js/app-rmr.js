@@ -581,7 +581,7 @@
           `<button class="galo-proactive-btn ghost" type="button" onclick="RmrApp.navigate('rotas');RmrApp.dismissProactiveGaloBar();">🔍 Buscar rota fácil</button>`
         );
       }
-      if (this.prefs && this.prefs.voiceAuto) {
+      if (this.prefs && this.prefs.voiceAuto && !this._suppressActionNavSpeech) {
         const viewLabels = {
           inicio: 'Tela inicial. Toque no botão principal para acompanhar seu ônibus.',
           rotas: 'Tela de buscar rotas na RMR.',
@@ -5335,8 +5335,15 @@
               }
             }
             return;
-          } else if (this._lastSpeechEndAt && (Date.now() - this._lastSpeechEndAt) < 350) {
+          } else if (this._lastSpeechEndAt && (Date.now() - this._lastSpeechEndAt) < (wakeMatch ? 350 : 1200)) {
             return;
+          }
+          if (!wakeMatch && this._lastSpokenText) {
+            const spokenEchoNorm = norm(spoken);
+            const lastSpokenNorm = norm(this._lastSpokenText);
+            if (spokenEchoNorm.length >= 4 && lastSpokenNorm && lastSpokenNorm.includes(spokenEchoNorm)) {
+              return;
+            }
           }
           if (!res.isFinal) {
             if (wakeMatch) {
