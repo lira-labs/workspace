@@ -973,6 +973,7 @@
     refreshTrackView() {
       const rt = window.RealTransit;
       if (!rt) return;
+      rt.hideBoardMarker = false;
       const code = rt.activeRouteCode || '199';
       const lineObj = rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
       const dir = rt.activeDirection || 'ida';
@@ -2958,6 +2959,7 @@
     startNavigation() {
       const rt = window.RealTransit;
       if (!rt) return;
+      rt.hideBoardMarker = false;
       const code = rt.activeRouteCode || '199';
       const lineObj = rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
       let dir = rt.activeDirection || 'ida';
@@ -3643,8 +3645,13 @@
       const btn = document.getElementById('btn-map-nav-toggle');
       if (hud) hud.classList.remove('active');
       if (btn) btn.textContent = 'Acompanhar';
-      if (window.RealTransit && typeof window.RealTransit.fitActiveBounds === 'function') {
-        window.RealTransit.fitActiveBounds();
+      if (window.RealTransit) {
+        window.RealTransit.hideBoardMarker = true;
+        if (window.RealTransit.activeRouteCode && typeof window.RealTransit.loadRoute === 'function') {
+          window.RealTransit.loadRoute(window.RealTransit.activeRouteCode, { fit: true });
+        } else if (typeof window.RealTransit.fitActiveBounds === 'function') {
+          window.RealTransit.fitActiveBounds();
+        }
       }
       if (this.map) {
         setTimeout(() => { if (this.map) this.map.invalidateSize(); }, 60);

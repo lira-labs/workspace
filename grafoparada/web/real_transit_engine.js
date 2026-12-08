@@ -935,7 +935,7 @@
       const self = this;
 
       (stops || []).forEach((st, idx) => {
-        const isBoard = idx === boardIdx;
+        const isBoard = !self.hideBoardMarker && idx === boardIdx;
         const isPassed = idx < boardIdx;
         const isTerminal = idx === 0 || idx === stops.length - 1;
         const isActiveSel = idx === self.activeStopIndex && !isBoard && !isTerminal;
