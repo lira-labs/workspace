@@ -215,7 +215,8 @@ def test_answer_contextual_galo_local_intents():
     }};
     process.stdout.write(JSON.stringify(out));
     """
-    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert proc.returncode == 0, f"node failed: {proc.stderr}"
     out = json.loads(proc.stdout)
     assert "Cauã" in out["greeting"]
     assert "199" in out["identity"] and "Boa Viagem" in out["identity"]
@@ -278,7 +279,8 @@ def test_voice_standardization_and_app_coverage():
     }};
     const ctx = vm.createContext({{
       window, document, console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
-      isFinite, parseInt, parseFloat, Intl, fetch: undefined,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
       localStorage: {{
         getItem: (k) => (k in store ? store[k] : null),
         setItem: (k, v) => {{ store[k] = String(v); }},
@@ -311,7 +313,8 @@ def test_voice_standardization_and_app_coverage():
       honorificDona, honorificSeu, fastestEmptyLines, speechFmt, cleanUfpe, defaultCity, contrastReply, contrastActs, linesActs, rotasActs, inicioActs
     }}));
     """
-    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert proc.returncode == 0, f"node failed: {proc.stderr}"
     out = json.loads(proc.stdout)
     assert out["honorificDona"] == "Dona Maria"
     assert out["honorificSeu"] == "Seu João"
@@ -340,7 +343,8 @@ def test_noisy_environment_and_full_app_voice_control():
     }};
     const ctx = vm.createContext({{
       window, document, console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
-      isFinite, parseInt, parseFloat, Intl, fetch: undefined,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
       localStorage: {{
         getItem: (k) => (k in store ? store[k] : null),
         setItem: (k, v) => {{ store[k] = String(v); }},
@@ -382,7 +386,8 @@ def test_noisy_environment_and_full_app_voice_control():
       actVem, actFav, actClose, actDisableContrast, replyDisableContrast, actVoiceAuto
     }}));
     """
-    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert proc.returncode == 0, f"node failed: {proc.stderr}"
     out = json.loads(proc.stdout)
     assert "shopping recife" in out["pickedShopping"]["transcript"].lower()
     assert out["pickedNoise"]["isLikelyNoise"] is True
@@ -412,7 +417,8 @@ def test_noisy_street_and_presentation_hall_stress():
     }};
     const ctx = vm.createContext({{
       window, document, console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
-      isFinite, parseInt, parseFloat, Intl, fetch: undefined,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
       localStorage: {{
         getItem: (k) => (k in store ? store[k] : null),
         setItem: (k, v) => {{ store[k] = String(v); }},
@@ -517,7 +523,8 @@ def test_noisy_street_and_presentation_hall_stress():
 
     process.stdout.write(JSON.stringify({{ results, noiseRes, ttsFmt }}));
     """
-    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert proc.returncode == 0, f"node failed: {proc.stderr}"
     out = json.loads(proc.stdout)
     assert out["noiseRes"]["isLikelyNoise"] is True
     assert "🚌" not in out["ttsFmt"]
@@ -560,7 +567,8 @@ def test_repeat_speech_rate_and_live_origin_daqui():
     }};
     const ctx = vm.createContext({{
       window, document, console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
-      isFinite, parseInt, parseFloat, Intl, fetch: undefined,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
       localStorage: {{
         getItem: (k) => (k in store ? store[k] : null),
         setItem: (k, v) => {{ store[k] = String(v); }},
@@ -589,7 +597,8 @@ def test_repeat_speech_rate_and_live_origin_daqui():
       repeatReply, slowActs, slowReply, fastActs, normalActs, daquiActs
     }}));
     """
-    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert proc.returncode == 0, f"node failed: {proc.stderr}"
     out = json.loads(proc.stdout)
     assert "2060" in out["repeatReply"]
     assert out["slowActs"][0] == {"type": "set_speech_rate", "rate": 0.86}
@@ -615,7 +624,8 @@ def test_opcional_vs_vem_terminal_detection():
     }};
     const ctx = vm.createContext({{
       window, document, console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
-      isFinite, parseInt, parseFloat, Intl, fetch: undefined,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
       localStorage: {{
         getItem: (k) => (k in store ? store[k] : null),
         setItem: (k, v) => {{ store[k] = String(v); }},
@@ -636,7 +646,8 @@ def test_opcional_vs_vem_terminal_detection():
 
     process.stdout.write(JSON.stringify({{ opt195, opt191, opt199, vemActs }}));
     """
-    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert proc.returncode == 0, f"node failed: {proc.stderr}"
     out = json.loads(proc.stdout)
     assert out["opt195"] is True
     assert out["opt191"] is True
@@ -659,7 +670,8 @@ def test_voice_favorite_stops_and_lines():
     }};
     const ctx = vm.createContext({{
       window, document, console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
-      isFinite, parseInt, parseFloat, Intl, fetch: undefined,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
       localStorage: {{
         getItem: (k) => (k in store ? store[k] : null),
         setItem: (k, v) => {{ store[k] = String(v); }},
@@ -691,7 +703,8 @@ def test_voice_favorite_stops_and_lines():
       savedStopsCount, has199AfterRemove
     }}));
     """
-    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert proc.returncode == 0, f"node failed: {proc.stderr}"
     out = json.loads(proc.stdout)
     assert out["favStopActs"][0]["type"] == "set_favorite_stop" and out["favStopActs"][0]["save"] is True
     assert "parada derby" in out["favStopReply"].lower()
@@ -719,7 +732,8 @@ def test_multi_turn_predictive_and_empathetic_voice_ai():
     }};
     const ctx = vm.createContext({{
       window, document, console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
-      isFinite, parseInt, parseFloat, Intl, fetch: undefined,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
       localStorage: {{
         getItem: (k) => (k in store ? store[k] : null),
         setItem: (k, v) => {{ store[k] = String(v); }},
@@ -771,7 +785,8 @@ def test_multi_turn_predictive_and_empathetic_voice_ai():
       blindActs, blindReply, fearActs, fearReply, saldoActs
     }}));
     """
-    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert proc.returncode == 0, f"node failed: {proc.stderr}"
     out = json.loads(proc.stdout)
     assert "chuva" in out["predictiveReply"].lower() and "199" in out["predictiveReply"]
     assert out["predictiveActs"][0] == {"type": "plan_route", "dest": "Derby", "prefer_vem": True}
@@ -783,6 +798,123 @@ def test_multi_turn_predictive_and_empathetic_voice_ai():
     assert out["fearActs"] == [{"type": "set_map_filter", "target": "referencias"}, {"type": "report_stop", "target": "dark"}]
     assert "15.878" in out["fearReply"]
     assert out["saldoActs"][0] == {"type": "navigate", "target": "vem"}
+
+
+def test_new_functions_unit_and_integration():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const elements = {{
+      'route-origin-input': {{ value: 'Centro do Recife' }},
+      'route-dest-input': {{ value: 'Porto de Galinhas' }},
+      'route-results-list': {{ innerHTML: '', querySelectorAll: () => [] }}
+    }};
+    let nativeStopCalls = 0;
+    const window = {{
+      GaloNativeTts: {{
+        isReady: () => true,
+        speak: () => {{}},
+        stop: () => {{ nativeStopCalls += 1; }}
+      }}
+    }};
+    const document = {{
+      addEventListener: () => {{}},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: (id) => elements[id] || null
+    }};
+    const ctx = vm.createContext({{
+      window, document, console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
+      localStorage: {{
+        getItem: (k) => (k in store ? store[k] : null),
+        setItem: (k, v) => {{ store[k] = String(v); }},
+        removeItem: (k) => {{ delete store[k]; }}
+      }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    const rt = ctx.window.RealTransit;
+    rt.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    rt.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+
+    (async () => {{
+      // 1. setFavoriteLine idempotency
+      app.favorites = ['2060'];
+      app.setFavoriteLine('199', true);
+      app.setFavoriteLine('199', true);
+      const favCountAfterDoubleAdd = app.favorites.filter((c) => c === '199').length;
+      app.setFavoriteLine('199', false);
+      const has199AfterRemove = app.favorites.includes('199');
+
+      // 2. resolveStopForFavorite & setFavoriteStop idempotency
+      const resolvedDerby = app.resolveStopForFavorite('derby');
+      app.favoriteStops = [];
+      app.setFavoriteStop('derby', true);
+      app.setFavoriteStop('derby', true);
+      const favStopsAfterDoubleAdd = app.favoriteStops.length;
+      app.setFavoriteStop('derby', false);
+      const favStopsAfterRemove = app.favoriteStops.length;
+
+      // 3. Native TTS callbacks & stopGaloSpeech
+      app._galoSpeechSeq = 42;
+      app._onNativeTtsStart(42);
+      const speakingOnStart = app._galoSpeaking;
+      let doneCalled = false;
+      app._nativeTtsFinishers = new Map([[42, () => {{ doneCalled = true; }}]]);
+      app._onNativeTtsDone(999); // stale seq ignored
+      const doneAfterStale = doneCalled;
+      app._onNativeTtsDone(42);
+      const doneAfterValid = doneCalled;
+      app.stopGaloSpeech();
+
+      // 4. buildPredictiveRoutineBriefing for faculdade
+      const faculBrief = app.buildPredictiveRoutineBriefing('to indo pra faculdade');
+
+      // 5. findRoutes with preferVem sorts non-optional or TI before Opcional
+      const portoOptsVem = app.findRoutes({{ preferVem: true }});
+
+      // 6. Full async askGalo multi-turn confirmation
+      app.voiceEnabled = false;
+      await app.askGalo('quero ir pro shopping recife');
+      const hasFollowUpAfterPlan = Boolean(app._voiceFollowUpIntent && app._voiceFollowUpIntent.type === 'route_next_step');
+      await app.askGalo('sim');
+      const followUpClearedAfterSim = app._voiceFollowUpIntent === null;
+      const navActiveAfterSim = Boolean(app.navState && app.navState.active);
+      const alarmOnAfterSim = Boolean(app.navState && app.navState.alarmOn);
+
+      process.stdout.write(JSON.stringify({{
+        favCountAfterDoubleAdd, has199AfterRemove,
+        resolvedDerby, favStopsAfterDoubleAdd, favStopsAfterRemove,
+        speakingOnStart, doneAfterStale, doneAfterValid, nativeStopCalls,
+        faculBrief, portoOptsVem: (portoOptsVem || []).map((o) => ({{ codes: o.codes, isOpt: o.isOptionalLine, isDirect: o.isDirect }})),
+        hasFollowUpAfterPlan, followUpClearedAfterSim, navActiveAfterSim, alarmOnAfterSim
+      }}));
+      process.exit(0);
+    }})();
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert proc.returncode == 0, f"node failed: {proc.stderr}"
+    out = json.loads(proc.stdout)
+    assert out["favCountAfterDoubleAdd"] == 1
+    assert out["has199AfterRemove"] is False
+    assert out["resolvedDerby"] and out["resolvedDerby"]["name"]
+    assert out["favStopsAfterDoubleAdd"] == 1
+    assert out["favStopsAfterRemove"] == 0
+    assert out["speakingOnStart"] is True
+    assert out["doneAfterStale"] is False
+    assert out["doneAfterValid"] is True
+    assert out["nativeStopCalls"] >= 1
+    assert out["faculBrief"] and out["faculBrief"]["dest"] == "UFPE"
+    assert len(out["portoOptsVem"]) >= 1
+    assert out["hasFollowUpAfterPlan"] is True
+    assert out["followUpClearedAfterSim"] is True
+    assert out["navActiveAfterSim"] is True
+    assert out["alarmOnAfterSim"] is True
+
 
 
 
