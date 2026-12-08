@@ -887,6 +887,10 @@ def test_new_functions_unit_and_integration():
       const boardReply = app.answerContextualGaloLocal('ja embarquei');
       const stopNavReply = app.answerContextualGaloLocal('encerra a navegacao');
       const voltaInicioActs = app.inferLocalGaloActions('volta pro inicio');
+      const comoVoltoInicioActs = app.inferLocalGaloActions('como eu volto pro inicio');
+      const comoVoltoInicioReply = app.answerContextualGaloLocal('como eu volto pro inicio');
+      const olindaRecifeAntigoActs = app.inferLocalGaloActions('tem algum onibus de olinda pro recife antigo');
+      const paraDeFalarActs = app.inferLocalGaloActions('para de falar');
       const linhasOlindaActs = app.inferLocalGaloActions('linhas de olinda');
 
       // 6. Full async askGalo multi-turn confirmation
@@ -903,7 +907,7 @@ def test_new_functions_unit_and_integration():
         resolvedDerby, favStopsAfterDoubleAdd, favStopsAfterRemove,
         speakingOnStart, doneAfterStale, doneAfterValid, nativeStopCalls,
         faculBrief, portoOptsVem: (portoOptsVem || []).map((o) => ({{ codes: o.codes, isOpt: o.isOptionalLine, isDirect: o.isDirect }})),
-        noHomeReply, withHomeReply, favLineReply, unfavLineReply, boardReply, stopNavReply, voltaInicioActs, linhasOlindaActs,
+        noHomeReply, withHomeReply, favLineReply, unfavLineReply, boardReply, stopNavReply, voltaInicioActs, comoVoltoInicioActs, comoVoltoInicioReply, olindaRecifeAntigoActs, paraDeFalarActs, linhasOlindaActs,
         hasFollowUpAfterPlan, followUpClearedAfterSim, navActiveAfterSim, alarmOnAfterSim
       }}));
       process.exit(0);
@@ -930,6 +934,10 @@ def test_new_functions_unit_and_integration():
     assert "a bordo" in out["boardReply"].lower()
     assert "encerrada" in out["stopNavReply"].lower()
     assert out["voltaInicioActs"] == [{"type": "navigate", "target": "inicio"}]
+    assert out["comoVoltoInicioActs"] == [{"type": "navigate", "target": "inicio"}]
+    assert "tela inicial" in out["comoVoltoInicioReply"].lower()
+    assert out["olindaRecifeAntigoActs"][0]["type"] == "plan_route" and "olinda" in out["olindaRecifeAntigoActs"][0]["origin"]
+    assert out["paraDeFalarActs"] == [{"type": "stop_speech"}]
     assert out["linhasOlindaActs"] == [{"type": "filter_city", "target": "olinda"}]
     assert out["hasFollowUpAfterPlan"] is True
     assert out["followUpClearedAfterSim"] is True

@@ -2307,6 +2307,9 @@
       if (/\b(modo noturno|modo escuro|tema escuro|ativar modo noite|tela escura)\b/.test(q)) {
         return 'Ativei o modo escuro para você.';
       }
+      if (/^(?:para de falar|pare de falar|fica quieto|silencio|chega de falar|desliga a voz|mutar voz)(?:\s+galo|\s+galinho)?$/.test(q)) {
+        return 'Certo, fiquei em silêncio.';
+      }
       if (/\b(desativ[ae]r?|deslig[ae]r?|parar)\b.*\b(narracao automatica|voz automatica)\b/.test(q)) {
         return 'Desativei a narração automática.';
       }
@@ -2350,6 +2353,9 @@
       if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pro|aba\s+de|tela\s+de|meu)\b.*\b(perfil|conta|configuracoes)\b/.test(q)) {
         const homeTxt = u.home ? `Casa salva em ${u.home}.` : 'Casa ainda não salva.';
         return `Abri seu Perfil${callName}! ${homeTxt}`;
+      }
+      if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pro|volt[aeo]r?\s+(?:pro|para\s+o|ao)|ir\s+pro)\s+(inicio|home|tela inicial|comeco)\b|^(?:inicio|home|tela inicial)$/.test(q)) {
+        return 'Voltei para a tela inicial.';
       }
       if (/\b(quem sou eu|meu nome|voce me conhece|o que voce sabe sobre mim|o que sabe de mim|minhas linhas|minha rotina|meus favoritos)\b/.test(q)) {
         const parts = [];
@@ -4297,6 +4303,8 @@
         }
       } else if (action.type === 'close_galo') {
         this.closeJarvis();
+      } else if (action.type === 'stop_speech') {
+        this.stopGaloSpeech();
       } else if (action.type === 'set_speech_rate' && Number.isFinite(Number(action.rate))) {
         const nextRate = Math.max(0.75, Math.min(1.25, Number(action.rate)));
         this._speechRate = nextRate;
@@ -4586,6 +4594,10 @@
       } else if (/\b(modo noturno|modo escuro|tema escuro|ativar modo noite|tela escura)\b/.test(q)) {
         acts.push({ type: 'set_accessibility', night_mode: true });
       }
+      if (/^(?:para de falar|pare de falar|fica quieto|silencio|chega de falar|desliga a voz|mutar voz)(?:\s+galo|\s+galinho)?$/.test(q)) {
+        acts.push({ type: 'stop_speech' });
+        return acts;
+      }
       if (/\b(desativ[ae]r?|deslig[ae]r?|parar)\b.*\b(narracao automatica|voz automatica)\b/.test(q)) {
         acts.push({ type: 'set_accessibility', voice_auto: false });
       } else if (/\b(ativ[ae]r?|lig[ae]r?)\b.*\b(narracao automatica|voz automatica)\b|\b(ler tudo em voz alta)\b/.test(q)) {
@@ -4633,7 +4645,11 @@
         camaragibe: 'camaragibe', igarassu: 'igarassu', ipojuca: 'ipojuca', recife: 'recife',
         'abreu e lima': 'abreu', moreno: 'moreno', itamaraca: 'itamaraca', itapissuma: 'itapissuma'
       };
-      if (/\b(linhas de|linhas em|onibus de|onibus em)\b/.test(q)) {
+      if (/^(?:para de falar|pare de falar|fica quieto|silencio|chega de falar|desliga a voz|mutar voz)(?:\s+galo|\s+galinho)?$/.test(q)) {
+        acts.push({ type: 'stop_speech' });
+        return acts;
+      }
+      if (!/\b(?:para|pra|pro|ate|->)\b/.test(q) && /\b(linhas de|linhas em|onibus de|onibus em)\b/.test(q)) {
         for (const [kw, target] of Object.entries(cityKeyMap)) {
           if (q.includes(kw)) {
             acts.push({ type: 'filter_city', target });
@@ -4665,7 +4681,7 @@
       } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para|vai\s+pras?|aba\s+de|tela\s+de)\b.*\b(rotas|buscar rota|planejar)\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'rotas' });
         return acts;
-      } else if (/\b(abr[aei]r?|ver|ir para|volt[ae]r?|vai\s+pro)\b.*\b(inicio|tela inicial|home)\b/.test(q)) {
+      } else if (/\b(abr[aei]r?|ver|ir para|volt[aeo]r?|vai\s+pro)\b.*\b(inicio|tela inicial|home)\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'inicio' });
         return acts;
       } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pros?|aba\s+de|tela\s+de|meus)\b.*\b(favoritos|linhas salvas)\b|^(?:meus\s+)?favoritos$/.test(q)) {
