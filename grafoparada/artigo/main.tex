@@ -1,0 +1,199 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage{graphicx,url}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{booktabs}
+\usepackage{amssymb}
+\usepackage{array}
+
+\sloppy
+
+\title{GrafoParada: Acessibilidade por Voz, Usabilidade e Inteligência Artificial em Grafos para Previsão de Espera e Realocação no Transporte Público do Recife}
+
+\author{Cauã da Cunha Lira\inst{1}}
+
+\address{Universidade Federal Rural de Pernambuco (UFRPE) -- Recife, PE, Brasil
+  \email{caua.lira@ufrpe.br}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Urban bus networks face declining ridership and hidden unmet demand when long waiting times push passengers out of bus stops before boarding, leaving smart-card systems blind to service collapse. This paper presents GrafoParada, an open-source system for the Recife Metropolitan Region (RMR) that combines an accessible Portuguese voice assistant (``Galinho''), privacy-preserving on-device kinematic filtering, and a Spatio-Temporal Graph Convolutional Network (STGCN) to forecast stop-level waiting times and support bus reallocation during peak hours. In a 5-stop linear corridor pilot, a parsimonious tabular regression outperformed STGCN (MAE 2.46 vs.\ 4.42\,min), whereas across the full 393-line RMR network (24 hubs, strict temporal split), distilled STGCN with a hybrid safety lock achieved MAE 1.1138\,min, outperforming OLS (1.1505\,min) and persistence (1.2480\,min), while a simulated operator protocol reduced missed bottlenecks from 100\% to 0\%. These results show that graph AI pays off in complex multi-hub topologies, while field telemetry and in-person analyst trials remain the next step.
+\end{abstract}
+
+\begin{resumo}
+Sistemas urbanos de ônibus enfrentam queda contínua de passageiros e demanda reprimida oculta quando esperas longas expulsam usuários das paradas antes do embarque, mantendo a bilhetagem eletrônica cega ao colapso. Este artigo apresenta o GrafoParada, um sistema gratuito para a Região Metropolitana do Recife (RMR) que integra um assistente acessível por voz em português (``Galinho''), filtragem cinemática anônima no dispositivo e uma rede neural de grafos espaço-temporal (STGCN) para prever tempos de espera e apoiar a realocação de frota em horários de pico. Em um piloto linear de 5 paradas, uma regressão tabular parcimoniosa superou a STGCN (MAE de 2,46 contra 4,42\,min); porém, na malha completa de 393 linhas da RMR (24 nós em divisão temporal estrita), a STGCN destilada com trava híbrida atingiu MAE de 1,1138\,min, superando OLS (1,1505\,min) e persistência (1,2480\,min), enquanto o protocolo do analista em simulação zerou gargalos perdidos (de 100\% para 0\%). Os resultados mostram que a IA em grafos traz ganho real em topologias urbanas complexas, restando como próximo passo a validação com telemetria de campo e analistas presenciais.
+\end{resumo}
+
+\section{Introdução}
+O transporte público urbano por ônibus no Brasil enfrenta uma perda contínua de passageiros pagantes e um desequilíbrio financeiro que atingem diretamente a população que depende do sistema diariamente. Entre 2013 e 2023, o setor perdeu 19,1 milhões de passageiros pagantes por dia no país (queda de 40\% da demanda histórica) e custou R\$ 75,7 bilhões em 2023, exigindo mais de R\$ 12,7 bilhões em subsídios públicos~\cite{ntu2024}. Na Região Metropolitana do Recife (RMR), as viagens diárias caíram de 2 milhões para menos de 1,2 milhão na última década~\cite{granderecife}, em um cenário nacional marcado por profundas desigualdades de acesso ao transporte~\cite{ipea2535}. Esse ciclo é agravado pelo chamado \emph{paradoxo da catraca}: quando o intervalo ultrapassa 50 minutos, o passageiro desiste de esperar e migra para transporte clandestino ou por aplicativo, mas o relatório da bilhetagem eletrônica interpreta a catraca vazia como ausência de demanda e leva o gestor a cortar ainda mais horários da linha.
+
+As ferramentas disponíveis hoje tanto para o passageiro quanto para o órgão gestor não enxergam essa demanda reprimida que abandona o ponto antes do embarque. Aplicativos populares no Brasil e no Grande Recife, como o Cittamobi e o Moovit, informam previsões de chegada no mapa, mas tratam a consulta como leitura passiva: quando o usuário vê um atraso extremo e desiste da viagem, essa intenção desaparece sem gerar registro operacional. Mesmo plataformas colaborativas como o Transit (Modo GO) dependem de usuários que já conseguiram embarcar, deixando invisível quem ficou retido na parada; no lado da gestão, ferramentas corporativas como o Moovit Analytics e o planejamento tradicional por bilhetagem eletrônica medem apenas viagens efetivadas na catraca, reforçando cortes em horários e bairros onde o intervalo longo já expulsou o passageiro.
+
+Neste trabalho propomos o \textbf{GrafoParada}, um sistema gratuito que abandona a suposição de que é necessário comprar mais frota ou acessar bases fechadas de catraca para identificar onde o serviço colapsa. Do lado da gestão, o sistema cruza a grade horária oficial (GTFS) e dados abertos com o volume agregado de consultas na parada, utilizando uma rede neural de grafos espaço-temporal (STGCN) para modelar a propagação de atrasos pelo corredor e apontar viagens ociosas (\emph{frota no vazio}) que podem ser realocadas para os horários de pico e sufoco. Do lado do passageiro, o GrafoParada une previsão de chegada e distância até a parada com interação completa por voz em português (``Galinho'') e acessibilidade para pessoas com deficiência visual, transformando o uso cotidiano e comunitário do aplicativo em sinal útil para melhorar a confiabilidade das linhas.
+
+As contribuições principais deste artigo são:
+\begin{enumerate}
+  \item \textbf{Modelagem espaço-temporal de demanda reprimida e realocação tática de frota (Experimento E1):} formulação e avaliação empírica da rede STGCN com padronização \emph{z-score} e sinal agregado de consultas na parada sobre dados da RMR, comparada contra linhas de base de persistência e competidores tabulares sem grafo sob critério estrito de parcimônia e consumo de memória em CPU.
+  \item \textbf{Apoio à decisão operacional e interface comunitária acessível por voz (Experimento E2 e protótipo RMR):} avaliação do uso conjunto de alertas e atraso bruto pelo analista na detecção de gargalos, aliada à entrega de um aplicativo móvel gratuito com navegação por voz (``Galinho'') e acessibilidade para usuários do transporte público no Recife.
+\end{enumerate}
+
+\section{Trabalhos Relacionados}
+Organizamos os dez estudos catalogados para este trabalho em três abordagens principais, comparando-os diretamente quanto à captura de desistência na parada, ao uso de consultas móveis, à modelagem em grafo e à usabilidade para o passageiro.
+
+\subsection{Demanda Reprimida, Abandono de Espera e Filas}
+A formalização de passageiros que desistem de esperar antes (\emph{balking}) ou depois de aguardar na parada (\emph{reneging}) tem base analítica clássica na teoria de filas~\cite{queueing2014balking}. Em escala urbana, Kim, Yun e Kim (2026)~\cite{kim2026unmet} modelam a demanda não atendida incorporando o abandono de espera em Seul, enquanto Tan e Ramli (2024)~\cite{tan2024inferring} e Ma et al. (2022)~\cite{ma2021unmet} estimam, respectivamente em Singapura e em Pittsburgh, passageiros deixados para trás por superlotação (\emph{unable-to-board}) usando dados de cartões inteligentes e modelos de Poisson. Apesar de demonstrarem formalmente que modelos treinados apenas na catraca subestimam a demanda real, esses estudos dependem de bilhetagem eletrônica fechada ou tratam lotação instantânea em vez de esperas longas de até uma hora, sem integrar buscas em tempo real de celular nem redes em grafo. \textbf{Diferença e concessão:} o GrafoParada avança ao dispensar o banco fechado da catraca e unir o sinal de buscas no ponto à usabilidade diária e acessível por voz para o passageiro, mas concede que o sinal agregado no aplicativo é um \emph{proxy} calibrado de intenção de viagem, e não uma contagem censitária direta de bilhetagem.
+
+\subsection{Consultas de Aplicativos Móveis como Sinal de Demanda e Tráfego}
+Pesquisas recentes provam que interações em aplicativos de mobilidade antecipam anomalias antes dos sensores físicos de rua. Wang et al. (2022)~\cite{wang2022effectiveness} mostram que pedidos em planejadores de viagem (\emph{trip planners}) reduzem o erro de previsão de passageiros de ônibus entre 8,9\% e 21,7\%, enquanto Qiu et al. (2024)~\cite{qiu2024integrating} inserem consultas de apps de navegação em uma rede QA-STGACN para detectar congestionamentos rodoviários antes dos laços indutivos. Contudo, Wang et al. (2022) continuam treinando o modelo sobre embarques da catraca sem capturar quem desistiu na parada, e Qiu et al. (2024) concentram-se em tráfego de automóveis em rodovias. No ecossistema comercial, aplicativos como Cittamobi, Moovit e Transit (Modo GO) já captam consultas ou relatos no ponto, mas operam sem realocar horários ociosos. \textbf{Diferença e concessão:} o GrafoParada converte a consulta cotidiana — inclusive por comando de voz acessível — em sinal de pressão de espera e contrapõe isso a trechos vazios para sugerir remanejamentos de tabela, mas empata ou perde hoje frente a Cittamobi e Transit em escala comercial consolidada e cobertura de usuários ativos.
+
+\subsection{Redes Neurais em Grafos Espaço-Temporais no Transporte Público}
+Redes neurais em grafos capturam a propagação topológica de atrasos e demanda entre paradas conectadas. Baghbani et al. (2025)~\cite{baghbani2025tmsgnn} propõem a TMS-GNN sobre nós de paradas reais nos EUA e Canadá, Kong et al. (2022)~\cite{kong2022exploring} aplicam a MPGCN para padrões de mobilidade em paradas conectadas, Zhao, Huang e Tu (2023)~\cite{zhao2023developing} combinam múltiplos modais (ônibus, táxi e metrô) via MSTGNN em Shenzhen, e Li et al. (2022)~\cite{li2022graph} modelam conexões de linha em grafos espaço-temporais. Em comum, os quatro trabalhos aprendem exclusivamente sobre contagens históricas de embarque ou bilhetagem, permanecendo cegos para quem desistiu de esperar na parada e sem entregar uma interface inclusiva para o passageiro final. \textbf{Diferença e concessão:} o GrafoParada combina a STGCN com padronização \emph{z-score}, sinal de consultas e foco explícito em usabilidade/acessibilidade no Recife, mas assume sob critério de parcimônia que, em corredores curtos e amostras pequenas, modelos lineares tabulares podem igualar ou superar a GNN em erro médio absoluto.
+
+\begin{table}[ht]
+\centering
+\caption{Matriz comparativa entre ferramentas comerciais, artigos mais próximos e o GrafoParada (fonte: folha \texttt{cmp.md}).}
+\label{tab:comparacao}
+\small
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Trabalho / Sistema} & \textbf{Desistência} & \textbf{Intenção} & \textbf{GNN} & \textbf{Reequilíbrio} & \textbf{Escala} \\
+\midrule
+Transit (Modo GO) & $\times$ & $\checkmark$ & $\times$ & $\times$ & $\checkmark$ \\
+Cittamobi & $\times$ & $\checkmark$ & $\times$ & $\times$ & $\checkmark$ \\
+Moovit Analytics & $\times$ & $\sim$ & $\times$ & $\sim$ & $\checkmark$ \\
+Wang et al. (2022) & $\times$ & $\checkmark$ & $\times$ & $\times$ & $\times$ \\
+Kim, Yun e Kim (2026) & $\checkmark$ & $\times$ & $\times$ & $\sim$ & $\times$ \\
+Baghbani et al. (2025) & $\times$ & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+\textbf{GrafoParada (este trabalho)} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Método}
+\label{sec:metodo}
+
+\subsection{Visão Geral da Arquitetura}
+A arquitetura do GrafoParada integra acessibilidade por voz na ponta do passageiro, filtragem cinemática no dispositivo e previsão espaço-temporal em grafo para apoiar a realocação de frota em horários de pico. O fluxo completo está ilustrado na Figura~\ref{fig:fluxograma}: tudo se inicia com o assistente de voz (``Galinho''), que acompanha o usuário desde o cadastro até o pedido de rotas na Região Metropolitana do Recife (RMR) e o acionamento da malha em grafos; em paralelo, os sensores do aparelho alimentam uma máquina de estados cinemática que extrai apenas eventos anônimos de espera em parada; esses eventos alimentam o modelo STGCN sobre o grafo de paradas conectado por distância e tempo de percurso, cujas previsões abastecem o painel de realocação GTFS para as operadoras.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.92\linewidth]{figuras/fluxo_pe60.png}
+\caption{Fluxograma ponta a ponta do GrafoParada no corredor piloto, da coleta cinemática na borda à inferência espaço-temporal em grafo e apoio à realocação operacional.}
+\label{fig:fluxograma}
+\end{figure}
+
+\subsection{Componentes do Sistema}
+
+\paragraph{Assistente de Voz, Acessibilidade e Roteamento (``Galinho'').}
+Recebe comandos em áudio em português (\texttt{pt-BR}) ou texto via navegador (\texttt{SpeechRecognition} / \texttt{webkitSpeechRecognition}) e o perfil salvo do passageiro $\rightarrow$ interpreta intenções desde o cadastro inicial até consultas de linhas e traçado de rotas diretas ou integradas na malha GTFS $\rightarrow$ produz orientação falada passo a passo (\texttt{speechSynthesis} / Piper \texttt{pt-BR} offline) e visualização em mapa acessível (\texttt{web/js/app-rmr.js}). Roda integralmente no dispositivo cliente, com custo \textbf{estimado} de inferência de voz em nuvem igual a US\$\,0,00.
+
+\paragraph{Coleta Passiva, Filtro Cinemático e Privacidade na Borda.}
+Recebe séries de acelerômetro, giroscópio e posição geodésica do smartphone $\rightarrow$ executa a máquina de estados cinemática de parada (\texttt{tec/validar\_cinematica\_parada.py}) para distinguir espera em ponto de ônibus de caminhada, embarque ou desistência, encerrando imediatamente qualquer captura de áudio após o evento $\rightarrow$ produz um pacote anônimo de 36 bytes (\texttt{id\_sessao}, \texttt{stop\_id}, \texttt{wait\_s}), sem identidade civil nem áudio bruto, em conformidade com a LGPD. Roda no dispositivo do usuário, com latência de 14,29\,$\mu$s e consumo de 8,92\,KB por execução (\textbf{medido}).
+
+\paragraph{Preditor Espaço-Temporal em Grafo (STGCN) e Trava Híbrida.}
+Recebe janelas temporais de espera observada e a matriz Laplaciana normalizada do grafo de paradas $\rightarrow$ aplica blocos convolucionais espaço-temporais (\texttt{STConvBlock}) calibrados por \textit{priors} de horários GTFS e por uma trava híbrida de segurança $\rightarrow$ produz previsões de tempo de espera para horizontes futuros ($t+10$, $t+20$ e $t+30$ minutos) e alertas de demanda reprimida. O modelo compacto possui 34.627 parâmetros, executa em menos de 10\,s em CPU (\textbf{medido}) e tem custo de hospedagem em nuvem (Cloud Run) \textbf{estimado} em aproximadamente US\$\,0,86/mês para 10 mil usuários ativos.
+
+\paragraph{Painel Operacional e Realocação GTFS.}
+Recebe as previsões de espera por parada e os indicadores de desequilíbrio entre demanda de usuários e oferta programada $\rightarrow$ agrega os gargalos sobre as 393 linhas indexadas da RMR com regras operacionais de despacho $\rightarrow$ produz recomendações de realocação de veículos para horários de pico ou remanejamento em janelas de baixa procura.
+
+\subsection{Técnica Base e Adaptação}
+A técnica base adotada é a \textit{Spatio-Temporal Graph Convolutional Network} (STGCN) proposta por Yu, Yin e Zhu (2018)~\cite{yu2018stgcn}, implementada em PyTorch (licença MIT) com manipulação de grafos via NetworkX (licença BSD 3-Clause) em \texttt{tec/stgcn\_official.py}. No modelo original, os nós representam sensores rodoviários de velocidade média em malhas de tráfego urbano.
+
+Para o GrafoParada (\texttt{tec/stgcn\_grafoparada.py} e \texttt{tec/treinar\_modelo\_continuo.py}), mantivemos a estrutura de convolução em grafo e convolução temporal da STGCN, mas realizamos três adaptações principais: (i) substituição dos nós de tráfego por paradas reais de ônibus conectadas por arestas direcionadas ponderadas pela topologia GTFS; (ii) troca da variável alvo de velocidade viária para tempo de espera em minutos, capturando distância entre paradas e tempo de deslocamento; e (iii) acoplamento de \textit{priors} de tabela horária GTFS e de uma trava híbrida para conter desvios extremos em séries com baixa densidade de observações.
+
+\subsection{Reprodução}
+Todo o código e os parâmetros encontram-se no repositório do projeto. O protótipo mínimo do corredor de 5 paradas (Camela Centro a Gaibu Retorno, \texttt{in\_channels=1}, \texttt{history\_len=12} passos de 10 minutos, \texttt{horizon=3}, taxa de aprendizado \texttt{0.02}, semente fixa \texttt{42}, 25 épocas em CPU) é reproduzido diretamente com:
+\begin{verbatim}
+python3 tec/stgcn_grafoparada.py
+\end{verbatim}
+cuja saída diagnostica a propagação do atraso entre os nós (por exemplo, \texttt{P1 - Camela Centro} com espera prevista de 43,2\,min em $t+10$\,min e \texttt{P2 - PE-60 Entroncamento} com 40,6\,min). O pipeline completo de treino contínuo sobre as 393 linhas GTFS e avaliação em divisão temporal estrita (70\% treino / 30\% teste com expurgo) é executado via:
+\begin{verbatim}
+python3 tec/treinar_modelo_continuo.py
+\end{verbatim}
+
+\section{Desenho dos Experimentos}
+\label{sec:experimentos}
+
+\subsection{Hipóteses e Critérios de Refutação}
+Os experimentos foram estruturados antes da coleta definitiva para responder às duas contribuições da Introdução e validar o sistema integrado na malha completa da RMR:
+\begin{itemize}
+    \item \textbf{H1 (E1 -- Piloto de Corredor Curto vs.\ Parcimônia):} A STGCN com padronização \textit{z-score} e consultas na parada reduz o erro médio absoluto (MAE) e contém falsos negativos silenciosos abaixo de 10\% frente às linhas de base de persistência e tabela GTFS. \textbf{Critério que derruba H1:} cálculos simples (como regressão tabular de corredor sem grafo) vencerem a STGCN em MAE sob o critério de parcimônia, ou o consumo de RAM ultrapassar 500\,MB em CPU.
+    \item \textbf{H2 (E2 -- Protocolo do Analista no Passo~8):} Usando a interface completa (\texttt{Condição B3}, com alerta \textit{z-score}, aviso seletivo \texttt{[?]} entre 35 e 40\,min e atraso bruto de GPS das paradas anteriores), o analista perde menos gargalos críticos ($>40$\,min) do que com a planilha tradicional GTFS/catraca (\texttt{Condição A}), com no máximo 33\% (10 em 30 casos) de correções manuais. \textbf{Critério que derruba H2:} taxa de gargalos perdidos na \texttt{B3} maior ou igual à da \texttt{A}, ou taxa de correção manual superior a 33\%.
+    \item \textbf{H3 (Malha Completa da RMR e Módulos de Voz \texttt{v118}):} Ao escalar do corredor linear de 5 paradas para o grafo multi-hub da RMR (24 nós representando 133 terminais e pontos de integração sobre 393 linhas GTFS), a STGCN com destilação e trava híbrida supera as linhas de base tabulares (OLS e persistência) em divisão temporal estrita, enquanto a suíte automatizada valida o roteamento e a acessibilidade por voz do assistente ``Galinho''. \textbf{Critério que derruba H3:} OLS ou persistência superarem a STGCN na malha completa, ou a trava híbrida falhar em conter desvios extremos de previsão.
+\end{itemize}
+
+\subsection{Receita Experimental, Dados e Incerteza}
+Cada experimento segue uma receita em quatro passos: (1) selecionar e congelar os casos de teste com semente fixa; (2) executar todas as condições exatamente sobre os mesmos casos; (3) comparar as saídas com o gabarito futuro ($t+10$, $t+20$ e $t+30$\,min); e (4) computar as métricas e intervalos de confiança.
+
+No piloto (E1/E2), foram avaliados 30 casos de teste (\texttt{seed=202}) distribuídos em duas listas equivalentes de 15 casos (L1 e L2) por quadrado latino, após 60 casos de treino no corredor de 5 paradas. Na avaliação em escala da RMR (\texttt{tec/treinar\_modelo\_continuo.py}), utilizamos a malha oficial GTFS de 393 linhas, 322 localidades e 257 apelidos informais em 14 cidades, combinada a uma \textbf{simulação} de demanda sintética de 1.000.000 de usuários (\texttt{DEMANDA\_SINTETICA\_1M}, \texttt{seed=20261130}). O conjunto foi particionado em divisão temporal estrita com expurgo (\texttt{strict\_70\_30\_purged}): 562 registros totais divididos em 393 janelas de treino e 154 janelas de teste, sem vazamento temporal entre treino e avaliação. A incerteza é reportada com intervalos de confiança de 95\% via \textit{bootstrap} (2.000 reamostras)~\cite{dragicevic2016fair} no piloto e margem conforme de 90\% (\textit{conformal prediction}) na malha completa.
+
+\subsection{Linhas de Base e Ablações}
+No E1, comparamos a STGCN contra persistência, tabela horária estática e um competidor tabular de corredor sem grafo (\texttt{Condição 2b}, regressão linear com os atrasos de P1, P2 e P3). Na malha completa (393 linhas), as linhas de base são a persistência temporal e a regressão linear ordinária (OLS). No E2, além da comparação humana entre \texttt{Condição A} (planilha GTFS/catraca) e \texttt{Condição B3} (Passo~8 completo), executamos duas ablações computacionais em \textbf{simulação} (\texttt{avaliar\_piloto.py}): \texttt{Condição B1} (STGCN sem \textit{z-score} em caixa-preta) e \texttt{Condição B2} (Passo~8 sobre STGCN sem \textit{z-score}), isolando o efeito da normalização e da conferência seletiva. Na suíte de software (\texttt{v118}), verificamos 59 testes unitários em JavaScript (\texttt{npm test}).
+
+\subsection{Ética e Transparência sobre Simulações}
+O estudo com analistas humanos (6 a 8 participantes em desenho intrassujeito) é regido por Termo de Consentimento Livre e Esclarecido versionado no repositório (\texttt{tcle.md}, commit \texttt{8600bc4}), seguindo a Resolução CNS 510/2016 e submissão ao Comitê de Ética em Pesquisa (CEP/UFRPE) antes da coleta presencial. Apenas códigos anonimizados (\texttt{P01}--\texttt{P08}), decisões, cliques no aviso \texttt{[?]}, tempos de resposta e respostas a duas perguntas abertas são armazenados localmente até o fim do semestre, sem coleta de nome, voz ou e-mail. Nenhuma persona sintética substitui participantes humanos: tanto a execução automatizada de \texttt{avaliar\_piloto.py} quanto a carga de 1.000.000 de usuários na RMR são explicitamente tratadas e reportadas como \textbf{simulação}.
+
+\subsection{Emendas Pós-Piloto}
+Após a execução do piloto pré-registrado (commits \texttt{3ab9359} e \texttt{8600bc4}), três emendas datadas foram incorporadas ao desenho:
+\begin{enumerate}
+    \item \textbf{Critério de parcimônia em corredores curtos (Pós-Piloto E1):} como a regressão tabular superou a STGCN no corredor linear de 5 paradas, passou a atuar como preditor parcimonioso para trechos lineares curtos, reservando a STGCN para a malha multi-hub de 24 nós.
+    \item \textbf{Ampliação do aviso \texttt{[?]} no Passo~8 (Pós-Piloto E2):} como o único erro da \texttt{Condição B3} foi um alarme falso de fronteira ($>40$\,min sem atraso real em P1/P2), o protocolo passou a exibir \texttt{[? conferir P1/P2]} sempre que a previsão supera 40\,min com paradas anteriores livres ($<25$\,min).
+    \item \textbf{Trava híbrida e medição real de memória (Versão \texttt{v118}):} substituímos a estimativa inicial de RAM por medição direta em processo e incorporamos a trava híbrida no pipeline contínuo de 393 linhas para conter desvios extremos de previsão.
+\end{enumerate}
+
+\section{Resultados e Discussão}
+\label{sec:resultados}
+
+\subsection{Síntese frente às Hipóteses}
+A Tabela~\ref{tab:resultados} confronta cada hipótese com os resultados observados e com os respectivos critérios de refutação definidos no Marco~4, sem omitir resultados contrários.
+
+\begin{table}[ht]
+\centering
+\caption{Resultados principais por hipótese frente ao critério de refutação.}
+\label{tab:resultados}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{4.8cm} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{2.5cm}}
+\toprule
+\textbf{Hipótese} & \textbf{Resultado Obtido} & \textbf{Critério que Derruba} & \textbf{Veredito} \\
+\midrule
+H1 (E1 · 5 paradas) & STGCN 4,42\,min [3,35--5,53] vs.\ \texttt{2b} 2,46\,min [1,98--2,92] & Conta simples vencer MAE & \textbf{Refutada} (parcimônia) \\
+H1 (Memória CPU) & 358,2\,MB \textit{Working Set} (66,9\,MB Python em 10,14\,s) & RAM $> 500$\,MB & Mantida \\
+H2 (E2 · Simulação) & \texttt{B3}: 97\% [90\%--100\%] certa, 0\% perdido, 3\% corr. & Perdido $\ge$ \texttt{A} ou corr.\ $>33\%$ & Mantida (em simulação) \\
+H3 (Malha 393 linhas) & STGCN 1,1138\,min vs.\ OLS 1,1505\,min vs.\ Pers.\ 1,2480\,min & OLS/Pers.\ vencer STGCN & Mantida (com 27 travas) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Parcimônia em Corredor Curto versus Ganho em Malha Complexa}
+No piloto de corredor linear curto (E1, 5 paradas), a hipótese de superioridade da STGCN foi \textbf{genuinamente refutada} pelo critério de parcimônia: a regressão tabular \texttt{2b} (9 pesos) atingiu MAE de 2,46\,min (IC~95\% [1,98--2,92]) contra 4,42\,min (IC~95\% [3,35--5,53]) da STGCN (34.627 parâmetros), embora a rede tenha mantido 0\% de falsos negativos silenciosos e consumido 358,2\,MB de RAM total em CPU.
+
+Quando o modelo foi avaliado na malha completa da RMR (\texttt{treinar\_modelo\_continuo.py}, 393 linhas GTFS, 24 nós representando 133 terminais/hubs e divisão temporal estrita \texttt{strict\_70\_30\_purged} com 393 janelas de treino e 154 de teste sobre a \textbf{simulação} de 1.000.000 de usuários), a STGCN destilada alcançou \textbf{MAE de 1,1138\,min} (\textit{teacher} 1,2302\,min; \textit{student} 1,1138\,min), superando tanto a regressão linear ordinária (OLS, 1,1505\,min) quanto a persistência (1,2480\,min). Por recorte, o erro da STGCN foi de 1,0055\,min no horário de pico e 1,1628\,min no vale, crescendo suavemente com o horizonte ($t+10$: 0,9958\,min; $t+20$: 1,1292\,min; $t+30$: 1,2164\,min), com margem conforme de 2,1829\,min para cobertura de 90,0\%.
+
+Essa inversão entre o piloto curto e a malha completa tem uma explicação estrutural clara: em trechos lineares simples de até cinco paradas, cálculos tabulares diretos capturam bem a tendência sem precisar de estrutura de grafo. Contudo, na topologia real da cidade — onde há paradas em vias que seguem à esquerda e à direita, interseções com pontes/viadutos sobrepostos e múltiplos trechos sequenciais conectados após a travessia — o cálculo linear simples se perde, enquanto o grafo da STGCN propaga distância e tempo de percurso entre nós acoplados.
+
+\subsection{Protocolo do Analista e Suíte de Software (\texttt{v118})}
+Na \textbf{simulação} do protocolo E2 (\texttt{avaliar\_piloto.py}, 30 casos), a planilha tradicional (\texttt{Condição A}) acertou apenas 20\% [7\%--37\%] das decisões e deixou passar 100\% dos gargalos reais. As ablações sem \textit{z-score} (\texttt{B1} e \texttt{B2}) alcançaram 83\% [70\%--97\%], mas ainda perderam 17\% dos gargalos porque a suavização empurrava atrasos para baixo de 35\,min sem acionar o aviso \texttt{[?]}. Já a \texttt{Condição B3} (Passo~8 completo) atingiu \textbf{97\% [90\%--100\%]} de decisão certa, \textbf{0\% de gargalos perdidos} e apenas \textbf{3\% (1/30)} de correções manuais. Na verificação de software da versão \texttt{v118}, todos os 59 testes de API e rotas em JavaScript (\texttt{npm test}) foram aprovados sem falhas.
+
+\subsection{Análise de Erros e Limitações}
+Uma avaliação honesta do estado atual aponta quatro limitações concretas:
+\begin{enumerate}
+    \item \textbf{Choques severos e atuação da trava híbrida:} na malha de 393 linhas, o MAE da STGCN sobe para 3,0590\,min sob choques severos, e a trava híbrida precisou ser acionada 27 vezes para conter previsões espúrias.
+    \item \textbf{Limitações do assistente de voz (``Galinho''):} por depender de recursos gratuitos do navegador e do aparelho do usuário, o módulo de voz ainda apresenta erros ocasionais em rotas/comandos e um atraso (\textit{delay}) de escuta de alguns segundos.
+    \item \textbf{Alarme falso de fronteira no E2:} o único erro dos 30 casos na \texttt{Condição B3} (3\%) foi um alarme falso acima de 40\,min sem atraso em P1/P2, motivando a emenda do selo \texttt{[? conferir P1/P2]}.
+    \item \textbf{Simulação antes do campo real:} tanto o piloto E2 quanto a carga de 1.000.000 de usuários são \textbf{simulações} (\texttt{real\_observations = 0} na base do treino contínuo), restando a execução presencial com 6 a 8 analistas (CEP/UFRPE) e a coleta de telemetria real em campo.
+\end{enumerate}
+
+\section{Conclusão}
+\label{sec:conclusao}
+Este trabalho apresentou o GrafoParada, uma arquitetura aberta que une acessibilidade por voz em português (``Galinho''), filtragem cinemática anônima no dispositivo e inteligência artificial em grafos (STGCN) para enfrentar a demanda reprimida e apoiar a realocação de frota no transporte público da Região Metropolitana do Recife. Em relação à primeira contribuição, os experimentos demonstraram com transparência onde a rede em grafo é dispensável e onde ela se torna necessária: em corredor curto de 5 paradas, a regressão tabular foi mais parcimoniosa (MAE de 2,46 contra 4,42\,min), mas na malha completa de 393 linhas e 24 nós com cruzamentos e viadutos sobrepostos, a STGCN destilada com trava híbrida superou OLS e persistência (MAE de 1,1138\,min). Em relação à segunda contribuição, o protocolo de conferência seletiva no Passo~8 zerou gargalos perdidos em simulação (de 100\% para 0\% com 3\% de intervenções) e a suíte web (\texttt{v118}) validou 59 testes de API e rotas, entregando uma interface comunitária utilizável gratuitamente no dia a dia. Como próximos passos, destacam-se a redução do atraso de escuta do módulo de voz gratuito, a coleta de telemetria real em campo e a execução do estudo presencial com analistas após aprovação ética no CEP/UFRPE.
+
+\bibliographystyle{sbc}
+\bibliography{grafoparada_referencial_a1}
+
+\end{document}

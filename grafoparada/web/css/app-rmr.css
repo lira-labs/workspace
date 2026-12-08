@@ -1069,6 +1069,30 @@ html, body {
   color: #3730A3;
 }
 
+.app-shell.theme-night .map-nearby-pill {
+  background: #1E293B;
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #E2E8F0;
+}
+
+.app-shell.theme-night .map-nearby-pill.active {
+  background: #1D4ED8;
+  border-color: #60A5FA;
+  color: #FFFFFF;
+}
+
+.app-shell.a11y-high-contrast .map-nearby-pill {
+  background: #000000;
+  border: 2px solid #FACC15;
+  color: #FACC15;
+}
+
+.app-shell.a11y-high-contrast .map-nearby-pill.active {
+  background: #FACC15;
+  border-color: #FACC15;
+  color: #000000;
+}
+
 .map-arrivals-label {
   font-size: 0.74rem;
   font-weight: 800;
@@ -1076,6 +1100,10 @@ html, body {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   margin-top: 10px;
+}
+
+.app-shell.theme-night .map-arrivals-label {
+  color: #CBD5E1;
 }
 
 .map-bottom-sheet {
@@ -1509,6 +1537,35 @@ html, body {
   font-weight: 600;
   color: var(--rmr-blue);
   cursor: pointer;
+}
+
+.app-shell.theme-night .prompt-pill,
+.app-shell.a11y-high-contrast .prompt-pill {
+  background: #1E293B;
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #F1F5F9;
+}
+
+.app-shell.a11y-high-contrast .prompt-pill {
+  background: #000000;
+  border: 2px solid #FACC15;
+  color: #FACC15;
+}
+
+.app-shell.theme-night .map-mini-line-btn,
+.app-shell.theme-night .stop-chip,
+.app-shell.theme-night .map-mini-chip {
+  background: #1E293B;
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #F1F5F9;
+}
+
+.app-shell.a11y-high-contrast .map-mini-line-btn,
+.app-shell.a11y-high-contrast .stop-chip,
+.app-shell.a11y-high-contrast .map-mini-chip {
+  background: #000000;
+  border: 2px solid #FACC15;
+  color: #FACC15;
 }
 
 .chat-log {

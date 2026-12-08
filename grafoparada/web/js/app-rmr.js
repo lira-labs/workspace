@@ -1306,34 +1306,73 @@
       this.navigate('mapa');
       if (this.map) this.map.invalidateSize();
 
+      const origLoc = meta.origin && typeof rt.resolvePlaceLocation === 'function'
+        ? rt.resolvePlaceLocation(meta.origin)
+        : null;
+      const origStop = (origLoc && Number.isFinite(Number(origLoc.lat)) && typeof rt.findNearestCatalogStop === 'function')
+        ? rt.findNearestCatalogStop(Number(origLoc.lat), Number(origLoc.lon))
+        : null;
+      const boardLat = origStop ? Number(origStop.lat) : (origLoc ? Number(origLoc.lat) : null);
+      const boardLon = origStop ? Number(origStop.lon) : (origLoc ? Number(origLoc.lon) : null);
+      this._plannedOriginLoc = Number.isFinite(boardLat) && Number.isFinite(boardLon)
+        ? { lat: boardLat, lon: boardLon }
+        : null;
+      if (codes[0] || meta.dest) {
+        this._voiceConvoContext = {
+          routeCode: codes[0] ? String(codes[0]) : null,
+          destName: meta.dest ? String(meta.dest) : null,
+          updatedAt: Date.now()
+        };
+      }
+
+      if (this.navState && this.navState.active) {
+        this.stopNavigation();
+      }
       if (opt.isDirect && codes[0]) {
+        this._plannedMultiLeg = null;
         const destLabel = meta.dest ? ` até ${meta.dest}` : '';
         setTimeout(() => {
           if (this.map) this.map.invalidateSize();
-          if (typeof rt.loadRoute === 'function') rt.loadRoute(String(codes[0]), { fit: true });
+          if (typeof rt.loadRoute === 'function') rt.loadRoute(String(codes[0]), { fit: !Number.isFinite(boardLat) });
+          if (this.map && Number.isFinite(boardLat) && Number.isFinite(boardLon)) {
+            this.map.setView([boardLat, boardLon], 15);
+          }
           this.showStopInMapCard(
             `Rota Direta · Linha ${codes[0]}${destLabel}`,
             [codes[0]],
             `${totalMin} MIN · Toque em Acompanhar para seguir parada a parada`,
-            null,
-            null
+            boardLat,
+            boardLon
           );
+          if (typeof this.renderNearbyStopsLayer === 'function') this.renderNearbyStopsLayer();
         }, 80);
       } else if (codes.length && typeof rt.renderMultiLegRoute === 'function') {
-        const hubs = (opt.hubs || []).map((h) => String(h || '').replace(/\bTi\b/gi, 'TI').replace(/\b(Cdu|Tip|Pe-15)\b/gi, (m) => m.toUpperCase())).join(', ');
+        const hubsArr = (opt.hubs || []).map((h) => String(h || '').replace(/\bTi\b/gi, 'TI').replace(/\b(Cdu|Tip|Pe-15)\b/gi, (m) => m.toUpperCase())).filter(Boolean);
+        const hubs = hubsArr.join(', ');
+        this._plannedMultiLeg = {
+          codes,
+          hubs: hubsArr,
+          origin: meta.origin || 'seu ponto de partida',
+          dest: meta.dest || 'seu destino',
+          totalMin
+        };
         const stepText = codes.length >= 2
-          ? `1ª perna: Linha ${codes[0]}${hubs ? ` → Conexão ${hubs}` : ''} → 2ª perna: Linha ${codes[1]} (≈ ${totalMin} min)`
+          ? `1ª perna: Linha ${codes[0]}${hubs ? ` → Desça em ${hubs}` : ''} → 2ª perna: Linha ${codes[1]} (≈ ${totalMin} min)`
           : `≈ ${totalMin} min`;
         setTimeout(() => {
           if (this.map) this.map.invalidateSize();
           rt.renderMultiLegRoute(codes, opt.hubs || []);
+          if (this.map && Number.isFinite(boardLat) && Number.isFinite(boardLon)) {
+            this.map.setView([boardLat, boardLon], 14);
+          }
           this.showStopInMapCard(
             `Rota Integrada · ${codes.join(' + ')}`,
             codes,
             stepText,
-            null,
-            null
+            boardLat,
+            boardLon
           );
+          if (typeof this.renderNearbyStopsLayer === 'function') this.renderNearbyStopsLayer();
         }, 80);
       }
     },
@@ -1499,7 +1538,10 @@
             name: near ? this.humanizeStopName(near.name, near.lat, near.lon) : (destLoc.label || ctx.destName),
             lat: near ? Number(near.lat) : Number(destLoc.lat),
             lon: near ? Number(near.lon) : Number(destLoc.lon),
-            lines: (near && near.lines) || (ctx.routeCode ? [String(ctx.routeCode)] : [])
+            lines: Array.from(new Set([
+              ...(ctx.routeCode ? [String(ctx.routeCode)] : []),
+              ...((near && Array.isArray(near.lines)) ? near.lines.map(String) : [])
+            ]))
           };
         }
       }
@@ -1511,8 +1553,10 @@
           lines: this._lastSelectedStop.lines || []
         };
       }
-      if (!target && loc && typeof rt.findNearestCatalogStop === 'function') {
-        const nearest = rt.findNearestCatalogStop(Number(loc.lat), Number(loc.lon));
+      if (!target && typeof rt.findNearestCatalogStop === 'function') {
+        const fallbackLat = loc ? Number(loc.lat) : -8.0631;
+        const fallbackLon = loc ? Number(loc.lon) : -34.8711;
+        const nearest = rt.findNearestCatalogStop(fallbackLat, fallbackLon);
         if (nearest) {
           target = {
             name: this.humanizeStopName(nearest.name, nearest.lat, nearest.lon),
@@ -1523,6 +1567,12 @@
         }
       }
       if (!target || !Number.isFinite(Number(target.lat)) || !Number.isFinite(Number(target.lon))) return null;
+      if ((!Array.isArray(target.lines) || !target.lines.length) && typeof rt.findNearestCatalogStop === 'function') {
+        const enriched = rt.findNearestCatalogStop(Number(target.lat), Number(target.lon));
+        if (enriched && Array.isArray(enriched.lines) && enriched.lines.length) {
+          target.lines = enriched.lines;
+        }
+      }
       const isTerminal = /\b(ti |terminal)\b/i.test(target.name);
       const streetViewUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${target.lat},${target.lon}`;
       return { ...target, isTerminal, streetViewUrl };
@@ -1649,7 +1699,7 @@
               </div>
               <div style="padding:10px 12px; border-radius:12px; background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.35);">
                 <div style="font-size:0.74rem; color:#6EE7B7; font-weight:800;">O GALINHO FAZ NA HORA:</div>
-                <div style="margin-top:2px;">Traça a rota GTFS, diz o tempo de chegada, avisa se a parada é segura e se o ônibus está chegando!</div>
+                <div style="margin-top:2px;">Traça sua rota de ônibus, diz o tempo de chegada, avisa se a parada é segura e se o ônibus está chegando!</div>
               </div>
               <button type="button" class="btn-secondary" style="width:100%; font-size:0.82rem;" onclick="RmrApp.runWelcomeVoiceDemo()">🔊 Ouvir exemplo do Galinho agora</button>
             </div>
@@ -1727,7 +1777,12 @@
     getUserFirstName() {
       const raw = String(this.userName || '').trim();
       if (!raw) return '';
-      return raw.split(/\s+/)[0];
+      const parts = raw.split(/\s+/);
+      const firstLower = norm(parts[0]).replace(/\./g, '');
+      if (parts.length >= 2 && /^(dona|seu|sr|sra|dr|dra|prof|tia|tio)$/.test(firstLower)) {
+        return `${parts[0]} ${parts[1]}`;
+      }
+      return parts[0];
     },
 
     getUserContextSummary() {
@@ -2066,8 +2121,12 @@
       if (/\b(mais rapido|qual demora menos|melhor agora|vai demorar)\b/.test(q)) {
         const stop = this.resolveTargetStopForVoice(null);
         const rt = window.RealTransit;
-        if (stop && Array.isArray(stop.lines) && stop.lines.length && rt && typeof rt.getScheduledEstimate === 'function') {
-          const ranked = stop.lines
+        const candidateLines = (stop && Array.isArray(stop.lines) && stop.lines.length)
+          ? stop.lines
+          : (Array.isArray(this.favorites) && this.favorites.length ? this.favorites : ['746', '516', '723', '199']);
+        const stopLabel = (stop && stop.name) || 'sua parada próxima';
+        if (candidateLines.length && rt && typeof rt.getScheduledEstimate === 'function') {
+          const ranked = candidateLines
             .map((c) => {
               const est = rt.getScheduledEstimate(String(c));
               return est && !est.isNextDay && Number.isFinite(est.waitMin)
@@ -2077,7 +2136,20 @@
             .filter(Boolean)
             .sort((a, b) => a.waitMin - b.waitMin);
           if (ranked.length) {
-            return `Na ${stop.name}, a linha mais rápida agora é a ${ranked[0].code}, saindo em cerca de ${ranked[0].waitMin} minutos.`;
+            return `Na ${stopLabel}, a linha mais rápida agora é a ${ranked[0].code}, saindo em cerca de ${ranked[0].waitMin} minutos.`;
+          }
+          const nextDayRanked = candidateLines
+            .map((c) => {
+              const est = rt.getScheduledEstimate(String(c));
+              return est && Number.isFinite(est.waitMin)
+                ? { code: String(c), waitMin: Math.max(1, Math.round(est.waitMin)), nextTime: est.nextDepFormatted || est.nextTimeStr || '' }
+                : null;
+            })
+            .filter(Boolean)
+            .sort((a, b) => a.waitMin - b.waitMin);
+          if (nextDayRanked.length) {
+            const top = nextDayRanked[0];
+            return `Na ${stopLabel}, as viagens de hoje já encerraram; a opção mais rápida prevista para amanhã é a linha ${top.code}${top.nextTime ? ` às ${top.nextTime}` : ''}.`;
           }
         }
       }
@@ -2092,8 +2164,9 @@
           const crowdTxt = waitInfo
             ? (waitInfo.count > 0 ? ` No momento há cerca de ${waitInfo.count} ${waitInfo.count === 1 ? 'pessoa esperando' : 'pessoas esperando'} lá.` : ' A parada parece vazia agora.')
             : '';
+          const prepStop = /^perto de\b/i.test(stop.name) ? stop.name : `na ${stop.name}`;
           if (risk.riskyNow || risk.level === 'high') {
-            return `Atenção na ${stop.name}: corredor com alerta neste horário (${risk.windowsLabel || 'horário crítico'}).${crowdTxt} ${risk.tip || ''}`.trim();
+            return `Atenção ${prepStop}: corredor com alerta neste horário (${risk.windowsLabel || 'horário crítico'}).${crowdTxt} ${risk.tip || ''}`.trim();
           }
           return `A ${stop.name} está sem alerta crítico neste horário.${crowdTxt}`;
         }
@@ -2118,7 +2191,10 @@
           .filter((r) => r && r.kind === 'crash' && (Date.now() - Number(r.ts || 0)) < 7200000);
         const rt = window.RealTransit;
         const ctx = this._voiceConvoContext || {};
-        const activeCode = (this.navState && this.navState.active && this.navState.code) || ctx.routeCode || (rt && rt.activeRouteCode) || null;
+        const activeCode = (this.navState && this.navState.active && this.navState.code)
+          || (rt && rt.activeRouteCode)
+          || ctx.routeCode
+          || null;
         const routeLabel = ctx.destName ? `no caminho até ${ctx.destName}${activeCode ? ` (linha ${activeCode})` : ''}` : (activeCode ? `para a linha ${activeCode}` : '');
         const routePrefix = routeLabel ? `No trajeto ${routeLabel}: ` : '';
 
@@ -2149,6 +2225,8 @@
 
     humanizeStopName(rawName, lat, lon) {
       let clean = String(rawName || '').trim();
+      const codeMatch = clean.match(/\b(\d{4,8})\b/);
+      const codeSuffix = codeMatch ? ` #${codeMatch[1]}` : '';
       const isPureNumeric = /^(?:parada|ponto|stop)?\s*#?\d{4,8}$/i.test(clean);
       clean = clean.replace(/^(?:parada|ponto)\s*#?\d{4,8}\s*[-·:]*\s*/i, '').trim();
       if ((!clean || isPureNumeric) && Number.isFinite(lat) && Number.isFinite(lon) && window.RealTransit) {
@@ -2163,7 +2241,7 @@
           }
         });
         if (best && bestKm <= 2.5) {
-          return `Parada perto de ${best.name}`;
+          return `Parada${codeSuffix} perto de ${best.name}`;
         }
         if (typeof window.RealTransit.getSemanticCorridors === 'function') {
           const corridors = window.RealTransit.getSemanticCorridors() || [];
@@ -2392,7 +2470,10 @@
       const rt = window.RealTransit;
       if (!this.mapExtraLayer || !rt || typeof L === 'undefined') return;
       this.mapExtraLayer.clearLayers();
-      const center = this.map ? this.map.getCenter() : { lat: -8.0578, lng: -34.8829 };
+      const plannedLoc = this._plannedOriginLoc && Number.isFinite(Number(this._plannedOriginLoc.lat))
+        ? { lat: Number(this._plannedOriginLoc.lat), lng: Number(this._plannedOriginLoc.lon) }
+        : null;
+      const center = plannedLoc || (this.map ? this.map.getCenter() : { lat: -8.0578, lng: -34.8829 });
       const stops = typeof rt.getStopsForPlace === 'function'
         ? rt.getStopsForPlace(center.lat, center.lng, '', 16)
         : [];
@@ -2773,10 +2854,13 @@
             const est = (rt && typeof rt.getScheduledEstimate === 'function')
               ? rt.getScheduledEstimate(String(c), inferred.dir, inferred.stopIdx)
               : null;
+            const navClosed = Boolean(this.navState && this.navState.active && String(c) === String(this.navState.code) && this.navState.isNextDay);
+            const isNextDay = navClosed || Boolean(est && (est.isNextDay || (Number.isFinite(est.waitMin) && est.waitMin > 90)));
+            const nextLabel = (navClosed && this.navState.nextDepFormatted) || (est && est.nextDepFormatted) || '';
             const destLabel = inferred.destinationName ? ` → ${esc(inferred.destinationName)}` : '';
-            const waitPill = (est && Number.isFinite(est.waitMin) && !est.isNextDay)
+            const waitPill = (est && Number.isFinite(est.waitMin) && !isNextDay)
               ? ` ${this.renderWaitPill(est.waitMin, isDelayed)}`
-              : '';
+              : (nextLabel ? ` <span class="wait-pill" style="opacity:0.88;white-space:nowrap;">Amanhã ${esc(nextLabel)}</span>` : '');
             return `<button class="map-mini-line-btn" type="button" onclick="RmrApp.selectLineOnMap('${esc(c)}', ${latArg}, ${lonArg})" style="display:inline-flex;align-items:center;gap:6px;"><span><strong>${esc(c)}</strong>${destLabel}</span>${waitPill}</button>`;
           })
           .join('');
@@ -2784,18 +2868,34 @@
       const itinEl = document.getElementById('map-text-itinerary');
       if (itinEl) {
         const rt = window.RealTransit;
-        const activeCode = (rt && rt.activeRouteCode) || (Array.isArray(lines) && lines[0]) || null;
-        const lineObj = activeCode && rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[String(activeCode)];
-        const dData = lineObj && typeof rt.getDirectionData === 'function' ? rt.getDirectionData(lineObj, rt.activeDirection || 'ida') : null;
-        const stops = (dData && Array.isArray(dData.stops)) ? dData.stops : [];
-        if (stops.length) {
-          const sample = stops.slice(0, 8).map((st, idx) => {
-            const sName = this.humanizeStopName(st.name || st.stop_name, st.lat, st.lon);
-            return `<li>${idx + 1}. ${esc(sName)}</li>`;
-          }).join('');
-          itinEl.innerHTML = `<details><summary style="font-size:0.78rem; font-weight:700; cursor:pointer;">Itinerário textual da linha ${esc(activeCode)} (${stops.length} paradas)</summary><ol style="margin:6px 0 0 18px; padding:0; font-size:0.76rem; line-height:1.45;">${sample}${stops.length > 8 ? `<li>… e mais ${stops.length - 8} parada(s) até o terminal final.</li>` : ''}</ol></details>`;
+        const multi = this._plannedMultiLeg && Array.isArray(this._plannedMultiLeg.codes) && this._plannedMultiLeg.codes.length >= 2 && Array.isArray(lines) && lines.length >= 2
+          ? this._plannedMultiLeg
+          : null;
+        if (multi) {
+          const leg1Code = String(multi.codes[0]);
+          const leg2Code = String(multi.codes[1]);
+          const hubLabel = (multi.hubs && multi.hubs[0]) || 'terminal de integração';
+          const leg1Stops = (rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[leg1Code] && rt.getDirectionData)
+            ? (rt.getDirectionData(rt.networkData.popular_lines[leg1Code], 'ida').stops || []).length
+            : 0;
+          const leg2Stops = (rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[leg2Code] && rt.getDirectionData)
+            ? (rt.getDirectionData(rt.networkData.popular_lines[leg2Code], 'ida').stops || []).length
+            : 0;
+          itinEl.innerHTML = `<details open><summary style="font-size:0.78rem; font-weight:700; cursor:pointer;">Passo a passo da baldeação (${esc(leg1Code)} + ${esc(leg2Code)})</summary><ol style="margin:6px 0 0 18px; padding:0; font-size:0.76rem; line-height:1.48;"><li><strong>1ª perna — Linha ${esc(leg1Code)}</strong> (${leg1Stops || '?'} paradas): embarque em ${esc(multi.origin)} e desça em <strong>${esc(hubLabel)}</strong>.</li><li><strong>Baldeação em ${esc(hubLabel)}:</strong> faça a troca integrada com o Cartão VEM dentro do terminal.</li><li><strong>2ª perna — Linha ${esc(leg2Code)}</strong> (${leg2Stops || '?'} paradas): embarque no terminal e siga até <strong>${esc(multi.dest)}</strong>.</li></ol></details>`;
         } else {
-          itinEl.innerHTML = '';
+          const activeCode = (rt && rt.activeRouteCode) || (Array.isArray(lines) && lines[0]) || null;
+          const lineObj = activeCode && rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[String(activeCode)];
+          const dData = lineObj && typeof rt.getDirectionData === 'function' ? rt.getDirectionData(lineObj, rt.activeDirection || 'ida') : null;
+          const stops = (dData && Array.isArray(dData.stops)) ? dData.stops : [];
+          if (stops.length) {
+            const sample = stops.slice(0, 8).map((st) => {
+              const sName = this.humanizeStopName(st.name || st.stop_name, st.lat, st.lon);
+              return `<li>${esc(sName)}</li>`;
+            }).join('');
+            itinEl.innerHTML = `<details><summary style="font-size:0.78rem; font-weight:700; cursor:pointer;">Itinerário textual da linha ${esc(activeCode)} (${stops.length} paradas)</summary><ol style="margin:6px 0 0 18px; padding:0; font-size:0.76rem; line-height:1.45;">${sample}${stops.length > 8 ? `<li>… e mais ${stops.length - 8} parada(s) até o terminal final.</li>` : ''}</ol></details>`;
+          } else {
+            itinEl.innerHTML = '';
+          }
         }
       }
     },
@@ -2837,7 +2937,11 @@
       }
       this.trackNavTelemetry('nav_start', code, null, { dir });
       const findNearestStopIdx = (stopList) => {
-        const loc = rt.userLocation || (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? rt.userAdaptState : null);
+        const loc = (this._plannedOriginLoc && Number.isFinite(Number(this._plannedOriginLoc.lat)))
+          ? this._plannedOriginLoc
+          : ((this._lastSelectedStop && Number.isFinite(Number(this._lastSelectedStop.lat)))
+            ? this._lastSelectedStop
+            : (rt.userLocation || (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? rt.userAdaptState : null)));
         if (loc && Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lon)) && typeof rt.haversineKm === 'function') {
           let bestIdx = 0;
           let bestDist = Infinity;
@@ -3247,7 +3351,8 @@
           : (count > 0
             ? ` Tem cerca de ${count} ${count === 1 ? 'pessoa esperando' : 'pessoas esperando'} lá agora.`
             : ' A parada parece vazia neste momento.');
-        const msg = `Atenção na ${stop.name}: área com alerta agora (${safety.windowsLabel || 'horário de atenção'}).${peopleMsg} Fique atento!`;
+        const prepStop = /^perto de\b/i.test(stop.name) ? stop.name : `na ${stop.name}`;
+        const msg = `Atenção ${prepStop}: área com alerta agora (${safety.windowsLabel || 'horário de atenção'}).${peopleMsg} Fique atento!`;
         if (!spokeArrival) this.showQuickGaloPopup(msg, { autoHideMs: 11000 });
         this.speakGalo(msg, 'alert', { fastSpeech: true, proactive: true });
       } else if (!spokeArrival && opts.fromStopSelect && count !== null && this.canSpeakProactiveKey(`presence:${stop.name}`, 240000)) {
@@ -3666,7 +3771,6 @@
         }
         this.saveAdaptivePrefs();
         this.applyAdaptivePrefs();
-        this.closeJarvis();
       } else if (action.type === 'save_home' && action.place) {
         this.prefs.homePlace = String(action.place).trim();
         this.saveAdaptivePrefs();

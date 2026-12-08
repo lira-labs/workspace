@@ -3310,6 +3310,20 @@
       };
     },
 
+    findNearestCatalogStop(lat, lon) {
+      const ctx = this.findNearestTransitContext(lat, lon);
+      if (!ctx || !ctx.best || !ctx.best.stop) return null;
+      const lines = (ctx.nearbyLines || []).map((l) => String(l.code)).filter(Boolean);
+      if (!lines.length && ctx.best.code) lines.push(String(ctx.best.code));
+      return {
+        name: ctx.best.stop.name || ctx.best.stop.stop_name || ctx.best.name || 'Parada próxima',
+        lat: Number(ctx.best.stop.lat),
+        lon: Number(ctx.best.stop.lon),
+        lines: Array.from(new Set(lines)),
+        distanceKm: ctx.best.distanceKm
+      };
+    },
+
     // Adapta TODA a interface e estado interno à localização real do usuário
     adaptToUserLocation(lat, lon, sourceLabel, opts) {
       const ctx = this.findNearestTransitContext(lat, lon);
