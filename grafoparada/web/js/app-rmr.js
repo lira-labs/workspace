@@ -2051,8 +2051,11 @@
       const q = this.normalizeSpokenPtBrAsr(query);
       const u = this.getUserContextSummary();
       const callName = u.firstName ? `, ${u.firstName}` : '';
-      if (/\b(repete|repita|fala de novo|pode repetir|nao entendi)\b/.test(q)) {
-        return this._lastSpokenText || 'Ainda não falei nada por aqui.';
+      if (/\b(repet[ei]|repita|fala de novo|pode repetir|nao ouvi(?:\s+direito)?|nao entendi)\b/.test(q)) {
+        const lastModel = Array.isArray(this.galoHistory)
+          ? [...this.galoHistory].reverse().find((m) => m && m.role === 'model' && m.text)
+          : null;
+        return this._lastSpokenText || (lastModel && lastModel.text) || 'Ainda não falei nada por aqui.';
       }
       if (/\b(mais devagar|fala devagar|devagarinho|reduz a velocidade)\b/.test(q)) {
         this._speechRate = 0.82;
@@ -4047,6 +4050,10 @@
         }
       } else if (action.type === 'close_galo') {
         this.closeJarvis();
+      } else if (action.type === 'set_speech_rate' && Number.isFinite(Number(action.rate))) {
+        const nextRate = Math.max(0.75, Math.min(1.25, Number(action.rate)));
+        this._speechRate = nextRate;
+        try { localStorage.setItem('grafoparada_speech_rate', String(nextRate)); } catch (_) {}
       }
     },
 
@@ -4055,6 +4062,7 @@
       const map = {
         navigate: `Tela aberta: ${action.target || 'app'}`,
         close_galo: 'Assistente minimizado',
+        set_speech_rate: 'Velocidade da voz ajustada',
         plan_route: `Rota traçada${action.dest ? ' até ' + action.dest : ''}`,
         load_route: `Linha ${action.route_code || ''} carregada`,
         start_navigation: `Navegação iniciada${action.route_code ? ' (linha ' + action.route_code + ')' : ''}`,
@@ -4408,14 +4416,29 @@
           return acts;
         }
       }
+      if (/\b(fala(?:r)?\s+mais\s+rapido|aumenta(?:r)?\s+(?:a\s+)?velocidade(?:\s+da\s+voz)?|voz\s+mais\s+rapida)\b/.test(q)) {
+        acts.push({ type: 'set_speech_rate', rate: 1.15 });
+        return acts;
+      }
+      if (/\b(fala(?:r)?\s+mais\s+devagar|diminui(?:r)?\s+(?:a\s+)?velocidade(?:\s+da\s+voz)?|voz\s+mais\s+devagar|mais\s+lento)\b/.test(q)) {
+        acts.push({ type: 'set_speech_rate', rate: 0.86 });
+        return acts;
+      }
+      if (/\b(velocidade\s+normal(?:\s+da\s+voz)?|voz\s+normal)\b/.test(q)) {
+        acts.push({ type: 'set_speech_rate', rate: 1.0 });
+        return acts;
+      }
       const rt = window.RealTransit;
       if (rt && typeof rt.extractOriginDest === 'function') {
         const pair = rt.extractOriginDest(q || query);
         const pairDest = pair && pair.dest ? this.sanitizeSpokenDestination(pair.dest) : '';
+        const rawOrigin = pair && pair.origin ? this.sanitizeSpokenDestination(pair.origin) : '';
+        const isLiveOrigin = /^(?:daqui|aqui|estou aqui|onde estou(?:\s+agora|\s+no\s+mapa)?|meu local|minha localizacao)$/i.test(rawOrigin);
+        const cleanOrigin = (rawOrigin && !isLiveOrigin) ? rawOrigin : null;
         if (pair && pairDest.length >= 2) {
           acts.push({
             type: 'plan_route',
-            origin: pair.origin || null,
+            origin: cleanOrigin,
             dest: pairDest,
             prefer_direct: /\b(sem baldeacao|direto)\b/.test(q),
             less_walking: /\b(pouca caminhada|andar pouco|idoso|idosa)\b/.test(q)

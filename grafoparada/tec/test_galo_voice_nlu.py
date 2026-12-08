@@ -546,6 +546,62 @@ def test_noisy_street_and_presentation_hall_stress():
     assert res[11]["acts"][0] == {"type": "go_home"}
 
 
+def test_repeat_speech_rate_and_live_origin_daqui():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const window = {{}};
+    const document = {{
+      addEventListener: () => {{}},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: () => null
+    }};
+    const ctx = vm.createContext({{
+      window, document, console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined,
+      localStorage: {{
+        getItem: (k) => (k in store ? store[k] : null),
+        setItem: (k, v) => {{ store[k] = String(v); }},
+        removeItem: (k) => {{ delete store[k]; }}
+      }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    const rt = ctx.window.RealTransit;
+    rt.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    rt.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+
+    app.galoHistory = [
+      {{ role: 'user', text: 'qual linha vai pro derby' }},
+      {{ role: 'model', text: 'Para o Derby, a linha 2060 passa em cerca de 6 minutos.' }}
+    ];
+    const repeatReply = app.answerContextualGaloLocal('repete');
+    const slowActs = app.inferLocalGaloActions('fala mais devagar');
+    const slowReply = app.answerContextualGaloLocal('fala mais devagar');
+    const fastActs = app.inferLocalGaloActions('fala mais rapido');
+    const normalActs = app.inferLocalGaloActions('velocidade normal');
+    const daquiActs = app.inferLocalGaloActions('quero ir daqui pro shopping recife');
+
+    process.stdout.write(JSON.stringify({{
+      repeatReply, slowActs, slowReply, fastActs, normalActs, daquiActs
+    }}));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+    assert "2060" in out["repeatReply"]
+    assert out["slowActs"][0] == {"type": "set_speech_rate", "rate": 0.86}
+    assert "devagar" in out["slowReply"].lower()
+    assert out["fastActs"][0] == {"type": "set_speech_rate", "rate": 1.15}
+    assert out["normalActs"][0] == {"type": "set_speech_rate", "rate": 1.0}
+    assert out["daquiActs"][0]["type"] == "plan_route"
+    assert out["daquiActs"][0]["origin"] is None
+    assert "shopping recife" in out["daquiActs"][0]["dest"]
+
+
+
 
 
 
