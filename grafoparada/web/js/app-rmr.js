@@ -2156,7 +2156,7 @@
           const ranked = candidateLines
             .map((c) => {
               const est = rt.getScheduledEstimate(String(c));
-              return est && !est.isNextDay && Number.isFinite(est.waitMin)
+              return est && !est.isNextDay && Number.isFinite(est.waitMin) && est.waitMin <= 90
                 ? { code: String(c), waitMin: Math.max(1, Math.round(est.waitMin)) }
                 : null;
             })
@@ -2176,7 +2176,7 @@
             .sort((a, b) => a.waitMin - b.waitMin);
           if (nextDayRanked.length) {
             const top = nextDayRanked[0];
-            return `Na ${stopLabel}, as viagens de hoje já encerraram; a opção mais rápida prevista para amanhã é a linha ${top.code}${top.nextTime ? ` às ${top.nextTime}` : ''}.`;
+            return `Na ${stopLabel}, não há saída imediata agora; a opção mais rápida prevista é a linha ${top.code}${top.nextTime ? ` às ${top.nextTime}` : ''}.`;
           }
         }
       }
@@ -4514,28 +4514,20 @@
     },
 
     async activateGaloCompanion() {
-      if (this._wakeActive && this._voiceSessionActive) {
-        this.clearVoiceConversation();
-        this.stopWakeWordListener({ manual: true, silent: true });
-        return;
-      }
-      if (!this._wakeActive) {
-        await this.startWakeWordListener({ silent: true });
-      }
       this.touchVoiceConversation();
-      this.setGaloMood('listening');
+      this.openJarvis();
       const u = this.getUserContextSummary();
-      const titleEl = document.getElementById('galo-popup-title');
-      if (titleEl) {
-        titleEl.textContent = u.firstName
-          ? (u.voiceProf ? `Galinho · Voz de ${u.firstName}` : `Galinho · ${u.firstName}`)
-          : 'Galinho · Ao vivo';
+      const statusEl = document.getElementById('galo-live-status');
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SpeechRec) {
+        if (statusEl) statusEl.textContent = `Ouvindo em ${this.getActiveRmrCity()} · RMR (ou digite abaixo)`;
+        this.toggleMic(true);
+      } else {
+        if (statusEl) statusEl.textContent = `Pronto para ajudar em ${this.getActiveRmrCity()} · RMR`;
       }
-      const greeting = u.firstName
-        ? `Oi, ${u.firstName}! Pode falar o que você precisa.`
-        : 'Oi! Pode falar o que você precisa.';
-      this.showQuickGaloPopup(greeting, { autoHideMs: 15000 });
-      this.speakGalo(u.firstName ? `Oi, ${u.firstName}! Pode falar.` : 'Oi! Pode falar.', 'info', { fastSpeech: true });
+      if (this.voiceEnabled) {
+        this.speakGalo(u.firstName ? `Oi, ${u.firstName}! Pode falar.` : 'Oi! Pode falar.', 'info', { fastSpeech: true });
+      }
     },
 
     touchVoiceConversation(patch = {}) {
@@ -4904,9 +4896,6 @@
           };
         } catch (_) {}
       }
-      setTimeout(() => {
-        this.ensurePiperTts().catch(() => {});
-      }, 250);
     },
 
     stopGaloSpeech() {
