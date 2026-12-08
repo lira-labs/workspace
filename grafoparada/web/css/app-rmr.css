@@ -1141,6 +1141,10 @@ html, body {
   .map-sheet-handle {
     display: none;
   }
+  .map-nearby-switcher {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
 }
 
 .app-shell.theme-night .map-bottom-sheet,

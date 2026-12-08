@@ -3529,8 +3529,8 @@
             ? `Viagens de hoje encerradas${nextDepFormatted ? ` · Próxima saída às ${nextDepFormatted}` : ''}`
             : `Ônibus a ~${busDistText} de distância · Embarque aqui e toque quando subir`;
         }
-        if (etaEl) etaEl.textContent = isNextDay ? (nextDepFormatted ? `Amanhã ${nextDepFormatted}` : 'Amanhã') : `~${busWaitMin} min`;
-        if (fillEl) fillEl.style.width = '12%';
+        if (etaEl) etaEl.textContent = isNextDay ? 'Encerrada' : `~${busWaitMin} min`;
+        if (fillEl) fillEl.style.width = isNextDay ? '0%' : '12%';
         if (primaryBtn) {
           primaryBtn.textContent = 'Já peguei o ônibus';
           primaryBtn.style.display = isNextDay ? 'none' : '';
