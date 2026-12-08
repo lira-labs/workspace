@@ -975,6 +975,57 @@ def test_new_functions_unit_and_integration():
     assert out["alarmOnAfterSim"] is True
 
 
+def test_regional_asr_and_edge_cases_marathon():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const ctx = vm.createContext({{
+      window: {{}},
+      document: {{ addEventListener: () => {{}}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null }},
+      console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
+      localStorage: {{ getItem: k => store[k] || null, setItem: (k,v) => store[k]=String(v), removeItem: k => delete store[k] }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    ctx.window.RealTransit.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    ctx.window.RealTransit.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+    const out = {{
+      tiSamba: app.inferLocalGaloActions('ei galo quero ir pro ti samba'),
+      suapiO: app.inferLocalGaloActions('como eu vou de suapi pra nossa senhora do o'),
+      ponteCarv: app.inferLocalGaloActions('tem onibus pra ponte de carvalho'),
+      portoGalinha: app.inferLocalGaloActions('me leva pra porto de galinha'),
+      casaAmarela: app.inferLocalGaloActions('me leva pra casa amarela'),
+      tarifa191: app.answerContextualGaloLocal('quanto custa a passagem da 191'),
+      linhasCabo: app.inferLocalGaloActions('mostra as linhas do cabo'),
+      salvaParada: app.inferLocalGaloActions('salva essa parada nos favoritos'),
+      tira199: app.inferLocalGaloActions('tira a linha 199 dos favoritos'),
+      medoEscura: app.inferLocalGaloActions('estou com medo a parada ta muito escura'),
+      ur7: app.inferLocalGaloActions('qual onibus passa na u r 7'),
+      varzia: app.inferLocalGaloActions('quero ir pra varzia')
+    }};
+    process.stdout.write(JSON.stringify(out));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    data = json.loads(proc.stdout)
+    assert data["tiSamba"][0]["dest"] == "ti xamba"
+    assert data["suapiO"][0]["origin"] == "suape" and data["suapiO"][0]["dest"] == "nossa senhora do o"
+    assert data["ponteCarv"][0]["dest"] == "ponte dos carvalhos"
+    assert data["portoGalinha"][0]["dest"] == "porto de galinhas" and "origin" not in data["portoGalinha"][0]
+    assert data["casaAmarela"][0]["type"] == "plan_route" and data["casaAmarela"][0]["dest"] == "casa amarela"
+    assert "opcional" in data["tarifa191"].lower() and "vem" in data["tarifa191"].lower()
+    assert data["linhasCabo"] == [{"type": "filter_city", "target": "cabo"}]
+    assert data["salvaParada"] == [{"type": "set_favorite_stop", "place": None, "save": True}]
+    assert data["tira199"] == [{"type": "toggle_favorite", "route_code": "199", "save": False}]
+    assert data["medoEscura"] == [{"type": "set_map_filter", "target": "referencias"}, {"type": "report_stop", "target": "dark"}]
+    assert data["ur7"][0]["dest"] == "ur-7"
+    assert data["varzia"][0]["dest"] == "varzea"
+
+
+
 
 
 

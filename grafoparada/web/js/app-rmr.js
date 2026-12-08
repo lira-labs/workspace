@@ -2247,7 +2247,7 @@
       if (/\b(nao to enxergando|nao tou enxergando|ta muito claro|tudo pequeno|dificil de ler|letra ta pequena|enxergar melhor)\b/.test(q)) {
         return `Ativei letra grande, alto contraste e leitura por voz${callName} para ficar bem mais fácil de enxergar!`;
       }
-      if (/\b(to com medo|tou com medo|ta perigoso|parada escura|desembarque seguro|parada segura)\b/.test(q)) {
+      if (/\b(to com medo|tou com medo|estou com medo|ta perigoso|parada escura|desembarque seguro|parada segura)\b/.test(q)) {
         return 'Ativei os pontos de alerta no mapa. Pela Lei Estadual 15.878 de 2016, entre 22 horas e 5 da manhã mulheres, idosos e pessoas com deficiência podem pedir desembarque em local seguro fora da parada. Quer que eu ligue o alarme de descida?';
       }
       if (/\b(to sem saldo|tou sem saldo|acabou meu vem|preciso recarregar|onde carrego o vem|acabou a passagem)\b/.test(q)) {
@@ -2259,7 +2259,7 @@
       if (/\b(parar|encerra[r]?|cancel[ae]r?|desliga[r]?|finaliza[r]?|termina[r]?)\s+(?:a\s+)?(navegacao|viagem|rota)\b|\b(cheguei no destino|ja cheguei|cheguei na parada final|desci do onibus)\b/.test(q)) {
         return `Navegação encerrada${callName}! Qualquer coisa é só me chamar.`;
       }
-      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b|\bquero ir pra casa\b/.test(q)) {
+      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b(?!\s+(?:amarela|forte|caiada|nova))|\bquero ir pra casa\b(?!\s+(?:amarela|forte|caiada|nova))/.test(q)) {
         return u.home
           ? `Traçando a melhor rota até sua Casa em ${u.home}!`
           : `Você ainda não salvou onde mora${callName}. Me diga seu bairro, por exemplo: minha casa fica em Boa Viagem.`;
@@ -2271,7 +2271,7 @@
           return `Pronto${callName}! Salvei sua Casa em ${homePlace}.`;
         }
       }
-      if (/\b(favorit[ae]r?|salv[ae]r?|adicion[ae]r?\s+(?:aos|nos)\s+favoritos|tir[ae]r?\s+dos\s+favoritos|remov[ae]r?\s+dos\s+favoritos|desfavorit[ae]r?)\b.*\b(linha|onibus|essa|este|atual|\d{2,4})\b|\b(favorita|salva|desfavorita|tira|remove)\s+(?:a\s+)?(\d{2,4})\b/.test(q)) {
+      if (/\b(favorit[ae]r?|salv[ae]r?|adicion[ae]r?|tir[ae]r?|remov[ae]r?|desfavorit[ae]r?|exclu[ia]r?)\b.*\b(linha|onibus|essa|este|atual|\d{2,4})\b|\b(favorita|salva|desfavorita|tira|remove)\s+(?:a\s+)?(\d{2,4})\b/.test(q)) {
         const isUnfavLine = /\b(tir[ae]r?|remov[ae]r?|desfavorit[ae]r?|exclu[ia]r?)\b/.test(q);
         const m = q.match(/\b(\d{2,4})\b/);
         const favCode = (m && m[1]) || (window.RealTransit && window.RealTransit.activeRouteCode) || (this.navState && this.navState.code) || null;
@@ -2347,9 +2347,9 @@
       }
       if (/\b(favorit[ae]r?|salv[ae]r?|adicion[ae]r?|guard[ae]r?|tir[ae]r?|remov[ae]r?|desfavorit[ae]r?)\b.*\b(parada|ponto)\b/.test(q)) {
         const isUnfav = /\b(tir[ae]r?|remov[ae]r?|desfavorit[ae]r?|exclu[ia]r?)\b/.test(q);
-        const placeMatch = q.match(/\b(?:parada|ponto)\s+(?:de|da|do|em|no|na)?\s*([a-z0-9\s-]{3,40})/);
+        const placeMatch = q.match(/\b(?:parada|ponto)\s+(?:de|da|do|em|no|na|nos|nas|dos|das)?\s*([a-z0-9\s-]{3,40})/);
         let place = placeMatch && placeMatch[1] ? this.sanitizeSpokenDestination(placeMatch[1]) : null;
-        if (place && /^(?:essa|esta|aqui|perto|atual|mesma|favoritos?|dos favoritos?|nos favoritos?)$/i.test(place)) place = null;
+        if (place && /^(?:essa|esta|aqui|perto|atual|mesma|s\s+favoritos|favoritos?|dos favoritos?|nos favoritos?|aos favoritos?)$/i.test(place)) place = null;
         const resolved = this.resolveStopForFavorite(place);
         if (!resolved) {
           return 'Toque em uma parada no mapa ou ative seu GPS para eu salvar essa parada nos favoritos.';
@@ -2477,6 +2477,10 @@
         }
       }
       if (/\b(tarifa|passagem|quanto custa|valor da passagem|anel a|anel b|bilhete|preco)\b/.test(q)) {
+        const fareCodeMatch = q.match(/\b(\d{2,4})\b/);
+        if (fareCodeMatch && this.isOptionalFareLine(fareCodeMatch[1])) {
+          return `A linha ${fareCodeMatch[1]} é Opcional (tarifa diferenciada paga em dinheiro ou PIX direto no embarque; não aceita cartão VEM nem integração temporal).`;
+        }
         return 'Na Região Metropolitana, a tarifa do SEI Anel A é de R$ 4,10 e a do Anel B é de R$ 5,60. Com o VEM Comum ou Trabalhador, você integra nos terminais em até 2 horas sem pagar outra passagem; estudantes pagam meia e idosos a partir de 65 anos têm gratuidade.';
       }
       if (/\b(lotado|lotada|lotacao|cheio|cheia|vagas|tem lugar)\b/.test(q)) {
@@ -4410,6 +4414,16 @@
         [/\b(?:camara\s+gibe?|camara\s+jibe?|camaragib|camargibe)\b/g, 'camaragibe'],
         [/\b(?:camila|canela|camela)\b/g, 'camela'],
         [/\bifpa\b/g, 'ifpe'],
+        [/\bti\s+samba\b/g, 'ti xamba'],
+        [/\bsuapi\b/g, 'suape'],
+        [/\bponte\s+de\s+carvalho\b/g, 'ponte dos carvalhos'],
+        [/\bbarra\s+da\s+jangada\b/g, 'barra de jangada'],
+        [/\bporto\s+de\s+galinha\b/g, 'porto de galinhas'],
+        [/\bti\s+afogado\b/g, 'ti afogados'],
+        [/\bcandeia\b/g, 'candeias'],
+        [/\bvarzia\b/g, 'varzea'],
+        [/\bu\s*r\s*7\b/g, 'ur-7'],
+        [/\babreu\s+lima\b/g, 'abreu e lima'],
         [/\b(?:ti\s+pelo\s+pidas|t\s+i\s+pelopidas?|ter\s+pelopidas|terminal\s+pelopidas|pelopidas\s+silveira|ti\s+pelopida)\b/g, 'ti pelopidas'],
         [/\b(?:boas\s+viagens|boa\s+viag[ei])\b/g, 'boa viagem'],
         [/\b(?:caixa\s+nga|cachanga)\b/g, 'caxanga'],
@@ -4588,7 +4602,7 @@
         acts.push({ type: 'set_accessibility', high_contrast: true, large_text: true, voice_auto: true });
         return acts;
       }
-      if (/\b(to com medo|tou com medo|ta perigoso|desembarque seguro|parada segura)\b/.test(q)) {
+      if (/\b(to com medo|tou com medo|estou com medo|ta perigoso|desembarque seguro|parada segura)\b/.test(q)) {
         acts.push({ type: 'set_map_filter', target: 'referencias' });
         if (/\bescura\b/.test(q)) acts.push({ type: 'report_stop', target: 'dark' });
         return acts;
@@ -4667,7 +4681,7 @@
         acts.push({ type: 'stop_speech' });
         return acts;
       }
-      if (!/\b(?:para|pra|pro|ate|->)\b/.test(q) && /\b(linhas de|linhas em|onibus de|onibus em)\b/.test(q)) {
+      if (!/\b(?:para|pra|pro|ate|->)\b/.test(q) && /\b(linhas d[aeo]|linhas em|onibus d[aeo]|onibus em)\b/.test(q)) {
         for (const [kw, target] of Object.entries(cityKeyMap)) {
           if (q.includes(kw)) {
             acts.push({ type: 'filter_city', target });
@@ -4721,7 +4735,7 @@
         acts.push({ type: 'guide_to_stop', route_code: m ? m[1] : null });
         return acts;
       }
-      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b|\bquero ir pra casa\b/.test(q)) {
+      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b(?!\s+(?:amarela|forte|caiada|nova))|\bquero ir pra casa\b(?!\s+(?:amarela|forte|caiada|nova))/.test(q)) {
         acts.push({ type: 'go_home' });
         return acts;
       }
@@ -4735,13 +4749,13 @@
       }
       const isUnfavCmd = /\b(tir[ae]r?|remov[ae]r?|desfavorit[ae]r?|exclu[ia]r?)\b/.test(q);
       if (/\b(favorit[ae]r?|salv[ae]r?|adicion[ae]r?|guard[ae]r?|tir[ae]r?|remov[ae]r?|desfavorit[ae]r?|exclu[ia]r?)\b.*\b(parada|ponto)\b/.test(q)) {
-        const placeMatch = q.match(/\b(?:parada|ponto)\s+(?:de|da|do|em|no|na)?\s*([a-z0-9\s-]{3,40})/);
+        const placeMatch = q.match(/\b(?:parada|ponto)\s+(?:de|da|do|em|no|na|nos|nas|dos|das)?\s*([a-z0-9\s-]{3,40})/);
         let place = placeMatch && placeMatch[1] ? this.sanitizeSpokenDestination(placeMatch[1]) : null;
-        if (place && /^(?:essa|esta|aqui|perto|atual|mesma|favoritos?|dos favoritos?|nos favoritos?)$/i.test(place)) place = null;
+        if (place && /^(?:essa|esta|aqui|perto|atual|mesma|s\s+favoritos|favoritos?|dos favoritos?|nos favoritos?|aos favoritos?)$/i.test(place)) place = null;
         acts.push({ type: 'set_favorite_stop', place: place || null, save: !isUnfavCmd });
         return acts;
       }
-      if (/\b(favorit[ae]r?|salv[ae]r?|adicion[ae]r?\s+(?:aos|nos)\s+favoritos|tir[ae]r?\s+dos\s+favoritos|remov[ae]r?\s+dos\s+favoritos|desfavorit[ae]r?)\b.*\b(linha|onibus|essa|este|atual|\d{2,4})\b|\b(favorita|salva|desfavorita|tira|remove)\s+(?:a\s+)?(\d{2,4})\b/.test(q)) {
+      if (/\b(favorit[ae]r?|salv[ae]r?|adicion[ae]r?|tir[ae]r?|remov[ae]r?|desfavorit[ae]r?|exclu[ia]r?)\b.*\b(linha|onibus|essa|este|atual|\d{2,4})\b|\b(favorita|salva|desfavorita|tira|remove)\s+(?:a\s+)?(\d{2,4})\b/.test(q)) {
         const m = q.match(/\b(\d{2,4})\b/);
         const favCode = (m && m[1]) || (window.RealTransit && window.RealTransit.activeRouteCode) || (this.navState && this.navState.code) || (freshCtx && freshCtx.routeCode) || null;
         if (favCode) {

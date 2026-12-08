@@ -4151,7 +4151,7 @@
           if (
             origin.length >= 2 &&
             dest.length >= 2 &&
-            !/^(ir|vai|vou|voltar|chegar|sair|partir|indo|viajar|pegar|pega|onibus|busao|rota|como|qual|quais|quero|preciso|madrugada|manha|tarde|noite|ultimo|ultima|primeiro|primeira|passa)$/i.test(origin)
+            !/^(ir|vai|vou|voltar|chegar|sair|partir|indo|viajar|pegar|pega|me leva|leva|traca|mostra|onibus|busao|rota|como|qual|quais|quero|preciso|madrugada|manha|tarde|noite|ultimo|ultima|primeiro|primeira|passa)$/i.test(origin)
           ) {
             return { origin, dest };
           }
