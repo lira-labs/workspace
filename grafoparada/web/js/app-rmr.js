@@ -4535,7 +4535,7 @@
         ? `Oi, ${u.firstName}! Pode falar o que você precisa.`
         : 'Oi! Pode falar o que você precisa.';
       this.showQuickGaloPopup(greeting, { autoHideMs: 15000 });
-      await this.speakGalo(u.firstName ? `Oi, ${u.firstName}! Pode falar.` : 'Oi! Pode falar.', 'info');
+      this.speakGalo(u.firstName ? `Oi, ${u.firstName}! Pode falar.` : 'Oi! Pode falar.', 'info', { fastSpeech: true });
     },
 
     touchVoiceConversation(patch = {}) {
@@ -4738,7 +4738,7 @@
               this.stopGaloSpeech();
             }
             return;
-          } else if (this._lastSpeechEndAt && (Date.now() - this._lastSpeechEndAt) < 950) {
+          } else if (this._lastSpeechEndAt && (Date.now() - this._lastSpeechEndAt) < 350) {
             return;
           }
           if (!res.isFinal) {
@@ -5238,7 +5238,11 @@
         }
       };
 
-      if (this._piperVoiceReady && await this.speakWithPiper(clean, speechSeq, finishSpeaking)) {
+      const usePiper = Boolean(
+        this._piperVoiceReady &&
+        !(opts && opts.fastSpeech && !(this._ttsCache && this._ttsCache.has(`piper:${clean}`)))
+      );
+      if (usePiper && await this.speakWithPiper(clean, speechSeq, finishSpeaking)) {
         return;
       }
       if (this._galoSpeechSeq !== speechSeq) return;
@@ -5289,21 +5293,25 @@
       }
       this.recognition = new SpeechRec();
       this.recognition.lang = 'pt-BR';
-      this.recognition.interimResults = false;
+      this.recognition.interimResults = true;
       this.isListening = true;
       this.setGaloMood('listening');
       if (micBtn) micBtn.classList.add('listening');
+      const liveStatusEl = document.getElementById('galo-live-status');
+      if (liveStatusEl) liveStatusEl.textContent = 'Ouvindo você falar…';
 
       this.recognition.onresult = (event) => {
-        const transcript = event.results && event.results[0] && event.results[0][0] ? String(event.results[0][0].transcript || '').trim() : '';
-        if (transcript) {
-          this.askGalo(transcript);
-        } else {
-          this.setGaloMood('idle');
-          if (this.voiceLoopActive) {
-            setTimeout(() => { if (this.voiceLoopActive && !this._galoSpeaking) this.toggleMic(true); }, 450);
-          }
+        const res = event.results && event.results[event.results.length - 1];
+        const transcript = res && res[0] ? String(res[0].transcript || '').trim() : '';
+        if (!transcript) return;
+        if (!res.isFinal) {
+          if (liveStatusEl) liveStatusEl.textContent = `Ouvindo: "${transcript}"`;
+          const popTxt = document.getElementById('galo-quick-popup-text');
+          if (popTxt) popTxt.textContent = `Ouvindo: "${transcript}"`;
+          return;
         }
+        if (liveStatusEl) liveStatusEl.textContent = `Pronto para ajudar em ${this.getActiveRmrCity()} · RMR`;
+        this.askGalo(transcript, { fromVoice: true });
       };
       this.recognition.onend = () => {
         this.isListening = false;
