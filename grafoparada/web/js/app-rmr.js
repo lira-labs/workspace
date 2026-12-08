@@ -97,6 +97,7 @@
       this.loadAlerts();
       this.checkSession();
       this.maybeShowWelcomeTour();
+      this.autoInitWakeWord();
       if (this._proactiveCompanionTimer) clearInterval(this._proactiveCompanionTimer);
       this._proactiveCompanionTimer = setInterval(() => {
         if (!document.hidden) this.runProactiveGaloCompanionCheck();
@@ -4907,15 +4908,18 @@
       this._awaitingWakeCommand = true;
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (SpeechRec) {
+        this._wakePausedByMic = true;
         this.setGaloMood('listening');
         this.showQuickGaloPopup('🎙️ Estou ouvindo, pode falar…', { autoHideMs: 12000 });
         this.toggleMic(true);
         if (!this._wakeActive) {
-          setTimeout(() => {
-            if (!this.isListening && !this._wakeActive) {
-              try { this.startWakeWordListener({ silent: true }); } catch (_) {}
-            }
-          }, 300);
+          this._wakeActive = true;
+          const wakeBtn = document.getElementById('btn-galo-wake-fab');
+          if (wakeBtn) {
+            wakeBtn.classList.add('active');
+            wakeBtn.setAttribute('aria-pressed', 'true');
+            wakeBtn.textContent = '🎙️ Ei Galo';
+          }
         }
       } else {
         this.openJarvis();
@@ -5012,6 +5016,15 @@
         if (localStorage.getItem('grafoparada_wake_muted') === '1') return;
       } catch (_) {}
 
+      if (typeof window !== 'undefined' && window.GaloNativeTts) {
+        setTimeout(() => {
+          if (!this._wakeActive && !this.isListening) {
+            this.startWakeWordListener({ silent: true });
+          }
+        }, 700);
+        return;
+      }
+
       const bindGestureAutoStart = () => {
         if (this._wakeGestureBound) return;
         this._wakeGestureBound = true;
@@ -5071,7 +5084,8 @@
 
       try { localStorage.removeItem('grafoparada_wake_muted'); } catch (_) {}
 
-      if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+      const isNativeAndroid = Boolean(typeof window !== 'undefined' && window.GaloNativeTts);
+      if (!isNativeAndroid && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
         try {
           let stream = null;
           try {
@@ -5094,6 +5108,7 @@
       }
 
       this._wakeActive = true;
+      console.log('[GaloWake] Listener Ei Galo ativado');
       if (btn) {
         btn.classList.add('active');
         btn.setAttribute('aria-pressed', 'true');
@@ -5193,7 +5208,11 @@
 
         rec.onerror = (ev) => {
           const errCode = ev && ev.error ? String(ev.error) : 'unknown';
+          console.log('[GaloWake] rec.onerror:', errCode);
           if (errCode === 'no-speech' || errCode === 'aborted') {
+            return;
+          }
+          if ((errCode === 'audio-capture' || errCode === 'network') && (this._wakeRestartCount || 0) < 8) {
             return;
           }
           this._wakeActive = false;
@@ -5782,7 +5801,14 @@
         if (micBtn) micBtn.classList.remove('listening');
         if (this._wakePausedByMic && !this.voiceLoopActive) {
           this._wakePausedByMic = false;
-          if (this._wakeActive && !this._wakeRecRunning) this.startWakeWordListener({ silent: true });
+          if (this._wakeActive && !this._wakeRecRunning) {
+            setTimeout(() => {
+              if (this._wakeActive && !this._wakeRecRunning && !this.isListening) {
+                this._wakeActive = false;
+                this.startWakeWordListener({ silent: true });
+              }
+            }, 350);
+          }
         }
       };
       this.recognition.onerror = (ev) => {
