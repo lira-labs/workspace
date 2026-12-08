@@ -4637,32 +4637,43 @@
         for (const [kw, target] of Object.entries(cityKeyMap)) {
           if (q.includes(kw)) {
             acts.push({ type: 'filter_city', target });
-            break;
+            return acts;
           }
         }
       }
       if (/\b(alerta|risco|perigo).*\b(mapa)\b|\b(mapa).*\b(alerta|risco|perigo)\b/.test(q)) {
         acts.push({ type: 'set_map_filter', target: 'referencias' });
+        return acts;
       } else if (/\b(corredor|corredores).*\b(mapa)\b/.test(q)) {
         acts.push({ type: 'set_map_filter', target: 'corredores' });
+        return acts;
       } else if (/\b(fech[ae]r?|minimiz[ae]r?|escond[ae]r?|sair\s+do)\b.*\b(galo|galinho|chat|assistente)\b/.test(q)) {
         acts.push({ type: 'close_galo' });
+        return acts;
       } else if (/\b(abre|abrir|ver|mostra|mostrar|ir para|vai\s+pro|vai\s+para\s+o|aba\s+do|tela\s+do)\b.*\bmapa\b/.test(q)) {
         acts.push({ type: 'focus_map' });
+        return acts;
       } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para|vai\s+pro|vai\s+para|aba\s+do|tela\s+do|meu|meus|quais)\b.*\b(vem|cartao vem|saldo vem|bilhete)\b|^(?:aba\s+do\s+)?vem$/.test(q)) {
         acts.push({ type: 'navigate', target: 'vem' });
+        return acts;
       } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pros?|aba\s+de|tela\s+de|quais)\b.*\b(avisos|alertas|noticias)\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'avisos' });
+        return acts;
       } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para|vai\s+pras?|aba\s+de|tela\s+de)\b.*\b(minhas\s+)?linhas\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'linhas' });
+        return acts;
       } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para|vai\s+pras?|aba\s+de|tela\s+de)\b.*\b(rotas|buscar rota|planejar)\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'rotas' });
+        return acts;
       } else if (/\b(abr[aei]r?|ver|ir para|volt[ae]r?|vai\s+pro)\b.*\b(inicio|tela inicial|home)\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'inicio' });
+        return acts;
       } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pros?|aba\s+de|tela\s+de|meus)\b.*\b(favoritos|linhas salvas)\b|^(?:meus\s+)?favoritos$/.test(q)) {
         acts.push({ type: 'navigate', target: 'favoritos' });
+        return acts;
       } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pro|aba\s+de|tela\s+de|meu)\b.*\b(perfil|conta|configuracoes)\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'perfil' });
+        return acts;
       }
       const freshCtx = (this._voiceConvoContext && (Date.now() - Number(this._voiceConvoContext.updatedAt || 0)) < 180000)
         ? this._voiceConvoContext

@@ -886,6 +886,8 @@ def test_new_functions_unit_and_integration():
       const unfavLineReply = app.answerContextualGaloLocal('tira a 2060 dos favoritos');
       const boardReply = app.answerContextualGaloLocal('ja embarquei');
       const stopNavReply = app.answerContextualGaloLocal('encerra a navegacao');
+      const voltaInicioActs = app.inferLocalGaloActions('volta pro inicio');
+      const linhasOlindaActs = app.inferLocalGaloActions('linhas de olinda');
 
       // 6. Full async askGalo multi-turn confirmation
       app.voiceEnabled = false;
@@ -901,7 +903,7 @@ def test_new_functions_unit_and_integration():
         resolvedDerby, favStopsAfterDoubleAdd, favStopsAfterRemove,
         speakingOnStart, doneAfterStale, doneAfterValid, nativeStopCalls,
         faculBrief, portoOptsVem: (portoOptsVem || []).map((o) => ({{ codes: o.codes, isOpt: o.isOptionalLine, isDirect: o.isDirect }})),
-        noHomeReply, withHomeReply, favLineReply, unfavLineReply, boardReply, stopNavReply,
+        noHomeReply, withHomeReply, favLineReply, unfavLineReply, boardReply, stopNavReply, voltaInicioActs, linhasOlindaActs,
         hasFollowUpAfterPlan, followUpClearedAfterSim, navActiveAfterSim, alarmOnAfterSim
       }}));
       process.exit(0);
@@ -927,6 +929,8 @@ def test_new_functions_unit_and_integration():
     assert "removi a linha 2060" in out["unfavLineReply"].lower()
     assert "a bordo" in out["boardReply"].lower()
     assert "encerrada" in out["stopNavReply"].lower()
+    assert out["voltaInicioActs"] == [{"type": "navigate", "target": "inicio"}]
+    assert out["linhasOlindaActs"] == [{"type": "filter_city", "target": "olinda"}]
     assert out["hasFollowUpAfterPlan"] is True
     assert out["followUpClearedAfterSim"] is True
     assert out["navActiveAfterSim"] is True
