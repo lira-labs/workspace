@@ -1025,7 +1025,10 @@ def test_regional_asr_and_edge_cases_marathon():
       temaEscuro: app.inferLocalGaloActions('muda para o tema escuro'),
       metroCajueiro: app.inferLocalGaloActions('tem metro ate cajueiro seco'),
       lembraDescer: app.inferLocalGaloActions('ei galo me lembra de descer na praca do derby'),
-      fazerVem: app.answerContextualGaloLocal('como faco pra fazer o cartao vem')
+      fazerVem: app.answerContextualGaloLocal('como faco pra fazer o cartao vem'),
+      rodoviaria: app.inferLocalGaloActions('quero ir pra rodoviaria do recife'),
+      pracaSe: app.inferLocalGaloActions('como chego na praca do se'),
+      voltaVozNormal: app.inferLocalGaloActions('volta a voz ao normal')
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -1063,6 +1066,9 @@ def test_regional_asr_and_edge_cases_marathon():
     assert data["metroCajueiro"][0]["dest"] == "cajueiro seco" and "origin" not in data["metroCajueiro"][0]
     assert data["lembraDescer"] == [{"type": "toggle_alarm"}]
     assert "soledade" in data["fazerVem"].lower() or "terminais" in data["fazerVem"].lower()
+    assert data["rodoviaria"][0]["dest"] == "ti tip"
+    assert data["pracaSe"][0]["dest"] == "olinda"
+    assert data["voltaVozNormal"] == [{"type": "set_speech_rate", "rate": 1}]
 
 
 

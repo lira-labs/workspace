@@ -2297,7 +2297,7 @@
         try { localStorage.setItem('grafoparada_speech_rate', '1.15'); } catch (_) {}
         return 'Beleza, vou falar mais rápido agora.';
       }
-      if (/\b(fala normal|velocidade normal|pode falar normal)\b/.test(q)) {
+      if (/\b(fala normal|velocidade normal|pode falar normal|volta(?:r)?\s+(?:a\s+)?voz\s+(?:ao\s+)?normal)\b/.test(q)) {
         this._speechRate = 1.0;
         try { localStorage.setItem('grafoparada_speech_rate', '1'); } catch (_) {}
         return 'Certo, voltei para a velocidade normal.';
@@ -4469,6 +4469,8 @@
         [/\b(?:tijuanabezerra|joana\s+beserra)\b/g, 'joana bezerra'],
         [/\b(?:derbi|darby)\b/g, 'derby'],
         [/\b(?:ti\s+p\s*15|ti\s+pe\s+quinze)\b/g, 'ti pe-15'],
+        [/\brodoviaria(?:\s+do\s+recife)?\b/g, 'ti tip'],
+        [/\bpraca\s+do\s+se\b/g, 'olinda'],
         [/\b(?:t\s+i\s+p|tipi)\b/g, 'ti tip'],
         [/\b(?:c\s+d\s+u|se\s+de\s+u)\b/g, 'cdu'],
         [/\b(?:u\s+f\s+p\s+e|u\s*f\s*p\s*e|ufp|universidade\s+federal(?:\s+de\s+pernambuco)?)\b/g, 'ufpe'],
@@ -4828,7 +4830,7 @@
         acts.push({ type: 'set_speech_rate', rate: 0.86 });
         return acts;
       }
-      if (/\b(fala\s+normal|pode\s+falar\s+normal|velocidade\s+normal(?:\s+da\s+voz)?|voz\s+normal)\b/.test(q)) {
+      if (/\b(fala\s+normal|pode\s+falar\s+normal|velocidade\s+normal(?:\s+da\s+voz)?|voz\s+normal|volta(?:r)?\s+(?:a\s+)?voz\s+(?:ao\s+)?normal)\b/.test(q)) {
         acts.push({ type: 'set_speech_rate', rate: 1.0 });
         return acts;
       }
