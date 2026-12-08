@@ -326,5 +326,227 @@ def test_voice_standardization_and_app_coverage():
     assert out["inicioActs"][0] == {"type": "navigate", "target": "inicio"}
 
 
+def test_noisy_environment_and_full_app_voice_control():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const window = {{}};
+    const document = {{
+      addEventListener: () => {{}},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: () => null
+    }};
+    const ctx = vm.createContext({{
+      window, document, console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined,
+      localStorage: {{
+        getItem: (k) => (k in store ? store[k] : null),
+        setItem: (k, v) => {{ store[k] = String(v); }},
+        removeItem: (k) => {{ delete store[k]; }}
+      }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    const rt = ctx.window.RealTransit;
+    rt.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    rt.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+
+    const pickedShopping = app.pickBestAsrTranscript([
+      {{ transcript: 'quero ir pro xoping recebi', confidence: 0.72 }},
+      {{ transcript: 'quero ir pro shopping recife', confidence: 0.68 }}
+    ]);
+    const pickedNoise = app.pickBestAsrTranscript([
+      {{ transcript: 'eh', confidence: 0.14 }}
+    ]);
+    const pickedWake = app.pickBestAsrTranscript([
+      {{ transcript: 'ei galo', confidence: 0.55 }},
+      {{ transcript: 'ei calor', confidence: 0.61 }}
+    ], {{ wakeMode: true }});
+
+    const normVem = app.normalizeSpokenPtBrAsr('abre a aba do bem');
+    const normUfpe = app.normalizeSpokenPtBrAsr('como chego na u f p e');
+    const normMacaxeira = app.normalizeSpokenPtBrAsr('onibus pra macacheira');
+
+    const actVem = app.inferLocalGaloActions('abre a aba do bem');
+    const actFav = app.inferLocalGaloActions('vai pros favoritos');
+    const actClose = app.inferLocalGaloActions('fecha o chat');
+    const actDisableContrast = app.inferLocalGaloActions('desativar alto contraste');
+    const replyDisableContrast = app.answerContextualGaloLocal('desativar alto contraste');
+    const actVoiceAuto = app.inferLocalGaloActions('ativar narracao automatica');
+
+    process.stdout.write(JSON.stringify({{
+      pickedShopping, pickedNoise, pickedWake, normVem, normUfpe, normMacaxeira,
+      actVem, actFav, actClose, actDisableContrast, replyDisableContrast, actVoiceAuto
+    }}));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+    assert "shopping recife" in out["pickedShopping"]["transcript"].lower()
+    assert out["pickedNoise"]["isLikelyNoise"] is True
+    assert "galo" in out["pickedWake"]["transcript"].lower()
+    assert "vem" in out["normVem"]
+    assert "ufpe" in out["normUfpe"]
+    assert "macaxeira" in out["normMacaxeira"]
+    assert out["actVem"][0] == {"type": "navigate", "target": "vem"}
+    assert out["actFav"][0] == {"type": "navigate", "target": "favoritos"}
+    assert out["actClose"][0] == {"type": "close_galo"}
+    assert out["actDisableContrast"][0] == {"type": "set_accessibility", "high_contrast": False}
+    assert "desativei" in out["replyDisableContrast"].lower()
+    assert out["actVoiceAuto"][0] == {"type": "set_accessibility", "voice_auto": True}
+
+
+def test_noisy_street_and_presentation_hall_stress():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const window = {{}};
+    const document = {{
+      addEventListener: () => {{}},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: () => null
+    }};
+    const ctx = vm.createContext({{
+      window, document, console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined,
+      localStorage: {{
+        getItem: (k) => (k in store ? store[k] : null),
+        setItem: (k, v) => {{ store[k] = String(v); }},
+        removeItem: (k) => {{ delete store[k]; }}
+      }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    const rt = ctx.window.RealTransit;
+    rt.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    rt.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+
+    const multiAltCases = [
+      {{
+        alts: [
+          {{ transcript: 'abre a aba do bem', confidence: 0.78 }},
+          {{ transcript: 'abre a aba do vem', confidence: 0.65 }}
+        ],
+        expectAction: {{ type: 'navigate', target: 'vem' }}
+      }},
+      {{
+        alts: [
+          {{ transcript: 'quero ir pro xoping recebi', confidence: 0.70 }},
+          {{ transcript: 'quero ir pro shopping recife', confidence: 0.64 }}
+        ],
+        expectType: 'plan_route',
+        expectDestIncludes: 'shopping recife'
+      }},
+      {{
+        alts: [
+          {{ transcript: 'ir da cruzilhada pro derbi', confidence: 0.66 }}
+        ],
+        expectType: 'plan_route',
+        expectOriginIncludes: 'encruzilhada',
+        expectDestIncludes: 'derby'
+      }},
+      {{
+        alts: [
+          {{ transcript: 'linhas de olinda', confidence: 0.71 }}
+        ],
+        expectAction: {{ type: 'filter_city', target: 'olinda' }}
+      }},
+      {{
+        alts: [
+          {{ transcript: 'abre o perfil', confidence: 0.75 }}
+        ],
+        expectAction: {{ type: 'navigate', target: 'perfil' }}
+      }},
+      {{
+        alts: [
+          {{ transcript: 'mostra os avisos', confidence: 0.75 }}
+        ],
+        expectAction: {{ type: 'navigate', target: 'avisos' }}
+      }},
+      {{
+        alts: [
+          {{ transcript: 'favorita a linha cento e noventa e nove', confidence: 0.74 }}
+        ],
+        expectAction: {{ type: 'toggle_favorite', route_code: '199' }}
+      }},
+      {{
+        alts: [
+          {{ transcript: 'inicia a viagem na 2060', confidence: 0.77 }}
+        ],
+        expectAction: {{ type: 'start_navigation', route_code: '2060' }}
+      }},
+      {{
+        alts: [
+          {{ transcript: 'ja embarquei', confidence: 0.80 }}
+        ],
+        expectAction: {{ type: 'confirm_boarding' }}
+      }},
+      {{
+        alts: [
+          {{ transcript: 'encerra a navegacao', confidence: 0.80 }}
+        ],
+        expectAction: {{ type: 'stop_navigation' }}
+      }},
+      {{
+        alts: [
+          {{ transcript: 'minha casa fica em boa viagi', confidence: 0.73 }}
+        ],
+        expectAction: {{ type: 'save_home', place: 'boa viagem' }}
+      }},
+      {{
+        alts: [
+          {{ transcript: 'me leva pra casa', confidence: 0.79 }}
+        ],
+        expectAction: {{ type: 'go_home' }}
+      }}
+    ];
+
+    const results = multiAltCases.map((c) => {{
+      const picked = app.pickBestAsrTranscript(c.alts);
+      const acts = app.inferLocalGaloActions(picked.transcript);
+      return {{ picked, acts }};
+    }});
+
+    const noiseRes = app.pickBestAsrTranscript([{{ transcript: 'hm', confidence: 0.12 }}]);
+    const ttsFmt = app.formatTextForSpeech('🚌 TI Pelópidas · Av. Conde da Boa Vista · R$ 4,30 · 14h30 · 350 m · 12 min · VEM · UFPE · PE-15');
+
+    process.stdout.write(JSON.stringify({{ results, noiseRes, ttsFmt }}));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+    assert out["noiseRes"]["isLikelyNoise"] is True
+    assert "🚌" not in out["ttsFmt"]
+    assert "Terminal Integrado Pelópidas" in out["ttsFmt"]
+    assert "Avenida Conde da Boa Vista" in out["ttsFmt"]
+    assert "4 reais e 30" in out["ttsFmt"]
+    assert "14 horas e 30" in out["ttsFmt"]
+    assert "350 metros" in out["ttsFmt"]
+    assert "12 minutos" in out["ttsFmt"]
+    assert "Vem" in out["ttsFmt"]
+    assert "U F P E" in out["ttsFmt"]
+    assert "PÉ 15" in out["ttsFmt"]
+
+    res = out["results"]
+    assert res[0]["acts"][0] == {"type": "navigate", "target": "vem"}
+    assert res[1]["acts"][0]["type"] == "plan_route" and "shopping recife" in res[1]["acts"][0]["dest"]
+    assert res[2]["acts"][0]["type"] == "plan_route" and "encruzilhada" in res[2]["acts"][0]["origin"] and "derby" in res[2]["acts"][0]["dest"]
+    assert res[3]["acts"][0] == {"type": "filter_city", "target": "olinda"}
+    assert res[4]["acts"][0] == {"type": "navigate", "target": "perfil"}
+    assert res[5]["acts"][0] == {"type": "navigate", "target": "avisos"}
+    assert res[6]["acts"][0] == {"type": "toggle_favorite", "route_code": "199"}
+    assert res[7]["acts"][0] == {"type": "start_navigation", "route_code": "2060"}
+    assert res[8]["acts"][0] == {"type": "confirm_boarding"}
+    assert res[9]["acts"][0] == {"type": "stop_navigation"}
+    assert res[10]["acts"][0] == {"type": "save_home", "place": "boa viagem"}
+    assert res[11]["acts"][0] == {"type": "go_home"}
+
+
+
+
 
 

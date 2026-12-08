@@ -1710,7 +1710,10 @@
             <div style="padding:10px 12px; border-radius:12px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); margin-bottom:10px;">
               <div style="font-size:0.8rem; font-weight:800; color:#6EE7B7; margin-bottom:4px;">Acessibilidade e ajuda por voz</div>
               <div style="font-size:0.8rem; color:#E2E8F0; margin-bottom:8px;">Tem deficiência visual ou prefere que o Galinho leia tudo em voz alta e ajude no cadastro?</div>
-              <button type="button" class="btn-primary yellow" style="width:100%; font-size:0.84rem; padding:10px 12px;" onclick="RmrApp.enableInclusiveOnboarding()">🔊 Sim, ativar Voz e Letra Grande</button>
+              <div style="display:flex; flex-direction:column; gap:6px;">
+                <button type="button" class="btn-primary yellow" style="width:100%; font-size:0.84rem; padding:10px 12px;" onclick="RmrApp.enableInclusiveOnboarding()">🔊 Sim, ativar Voz e Letra Grande</button>
+                <button id="btn-welcome-voice-name" type="button" class="btn-secondary" style="width:100%; font-size:0.82rem; padding:9px 12px;" onclick="RmrApp.voiceCaptureOnboardingName()">🎙️ Dizer meu nome por voz</button>
+              </div>
             </div>
             <div style="padding:10px 12px; border-radius:12px; background:rgba(30,41,59,0.55); border:1px solid rgba(148,163,184,0.2); margin-bottom:10px;">
               <label for="welcome-name-input" style="display:block; font-size:0.78rem; color:#CBD5E1; margin-bottom:6px;">Como posso te chamar?</label>
@@ -1769,9 +1772,57 @@
       this.applyAdaptivePrefs();
       this.updateVoicePrefUI();
       this.toast('Guia por Voz e Letra Grande ativados!');
-      this.speakGalo('Pronto! Ativei a leitura por voz e a letra grande. Digite seu nome na caixa abaixo e toque em Continuar.', 'info', { fastSpeech: true });
+      this.speakGalo('Pronto! Ativei a leitura por voz e a letra grande. Você pode dizer seu nome pelo microfone ou digitar abaixo.', 'info', { fastSpeech: true });
+      if (!this._wakeActive) {
+        try { this.startWakeWordListener({ silent: true }); } catch (_) {}
+      }
       const inp = document.getElementById('welcome-name-input');
       if (inp) setTimeout(() => inp.focus(), 60);
+    },
+
+    voiceCaptureOnboardingName() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const btn = document.getElementById('btn-welcome-voice-name');
+      if (!SpeechRec) {
+        this.toast('Microfone indisponível neste navegador. Digite seu nome abaixo.');
+        return;
+      }
+      this.stopGaloSpeech();
+      const rec = new SpeechRec();
+      rec.lang = 'pt-BR';
+      rec.interimResults = false;
+      rec.maxAlternatives = 3;
+      if (btn) btn.textContent = '🎙️ Ouvindo seu nome...';
+      rec.onresult = (ev) => {
+        const res = ev && ev.results && ev.results[0];
+        const raw = res && res[0] ? String(res[0].transcript || '').trim() : '';
+        const cleaned = raw
+          .replace(/^(?:oi|ola|ei\s+galo|meu\s+nome\s+(?:e|é)|me\s+chamo|eu\s+sou\s+(?:o|a)?|sou\s+(?:o|a)?|pode\s+me\s+chamar\s+de)\s+/i, '')
+          .replace(/[.!?]+$/g, '')
+          .trim();
+        if (btn) btn.textContent = '🎙️ Dizer meu nome por voz';
+        if (!cleaned || cleaned.length < 2) {
+          this.speakGalo('Não captei seu nome direito. Pode repetir ou digitar na caixa?', 'info', { fastSpeech: true });
+          return;
+        }
+        this.userName = cleaned;
+        try { localStorage.setItem(STORAGE_NAME, cleaned); } catch (_) {}
+        const inp = document.getElementById('welcome-name-input');
+        if (inp) inp.value = cleaned;
+        this.updateGreeting();
+        const first = this.getUserFirstName() || cleaned;
+        this.speakGalo(`Prazer, ${first}! Já salvei seu nome. Toque em Continuar para seguir.`, 'info', { fastSpeech: true });
+      };
+      rec.onerror = () => {
+        if (btn) btn.textContent = '🎙️ Dizer meu nome por voz';
+        this.toast('Não consegui captar o nome por voz. Digite abaixo.');
+      };
+      rec.onend = () => {
+        if (btn && btn.textContent.includes('Ouvindo')) btn.textContent = '🎙️ Dizer meu nome por voz';
+      };
+      try { rec.start(); } catch (_) {
+        if (btn) btn.textContent = '🎙️ Dizer meu nome por voz';
+      }
     },
 
     stepWelcomeTour(delta) {
@@ -2016,33 +2067,48 @@
       if (/\b(voltar ao normal|resetar visual|desativar acessibilidade)\b/.test(q)) {
         return 'Pronto! Restaurei o visual padrão do aplicativo.';
       }
+      if (/\b(desativ[ae]r?|tir[ae]r?|deslig[ae]r?)\b.*\b(letra grande|fonte grande)\b/.test(q)) {
+        return 'Desativei a letra grande e voltei ao tamanho padrão.';
+      }
       if (/\b(letra grande|aumentar fonte|aumenta a letra|enxergar melhor|baixa visao)\b/.test(q)) {
         return 'Ativei a letra grande para facilitar sua leitura.';
+      }
+      if (/\b(desativ[ae]r?|tir[ae]r?|deslig[ae]r?)\b.*\b(alto contraste|contraste alto)\b/.test(q)) {
+        return 'Desativei o alto contraste na tela.';
       }
       if (/\b(alto contraste|contraste alto)\b/.test(q)) {
         return 'Ativei o alto contraste na tela.';
       }
+      if (/\b(desativ[ae]r?|tir[ae]r?|deslig[ae]r?)\b.*\b(modo noturno|modo escuro|tema escuro)\b/.test(q)) {
+        return 'Desativei o modo escuro para você.';
+      }
       if (/\b(modo noturno|modo escuro|tema escuro|ativar modo noite|tela escura)\b/.test(q)) {
         return 'Ativei o modo escuro para você.';
+      }
+      if (/\b(desativ[ae]r?|deslig[ae]r?|parar)\b.*\b(narracao automatica|voz automatica)\b/.test(q)) {
+        return 'Desativei a narração automática.';
+      }
+      if (/\b(ativ[ae]r?|lig[ae]r?)\b.*\b(narracao automatica|voz automatica)\b|\b(ler tudo em voz alta)\b/.test(q)) {
+        return 'Ativei a narração automática para ler os avisos e etapas em voz alta.';
       }
       if (/^(oi|ola|ei|fala|e ai|bom dia|boa tarde|boa noite)(\s+galo|\s+galinho)?$/.test(q)) {
         return `Oi${callName}! Eu sou o Galinho. Posso te dizer quais ônibus passam perto, traçar rotas, avisar de trânsito, segurança na parada e quando seu ônibus estiver chegando.`;
       }
-      if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para|meu|meus|quais)\b.*\b(vem|cartao vem|saldo vem|bilhete)\b/.test(q)) {
+      if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para|vai\s+pro|vai\s+para|aba\s+do|tela\s+do|meu|meus|quais)\b.*\b(vem|cartao vem|saldo vem|bilhete)\b|^(?:aba\s+do\s+)?vem$/.test(q)) {
         return 'Abri a tela do VEM! A integração temporal no Grande Recife vale por até 2 horas no mesmo sentido com o cartão VEM Comum, Trabalhador ou Estudante.';
       }
-      if (/\b(abr[aei]r?|ver|mostr[ae]r?|quais)\b.*\b(avisos|alertas|noticias)\b/.test(q)) {
+      if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pros?|aba\s+de|tela\s+de|quais)\b.*\b(avisos|alertas|noticias)\b/.test(q)) {
         const ad = this.alertsData || {};
         const weather = ad.weather && ad.weather.summary ? ad.weather.summary : 'Tempo estável na RMR';
         const traffic = ad.traffic_summary || 'Trânsito normal nos principais corredores';
         const newsCount = Array.isArray(ad.news_alerts) ? ad.news_alerts.length : 0;
         return `Abri os Avisos da RMR. Clima: ${weather}. ${traffic}.${newsCount ? ` Há ${newsCount} alerta(s) recentes na região.` : ''}`;
       }
-      if (/\b(abr[aei]r?|ver|mostr[ae]r?|meus)\b.*\b(favoritos|linhas salvas)\b/.test(q) && !/\b(quem sou eu|voce sabe)\b/.test(q)) {
+      if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pros?|aba\s+de|tela\s+de|meus)\b.*\b(favoritos|linhas salvas)\b|^(?:meus\s+)?favoritos$/.test(q) && !/\b(quem sou eu|voce sabe)\b/.test(q)) {
         if (!u.favs.length) return 'Abri seus Favoritos. Você ainda não salvou linhas favoritas; diga "favorita a linha 199" para adicionar.';
         return `Abri seus Favoritos! Suas linhas salvas são: ${u.favs.slice(0, 4).join(', ')}.`;
       }
-      if (/\b(abr[aei]r?|ver|mostr[ae]r?|meu)\b.*\b(perfil|conta|configuracoes)\b/.test(q)) {
+      if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pro|aba\s+de|tela\s+de|meu)\b.*\b(perfil|conta|configuracoes)\b/.test(q)) {
         const homeTxt = u.home ? `Casa salva em ${u.home}.` : 'Casa ainda não salva.';
         return `Abri seu Perfil${callName}! ${homeTxt}`;
       }
@@ -3979,6 +4045,8 @@
             try { window.open(stop.streetViewUrl, '_blank', 'noopener,noreferrer'); } catch (_) {}
           }
         }
+      } else if (action.type === 'close_galo') {
+        this.closeJarvis();
       }
     },
 
@@ -3986,6 +4054,7 @@
       if (!action || !action.type || action.type === 'none') return null;
       const map = {
         navigate: `Tela aberta: ${action.target || 'app'}`,
+        close_galo: 'Assistente minimizado',
         plan_route: `Rota traçada${action.dest ? ' até ' + action.dest : ''}`,
         load_route: `Linha ${action.route_code || ''} carregada`,
         start_navigation: `Navegação iniciada${action.route_code ? ' (linha ' + action.route_code + ')' : ''}`,
@@ -4067,6 +4136,16 @@
         [/\b(?:ti\s+p\s*15|ti\s+pe\s+quinze)\b/g, 'ti pe-15'],
         [/\b(?:t\s+i\s+p|tipi)\b/g, 'ti tip'],
         [/\b(?:c\s+d\s+u|se\s+de\s+u)\b/g, 'cdu'],
+        [/\b(?:u\s+f\s+p\s+e|u\s*f\s*p\s*e|ufp|universidade\s+federal(?:\s+de\s+pernambuco)?)\b/g, 'ufpe'],
+        [/\b(?:xoping|xop|shop)\s+(?:do\s+)?recife\b/g, 'shopping recife'],
+        [/\b(?:conde\s+boa\s+vista|condi\s+da\s+boa\s+vista)\b/g, 'conde da boa vista'],
+        [/\b(?:cais\s+santa\s+rita|cai\s+de\s+santa\s+rita)\b/g, 'cais de santa rita'],
+        [/\b(?:macacheira|ti\s+macacheira)\b/g, 'macaxeira'],
+        [/\b(?:cruzilhada)\b/g, 'encruzilhada'],
+        [/\b(?:tancredo\s+neve|ti\s+tancredo)\b/g, 'tancredo neves'],
+        [/\b(?:igarassu|igarasu)\b/g, 'igarassu'],
+        [/\b(?:jaboatao\s+dos\s+guararapi|jaboatao\s+centro)\b/g, 'jaboatao'],
+        [/\b(?:aba|cartao|meu|saldo|abrir|abre|ir\s+pro|ir\s+para\s+o|ver\s+o)\s+(?:do\s+)?bem\b/g, (m) => m.replace(/\bbem\b/g, 'vem')],
         [/\b(?:be\s+erre\s+te|b\s+r\s+t|br\s+te)\b/g, 'brt'],
         [/\b(?:buzu|busu|buzum|busao)\b/g, 'onibus']
       ];
@@ -4136,17 +4215,93 @@
       return s.replace(/\s+/g, ' ').trim();
     },
 
+    pickBestAsrTranscript(speechResult, opts = {}) {
+      const wakeMode = Boolean(opts && opts.wakeMode);
+      if (!speechResult || !speechResult.length) {
+        return { transcript: '', confidence: 0, isLikelyNoise: true };
+      }
+      const rt = window.RealTransit;
+      const popularLines = (rt && rt.networkData && rt.networkData.popular_lines) || null;
+      const domainCmdRe = /\b(vem|favorit[ao]s?|mapa|linhas?|rotas?|avisos?|alertas?|perfil|inicio|home|casa|parada|embarqu[ei]|alarme|contraste|letra\s+grande|modo\s+(?:escuro|noturno)|encerrar|voltar|onibus|buzu|destino|trajeto|passagem|tarifa|lotad[ao]|gps|narracao)\b/;
+      const fillerOnlyRe = /^(?:eh+|ah+|uh+|hm+|hum+|oi+|ei+|ta+|ne+|ok|sim|nao)$/;
+
+      let best = { transcript: String((speechResult[0] && speechResult[0].transcript) || '').trim(), confidence: Number((speechResult[0] && speechResult[0].confidence) || 0), score: -999, hasDomainSignal: false };
+
+      for (let i = 0; i < speechResult.length; i++) {
+        const alt = speechResult[i];
+        const rawText = String((alt && alt.transcript) || '').trim();
+        if (!rawText) continue;
+        const conf = Number.isFinite(Number(alt.confidence)) && Number(alt.confidence) > 0
+          ? Number(alt.confidence)
+          : Math.max(0.25, 0.72 - i * 0.1);
+        const normalized = this.normalizeSpokenPtBrAsr(rawText);
+        let score = conf;
+        let hasDomainSignal = false;
+
+        if (wakeMode && /\b(galo|galinho|galou|regalo|calo|garo|laya|laia)\b/.test(normalized)) {
+          score += 0.4;
+          hasDomainSignal = true;
+        }
+        const codeMatch = normalized.match(/\b(\d{2,4})\b/);
+        if (codeMatch) {
+          if (popularLines && popularLines[codeMatch[1]]) {
+            score += 0.35;
+            hasDomainSignal = true;
+          } else {
+            score += 0.15;
+          }
+        }
+        if (domainCmdRe.test(normalized)) {
+          score += 0.25;
+          hasDomainSignal = true;
+        }
+        if (rt && typeof rt.resolvePlaceLocation === 'function') {
+          const placeHit = rt.resolvePlaceLocation(normalized);
+          if (placeHit && placeHit.label) {
+            score += 0.22;
+            hasDomainSignal = true;
+          }
+        }
+        if (normalized.length < 2 || (fillerOnlyRe.test(normalized) && !wakeMode && conf < 0.45)) {
+          score -= 0.45;
+        }
+
+        if (score > best.score) {
+          best = { transcript: rawText, confidence: conf, score, hasDomainSignal };
+        }
+      }
+
+      const normBest = this.normalizeSpokenPtBrAsr(best.transcript);
+      const isLikelyNoise = !best.transcript || normBest.length < 2 || (!best.hasDomainSignal && best.confidence > 0 && best.confidence < 0.24);
+      return {
+        transcript: best.transcript,
+        confidence: best.confidence,
+        isLikelyNoise
+      };
+    },
+
     inferLocalGaloActions(query) {
       const q = this.normalizeSpokenPtBrAsr(query);
       const acts = [];
-      if (/\b(letra grande|aumentar fonte|aumenta a letra|enxergar melhor|baixa visao)\b/.test(q)) {
+      if (/\b(desativ[ae]r?|tir[ae]r?|deslig[ae]r?)\b.*\b(letra grande|fonte grande)\b/.test(q)) {
+        acts.push({ type: 'set_accessibility', large_text: false });
+      } else if (/\b(letra grande|aumentar fonte|aumenta a letra|enxergar melhor|baixa visao)\b/.test(q)) {
         acts.push({ type: 'set_accessibility', large_text: true });
       }
-      if (/\b(alto contraste|contraste alto)\b/.test(q)) {
+      if (/\b(desativ[ae]r?|tir[ae]r?|deslig[ae]r?)\b.*\b(alto contraste|contraste alto)\b/.test(q)) {
+        acts.push({ type: 'set_accessibility', high_contrast: false });
+      } else if (/\b(alto contraste|contraste alto)\b/.test(q)) {
         acts.push({ type: 'set_accessibility', high_contrast: true });
       }
-      if (/\b(modo noturno|modo escuro|tema escuro|ativar modo noite|tela escura)\b/.test(q)) {
+      if (/\b(desativ[ae]r?|tir[ae]r?|deslig[ae]r?)\b.*\b(modo noturno|modo escuro|tema escuro)\b/.test(q)) {
+        acts.push({ type: 'set_accessibility', night_mode: false });
+      } else if (/\b(modo noturno|modo escuro|tema escuro|ativar modo noite|tela escura)\b/.test(q)) {
         acts.push({ type: 'set_accessibility', night_mode: true });
+      }
+      if (/\b(desativ[ae]r?|deslig[ae]r?|parar)\b.*\b(narracao automatica|voz automatica)\b/.test(q)) {
+        acts.push({ type: 'set_accessibility', voice_auto: false });
+      } else if (/\b(ativ[ae]r?|lig[ae]r?)\b.*\b(narracao automatica|voz automatica)\b|\b(ler tudo em voz alta)\b/.test(q)) {
+        acts.push({ type: 'set_accessibility', voice_auto: true });
       }
       if (/\b(voltar ao normal|resetar visual|desativar acessibilidade)\b/.test(q)) {
         acts.push({ type: 'set_accessibility', reset: true });
@@ -4202,21 +4357,23 @@
         acts.push({ type: 'set_map_filter', target: 'referencias' });
       } else if (/\b(corredor|corredores).*\b(mapa)\b/.test(q)) {
         acts.push({ type: 'set_map_filter', target: 'corredores' });
-      } else if (/\b(abre|abrir|ver|mostra|mostrar|ir para)\b.*\bmapa\b/.test(q)) {
+      } else if (/\b(fech[ae]r?|minimiz[ae]r?|escond[ae]r?|sair\s+do)\b.*\b(galo|galinho|chat|assistente)\b/.test(q)) {
+        acts.push({ type: 'close_galo' });
+      } else if (/\b(abre|abrir|ver|mostra|mostrar|ir para|vai\s+pro|vai\s+para\s+o|aba\s+do|tela\s+do)\b.*\bmapa\b/.test(q)) {
         acts.push({ type: 'focus_map' });
-      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para|meu|meus|quais)\b.*\b(vem|cartao vem|saldo vem|bilhete)\b/.test(q)) {
+      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para|vai\s+pro|vai\s+para|aba\s+do|tela\s+do|meu|meus|quais)\b.*\b(vem|cartao vem|saldo vem|bilhete)\b|^(?:aba\s+do\s+)?vem$/.test(q)) {
         acts.push({ type: 'navigate', target: 'vem' });
-      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|quais)\b.*\b(avisos|alertas|noticias)\b/.test(q)) {
+      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pros?|aba\s+de|tela\s+de|quais)\b.*\b(avisos|alertas|noticias)\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'avisos' });
-      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para)\b.*\b(minhas\s+)?linhas\b/.test(q)) {
+      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para|vai\s+pras?|aba\s+de|tela\s+de)\b.*\b(minhas\s+)?linhas\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'linhas' });
-      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para)\b.*\b(rotas|buscar rota|planejar)\b/.test(q)) {
+      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para|vai\s+pras?|aba\s+de|tela\s+de)\b.*\b(rotas|buscar rota|planejar)\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'rotas' });
-      } else if (/\b(abr[aei]r?|ver|ir para|voltar)\b.*\b(inicio|tela inicial|home)\b/.test(q)) {
+      } else if (/\b(abr[aei]r?|ver|ir para|volt[ae]r?|vai\s+pro)\b.*\b(inicio|tela inicial|home)\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'inicio' });
-      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|meus)\b.*\b(favoritos|linhas salvas)\b/.test(q)) {
+      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pros?|aba\s+de|tela\s+de|meus)\b.*\b(favoritos|linhas salvas)\b|^(?:meus\s+)?favoritos$/.test(q)) {
         acts.push({ type: 'navigate', target: 'favoritos' });
-      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|meu)\b.*\b(perfil|conta|configuracoes)\b/.test(q)) {
+      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pro|aba\s+de|tela\s+de|meu)\b.*\b(perfil|conta|configuracoes)\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'perfil' });
       }
       const freshCtx = (this._voiceConvoContext && (Date.now() - Number(this._voiceConvoContext.updatedAt || 0)) < 180000)
@@ -4708,8 +4865,20 @@
 
       if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          stream.getTracks().forEach((t) => t.stop());
+          let stream = null;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true,
+                channelCount: 1
+              }
+            });
+          } catch (_) {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          }
+          if (stream) stream.getTracks().forEach((t) => t.stop());
         } catch (_) {
           if (!silent) this.toast('Permita o uso do microfone no cadeado do navegador para chamar o Galo.');
           return;
@@ -4730,7 +4899,7 @@
         rec.lang = 'pt-BR';
         rec.continuous = true;
         rec.interimResults = true;
-        rec.maxAlternatives = 3;
+        rec.maxAlternatives = 5;
 
         rec.onspeechstart = () => {};
         rec.onspeechend = () => {};
@@ -4740,21 +4909,27 @@
           const lastIdx = ev.results.length - 1;
           const res = ev.results[lastIdx];
           if (!res || !res[0]) return;
-          let spoken = String(res[0].transcript || '').trim();
-          for (let a = 0; a < res.length; a++) {
-            const alt = String((res[a] && res[a].transcript) || '').trim();
-            if (alt && (/\b(galo|galinho|buzu|\d{3,4})\b/i.test(alt))) {
-              spoken = alt;
-              break;
-            }
-          }
+          const picked = this.pickBestAsrTranscript(res, { wakeMode: true });
+          const spoken = picked.transcript;
           if (!spoken) return;
 
-          const wakeMatch = spoken.match(/\b(?:ei\s+|hey\s+|oi\s+|ok\s+|e\s+|ai\s+)?(galo|galinho|galou|regalo|laya|laia)\b[\s,.:!?]*(.*)$/i)
+          const wakeMatch = spoken.match(/\b(?:ei\s+|hey\s+|oi\s+|ok\s+|e\s+|ai\s+|fala\s+|eai\s+)?(galo|galinho|galou|regalo|garo|laya|laia)\b[\s,.:!?]*(.*)$/i)
             || spoken.match(/\bei\s+calo\b[\s,.:!?]*(.*)$/i);
           if (this._galoSpeaking) {
             if (res.isFinal && /\b(para|silencio|cala|chega)\b/i.test(norm(spoken))) {
               this.stopGaloSpeech();
+            } else if (res.isFinal && wakeMatch) {
+              this.stopGaloSpeech();
+              const restBarge = (wakeMatch[2] !== undefined ? wakeMatch[2] : (wakeMatch[1] || '')).trim();
+              if (restBarge.length >= 2) {
+                this._awaitingWakeCommand = false;
+                this.askGalo(restBarge, { quickOverlay: true, fromVoice: true });
+              } else {
+                this._awaitingWakeCommand = true;
+                this.touchVoiceConversation();
+                this.setGaloMood('listening');
+                this.showQuickGaloPopup('Oi! Pode falar.', { autoHideMs: 12000 });
+              }
             }
             return;
           } else if (this._lastSpeechEndAt && (Date.now() - this._lastSpeechEndAt) < 350) {
@@ -4955,7 +5130,15 @@
         .replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '')
         .replace(/[•·→↗↘↙↖]+/g, ', ')
         .replace(/[≈~]/g, 'cerca de ')
+        .replace(/R\$\s*(\d+)[,.](\d{2})/g, '$1 reais e $2')
+        .replace(/(\d{1,2})h(\d{2})/gi, '$1 horas e $2')
+        .replace(/(\d{1,2})h\b/gi, '$1 horas')
         .replace(/(\d+)\s*m\b/gi, '$1 metros')
+        .replace(/\bAv\.\s*/gi, 'Avenida ')
+        .replace(/\bP[çc]a\.\s*/gi, 'Praça ')
+        .replace(/\bPE-(\d+)\b/gi, 'PÉ $1')
+        .replace(/\bVEM\b/g, 'Vem')
+        .replace(/\bUFPE\b/g, 'U F P E')
         .replace(/\bTI\s+/g, 'Terminal Integrado ')
         .replace(/\bRMR\b/g, 'Região Metropolitana')
         .replace(/\bkm\/h\b/gi, 'quilômetros por hora')
@@ -5241,7 +5424,9 @@
           return;
         }
         if (this.voiceLoopActive) {
-          this.toggleMic(true);
+          setTimeout(() => {
+            if (this.voiceLoopActive && !this._galoSpeaking) this.toggleMic(true);
+          }, 180);
         } else {
           this.setGaloMood('idle');
           const pop = document.getElementById('galo-quick-popup');
@@ -5307,9 +5492,13 @@
         this._wakePausedByMic = true;
         try { this._wakeRec.stop(); } catch (_) {}
       }
+      if (this._galoSpeaking) {
+        this.stopGaloSpeech();
+      }
       this.recognition = new SpeechRec();
       this.recognition.lang = 'pt-BR';
       this.recognition.interimResults = true;
+      this.recognition.maxAlternatives = 5;
       this.isListening = true;
       this.setGaloMood('listening');
       if (micBtn) micBtn.classList.add('listening');
@@ -5318,12 +5507,22 @@
 
       this.recognition.onresult = (event) => {
         const res = event.results && event.results[event.results.length - 1];
-        const transcript = res && res[0] ? String(res[0].transcript || '').trim() : '';
+        const picked = this.pickBestAsrTranscript(res, { wakeMode: false });
+        const transcript = picked.transcript;
         if (!transcript) return;
         if (!res.isFinal) {
           if (liveStatusEl) liveStatusEl.textContent = `Ouvindo: "${transcript}"`;
           const popTxt = document.getElementById('galo-quick-popup-text');
           if (popTxt) popTxt.textContent = `Ouvindo: "${transcript}"`;
+          return;
+        }
+        this._voiceLoopNoSpeechCount = 0;
+        if (picked.isLikelyNoise) {
+          const retryMsg = 'Muita zoada por aqui e não captei direito. Pode repetir mais perto?';
+          if (liveStatusEl) liveStatusEl.textContent = retryMsg;
+          this.appendChatBubble('galo', retryMsg);
+          this.setGaloMood('idle');
+          this.speakGalo(retryMsg, 'info', { fastSpeech: true });
           return;
         }
         if (liveStatusEl) liveStatusEl.textContent = `Pronto para ajudar em ${this.getActiveRmrCity()} · RMR`;
@@ -5342,9 +5541,13 @@
         this.isListening = false;
         if (micBtn) micBtn.classList.remove('listening');
         if ((errCode === 'no-speech' || errCode === 'aborted') && this.voiceLoopActive) {
-          this.setGaloMood('idle');
-          setTimeout(() => { if (this.voiceLoopActive && !this._galoSpeaking) this.toggleMic(true); }, 500);
-          return;
+          this._voiceLoopNoSpeechCount = (this._voiceLoopNoSpeechCount || 0) + (errCode === 'no-speech' ? 1 : 0);
+          if (this._voiceLoopNoSpeechCount <= 3) {
+            this.setGaloMood('idle');
+            setTimeout(() => { if (this.voiceLoopActive && !this._galoSpeaking) this.toggleMic(true); }, 450);
+            return;
+          }
+          this._voiceLoopNoSpeechCount = 0;
         }
         this.voiceLoopActive = false;
         const btn = document.getElementById('btn-galo-voice-loop');
@@ -5354,7 +5557,13 @@
           btn.textContent = 'Conversar por voz';
         }
         this.setGaloMood('idle');
-        this.toast('Microfone bloqueado ou indisponível. Digite sua pergunta abaixo.');
+        if (errCode === 'no-speech') {
+          if (liveStatusEl) liveStatusEl.textContent = 'Não captei sua voz — toque no microfone e fale mais perto.';
+        } else if (errCode === 'network') {
+          this.toast('Sem sinal para reconhecer voz agora. Você pode digitar ou tentar de novo.');
+        } else if (errCode !== 'aborted') {
+          this.toast('Microfone bloqueado ou indisponível. Digite sua pergunta abaixo.');
+        }
       };
       try {
         this.recognition.start();

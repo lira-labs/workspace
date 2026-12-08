@@ -1,0 +1,15 @@
+{
+  "name": "grafoparada-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GrafoParada Android Prototype (Capacitor)",
+  "scripts": {
+    "sync:web": "bash ./sync-web.sh",
+    "cap:sync": "bash ./sync-web.sh && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/cli": "^9.1.1",
+    "@capacitor/core": "^9.1.1"
+  }
+}
