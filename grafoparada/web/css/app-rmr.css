@@ -1143,6 +1143,12 @@ html, body {
   }
 }
 
+.app-shell.theme-night .map-bottom-sheet,
+.app-shell.a11y-high-contrast .map-bottom-sheet {
+  scrollbar-color: #475569 #0F172A;
+  scrollbar-width: thin;
+}
+
 .map-sheet-handle {
   width: 38px;
   height: 4px;

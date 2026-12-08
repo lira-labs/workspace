@@ -2923,7 +2923,7 @@
               return `<li>${esc(sName)}</li>`;
             }).join('');
             const restHtml = stops.length > 8
-              ? `<details style="margin-top:6px;"><summary style="font-size:0.75rem;font-weight:700;cursor:pointer;">Ver mais ${stops.length - 8} parada(s) até o terminal final</summary><ol start="9" style="margin:6px 0 0 18px;padding:0;font-size:0.75rem;line-height:1.45;">${stops.slice(8).map((st) => `<li>${esc(this.humanizeStopName(st.name || st.stop_name, st.lat, st.lon))}</li>`).join('')}</ol></details>`
+              ? `<details style="margin-top:6px;" ontoggle="const s=this.querySelector('summary');if(s)s.textContent=this.open?'Recolher ${stops.length - 8} parada(s)':'Ver mais ${stops.length - 8} parada(s) até o terminal final';"><summary style="font-size:0.75rem;font-weight:700;cursor:pointer;">Ver mais ${stops.length - 8} parada(s) até o terminal final</summary><ol start="9" style="margin:6px 0 0 18px;padding:0;font-size:0.75rem;line-height:1.45;">${stops.slice(8).map((st) => `<li>${esc(this.humanizeStopName(st.name || st.stop_name, st.lat, st.lon))}</li>`).join('')}</ol></details>`
               : '';
             itinEl.innerHTML = `<details><summary style="font-size:0.78rem; font-weight:700; cursor:pointer;">Itinerário textual da linha ${esc(activeCode)} (${stops.length} paradas)</summary><ol style="margin:6px 0 0 18px; padding:0; font-size:0.76rem; line-height:1.45;">${sample}</ol>${restHtml}</details>`;
           } else {
@@ -3040,7 +3040,10 @@
       const hud = document.getElementById('nav-hud-card');
       const btn = document.getElementById('btn-map-nav-toggle');
       if (hud) hud.classList.add('active');
-      if (btn) btn.textContent = 'Encerrar';
+      if (btn) {
+        btn.textContent = 'Encerrar';
+        btn.style.display = 'none';
+      }
       this.renderNavStep();
       this.speakNavStep();
       const bStop = stops[boardingIndex];
@@ -3644,7 +3647,10 @@
       const hud = document.getElementById('nav-hud-card');
       const btn = document.getElementById('btn-map-nav-toggle');
       if (hud) hud.classList.remove('active');
-      if (btn) btn.textContent = 'Acompanhar';
+      if (btn) {
+        btn.textContent = 'Acompanhar';
+        btn.style.display = '';
+      }
       if (window.RealTransit) {
         window.RealTransit.hideBoardMarker = true;
         if (window.RealTransit.activeRouteCode && typeof window.RealTransit.loadRoute === 'function') {
