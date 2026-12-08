@@ -703,6 +703,89 @@ def test_voice_favorite_stops_and_lines():
     assert out["has199AfterRemove"] is False
 
 
+def test_multi_turn_predictive_and_empathetic_voice_ai():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{
+      grafoparada_custom_routine: JSON.stringify({{ line: '199', dest: 'Derby' }})
+    }};
+    const window = {{}};
+    const document = {{
+      addEventListener: () => {{}},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: () => null
+    }};
+    const ctx = vm.createContext({{
+      window, document, console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined,
+      localStorage: {{
+        getItem: (k) => (k in store ? store[k] : null),
+        setItem: (k, v) => {{ store[k] = String(v); }},
+        removeItem: (k) => {{ delete store[k]; }}
+      }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    const rt = ctx.window.RealTransit;
+    rt.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    rt.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+
+    app.alertsData = {{
+      weather: {{ summary: 'Chuva fraca no Recife' }},
+      traffic_summary: 'Av. Conde da Boa Vista lenta',
+      disruption_level: 'attention'
+    }};
+    const predictiveReply = app.answerContextualGaloLocal('to indo pro trabalho');
+    const predictiveActs = app.inferLocalGaloActions('to indo pro trabalho');
+
+    app._voiceFollowUpIntent = {{
+      type: 'route_next_step',
+      routeCode: '031',
+      destLabel: 'Shopping Recife',
+      hasVemAlt: false,
+      createdAt: Date.now()
+    }};
+    const confirmReply = app.answerContextualGaloLocal('sim');
+    const confirmActs = app.inferLocalGaloActions('sim');
+
+    app._voiceFollowUpIntent = {{
+      type: 'route_next_step',
+      routeCode: '195',
+      destLabel: 'Porto de Galinhas',
+      hasVemAlt: true,
+      createdAt: Date.now()
+    }};
+    const switchVemActs = app.inferLocalGaloActions('pelo terminal');
+
+    const blindActs = app.inferLocalGaloActions('nao to enxergando');
+    const blindReply = app.answerContextualGaloLocal('nao to enxergando');
+    const fearActs = app.inferLocalGaloActions('to com medo parada escura');
+    const fearReply = app.answerContextualGaloLocal('to com medo parada escura');
+    const saldoActs = app.inferLocalGaloActions('to sem saldo');
+
+    process.stdout.write(JSON.stringify({{
+      predictiveReply, predictiveActs, confirmReply, confirmActs, switchVemActs,
+      blindActs, blindReply, fearActs, fearReply, saldoActs
+    }}));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+    assert "chuva" in out["predictiveReply"].lower() and "199" in out["predictiveReply"]
+    assert out["predictiveActs"][0] == {"type": "plan_route", "dest": "Derby", "prefer_vem": True}
+    assert "031" in out["confirmReply"] and "alarme" in out["confirmReply"].lower()
+    assert out["confirmActs"] == [{"type": "start_navigation", "route_code": "031"}, {"type": "toggle_alarm"}]
+    assert out["switchVemActs"][0] == {"type": "plan_route", "dest": "Porto de Galinhas", "prefer_vem": True}
+    assert out["blindActs"][0] == {"type": "set_accessibility", "high_contrast": True, "large_text": True, "voice_auto": True}
+    assert "alto contraste" in out["blindReply"].lower()
+    assert out["fearActs"] == [{"type": "set_map_filter", "target": "referencias"}, {"type": "report_stop", "target": "dark"}]
+    assert "15.878" in out["fearReply"]
+    assert out["saldoActs"][0] == {"type": "navigate", "target": "vem"}
+
+
+
 
 
 

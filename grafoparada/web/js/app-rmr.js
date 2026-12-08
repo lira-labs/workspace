@@ -2177,10 +2177,74 @@
       return null;
     },
 
+    buildPredictiveRoutineBriefing(rawQuery) {
+      const q = this.normalizeSpokenPtBrAsr(rawQuery);
+      if (!/\b(to indo pro trabalho|tou indo pro trabalho|vou trabalhar|indo trabalhar|to indo pra faculdade|tou indo pra faculdade|to indo estudar|vou estudar|como ta meu caminho|resumo do meu trajeto|minha rotina hoje)\b/.test(q)) {
+        return null;
+      }
+      const u = this.getUserContextSummary();
+      const rt = window.RealTransit;
+      const callName = u.firstName ? `, ${u.firstName}` : '';
+      const ad = this.alertsData || {};
+      const weatherTxt = ad.weather && ad.weather.summary ? String(ad.weather.summary) : '';
+      const isRain = /chuva|garoa|temporal/i.test(weatherTxt) || ad.disruption_level === 'severe' || ad.disruption_level === 'attention';
+      const trafficTxt = ad.traffic_summary ? String(ad.traffic_summary) : '';
+      const lineCode = (u.routine && u.routine.line) || (u.favs && u.favs[0]) || (rt && rt.activeRouteCode) || null;
+      const destPlace = (u.routine && u.routine.dest) || (/\b(trabalho|trabalhar)\b/.test(q) ? 'Centro do Recife' : (/\b(faculdade|estudar)\b/.test(q) ? 'UFPE' : null));
+      const est = (lineCode && rt && typeof rt.getScheduledEstimate === 'function')
+        ? rt.getScheduledEstimate(String(lineCode), 'ida')
+        : null;
+      const etaTxt = (est && Number.isFinite(est.waitMin))
+        ? `A linha ${lineCode} sai em cerca de ${est.waitMin} minutos.`
+        : (lineCode ? `Sua linha ${lineCode} está no radar.` : '');
+      const weatherNote = isRain
+        ? `${weatherTxt ? weatherTxt + '. ' : ''}Vale sair alguns minutos antes por causa do trânsito.`
+        : (trafficTxt ? `${trafficTxt}.` : 'Trânsito regular na região agora.');
+      return {
+        dest: destPlace,
+        routeCode: lineCode,
+        reply: `Bom trajeto${callName}! ${weatherNote} ${etaTxt} Quer que eu já comece a acompanhar e te avise na hora de descer?`.replace(/\s+/g, ' ').trim()
+      };
+    },
+
     answerContextualGaloLocal(query) {
       const q = this.normalizeSpokenPtBrAsr(query);
       const u = this.getUserContextSummary();
       const callName = u.firstName ? `, ${u.firstName}` : '';
+      const followUp = (this._voiceFollowUpIntent && (Date.now() - Number(this._voiceFollowUpIntent.createdAt || 0)) < 65000)
+        ? this._voiceFollowUpIntent
+        : null;
+      if (followUp && followUp.type === 'route_next_step') {
+        if (/^(?:sim|pode ir|bora|inicia|iniciar|acompanha|acompanhar|me avisa|comeca|comecar|vai|isso|pode|quero)$/i.test(q)) {
+          const codeLabel = followUp.routeCode ? ` a linha ${followUp.routeCode}` : '';
+          followUp._consumedByReply = true;
+          return `Combinado${callName}! Já comecei a acompanhar${codeLabel} e ativei o alarme de descida.`;
+        }
+        if (/^(?:nao|agora nao|depois|deixa pra la|nao precisa)$/i.test(q)) {
+          this._voiceFollowUpIntent = null;
+          return `Tudo bem${callName}! Qualquer coisa é só me chamar.`;
+        }
+      }
+      const predictive = this.buildPredictiveRoutineBriefing(query);
+      if (predictive) {
+        this._voiceFollowUpIntent = {
+          type: 'route_next_step',
+          routeCode: predictive.routeCode || null,
+          destLabel: predictive.dest || 'seu destino',
+          hasVemAlt: false,
+          createdAt: Date.now()
+        };
+        return predictive.reply;
+      }
+      if (/\b(nao to enxergando|nao tou enxergando|ta muito claro|tudo pequeno|dificil de ler|letra ta pequena|enxergar melhor)\b/.test(q)) {
+        return `Ativei letra grande, alto contraste e leitura por voz${callName} para ficar bem mais fácil de enxergar!`;
+      }
+      if (/\b(to com medo|tou com medo|ta perigoso|parada escura|desembarque seguro|parada segura)\b/.test(q)) {
+        return 'Ativei os pontos de alerta no mapa. Pela Lei Estadual 15.878 de 2016, entre 22 horas e 5 da manhã mulheres, idosos e pessoas com deficiência podem pedir desembarque em local seguro fora da parada. Quer que eu ligue o alarme de descida?';
+      }
+      if (/\b(to sem saldo|tou sem saldo|acabou meu vem|preciso recarregar|onde carrego o vem|acabou a passagem)\b/.test(q)) {
+        return 'Abri a tela do VEM para você ver os pontos de recarga e opções de integração!';
+      }
       if (/\b(repet[ei]|repita|fala de novo|pode repetir|nao ouvi(?:\s+direito)?|nao entendi)\b/.test(q)) {
         const lastModel = Array.isArray(this.galoHistory)
           ? [...this.galoHistory].reverse().find((m) => m && m.role === 'model' && m.text)
@@ -4446,6 +4510,38 @@
     inferLocalGaloActions(query) {
       const q = this.normalizeSpokenPtBrAsr(query);
       const acts = [];
+      const followUp = (this._voiceFollowUpIntent && (Date.now() - Number(this._voiceFollowUpIntent.createdAt || 0)) < 65000)
+        ? this._voiceFollowUpIntent
+        : null;
+      if (followUp && followUp.type === 'route_next_step') {
+        if (/^(?:sim|pode ir|bora|inicia|iniciar|acompanha|acompanhar|me avisa|comeca|comecar|vai|isso|pode|quero)$/i.test(q)) {
+          acts.push({ type: 'start_navigation', route_code: followUp.routeCode || null });
+          acts.push({ type: 'toggle_alarm' });
+          return acts;
+        }
+        if (followUp.destLabel && /\b(pelo terminal|pelos terminais|com vem|sem opcional|a outra|prefiro o terminal)\b/.test(q)) {
+          acts.push({ type: 'plan_route', dest: followUp.destLabel, prefer_vem: true });
+          return acts;
+        }
+      }
+      const predictive = this.buildPredictiveRoutineBriefing(query);
+      if (predictive && predictive.dest) {
+        acts.push({ type: 'plan_route', dest: predictive.dest, prefer_vem: true });
+        return acts;
+      }
+      if (/\b(nao to enxergando|nao tou enxergando|ta muito claro|tudo pequeno|dificil de ler|letra ta pequena)\b/.test(q)) {
+        acts.push({ type: 'set_accessibility', high_contrast: true, large_text: true, voice_auto: true });
+        return acts;
+      }
+      if (/\b(to com medo|tou com medo|ta perigoso|desembarque seguro|parada segura)\b/.test(q)) {
+        acts.push({ type: 'set_map_filter', target: 'referencias' });
+        if (/\bescura\b/.test(q)) acts.push({ type: 'report_stop', target: 'dark' });
+        return acts;
+      }
+      if (/\b(to sem saldo|tou sem saldo|acabou meu vem|preciso recarregar|onde carrego o vem|acabou a passagem)\b/.test(q)) {
+        acts.push({ type: 'navigate', target: 'vem' });
+        return acts;
+      }
       if (/\b(desativ[ae]r?|tir[ae]r?|deslig[ae]r?)\b.*\b(letra grande|fonte grande)\b/.test(q)) {
         acts.push({ type: 'set_accessibility', large_text: false });
       } else if (/\b(letra grande|aumentar fonte|aumenta a letra|enxergar melhor|baixa visao)\b/.test(q)) {
@@ -4811,6 +4907,9 @@
       }
 
       const localInferred = this.inferLocalGaloActions(query);
+      if (this._voiceFollowUpIntent && this._voiceFollowUpIntent._consumedByReply) {
+        this._voiceFollowUpIntent = null;
+      }
       const actionsToRun = cloudActions.length ? cloudActions : localInferred;
       let executedLabels = [];
       this._suppressActionNavSpeech = true;
@@ -4842,22 +4941,33 @@
             vemNote = ` Pelo VEM convencional, há também a linha ${vemAlt.codes[0]}${altHubs}, em cerca de ${altMin} minutos.`;
           }
         }
+        const followUpPrompt = (isBestOptional && vemAlt)
+          ? ' Quer que eu comece a acompanhar, ou prefere ir pelo terminal?'
+          : ' Quer que eu comece a acompanhar e te avise na hora de descer?';
         if (codes.length >= 2 && !best.isDirect) {
           const hubStr = hubs.length ? hubs.join(' e depois ') : 'o terminal de integração';
-          replyText = `Para ir até ${destLabel}, pegue primeiro a linha ${codes[0]}, faça integração em ${hubStr} e siga na linha ${codes[1]}. Tempo total estimado de ${totalMin} minutos.${vemNote}`;
+          replyText = `Para ir até ${destLabel}, pegue primeiro a linha ${codes[0]}, faça integração em ${hubStr} e siga na linha ${codes[1]}. Tempo total estimado de ${totalMin} minutos.${vemNote}${followUpPrompt}`;
           speechText = replyText;
         } else if (codes.length >= 1) {
           const walkNote = Number.isFinite(best.walkMeters) && best.walkMeters > 0
             ? ` Caminhada de cerca de ${best.walkMeters} metros até a parada.`
             : '';
           if (isBestOptional) {
-            replyText = `Para ${destLabel}, a linha ${codes[0]} vai direto em cerca de ${totalMin} minutos, mas é Opcional (tarifa especial).${vemNote}${walkNote}`;
+            replyText = `Para ${destLabel}, a linha ${codes[0]} vai direto em cerca de ${totalMin} minutos, mas é Opcional (tarifa especial).${vemNote}${walkNote}${followUpPrompt}`;
             speechText = replyText;
           } else if (!replyText || !replyText.includes(codes[0])) {
-            replyText = `Para ${destLabel}, a melhor opção direta é a linha ${codes[0]}, com cerca de ${totalMin} minutos.${walkNote}`;
+            replyText = `Para ${destLabel}, a melhor opção direta é a linha ${codes[0]}, com cerca de ${totalMin} minutos.${walkNote}${followUpPrompt}`;
             speechText = replyText;
           }
         }
+        this._voiceFollowUpIntent = {
+          type: 'route_next_step',
+          routeCode: codes[0] || null,
+          destLabel,
+          hasVemAlt: Boolean(isBestOptional && vemAlt),
+          createdAt: Date.now()
+        };
+        this._awaitingWakeCommand = true;
       }
 
       if (!replyText && rt && typeof rt.answerLayaQuery === 'function') {
