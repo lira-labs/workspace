@@ -264,4 +264,61 @@ def test_answer_contextual_galo_local_intents():
     assert out["speakerMatchMiss"] is None
 
 
+def test_voice_standardization_and_app_coverage():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const window = {{}};
+    const document = {{
+      addEventListener: () => {{}},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: () => null
+    }};
+    const ctx = vm.createContext({{
+      window, document, console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined,
+      localStorage: {{
+        getItem: (k) => (k in store ? store[k] : null),
+        setItem: (k, v) => {{ store[k] = String(v); }},
+        removeItem: (k) => {{ delete store[k]; }}
+      }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    const rt = ctx.window.RealTransit;
+    rt.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    rt.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+
+    app.userName = 'Dona Maria';
+    const honorificDona = app.getUserFirstName();
+    app.userName = 'Seu João';
+    const honorificSeu = app.getUserFirstName();
+    app._lastSelectedStop = {{ name: 'Parada Teste', lat: -8.0631, lon: -34.8711, lines: [] }};
+    const fastestEmptyLines = app.answerContextualGaloLocal('qual o mais rapido agora');
+    const speechFmt = app.formatTextForSpeech('🚌 Linha 2060 → TI Macaxeira · ~5 min');
+    const cleanUfpe = app.sanitizeSpokenDestination('para a UFPE');
+    const defaultCity = app.getActiveRmrCity();
+    const contrastReply = app.answerContextualGaloLocal('ativar alto contraste');
+    const contrastActs = app.inferLocalGaloActions('ativar alto contraste');
+
+    process.stdout.write(JSON.stringify({{
+      honorificDona, honorificSeu, fastestEmptyLines, speechFmt, cleanUfpe, defaultCity, contrastReply, contrastActs
+    }}));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+    assert out["honorificDona"] == "Dona Maria"
+    assert out["honorificSeu"] == "Seu João"
+    assert out["fastestEmptyLines"] and "mais rápida" in out["fastestEmptyLines"].lower()
+    assert "🚌" not in out["speechFmt"] and "2060" in out["speechFmt"]
+    assert out["cleanUfpe"] == "UFPE"
+    assert out["defaultCity"] == "Recife"
+    assert "alto contraste" in out["contrastReply"].lower()
+    assert out["contrastActs"][0]["type"] == "set_accessibility" and out["contrastActs"][0]["high_contrast"] is True
+
+
+
 

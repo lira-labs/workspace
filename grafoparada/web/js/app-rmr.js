@@ -932,6 +932,7 @@
       this._plannedMultiLeg = null;
       this._plannedOriginLoc = null;
       if (this.navState && this.navState.active) this.stopNavigation();
+      if (rt) rt.hideBoardMarker = true;
       const mapSearchEl = document.getElementById('map-search-input');
       if (mapSearchEl && mapSearchEl.value) mapSearchEl.value = '';
       if (rt && typeof rt.loadRoute === 'function') {
@@ -948,6 +949,12 @@
     openCurrentLineOnMap() {
       this._plannedMultiLeg = null;
       this._plannedOriginLoc = null;
+      if (window.RealTransit) {
+        window.RealTransit.hideBoardMarker = true;
+        if (window.RealTransit.activeRouteCode && typeof window.RealTransit.loadRoute === 'function') {
+          window.RealTransit.loadRoute(window.RealTransit.activeRouteCode, { fit: true });
+        }
+      }
       this.navigate('mapa');
       setTimeout(() => {
         if (this.map) this.map.invalidateSize();
@@ -1469,7 +1476,7 @@
         if (rt.userLocation && Number.isFinite(Number(rt.userLocation.lat))) {
           return rt.getActiveCityContext(rt.userLocation.lat, rt.userLocation.lon).city || 'Recife';
         }
-        if (this.map && typeof this.map.getCenter === 'function') {
+        if (this.activeView === 'mapa' && this.map && typeof this.map.getCenter === 'function') {
           const c = this.map.getCenter();
           if (c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) {
             return rt.getActiveCityContext(c.lat, c.lng).city || 'Recife';
@@ -1494,7 +1501,8 @@
       if (!promptsEl) return;
       const cityRefs = this.getCityLandmarks(city);
       const topRef = cityRefs[0] ? cityRefs[0].name : 'Boa Viagem';
-      const firstLine = (window.RealTransit && window.RealTransit.userAdaptState && window.RealTransit.userAdaptState.lineCode) || '199';
+      const defaultLine = norm(city) === 'ipojuca' ? '199' : '516';
+      const firstLine = (window.RealTransit && window.RealTransit.userAdaptState && window.RealTransit.userAdaptState.lineCode) || defaultLine;
       if (this.navState && this.navState.active) {
         if (this.navState.phase === 'on_board') {
           promptsEl.innerHTML =

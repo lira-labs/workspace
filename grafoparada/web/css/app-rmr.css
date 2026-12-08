@@ -730,6 +730,15 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-primary:active,
+.btn-secondary:active,
+.prompt-pill:active,
+.map-nearby-pill:active {
+  transform: scale(0.97);
+  opacity: 0.92;
 }
 
 .btn-primary.yellow {
@@ -751,6 +760,7 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
 }
 
 /* Autocomplete Dropdown */
