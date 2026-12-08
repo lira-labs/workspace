@@ -902,6 +902,10 @@ def test_new_functions_unit_and_integration():
       const qualLinhaJoanaActs = app.inferLocalGaloActions('qual linha vai pro ti joana bezerra');
       const ultimoCamargibeActs = app.inferLocalGaloActions('que horas passa o ultimo onibus pra camargibe');
       const madrugadaIburaActs = app.inferLocalGaloActions('tem onibus de madrugada pro ibura');
+      const ifpaCamilaActs = app.inferLocalGaloActions('eu to aqui no IFPA de Ipojuca gostaria de ir para Camila');
+      const saveCasaCamilaActs = app.inferLocalGaloActions('voce pode salvar como meu endereco de casa Camila');
+      const saveCasaCamilaReply = app.answerContextualGaloLocal('voce pode salvar como meu endereco de casa Camila');
+      const canelaNorm = app.normalizeSpokenPtBrAsr('canela');
 
       // 6. Full async askGalo multi-turn confirmation
       app.voiceEnabled = false;
@@ -919,6 +923,7 @@ def test_new_functions_unit_and_integration():
         faculBrief, portoOptsVem: (portoOptsVem || []).map((o) => ({{ codes: o.codes, isOpt: o.isOptionalLine, isDirect: o.isDirect }})),
         noHomeReply, withHomeReply, favLineReply, unfavLineReply, boardReply, stopNavReply, voltaInicioActs, comoVoltoInicioActs, comoVoltoInicioReply, olindaRecifeAntigoActs, paraDeFalarActs, linhasOlindaActs,
         falaMaisRapidoActs, falaMaisRapidoReply, falaNormalActs, vaiChoverActs, vaiChoverReply, meBotaTacarunaActs, cancelaRotaActs, qualLinhaJoanaActs, ultimoCamargibeActs, madrugadaIburaActs,
+        ifpaCamilaActs, saveCasaCamilaActs, saveCasaCamilaReply, canelaNorm,
         hasFollowUpAfterPlan, followUpClearedAfterSim, navActiveAfterSim, alarmOnAfterSim
       }}));
       process.exit(0);
@@ -960,6 +965,10 @@ def test_new_functions_unit_and_integration():
     assert out["qualLinhaJoanaActs"][0]["type"] == "plan_route" and out["qualLinhaJoanaActs"][0]["dest"] == "ti joana bezerra" and "origin" not in out["qualLinhaJoanaActs"][0]
     assert out["ultimoCamargibeActs"][0]["type"] == "plan_route" and out["ultimoCamargibeActs"][0]["dest"] == "camaragibe" and "origin" not in out["ultimoCamargibeActs"][0]
     assert out["madrugadaIburaActs"] == []
+    assert out["ifpaCamilaActs"][0]["type"] == "plan_route" and out["ifpaCamilaActs"][0]["dest"] == "camela" and "ifpe" in out["ifpaCamilaActs"][0]["origin"]
+    assert out["saveCasaCamilaActs"] == [{"type": "save_home", "place": "camela"}]
+    assert "camela" in out["saveCasaCamilaReply"].lower()
+    assert out["canelaNorm"] == "camela"
     assert out["hasFollowUpAfterPlan"] is True
     assert out["followUpClearedAfterSim"] is True
     assert out["navActiveAfterSim"] is True

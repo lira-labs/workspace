@@ -2260,6 +2260,13 @@
           ? `Traçando a melhor rota até sua Casa em ${u.home}!`
           : `Você ainda não salvou onde mora${callName}. Me diga seu bairro, por exemplo: minha casa fica em Boa Viagem.`;
       }
+      const saveHomeReplyMatch = q.match(/(?:minha\s+casa\s+(?:e|eh|fica)\s+(?:em|no|na)|moro\s+(?:em|no|na)|salv[ae]r?\s+(?:como\s+)?(?:o\s+)?(?:meu\s+)?(?:endereco\s+de\s+|minha\s+)?casa\s+(?:em|no|na|como\s+)?)\s*([a-z0-9\s,-]{3,45})/);
+      if (saveHomeReplyMatch && saveHomeReplyMatch[1]) {
+        const homePlace = this.sanitizeSpokenDestination(saveHomeReplyMatch[1]);
+        if (homePlace.length >= 3) {
+          return `Pronto${callName}! Salvei sua Casa em ${homePlace}.`;
+        }
+      }
       if (/\b(favorit[ae]r?|salv[ae]r?|adicion[ae]r?\s+(?:aos|nos)\s+favoritos|tir[ae]r?\s+dos\s+favoritos|remov[ae]r?\s+dos\s+favoritos|desfavorit[ae]r?)\b.*\b(linha|onibus|essa|este|atual|\d{2,4})\b|\b(favorita|salva|desfavorita|tira|remove)\s+(?:a\s+)?(\d{2,4})\b/.test(q)) {
         const isUnfavLine = /\b(tir[ae]r?|remov[ae]r?|desfavorit[ae]r?|exclu[ia]r?)\b/.test(q);
         const m = q.match(/\b(\d{2,4})\b/);
@@ -4397,6 +4404,8 @@
       if (!s) return '';
       const asrFixes = [
         [/\b(?:camara\s+gibe?|camara\s+jibe?|camaragib|camargibe)\b/g, 'camaragibe'],
+        [/\b(?:camila|canela|camela)\b/g, 'camela'],
+        [/\bifpa\b/g, 'ifpe'],
         [/\b(?:ti\s+pelo\s+pidas|t\s+i\s+pelopidas?|ter\s+pelopidas|terminal\s+pelopidas|pelopidas\s+silveira|ti\s+pelopida)\b/g, 'ti pelopidas'],
         [/\b(?:boas\s+viagens|boa\s+viag[ei])\b/g, 'boa viagem'],
         [/\b(?:caixa\s+nga|cachanga)\b/g, 'caxanga'],
@@ -4712,7 +4721,7 @@
         acts.push({ type: 'go_home' });
         return acts;
       }
-      const saveHomeMatch = q.match(/(?:minha\s+casa\s+(?:e|eh|fica)\s+(?:em|no|na)|moro\s+(?:em|no|na)|salv[ae]r?\s+(?:minha\s+)?casa\s+(?:em|no|na|como))\s+([a-z0-9\s,-]{3,45})/);
+      const saveHomeMatch = q.match(/(?:minha\s+casa\s+(?:e|eh|fica)\s+(?:em|no|na)|moro\s+(?:em|no|na)|salv[ae]r?\s+(?:como\s+)?(?:o\s+)?(?:meu\s+)?(?:endereco\s+de\s+|minha\s+)?casa\s+(?:em|no|na|como\s+)?)\s*([a-z0-9\s,-]{3,45})/);
       if (saveHomeMatch && saveHomeMatch[1]) {
         const homePlace = this.sanitizeSpokenDestination(saveHomeMatch[1]);
         if (homePlace.length >= 3) {
