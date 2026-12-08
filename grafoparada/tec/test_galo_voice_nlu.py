@@ -1016,7 +1016,9 @@ def test_regional_asr_and_edge_cases_marathon():
       passeLivre191: app.answerContextualGaloLocal('eu tenho passe livre estudantil posso pegar o 191'),
       mapa199: app.inferLocalGaloActions('mostra a linha 199 no mapa'),
       ficaCalado: app.inferLocalGaloActions('fica calado'),
-      tiraSom: app.inferLocalGaloActions('tira o som galo')
+      tiraSom: app.inferLocalGaloActions('tira o som galo'),
+      tiTip: app.inferLocalGaloActions('tem alguma linha indo pro ti tip'),
+      tiCaxanga: app.inferLocalGaloActions('quero ir pro ti caxanga')
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -1045,6 +1047,8 @@ def test_regional_asr_and_edge_cases_marathon():
     assert data["mapa199"] == [{"type": "load_route", "route_code": "199", "open_map": True}]
     assert data["ficaCalado"] == [{"type": "stop_speech"}]
     assert data["tiraSom"] == [{"type": "stop_speech"}]
+    assert data["tiTip"][0]["type"] == "plan_route" and data["tiTip"][0]["dest"] == "ti tip" and "origin" not in data["tiTip"][0]
+    assert data["tiCaxanga"][0]["type"] == "plan_route" and data["tiCaxanga"][0]["dest"] == "ti caxanga"
 
 
 
