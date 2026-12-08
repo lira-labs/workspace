@@ -304,9 +304,11 @@ def test_voice_standardization_and_app_coverage():
     const contrastReply = app.answerContextualGaloLocal('ativar alto contraste');
     const contrastActs = app.inferLocalGaloActions('ativar alto contraste');
     const linesActs = app.inferLocalGaloActions('abrir minhas linhas');
+    const rotasActs = app.inferLocalGaloActions('abrir rotas');
+    const inicioActs = app.inferLocalGaloActions('voltar para o inicio');
 
     process.stdout.write(JSON.stringify({{
-      honorificDona, honorificSeu, fastestEmptyLines, speechFmt, cleanUfpe, defaultCity, contrastReply, contrastActs, linesActs
+      honorificDona, honorificSeu, fastestEmptyLines, speechFmt, cleanUfpe, defaultCity, contrastReply, contrastActs, linesActs, rotasActs, inicioActs
     }}));
     """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
@@ -320,6 +322,8 @@ def test_voice_standardization_and_app_coverage():
     assert "alto contraste" in out["contrastReply"].lower()
     assert out["contrastActs"][0]["type"] == "set_accessibility" and out["contrastActs"][0]["high_contrast"] is True
     assert out["linesActs"][0] == {"type": "navigate", "target": "linhas"}
+    assert out["rotasActs"][0] == {"type": "navigate", "target": "rotas"}
+    assert out["inicioActs"][0] == {"type": "navigate", "target": "inicio"}
 
 
 

@@ -1704,15 +1704,24 @@
 
       if (step === 1) {
         if (title) title.textContent = first ? `Oi, ${first}! Vamos configurar tudo 👋` : 'Olá! Eu sou o Galinho 👋';
-        if (sub) sub.textContent = 'Para eu te chamar pelo nome e guardar suas rotas favoritas.';
+        if (sub) sub.textContent = 'Para eu te chamar pelo nome, guardar suas rotas e te ajudar em tudo no app.';
         if (body) {
           body.innerHTML = `
+            <div style="padding:10px 12px; border-radius:12px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); margin-bottom:10px;">
+              <div style="font-size:0.8rem; font-weight:800; color:#6EE7B7; margin-bottom:4px;">Acessibilidade e ajuda por voz</div>
+              <div style="font-size:0.8rem; color:#E2E8F0; margin-bottom:8px;">Tem deficiência visual ou prefere que o Galinho leia tudo em voz alta e ajude no cadastro?</div>
+              <button type="button" class="btn-primary yellow" style="width:100%; font-size:0.84rem; padding:10px 12px;" onclick="RmrApp.enableInclusiveOnboarding()">🔊 Sim, ativar Voz e Letra Grande</button>
+            </div>
             <div style="padding:10px 12px; border-radius:12px; background:rgba(30,41,59,0.55); border:1px solid rgba(148,163,184,0.2); margin-bottom:10px;">
               <label for="welcome-name-input" style="display:block; font-size:0.78rem; color:#CBD5E1; margin-bottom:6px;">Como posso te chamar?</label>
-              <input id="welcome-name-input" class="field-input" type="text" value="${esc(this.userName || '')}" placeholder="Ex: Cauã, Alyne..." style="width:100%; background:#0F172A; color:#F8FAFC; border:1px solid rgba(148,163,184,0.3); border-radius:10px; padding:9px 12px;" />
+              <input id="welcome-name-input" class="field-input" type="text" value="${esc(this.userName || '')}" placeholder="Ex: Cauã, Dona Maria..." style="width:100%; background:#0F172A; color:#F8FAFC; border:1px solid rgba(148,163,184,0.3); border-radius:10px; padding:9px 12px;" />
             </div>
             <button type="button" class="btn-secondary" style="width:100%; font-size:0.82rem;" onclick="RmrApp.finishWelcomeTour(); RmrApp.navigate('perfil');">Entrar com Google ou E-mail no Perfil ↗</button>
           `;
+        }
+        if (!this._welcomeGreeted) {
+          this._welcomeGreeted = true;
+          this.speakGalo('Oi! Eu sou o Galinho do GrafoParada. Se tiver deficiência visual ou precisar de ajuda, toque no botão amarelo para ativar a voz e a letra grande.', 'info', { fastSpeech: true });
         }
       } else if (step === 2) {
         if (title) title.textContent = 'Toque no Galinho e converse!';
@@ -1749,6 +1758,20 @@
         }
         this.updateVoiceProfileUI();
       }
+    },
+
+    enableInclusiveOnboarding() {
+      this.voiceEnabled = true;
+      if (!this.prefs) this.prefs = {};
+      this.prefs.voiceAuto = true;
+      this.prefs.largeText = true;
+      this.saveAdaptivePrefs();
+      this.applyAdaptivePrefs();
+      this.updateVoicePrefUI();
+      this.toast('Guia por Voz e Letra Grande ativados!');
+      this.speakGalo('Pronto! Ativei a leitura por voz e a letra grande. Digite seu nome na caixa abaixo e toque em Continuar.', 'info', { fastSpeech: true });
+      const inp = document.getElementById('welcome-name-input');
+      if (inp) setTimeout(() => inp.focus(), 60);
     },
 
     stepWelcomeTour(delta) {
@@ -4187,6 +4210,10 @@
         acts.push({ type: 'navigate', target: 'avisos' });
       } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para)\b.*\b(minhas\s+)?linhas\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'linhas' });
+      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para)\b.*\b(rotas|buscar rota|planejar)\b/.test(q)) {
+        acts.push({ type: 'navigate', target: 'rotas' });
+      } else if (/\b(abr[aei]r?|ver|ir para|voltar)\b.*\b(inicio|tela inicial|home)\b/.test(q)) {
+        acts.push({ type: 'navigate', target: 'inicio' });
       } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|meus)\b.*\b(favoritos|linhas salvas)\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'favoritos' });
       } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|meu)\b.*\b(perfil|conta|configuracoes)\b/.test(q)) {
