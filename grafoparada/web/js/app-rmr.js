@@ -3362,8 +3362,12 @@
         || opts.primaryCode
         || rt.activeRouteCode;
       let spokeArrival = false;
+      let primaryClosed = Boolean(this.navState && this.navState.active && this.navState.isNextDay);
       if (activeCode && typeof rt.getScheduledEstimate === 'function') {
         const est = rt.getScheduledEstimate(String(activeCode), rt.activeDirection || 'ida');
+        if (est && (est.isNextDay || (Number.isFinite(est.waitMin) && est.waitMin > 90))) {
+          primaryClosed = true;
+        }
         if (est && !est.isNextDay && Number.isFinite(est.waitMin)) {
           const mins = Math.round(est.waitMin);
           if (mins >= 0 && mins <= 3 && this.canSpeakProactiveKey(`arriving:${activeCode}`, 180000)) {
@@ -3394,7 +3398,7 @@
       const count = waitInfo && Number.isFinite(waitInfo.count) ? waitInfo.count : null;
 
       if (isDanger && this.canSpeakProactiveKey(`danger:${stop.name}`, 240000)) {
-        const peopleMsg = count === null
+        const peopleMsg = (count === null || primaryClosed)
           ? ''
           : (count > 0
             ? ` Tem cerca de ${count} ${count === 1 ? 'pessoa esperando' : 'pessoas esperando'} lá agora.`
@@ -3403,10 +3407,13 @@
         const msg = `Atenção ${prepStop}: área com alerta agora (${safety.windowsLabel || 'horário de atenção'}).${peopleMsg} Fique atento!`;
         if (!spokeArrival) this.showQuickGaloPopup(msg, { autoHideMs: 11000 });
         this.speakGalo(msg, 'alert', { fastSpeech: true, proactive: true });
-      } else if (!spokeArrival && opts.fromStopSelect && count !== null && this.canSpeakProactiveKey(`presence:${stop.name}`, 240000)) {
+      } else if (!spokeArrival && !primaryClosed && opts.fromStopSelect && count !== null && this.canSpeakProactiveKey(`presence:${stop.name}`, 240000)) {
+        const prepCap = /^perto de\b/i.test(stop.name)
+          ? `Perto de ${stop.name.replace(/^perto de\s+/i, '')}`
+          : `Na ${stop.name}`;
         const msg = count > 0
-          ? `Na ${stop.name}, tem cerca de ${count} ${count === 1 ? 'pessoa esperando' : 'pessoas esperando'} agora.`
-          : `A ${stop.name} está bem vazia neste momento, aguarde em local iluminado.`;
+          ? `${prepCap}, tem cerca de ${count} ${count === 1 ? 'pessoa esperando' : 'pessoas esperando'} agora.`
+          : `${stop.name} está bem vazia neste momento, aguarde em local iluminado.`;
         this.showQuickGaloPopup(msg, { autoHideMs: 8500 });
         this.speakGalo(msg, 'info', { fastSpeech: true, proactive: true });
       }
@@ -3761,6 +3768,10 @@
       div.textContent = text;
       log.appendChild(div);
       log.scrollTop = log.scrollHeight;
+      if (log.children.length >= 2) {
+        const qp = document.getElementById('galo-quick-prompts');
+        if (qp) qp.style.display = 'none';
+      }
     },
 
     openJarvis() {
