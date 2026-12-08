@@ -4151,7 +4151,7 @@
           if (
             origin.length >= 2 &&
             dest.length >= 2 &&
-            !/^(ir|vai|vou|voltar|chegar|sair|partir|indo|viajar|pegar|pega|me leva|leva|traca|mostra|onibus|busao|rota|como|qual|quais|quero|preciso|madrugada|manha|tarde|noite|ultimo|ultima|primeiro|primeira|passa)$/i.test(origin)
+            !/^(ir|i|vai|vou|voltar|chegar|sair|partir|indo|viajar|pegar|pega|me leva|leva|traca|mostra|onibus|busao|linha|rota|como|qual|quais|quero|quero i|preciso|madrugada|manha|tarde|noite|ultimo|ultima|primeiro|primeira|passa)$/i.test(origin)
           ) {
             return { origin, dest };
           }
@@ -4174,7 +4174,7 @@
         .replace(/\s+/g, ' ')
         .trim();
       const targetText = lostCleaned || q;
-      const m = targetText.match(/(?:ir|vou|vai|indo|chegar|chego|voltar|me leva|levar|me bota|bota|rota|trajeto|caminho|onibus|busao|pegar|pego|passa|partiu|preciso ir|quero ir)\s+(?:ate|para|pra|pro|no|na|ao|em)\s+(.+)/i)
+      const m = targetText.match(/(?:ir|quero i|vou|vai|indo|chegar|chego|voltar|me leva|levar|me bota|bota|rota|trajeto|caminho|linha|onibus|busao|pegar|pego|passa|partiu|preciso ir|quero ir)\s+(?:ate|para|pra|pro|no|na|ao|em)\s+(.+)/i)
         || targetText.match(/^(?:para|pra|pro|ate)\s+(.+)/i);
       if (m && m[1]) {
         const cand = m[1].replace(/\b(por favor|hoje|agora|rapido|de onibus|mas tou perdido|mas estou perdido|sem baldeacao|direto|pouca caminhada)\b/g, '').trim();

@@ -1018,7 +1018,10 @@ def test_regional_asr_and_edge_cases_marathon():
       ficaCalado: app.inferLocalGaloActions('fica calado'),
       tiraSom: app.inferLocalGaloActions('tira o som galo'),
       tiTip: app.inferLocalGaloActions('tem alguma linha indo pro ti tip'),
-      tiCaxanga: app.inferLocalGaloActions('quero ir pro ti caxanga')
+      tiCaxanga: app.inferLocalGaloActions('quero ir pro ti caxanga'),
+      queroIShop: app.inferLocalGaloActions('quero i pro shop recife'),
+      linhaMacaxeira: app.inferLocalGaloActions('linha pro ti macaxeira'),
+      desligaAlarme: app.inferLocalGaloActions('desliga o alarme')
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -1049,6 +1052,9 @@ def test_regional_asr_and_edge_cases_marathon():
     assert data["tiraSom"] == [{"type": "stop_speech"}]
     assert data["tiTip"][0]["type"] == "plan_route" and data["tiTip"][0]["dest"] == "ti tip" and "origin" not in data["tiTip"][0]
     assert data["tiCaxanga"][0]["type"] == "plan_route" and data["tiCaxanga"][0]["dest"] == "ti caxanga"
+    assert data["queroIShop"][0]["dest"] == "shopping recife" and "origin" not in data["queroIShop"][0]
+    assert data["linhaMacaxeira"][0]["dest"] == "ti macaxeira" and "origin" not in data["linhaMacaxeira"][0]
+    assert data["desligaAlarme"] == [{"type": "toggle_alarm"}]
 
 
 

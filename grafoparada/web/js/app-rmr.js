@@ -4690,7 +4690,7 @@
         acts.push({ type: 'invert_direction' });
       } else if (/\b(parar|encerra[r]?|cancel[ae]r?|desliga[r]?|finaliza[r]?|termina[r]?)\s+(?:a\s+)?(navegacao|viagem|rota)\b|\b(cheguei no destino|ja cheguei|cheguei na parada final|desci do onibus)\b/.test(q)) {
         acts.push({ type: 'stop_navigation' });
-      } else if (/\b(me avise|me avisa|liga o alarme|alarme de descida|desembarque)\b/.test(q)) {
+      } else if (/\b(me avise|me avisa|liga o alarme|desliga o alarme|desativ[ae]r? o alarme|alarme de descida|desembarque)\b/.test(q)) {
         acts.push({ type: 'toggle_alarm' });
       }
       if (/\b(teve batida|batida aqui|acidente aqui|transito travado)\b/.test(q)) {
