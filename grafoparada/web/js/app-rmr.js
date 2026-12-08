@@ -2519,12 +2519,17 @@
       const switcherEl = document.getElementById('map-nearby-switcher');
       if (switcherEl) {
         const refLoc = rt.userLocation || { lat: center.lat, lon: center.lng };
-        const topStops = stops.slice(0, 4);
-        switcherEl.innerHTML = topStops.map((st) => {
+        const topStops = stops
+          .map((st) => {
+            const distM = typeof rt.haversineKm === 'function'
+              ? Math.max(10, Math.round(rt.haversineKm(Number(refLoc.lat), Number(refLoc.lon), st.lat, st.lon) * 1000))
+              : null;
+            return { st, distM };
+          })
+          .sort((a, b) => (a.distM ?? Infinity) - (b.distM ?? Infinity))
+          .slice(0, 4);
+        switcherEl.innerHTML = topStops.map(({ st, distM }) => {
           const label = this.humanizeStopName(st.stop_name || st.name, st.lat, st.lon);
-          const distM = typeof rt.haversineKm === 'function'
-            ? Math.max(10, Math.round(rt.haversineKm(Number(refLoc.lat), Number(refLoc.lon), st.lat, st.lon) * 1000))
-            : null;
           const isSel = Boolean(this._lastSelectedStop && Math.abs(this._lastSelectedStop.lat - st.lat) < 1e-4 && Math.abs(this._lastSelectedStop.lon - st.lon) < 1e-4);
           const pillAria = distM !== null ? `${label}, a ${distM} metros` : label;
           const shortLabel = label.replace(/^Parada\s+/i, '').replace(/\s+perto de\s+/i, ' · ');
@@ -3633,12 +3638,16 @@
       this.dismissProactiveGaloBar();
       this.navState = { active: false, stopIndex: 0, stops: [], code: null, alarmOn: false, alarmTriggered: false, alarmWatchId: null };
       if (this.mapNavLayer) this.mapNavLayer.clearLayers();
+      if (this.mapBusLayer) this.mapBusLayer.clearLayers();
       const hud = document.getElementById('nav-hud-card');
       const btn = document.getElementById('btn-map-nav-toggle');
       if (hud) hud.classList.remove('active');
       if (btn) btn.textContent = 'Acompanhar';
       if (window.RealTransit && typeof window.RealTransit.fitActiveBounds === 'function') {
         window.RealTransit.fitActiveBounds();
+      }
+      if (this.map) {
+        setTimeout(() => { if (this.map) this.map.invalidateSize(); }, 60);
       }
       this.updateMapCard();
     },

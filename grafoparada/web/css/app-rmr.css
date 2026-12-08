@@ -1238,6 +1238,14 @@ html, body {
   box-shadow: 0 14px 32px rgba(2, 6, 23, 0.45);
 }
 
+@media (min-width: 900px) {
+  .galo-quick-popup {
+    left: 24px;
+    right: auto;
+    bottom: 96px;
+  }
+}
+
 .map-legend-bar {
   position: absolute;
   left: 10px;
