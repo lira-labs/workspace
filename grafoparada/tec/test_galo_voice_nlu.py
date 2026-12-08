@@ -880,6 +880,8 @@ def test_new_functions_unit_and_integration():
       // 5b. Persona fixes: go_home without home, line fav/unfav replies, boarding/stop-nav replies
       app.prefs = {{}};
       const noHomeReply = app.answerContextualGaloLocal('me leva pra casa');
+      app.prefs = {{ homePlace: 'Boa Viagem' }};
+      const withHomeReply = app.answerContextualGaloLocal('me leva pra casa');
       const favLineReply = app.answerContextualGaloLocal('favorita a 2060');
       const unfavLineReply = app.answerContextualGaloLocal('tira a 2060 dos favoritos');
       const boardReply = app.answerContextualGaloLocal('ja embarquei');
@@ -899,7 +901,7 @@ def test_new_functions_unit_and_integration():
         resolvedDerby, favStopsAfterDoubleAdd, favStopsAfterRemove,
         speakingOnStart, doneAfterStale, doneAfterValid, nativeStopCalls,
         faculBrief, portoOptsVem: (portoOptsVem || []).map((o) => ({{ codes: o.codes, isOpt: o.isOptionalLine, isDirect: o.isDirect }})),
-        noHomeReply, favLineReply, unfavLineReply, boardReply, stopNavReply,
+        noHomeReply, withHomeReply, favLineReply, unfavLineReply, boardReply, stopNavReply,
         hasFollowUpAfterPlan, followUpClearedAfterSim, navActiveAfterSim, alarmOnAfterSim
       }}));
       process.exit(0);
@@ -920,6 +922,7 @@ def test_new_functions_unit_and_integration():
     assert out["faculBrief"] and out["faculBrief"]["dest"] == "UFPE"
     assert len(out["portoOptsVem"]) >= 1 and out["portoOptsVem"][0]["isDirect"] is False
     assert "não salvou onde mora" in out["noHomeReply"].lower()
+    assert "boa viagem" in out["withHomeReply"].lower() and "casa amarela" not in out["withHomeReply"].lower()
     assert "salvei a linha 2060" in out["favLineReply"].lower()
     assert "removi a linha 2060" in out["unfavLineReply"].lower()
     assert "a bordo" in out["boardReply"].lower()

@@ -2255,8 +2255,10 @@
       if (/\b(parar|encerra[r]?|desliga[r]?|finaliza[r]?|termina[r]?)\s+(?:a\s+)?(navegacao|viagem|rota)\b|\b(cheguei no destino|ja cheguei|cheguei na parada final|desci do onibus)\b/.test(q)) {
         return `Navegação encerrada${callName}! Qualquer coisa é só me chamar.`;
       }
-      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b|\bquero ir pra casa\b/.test(q) && !u.home) {
-        return `Você ainda não salvou onde mora${callName}. Me diga seu bairro, por exemplo: minha casa fica em Boa Viagem.`;
+      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b|\bquero ir pra casa\b/.test(q)) {
+        return u.home
+          ? `Traçando a melhor rota até sua Casa em ${u.home}!`
+          : `Você ainda não salvou onde mora${callName}. Me diga seu bairro, por exemplo: minha casa fica em Boa Viagem.`;
       }
       if (/\b(favorit[ae]r?|salv[ae]r?|adicion[ae]r?\s+(?:aos|nos)\s+favoritos|tir[ae]r?\s+dos\s+favoritos|remov[ae]r?\s+dos\s+favoritos|desfavorit[ae]r?)\b.*\b(linha|onibus|essa|este|atual|\d{2,4})\b|\b(favorita|salva|desfavorita|tira|remove)\s+(?:a\s+)?(\d{2,4})\b/.test(q)) {
         const isUnfavLine = /\b(tir[ae]r?|remov[ae]r?|desfavorit[ae]r?|exclu[ia]r?)\b/.test(q);
