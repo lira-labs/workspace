@@ -5141,19 +5141,23 @@
           const wakeMatch = spoken.match(/\b(?:ei\s+|hey\s+|oi\s+|ok\s+|e\s+|ai\s+|fala\s+|eai\s+)?(galo|galinho|galou|regalo|garo|laya|laia)\b[\s,.:!?]*(.*)$/i)
             || spoken.match(/\bei\s+calo\b[\s,.:!?]*(.*)$/i);
           if (this._galoSpeaking) {
-            if (res.isFinal && /\b(para|silencio|cala|chega)\b/i.test(norm(spoken))) {
+            const spokenNorm = norm(spoken);
+            if (/\b(para|silencio|cala|chega|espera)\b/i.test(spokenNorm)) {
               this.stopGaloSpeech();
-            } else if (res.isFinal && wakeMatch) {
+              if (res.isFinal) return;
+            } else if (wakeMatch) {
               this.stopGaloSpeech();
-              const restBarge = (wakeMatch[2] !== undefined ? wakeMatch[2] : (wakeMatch[1] || '')).trim();
-              if (restBarge.length >= 2) {
-                this._awaitingWakeCommand = false;
-                this.askGalo(restBarge, { quickOverlay: true, fromVoice: true });
-              } else {
-                this._awaitingWakeCommand = true;
-                this.touchVoiceConversation();
-                this.setGaloMood('listening');
-                this.showQuickGaloPopup('Oi! Pode falar.', { autoHideMs: 12000 });
+              if (res.isFinal) {
+                const restBarge = (wakeMatch[2] !== undefined ? wakeMatch[2] : (wakeMatch[1] || '')).trim();
+                if (restBarge.length >= 2) {
+                  this._awaitingWakeCommand = false;
+                  this.askGalo(restBarge, { quickOverlay: true, fromVoice: true });
+                } else {
+                  this._awaitingWakeCommand = true;
+                  this.touchVoiceConversation();
+                  this.setGaloMood('listening');
+                  this.showQuickGaloPopup('Oi! Pode falar.', { autoHideMs: 12000 });
+                }
               }
             }
             return;
@@ -5167,6 +5171,7 @@
             }
             return;
           }
+          console.log('[GaloWake] final:', spoken);
 
           if (wakeMatch) {
             const rest = (wakeMatch[2] !== undefined ? wakeMatch[2] : (wakeMatch[1] || '')).trim();
