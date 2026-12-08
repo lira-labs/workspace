@@ -1106,8 +1106,12 @@
             ? rt.findNearestCatalogStop(Number(hit.lat), Number(hit.lon))
             : null;
           if (catStop) {
+            const rawName = String(catStop.name || '').trim();
+            const niceName = (/^\d+$/.test(rawName) && hit.label)
+              ? `${hit.label} (Parada ${rawName})`
+              : (rawName || hit.label || placeQuery);
             return {
-              name: catStop.name || hit.label || placeQuery,
+              name: niceName,
               lat: Number(catStop.lat),
               lon: Number(catStop.lon),
               lines: Array.isArray(catStop.lines) ? catStop.lines.slice(0, 8) : []
@@ -1376,7 +1380,7 @@
         }).sort((a, b) => (a.totalMin || 30) - (b.totalMin || 30));
       }
       if (opts && opts.preferVem) {
-        options.sort((a, b) => ((a.isOptionalLine ? 1 : 0) - (b.isOptionalLine ? 1 : 0)) || (a.totalMin || 30) - (b.totalMin || 30));
+        options.sort((a, b) => ((a.isOptionalLine ? 1 : 0) - (b.isOptionalLine ? 1 : 0)) || ((a.isDirect ? 1 : 0) - (b.isDirect ? 1 : 0)) || (a.totalMin || 30) - (b.totalMin || 30));
       } else if (opts && opts.preferDirect) {
         options.sort((a, b) => (b.isDirect ? 1 : 0) - (a.isDirect ? 1 : 0) || (a.totalMin || 30) - (b.totalMin || 30));
       } else if (opts && opts.lessWalking) {
@@ -1386,7 +1390,7 @@
         isOptionalLine: Array.isArray(opt.codes) && opt.codes.some((c) => this.isOptionalFareLine(c))
       }));
       if (opts && opts.preferVem) {
-        options.sort((a, b) => ((a.isOptionalLine ? 1 : 0) - (b.isOptionalLine ? 1 : 0)) || (a.totalMin || 30) - (b.totalMin || 30));
+        options.sort((a, b) => ((a.isOptionalLine ? 1 : 0) - (b.isOptionalLine ? 1 : 0)) || ((a.isDirect ? 1 : 0) - (b.isDirect ? 1 : 0)) || (a.totalMin || 30) - (b.totalMin || 30));
       }
       if (!options.length) {
         this._lastPlannedOptions = [];
@@ -1837,9 +1841,9 @@
         if (sub) sub.textContent = 'Para eu te chamar pelo nome, guardar suas rotas e te ajudar em tudo no app.';
         if (body) {
           body.innerHTML = `
-            <div style="padding:10px 12px; border-radius:12px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); margin-bottom:10px;">
-              <div style="font-size:0.8rem; font-weight:800; color:#6EE7B7; margin-bottom:4px;">Acessibilidade e ajuda por voz</div>
-              <div style="font-size:0.8rem; color:#E2E8F0; margin-bottom:8px;">Tem deficiência visual ou prefere que o Galinho leia tudo em voz alta e ajude no cadastro?</div>
+            <div style="padding:10px 12px; border-radius:12px; background:#0F172A; border:1.5px solid #10B981; margin-bottom:10px;">
+              <div style="font-size:0.82rem; font-weight:800; color:#6EE7B7; margin-bottom:4px;">Acessibilidade e ajuda por voz</div>
+              <div style="font-size:0.82rem; color:#F8FAFC; line-height:1.4; margin-bottom:8px;">Tem deficiência visual ou prefere que o Galinho leia tudo em voz alta e ajude no cadastro?</div>
               <div style="display:flex; flex-direction:column; gap:6px;">
                 <button type="button" class="btn-primary yellow" style="width:100%; font-size:0.84rem; padding:10px 12px;" onclick="RmrApp.enableInclusiveOnboarding()">🔊 Sim, ativar Voz e Letra Grande</button>
                 <button id="btn-welcome-voice-name" type="button" class="btn-secondary" style="width:100%; font-size:0.82rem; padding:9px 12px;" onclick="RmrApp.voiceCaptureOnboardingName()">🎙️ Dizer meu nome por voz</button>
@@ -2244,6 +2248,25 @@
       }
       if (/\b(to sem saldo|tou sem saldo|acabou meu vem|preciso recarregar|onde carrego o vem|acabou a passagem)\b/.test(q)) {
         return 'Abri a tela do VEM para você ver os pontos de recarga e opções de integração!';
+      }
+      if (/\b(ja peguei|subi no onibus|entrei no onibus|embarquei)\b/.test(q)) {
+        return `Boa viagem${callName}! Já marquei que você está a bordo e vou acompanhando as paradas.`;
+      }
+      if (/\b(parar|encerra[r]?|desliga[r]?|finaliza[r]?|termina[r]?)\s+(?:a\s+)?(navegacao|viagem|rota)\b|\b(cheguei no destino|ja cheguei|cheguei na parada final|desci do onibus)\b/.test(q)) {
+        return `Navegação encerrada${callName}! Qualquer coisa é só me chamar.`;
+      }
+      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b|\bquero ir pra casa\b/.test(q) && !u.home) {
+        return `Você ainda não salvou onde mora${callName}. Me diga seu bairro, por exemplo: minha casa fica em Boa Viagem.`;
+      }
+      if (/\b(favorit[ae]r?|salv[ae]r?|adicion[ae]r?\s+(?:aos|nos)\s+favoritos|tir[ae]r?\s+dos\s+favoritos|remov[ae]r?\s+dos\s+favoritos|desfavorit[ae]r?)\b.*\b(linha|onibus|essa|este|atual|\d{2,4})\b|\b(favorita|salva|desfavorita|tira|remove)\s+(?:a\s+)?(\d{2,4})\b/.test(q)) {
+        const isUnfavLine = /\b(tir[ae]r?|remov[ae]r?|desfavorit[ae]r?|exclu[ia]r?)\b/.test(q);
+        const m = q.match(/\b(\d{2,4})\b/);
+        const favCode = (m && m[1]) || (window.RealTransit && window.RealTransit.activeRouteCode) || (this.navState && this.navState.code) || null;
+        if (favCode) {
+          return isUnfavLine
+            ? `Removi a linha ${favCode} dos seus favoritos.`
+            : `Pronto${callName}! Salvei a linha ${favCode} nos seus favoritos.`;
+        }
       }
       if (/\b(repet[ei]|repita|fala de novo|pode repetir|nao ouvi(?:\s+direito)?|nao entendi)\b/.test(q)) {
         const lastModel = Array.isArray(this.galoHistory)
@@ -4087,6 +4110,10 @@
 
     openJarvis() {
       this.updateCityAdaptedPrompts();
+      const log = document.getElementById('galo-chat-log');
+      if (log && typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+      }
       const ov = document.getElementById('galo-jarvis-overlay');
       if (ov) {
         ov.classList.add('open');
@@ -4297,7 +4324,7 @@
         set_favorite_stop: action.save === false ? 'Parada removida dos favoritos' : `Parada favoritada${action.place ? ' (' + action.place + ')' : ''}`,
         set_accessibility: action.reset ? 'Acessibilidade restaurada' : 'Visual adaptado para você',
         save_home: `Casa salva (${action.place || ''})`,
-        go_home: 'Rota até sua Casa traçada',
+        go_home: (this.prefs && this.prefs.homePlace) ? 'Rota até sua Casa traçada' : 'Informe seu bairro para salvar sua Casa',
         share_trip: 'Compartilhamento da viagem aberto',
         focus_map: 'Mapa focado',
         open_routine: 'Favoritos / Rotina abertos',

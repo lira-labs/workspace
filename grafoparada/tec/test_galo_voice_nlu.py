@@ -877,6 +877,14 @@ def test_new_functions_unit_and_integration():
       // 5. findRoutes with preferVem sorts non-optional or TI before Opcional
       const portoOptsVem = app.findRoutes({{ preferVem: true }});
 
+      // 5b. Persona fixes: go_home without home, line fav/unfav replies, boarding/stop-nav replies
+      app.prefs = {{}};
+      const noHomeReply = app.answerContextualGaloLocal('me leva pra casa');
+      const favLineReply = app.answerContextualGaloLocal('favorita a 2060');
+      const unfavLineReply = app.answerContextualGaloLocal('tira a 2060 dos favoritos');
+      const boardReply = app.answerContextualGaloLocal('ja embarquei');
+      const stopNavReply = app.answerContextualGaloLocal('encerra a navegacao');
+
       // 6. Full async askGalo multi-turn confirmation
       app.voiceEnabled = false;
       await app.askGalo('quero ir pro shopping recife');
@@ -891,6 +899,7 @@ def test_new_functions_unit_and_integration():
         resolvedDerby, favStopsAfterDoubleAdd, favStopsAfterRemove,
         speakingOnStart, doneAfterStale, doneAfterValid, nativeStopCalls,
         faculBrief, portoOptsVem: (portoOptsVem || []).map((o) => ({{ codes: o.codes, isOpt: o.isOptionalLine, isDirect: o.isDirect }})),
+        noHomeReply, favLineReply, unfavLineReply, boardReply, stopNavReply,
         hasFollowUpAfterPlan, followUpClearedAfterSim, navActiveAfterSim, alarmOnAfterSim
       }}));
       process.exit(0);
@@ -901,7 +910,7 @@ def test_new_functions_unit_and_integration():
     out = json.loads(proc.stdout)
     assert out["favCountAfterDoubleAdd"] == 1
     assert out["has199AfterRemove"] is False
-    assert out["resolvedDerby"] and out["resolvedDerby"]["name"]
+    assert out["resolvedDerby"] and "derby" in out["resolvedDerby"]["name"].lower()
     assert out["favStopsAfterDoubleAdd"] == 1
     assert out["favStopsAfterRemove"] == 0
     assert out["speakingOnStart"] is True
@@ -909,7 +918,12 @@ def test_new_functions_unit_and_integration():
     assert out["doneAfterValid"] is True
     assert out["nativeStopCalls"] >= 1
     assert out["faculBrief"] and out["faculBrief"]["dest"] == "UFPE"
-    assert len(out["portoOptsVem"]) >= 1
+    assert len(out["portoOptsVem"]) >= 1 and out["portoOptsVem"][0]["isDirect"] is False
+    assert "não salvou onde mora" in out["noHomeReply"].lower()
+    assert "salvei a linha 2060" in out["favLineReply"].lower()
+    assert "removi a linha 2060" in out["unfavLineReply"].lower()
+    assert "a bordo" in out["boardReply"].lower()
+    assert "encerrada" in out["stopNavReply"].lower()
     assert out["hasFollowUpAfterPlan"] is True
     assert out["followUpClearedAfterSim"] is True
     assert out["navActiveAfterSim"] is True
