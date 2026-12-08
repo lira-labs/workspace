@@ -2373,6 +2373,12 @@
       if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pro|volt[aeo]r?\s+(?:pro|para\s+o|ao)|ir\s+pro)\s+(inicio|home|tela inicial|comeco)\b|^(?:inicio|home|tela inicial)$/.test(q)) {
         return 'Voltei para a tela inicial.';
       }
+      const setNameReplyMatch = q.match(/^(?:meu nome e|meu nome eh|me chamo|pode me chamar de|sou o|sou a)\s+([a-z][a-z\s]{1,30})$/);
+      if (setNameReplyMatch && setNameReplyMatch[1] && !/\b(qual|quem|como)\b/.test(q)) {
+        const rawName = setNameReplyMatch[1].trim().split(/\s+/).slice(0, 3)
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        return `Prazer, ${rawName}! Já salvei seu nome aqui comigo.`;
+      }
       if (/\b(quem sou eu|meu nome|voce me conhece|o que voce sabe sobre mim|o que sabe de mim|minhas linhas|minha rotina|meus favoritos)\b/.test(q)) {
         const parts = [];
         parts.push(u.firstName ? `Você é ${this.userName}!` : 'Você ainda não salvou seu nome no Perfil.');
@@ -2474,6 +2480,14 @@
               : String(c);
           });
           return `Na ${stop.name} passam as linhas: ${top.join(', ')}.`;
+        }
+      }
+      if (/\b(\d{2,4})\b.*\b(?:aceita|passa|pega|funciona)\s+(?:o\s+|cartao\s+)?vem\b|\b(?:aceita|passa|pega|funciona)\s+(?:o\s+|cartao\s+)?vem\b.*\b(\d{2,4})\b/.test(q)) {
+        const vemCode = (q.match(/\b(\d{2,4})\b/) || [])[1];
+        if (vemCode) {
+          return this.isOptionalFareLine(vemCode)
+            ? `Não, a linha ${vemCode} é Opcional (tarifa diferenciada paga em dinheiro ou PIX direto no embarque; não aceita cartão VEM).`
+            : `Sim! A linha ${vemCode} é convencional do SEI e aceita cartão VEM Comum, Trabalhador, Estudante e Passe Livre.`;
         }
       }
       if (/\b(tarifa|passagem|quanto custa|valor da passagem|anel a|anel b|bilhete|preco)\b/.test(q)) {
@@ -4225,6 +4239,12 @@
         }
         this.saveAdaptivePrefs();
         this.applyAdaptivePrefs();
+      } else if (action.type === 'set_user_name' && action.name) {
+        this.userName = String(action.name).trim();
+        try { localStorage.setItem(STORAGE_NAME, this.userName); } catch (_) {}
+        const profInp = document.getElementById('profile-name-input');
+        if (profInp) profInp.value = this.userName;
+        this.updateGreeting();
       } else if (action.type === 'save_home' && action.place) {
         this.prefs.homePlace = String(action.place).trim();
         this.saveAdaptivePrefs();
@@ -4354,6 +4374,7 @@
         set_favorite_stop: action.save === false ? 'Parada removida dos favoritos' : `Parada favoritada${action.place ? ' (' + action.place + ')' : ''}`,
         set_accessibility: action.reset ? 'Acessibilidade restaurada' : 'Visual adaptado para você',
         save_home: `Casa salva (${action.place || ''})`,
+        set_user_name: `Nome salvo (${action.name || ''})`,
         go_home: (this.prefs && this.prefs.homePlace) ? 'Rota até sua Casa traçada' : 'Informe seu bairro para salvar sua Casa',
         share_trip: 'Compartilhamento da viagem aberto',
         focus_map: 'Mapa focado',
@@ -4737,6 +4758,13 @@
       }
       if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b(?!\s+(?:amarela|forte|caiada|nova))|\bquero ir pra casa\b(?!\s+(?:amarela|forte|caiada|nova))/.test(q)) {
         acts.push({ type: 'go_home' });
+        return acts;
+      }
+      const setNameMatch = q.match(/^(?:meu nome e|meu nome eh|me chamo|pode me chamar de|sou o|sou a)\s+([a-z][a-z\s]{1,30})$/);
+      if (setNameMatch && setNameMatch[1] && !/\b(qual|quem|como)\b/.test(q)) {
+        const cleanName = setNameMatch[1].trim().split(/\s+/).slice(0, 3)
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        acts.push({ type: 'set_user_name', name: cleanName });
         return acts;
       }
       const saveHomeMatch = q.match(/(?:minha\s+casa\s+(?:e|eh|fica)\s+(?:em|no|na)|moro\s+(?:em|no|na)|salv[ae]r?\s+(?:como\s+)?(?:o\s+)?(?:meu\s+)?(?:endereco\s+de\s+|minha\s+)?casa\s+(?:em|no|na|como\s+)?)\s*([a-z0-9\s,-]{3,45})/);

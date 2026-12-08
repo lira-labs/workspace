@@ -1005,7 +1005,11 @@ def test_regional_asr_and_edge_cases_marathon():
       tira199: app.inferLocalGaloActions('tira a linha 199 dos favoritos'),
       medoEscura: app.inferLocalGaloActions('estou com medo a parada ta muito escura'),
       ur7: app.inferLocalGaloActions('qual onibus passa na u r 7'),
-      varzia: app.inferLocalGaloActions('quero ir pra varzia')
+      varzia: app.inferLocalGaloActions('quero ir pra varzia'),
+      setNome: app.inferLocalGaloActions('meu nome e carlos'),
+      setNomeReply: app.answerContextualGaloLocal('meu nome e carlos'),
+      vem195: app.answerContextualGaloLocal('a 195 aceita vem'),
+      vem2450: app.answerContextualGaloLocal('a 2450 aceita vem')
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -1023,6 +1027,10 @@ def test_regional_asr_and_edge_cases_marathon():
     assert data["medoEscura"] == [{"type": "set_map_filter", "target": "referencias"}, {"type": "report_stop", "target": "dark"}]
     assert data["ur7"][0]["dest"] == "ur-7"
     assert data["varzia"][0]["dest"] == "varzea"
+    assert data["setNome"] == [{"type": "set_user_name", "name": "Carlos"}]
+    assert "carlos" in data["setNomeReply"].lower()
+    assert "opcional" in data["vem195"].lower() and "não aceita" in data["vem195"].lower()
+    assert "aceita cartão vem" in data["vem2450"].lower()
 
 
 
