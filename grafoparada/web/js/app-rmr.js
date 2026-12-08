@@ -2533,7 +2533,11 @@
           const label = this.humanizeStopName(st.stop_name || st.name, st.lat, st.lon);
           const isSel = Boolean(this._lastSelectedStop && Math.abs(this._lastSelectedStop.lat - st.lat) < 1e-4 && Math.abs(this._lastSelectedStop.lon - st.lon) < 1e-4);
           const pillAria = distM !== null ? `${label}, a ${distM} metros` : label;
-          const shortLabel = label.replace(/^Parada\s+/i, '').replace(/\s+perto de\s+/i, ' · ');
+          const shortLabel = label
+            .replace(/^Parada\s+/i, '')
+            .replace(/^\s*perto de\s+/i, '')
+            .replace(/\s+perto de\s+/i, ' · ')
+            .replace(/^[·\s]+/, '');
           const displayLabel = shortLabel.length > 26 ? `${shortLabel.slice(0, 25).trim()}…` : shortLabel;
           return `<button type="button" class="map-nearby-pill${isSel ? ' active' : ''}" aria-label="${esc(pillAria)}" aria-pressed="${isSel ? 'true' : 'false'}" onclick="RmrApp.focusNearbyStopFromPill(${Number(st.lat)}, ${Number(st.lon)})"><span aria-hidden="true">${esc(displayLabel)}</span>${distM !== null ? `<span aria-hidden="true" style="opacity:0.75;">${distM}m</span>` : ''}</button>`;
         }).join('');
@@ -2849,8 +2853,15 @@
           : null;
 
         const isOnBoard = Boolean(this.navState && this.navState.active && this.navState.phase === 'on_board');
+        const primaryEst = (rt && typeof rt.getScheduledEstimate === 'function')
+          ? rt.getScheduledEstimate(String(primaryCode), (rt && rt.activeDirection) || 'ida')
+          : null;
+        const primaryClosed = Boolean(
+          (this.navState && this.navState.active && this.navState.isNextDay) ||
+          (primaryEst && (primaryEst.isNextDay || (Number.isFinite(primaryEst.waitMin) && primaryEst.waitMin > 90)))
+        );
         let extraHtml = '';
-        if (waitInfo && !isOnBoard) {
+        if (waitInfo && !isOnBoard && !primaryClosed) {
           extraHtml += `<div class="map-wait-crowd-label">👥 ${esc(waitInfo.label)}</div>`;
         }
         if (!isOnBoard && safetyInfo && safetyInfo.level === 'high' && safetyInfo.riskyNow) {

@@ -1542,10 +1542,10 @@ html, body {
   background: linear-gradient(135deg, #072F73 0%, #0A3D91 100%);
   color: #FFFFFF;
   border-radius: var(--rmr-radius);
-  padding: 16px;
+  padding: 12px 14px;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .galo-img {
@@ -1615,7 +1615,8 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 300px;
+  min-height: 160px;
+  max-height: 46vh;
   overflow-y: auto;
 }
 
