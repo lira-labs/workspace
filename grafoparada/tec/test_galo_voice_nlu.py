@@ -1009,7 +1009,14 @@ def test_regional_asr_and_edge_cases_marathon():
       setNome: app.inferLocalGaloActions('meu nome e carlos'),
       setNomeReply: app.answerContextualGaloLocal('meu nome e carlos'),
       vem195: app.answerContextualGaloLocal('a 195 aceita vem'),
-      vem2450: app.answerContextualGaloLocal('a 2450 aceita vem')
+      vem2450: app.answerContextualGaloLocal('a 2450 aceita vem'),
+      num2060: app.normalizeSpokenPtBrAsr('qual o horario do dois zero seis zero'),
+      diffOpc: app.inferLocalGaloActions('qual a diferenca do onibus opcional pro convencional'),
+      diffOpcReply: app.answerContextualGaloLocal('qual a diferenca do onibus opcional pro convencional'),
+      passeLivre191: app.answerContextualGaloLocal('eu tenho passe livre estudantil posso pegar o 191'),
+      mapa199: app.inferLocalGaloActions('mostra a linha 199 no mapa'),
+      ficaCalado: app.inferLocalGaloActions('fica calado'),
+      tiraSom: app.inferLocalGaloActions('tira o som galo')
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -1031,6 +1038,13 @@ def test_regional_asr_and_edge_cases_marathon():
     assert "carlos" in data["setNomeReply"].lower()
     assert "opcional" in data["vem195"].lower() and "não aceita" in data["vem195"].lower()
     assert "aceita cartão vem" in data["vem2450"].lower()
+    assert "2060" in data["num2060"]
+    assert data["diffOpc"] == []
+    assert "opciona" in data["diffOpcReply"].lower() and "vem" in data["diffOpcReply"].lower()
+    assert "não aceita" in data["passeLivre191"].lower() and "191" in data["passeLivre191"]
+    assert data["mapa199"] == [{"type": "load_route", "route_code": "199", "open_map": True}]
+    assert data["ficaCalado"] == [{"type": "stop_speech"}]
+    assert data["tiraSom"] == [{"type": "stop_speech"}]
 
 
 

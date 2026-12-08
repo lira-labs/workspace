@@ -2323,7 +2323,7 @@
       if (/\b(modo noturno|modo escuro|tema escuro|ativar modo noite|tela escura)\b/.test(q)) {
         return 'Ativei o modo escuro para você.';
       }
-      if (/^(?:para de falar|pare de falar|fica quieto|silencio|chega de falar|desliga a voz|mutar voz)(?:\s+galo|\s+galinho)?$/.test(q)) {
+      if (/^(?:para de falar|pare de falar|fica quieto|fica calado|tira o som|sem som|cala a boca|silencio|chega de falar|desliga a voz|mutar voz)(?:\s+galo|\s+galinho)?$/.test(q)) {
         return 'Certo, fiquei em silêncio.';
       }
       if (/\b(desativ[ae]r?|deslig[ae]r?|parar)\b.*\b(narracao automatica|voz automatica)\b/.test(q)) {
@@ -2481,6 +2481,20 @@
           });
           return `Na ${stop.name} passam as linhas: ${top.join(', ')}.`;
         }
+      }
+      if (/\b(diferenca|diferença)\b.*\b(opcional|convencional|vem)\b|\bopcional\b.*\bconvencional\b/.test(q)) {
+        return 'Linhas convencionais do SEI aceitam cartão VEM e integração temporal de 2h nos terminais. Já as linhas Opcionais (como 191 e 195) têm tarifa diferenciada paga em dinheiro ou PIX no embarque e não aceitam VEM.';
+      }
+      if (/\b(passe livre|estudantil|meia passagem|idoso)\b.*\b(\d{2,4})\b|\b(\d{2,4})\b.*\b(passe livre|estudantil|meia passagem)\b/.test(q)) {
+        const plCode = (q.match(/\b(\d{2,4})\b/) || [])[1];
+        if (plCode) {
+          return this.isOptionalFareLine(plCode)
+            ? `Não, a linha ${plCode} é Opcional e não aceita Passe Livre, VEM Estudante nem gratuidade de VEM.`
+            : `Sim! A linha ${plCode} é convencional do SEI e aceita Passe Livre, VEM Estudante e cartão VEM normalmente.`;
+        }
+      }
+      if (/\b(como funciona|o que e)\b.*\b(integracao|integracao temporal)\b/.test(q)) {
+        return 'A integração temporal no Grande Recife vale por até 2 horas no mesmo sentido usando o cartão VEM (Comum, Trabalhador, Estudante ou Passe Livre), sem pagar outra passagem ao trocar de ônibus nos terminais ou estações.';
       }
       if (/\b(\d{2,4})\b.*\b(?:aceita|passa|pega|funciona)\s+(?:o\s+|cartao\s+)?vem\b|\b(?:aceita|passa|pega|funciona)\s+(?:o\s+|cartao\s+)?vem\b.*\b(\d{2,4})\b/.test(q)) {
         const vemCode = (q.match(/\b(\d{2,4})\b/) || [])[1];
@@ -4205,6 +4219,7 @@
         }
       } else if (action.type === 'load_route' && action.route_code) {
         this.openLine(action.route_code);
+        if (action.open_map) this.navigate('mapa');
         this.closeJarvis();
       } else if (action.type === 'start_navigation') {
         if (action.route_code && rt) rt.loadRoute(action.route_code, { fit: true });
@@ -4492,6 +4507,9 @@
         return String(val);
       });
 
+      const fourDigitsRe = new RegExp(`\\b(${ONES_RE})\\s+(${ONES_RE})\\s+(${ONES_RE})\\s+(${ONES_RE})\\b`, 'g');
+      s = s.replace(fourDigitsRe, (_, d1, d2, d3, d4) => `${ones[d1] ?? 0}${ones[d2] ?? 0}${ones[d3] ?? 0}${ones[d4] ?? 0}`);
+
       const leadZeroRe = new RegExp(
         `\\bzero\\s+(?:(${TEENS_RE}|${TENS_RE})(?:\\s+(?:e\\s+)?(${ONES_RE}))?|(${ONES_RE})\\s+(${ONES_RE}))\\b`,
         'g'
@@ -4647,7 +4665,7 @@
       } else if (/\b(modo noturno|modo escuro|tema escuro|ativar modo noite|tela escura)\b/.test(q)) {
         acts.push({ type: 'set_accessibility', night_mode: true });
       }
-      if (/^(?:para de falar|pare de falar|fica quieto|silencio|chega de falar|desliga a voz|mutar voz)(?:\s+galo|\s+galinho)?$/.test(q)) {
+      if (/^(?:para de falar|pare de falar|fica quieto|fica calado|tira o som|sem som|cala a boca|silencio|chega de falar|desliga a voz|mutar voz)(?:\s+galo|\s+galinho)?$/.test(q)) {
         acts.push({ type: 'stop_speech' });
         return acts;
       }
@@ -4698,7 +4716,7 @@
         camaragibe: 'camaragibe', igarassu: 'igarassu', ipojuca: 'ipojuca', recife: 'recife',
         'abreu e lima': 'abreu', moreno: 'moreno', itamaraca: 'itamaraca', itapissuma: 'itapissuma'
       };
-      if (/^(?:para de falar|pare de falar|fica quieto|silencio|chega de falar|desliga a voz|mutar voz)(?:\s+galo|\s+galinho)?$/.test(q)) {
+      if (/^(?:para de falar|pare de falar|fica quieto|fica calado|tira o som|sem som|cala a boca|silencio|chega de falar|desliga a voz|mutar voz)(?:\s+galo|\s+galinho)?$/.test(q)) {
         acts.push({ type: 'stop_speech' });
         return acts;
       }
@@ -4720,7 +4738,12 @@
         acts.push({ type: 'close_galo' });
         return acts;
       } else if (/\b(abre|abrir|ver|mostra|mostrar|ir para|vai\s+pro|vai\s+para\s+o|aba\s+do|tela\s+do)\b.*\bmapa\b/.test(q)) {
-        acts.push({ type: 'focus_map' });
+        const mapCode = q.match(/\b(\d{2,4})\b/);
+        if (mapCode) {
+          acts.push({ type: 'load_route', route_code: mapCode[1], open_map: true });
+        } else {
+          acts.push({ type: 'focus_map' });
+        }
         return acts;
       } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para|vai\s+pro|vai\s+para|aba\s+do|tela\s+do|meu|meus|quais)\b.*\b(vem|cartao vem|saldo vem|bilhete)\b|^(?:aba\s+do\s+)?vem$/.test(q)) {
         acts.push({ type: 'navigate', target: 'vem' });
@@ -4803,7 +4826,7 @@
         acts.push({ type: 'set_speech_rate', rate: 1.0 });
         return acts;
       }
-      if (/\b(chove|chover|chovendo|chuva|clima|previsao do tempo|vai chover|transito|engarrafamento|congestionamento)\b/.test(q) && !/\b(ir|vou|quero ir|me leva|rota|caminho|onibus)\b/.test(q)) {
+      if (/\b(chove|chover|chovendo|chuva|clima|previsao do tempo|vai chover|transito|engarrafamento|congestionamento|diferenca|integracao temporal|passe livre|estudantil)\b/.test(q) && !/\b(ir|vou|quero ir|me leva|rota|caminho)\b/.test(q)) {
         return acts;
       }
       const rt = window.RealTransit;
