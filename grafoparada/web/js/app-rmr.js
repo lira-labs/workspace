@@ -4829,13 +4829,15 @@
         const totalMin = Math.round(best.totalMin || 30);
         const destLabel = routeAction.dest || 'seu destino';
         const isBestOptional = Boolean(best.isOptionalLine || codes.some((c) => this.isOptionalFareLine(c)));
-        const vemAlt = this._lastPlannedOptions.find((o) => o !== best && !o.isOptionalLine && !(Array.isArray(o.codes) && o.codes.some((c) => this.isOptionalFareLine(c)))) || null;
+        const vemAlt = this._lastPlannedOptions.find((o) => o !== best && !o.isOptionalLine && !(Array.isArray(o.codes) && o.codes.some((c) => this.isOptionalFareLine(c))))
+          || this._lastPlannedOptions.find((o) => o !== best && !o.isDirect)
+          || null;
         let vemNote = '';
         if (isBestOptional && vemAlt && Array.isArray(vemAlt.codes) && vemAlt.codes.length) {
           const altMin = Math.round(vemAlt.totalMin || 35);
           const altHubs = Array.isArray(vemAlt.hubs) && vemAlt.hubs.length ? ` via ${vemAlt.hubs.join(' e ')}` : '';
           if (vemAlt.codes.length >= 2 && !vemAlt.isDirect) {
-            vemNote = ` Pelo VEM nos terminais, você também pode ir na linha ${vemAlt.codes[0]}${altHubs} e seguir na ${vemAlt.codes[1]}, em cerca de ${altMin} minutos.`;
+            vemNote = ` Pelos terminais integrados, você também pode ir na linha ${vemAlt.codes[0]}${altHubs} e seguir na ${vemAlt.codes[1]}, em cerca de ${altMin} minutos.`;
           } else {
             vemNote = ` Pelo VEM convencional, há também a linha ${vemAlt.codes[0]}${altHubs}, em cerca de ${altMin} minutos.`;
           }

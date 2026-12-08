@@ -4460,10 +4460,19 @@
           return minCost;
         };
 
-        // Deduplica sementes por hub inicial (máx 2 melhores linhas de embarque por hub)
+        const popularLinesMap = (this.networkData && this.networkData.popular_lines) || {};
+        const isOptCode = (code) => {
+          const c = String(code || '').trim();
+          if (['191', '195', '041', '064', '072', '160', '229', '342'].includes(c)) return true;
+          const info = popularLinesMap[c];
+          return Boolean(info && /\bopcional\b/i.test(String(info.name || '')));
+        };
+
+        // Deduplica sementes por hub inicial (máx 2 melhores linhas de embarque por hub, priorizando linhas VEM convencionais)
         // Evita explosão combinatória em polos centrais com 100+ linhas e garante cobertura de todo o grafo
+        const origSortedForSeeds = [...origBus].sort((a, b) => (isOptCode(a.code) ? 1 : 0) - (isOptCode(b.code) ? 1 : 0));
         const seedsByHub = new Map();
-        for (const o of origBus) {
+        for (const o of origSortedForSeeds) {
           const walkMin = o.distanceKm ? Math.max(1, Math.round((o.distanceKm * 1000) / 78)) : 2;
           const walkMeters = o.distanceKm ? Math.round(o.distanceKm * 1000) : 120;
           for (const h1Idx of (lineToHubIndices.get(o.code) || [])) {
@@ -4505,7 +4514,7 @@
           const hub = hubs[curr.hubIdx];
           const dHits = destBus.filter(d => !curr.legs.includes(d.code) && hub.lineSet.has(d.code));
           if (dHits.length > 0) {
-            dHits.sort((a, b) => (destRank.get(a.code) ?? 99) - (destRank.get(b.code) ?? 99));
+            dHits.sort((a, b) => ((isOptCode(a.code) ? 1 : 0) - (isOptCode(b.code) ? 1 : 0)) || ((destRank.get(a.code) ?? 99) - (destRank.get(b.code) ?? 99)));
             const bestLast = dHits[0];
             const finalLegMin = estimateTimeCost(hub.lat, hub.lon, dLat, dLon, 0, hub.name, bestLast.code);
             const totalMin = Math.round(curr.costMin + finalLegMin);
@@ -4619,14 +4628,18 @@
         const crowdPrediction = buildCrowdPrediction(t.legs[0] && t.legs[0].code);
         t.transferConfidence = transferConfidence;
         t.crowdPrediction = crowdPrediction;
-        if (routeOptions.length >= 3) return;
-        const alreadySame = routeOptions.some(o => o.codes.join(',') === t.legs.map(l => l.code).join(','));
+        const popularLinesMap = (this.networkData && this.networkData.popular_lines) || {};
+        const codes = t.legs.map(l => l.code);
+        const isOptTransfer = codes.some(c => ['191', '195', '041', '064', '072', '160', '229', '342'].includes(String(c || '')) || /\bopcional\b/i.test(String((popularLinesMap[c] && popularLinesMap[c].name) || '')));
+        const hasNonOptYet = routeOptions.some(o => !(o.codes || []).some(c => ['191', '195', '041', '064', '072', '160', '229', '342'].includes(String(c || '')) || /\bopcional\b/i.test(String((popularLinesMap[c] && popularLinesMap[c].name) || ''))));
+        if (routeOptions.length >= 4 || (routeOptions.length >= 3 && (hasNonOptYet || isOptTransfer))) return;
+        const alreadySame = routeOptions.some(o => o.codes.join(',') === codes.join(','));
         if (!alreadySame) {
           routeOptions.push({
             tag: routeOptions.length === 0 ? 'Melhor Rota Conectada' : `Via ${t.hubs[0]}`,
             type: 'transfer',
             isDirect: false,
-            codes: t.legs.map(l => l.code),
+            codes,
             legs: t.legs,
             hubs: t.hubs,
             walkMeters: t.walkMeters || 120,
