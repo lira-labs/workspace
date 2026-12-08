@@ -2274,7 +2274,7 @@
         const lastModel = Array.isArray(this.galoHistory)
           ? [...this.galoHistory].reverse().find((m) => m && m.role === 'model' && m.text)
           : null;
-        return this._lastSpokenText || (lastModel && lastModel.text) || 'Ainda não falei nada por aqui.';
+        return (lastModel && lastModel.text) || this._lastSpokenText || 'Ainda não falei nada por aqui.';
       }
       if (/\b(mais devagar|fala devagar|devagarinho|reduz a velocidade)\b/.test(q)) {
         this._speechRate = 0.82;
