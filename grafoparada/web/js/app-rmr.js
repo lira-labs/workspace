@@ -929,6 +929,9 @@
 
     openLine(code) {
       const rt = window.RealTransit;
+      this._plannedMultiLeg = null;
+      this._plannedOriginLoc = null;
+      if (this.navState && this.navState.active) this.stopNavigation();
       const mapSearchEl = document.getElementById('map-search-input');
       if (mapSearchEl && mapSearchEl.value) mapSearchEl.value = '';
       if (rt && typeof rt.loadRoute === 'function') {
@@ -936,6 +939,21 @@
       }
       this.learnUserHabit('line_open', { code: String(code), dir: (rt && rt.activeDirection) || 'ida' });
       this.navigate('acompanhar');
+      setTimeout(() => {
+        if (typeof this.updateMapCard === 'function') this.updateMapCard();
+        if (typeof this.renderNearbyStopsLayer === 'function') this.renderNearbyStopsLayer();
+      }, 60);
+    },
+
+    openCurrentLineOnMap() {
+      this._plannedMultiLeg = null;
+      this._plannedOriginLoc = null;
+      this.navigate('mapa');
+      setTimeout(() => {
+        if (this.map) this.map.invalidateSize();
+        if (typeof this.updateMapCard === 'function') this.updateMapCard();
+        if (typeof this.renderNearbyStopsLayer === 'function') this.renderNearbyStopsLayer();
+      }, 60);
     },
 
     openTrackCurrent() {
@@ -2825,7 +2843,7 @@
         const isOnBoard = Boolean(this.navState && this.navState.active && this.navState.phase === 'on_board');
         let extraHtml = '';
         if (waitInfo && !isOnBoard) {
-          extraHtml += `<div style="margin-top:6px;font-size:0.8rem;font-weight:700;color:#0A3D91;">👥 ${esc(waitInfo.label)}</div>`;
+          extraHtml += `<div class="map-wait-crowd-label">👥 ${esc(waitInfo.label)}</div>`;
         }
         if (!isOnBoard && safetyInfo && safetyInfo.level === 'high' && safetyInfo.riskyNow) {
           extraHtml += `<div style="margin-top:6px;padding:6px 8px;border-radius:10px;background:rgba(239,68,68,0.14);color:#FCA5A5;font-size:0.76rem;line-height:1.35;"><strong>Atenção neste horário (${esc(safetyInfo.windowsLabel)})</strong></div>`;
@@ -2854,13 +2872,17 @@
             const est = (rt && typeof rt.getScheduledEstimate === 'function')
               ? rt.getScheduledEstimate(String(c), inferred.dir, inferred.stopIdx)
               : null;
+            const termEst = (rt && typeof rt.getScheduledEstimate === 'function')
+              ? rt.getScheduledEstimate(String(c), inferred.dir)
+              : null;
             const navClosed = Boolean(this.navState && this.navState.active && String(c) === String(this.navState.code) && this.navState.isNextDay);
-            const isNextDay = navClosed || Boolean(est && (est.isNextDay || (Number.isFinite(est.waitMin) && est.waitMin > 90)));
-            const nextLabel = (navClosed && this.navState.nextDepFormatted) || (est && est.nextDepFormatted) || '';
+            const termClosed = Boolean(termEst && (termEst.isNextDay || (Number.isFinite(termEst.waitMin) && termEst.waitMin > 90)));
+            const isNextDay = navClosed || termClosed || Boolean(est && (est.isNextDay || (Number.isFinite(est.waitMin) && est.waitMin > 90)));
+            const nextLabel = (navClosed && this.navState.nextDepFormatted) || (termClosed && termEst && termEst.nextDepFormatted) || (est && est.nextDepFormatted) || '';
             const destLabel = inferred.destinationName ? ` → ${esc(inferred.destinationName)}` : '';
             const waitPill = (est && Number.isFinite(est.waitMin) && !isNextDay)
-              ? ` ${this.renderWaitPill(est.waitMin, isDelayed)}`
-              : (nextLabel ? ` <span class="wait-pill" style="opacity:0.88;white-space:nowrap;">Amanhã ${esc(nextLabel)}</span>` : '');
+              ? ` <span style="white-space:nowrap;flex-shrink:0;">${this.renderWaitPill(est.waitMin, isDelayed)}</span>`
+              : (nextLabel ? ` <span class="wait-pill" style="opacity:0.88;white-space:nowrap;flex-shrink:0;">Amanhã ${esc(nextLabel)}</span>` : '');
             return `<button class="map-mini-line-btn" type="button" onclick="RmrApp.selectLineOnMap('${esc(c)}', ${latArg}, ${lonArg})" style="display:inline-flex;align-items:center;gap:6px;"><span><strong>${esc(c)}</strong>${destLabel}</span>${waitPill}</button>`;
           })
           .join('');
@@ -3494,7 +3516,10 @@
         }
         if (etaEl) etaEl.textContent = isNextDay ? (nextDepFormatted ? `Amanhã ${nextDepFormatted}` : 'Amanhã') : `~${busWaitMin} min`;
         if (fillEl) fillEl.style.width = '12%';
-        if (primaryBtn) primaryBtn.textContent = 'Já peguei o ônibus';
+        if (primaryBtn) {
+          primaryBtn.textContent = 'Já peguei o ônibus';
+          primaryBtn.style.display = isNextDay ? 'none' : '';
+        }
 
         if (cur && Number.isFinite(cur.lat) && Number.isFinite(cur.lon)) {
           const pulseIcon = L.divIcon({ className: 'rmr-pulse-stop', iconSize: [18, 18], iconAnchor: [9, 9] });
@@ -3606,7 +3631,7 @@
       const hud = document.getElementById('nav-hud-card');
       const btn = document.getElementById('btn-map-nav-toggle');
       if (hud) hud.classList.remove('active');
-      if (btn) btn.textContent = 'Navegar';
+      if (btn) btn.textContent = 'Acompanhar';
       if (window.RealTransit && typeof window.RealTransit.fitActiveBounds === 'function') {
         window.RealTransit.fitActiveBounds();
       }
@@ -3676,10 +3701,17 @@
       const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
       const isDelayed = delayFactor >= 1.25;
       const destTxt = inferred.destinationName ? `→ ${esc(inferred.destinationName)}` : '';
-      subEl.innerHTML = est && Number.isFinite(est.waitMin) && !est.isNextDay
-        ? `Próximo ônibus em ${this.renderWaitPill(est.waitMin, isDelayed)} ${destTxt}`
+      const subText = est && Number.isFinite(est.waitMin) && !est.isNextDay
+        ? `Próximo ônibus em ~${Math.max(1, Math.round(est.waitMin))} min ${destTxt}`
         : `${destTxt || 'Toque em uma parada para detalhes'}`;
-      if (linesEl) linesEl.innerHTML = '';
+      this.showStopInMapCard(
+        `Linha ${code} · ${info.name}`,
+        [code],
+        subText,
+        refStop && refStop.lat,
+        refStop && refStop.lon
+      );
+      if (thumbEl) thumbEl.textContent = '🚌';
     },
 
     appendChatBubble(role, text) {
@@ -3935,7 +3967,7 @@
 
     sanitizeSpokenDestination(raw) {
       return String(raw || '')
-        .replace(/^(?:para\s+|pra\s+|pro\s+|ao\s+|no\s+|na\s+|em\s+|ate\s+|até\s+)+/i, '')
+        .replace(/^(?:(?:para|pra|pro|ao|no|na|em|ate|até)\s+|(?:a|o|as|os)\s+)+/i, '')
         .replace(/\b(daqui a pouco|mais tarde|amanha|depois|agora de manha|de manha|de tarde|de noite|sem baldeacao|direto|pouca caminhada|por favor|por gentileza|com letra grande|hoje|agora|obrigad[oa]|valeu|galo|galinho|ne|né|ta|tá|viu|certo|mesmo)\b.*$/i, '')
         .replace(/\b(?:as|às)\s+\d{1,2}(?:h|:\d{2}|\s*horas?)\b.*$/i, '')
         .replace(/\s+(?:e|mas|entao|porque)\s*$/i, '')

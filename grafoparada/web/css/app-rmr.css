@@ -1106,6 +1106,21 @@ html, body {
   color: #CBD5E1;
 }
 
+.map-wait-crowd-label {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #0A3D91;
+}
+
+.app-shell.theme-night .map-wait-crowd-label {
+  color: #93C5FD;
+}
+
+.app-shell.a11y-high-contrast .map-wait-crowd-label {
+  color: #FACC15;
+}
+
 .map-bottom-sheet {
   position: relative;
   z-index: 455;
