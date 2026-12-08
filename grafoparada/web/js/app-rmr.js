@@ -4721,19 +4721,23 @@
     },
 
     async activateGaloCompanion() {
+      this.voiceEnabled = true;
       this.touchVoiceConversation();
-      this.openJarvis();
-      const u = this.getUserContextSummary();
-      const statusEl = document.getElementById('galo-live-status');
+      this._awaitingWakeCommand = true;
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (SpeechRec) {
-        if (statusEl) statusEl.textContent = `Ouvindo em ${this.getActiveRmrCity()} · RMR (ou digite abaixo)`;
+        this.setGaloMood('listening');
+        this.showQuickGaloPopup('🎙️ Estou ouvindo, pode falar…', { autoHideMs: 12000 });
         this.toggleMic(true);
+        if (!this._wakeActive) {
+          setTimeout(() => {
+            if (!this.isListening && !this._wakeActive) {
+              try { this.startWakeWordListener({ silent: true }); } catch (_) {}
+            }
+          }, 300);
+        }
       } else {
-        if (statusEl) statusEl.textContent = `Pronto para ajudar em ${this.getActiveRmrCity()} · RMR`;
-      }
-      if (this.voiceEnabled) {
-        this.speakGalo(u.firstName ? `Oi, ${u.firstName}! Pode falar.` : 'Oi! Pode falar.', 'info', { fastSpeech: true });
+        this.openJarvis();
       }
     },
 
@@ -5127,6 +5131,10 @@
       this._galoSpeechSeq = (this._galoSpeechSeq || 0) + 1;
       this._galoSpeaking = false;
       this._activeUtterance = null;
+      if (this._nativeTtsFinishers) this._nativeTtsFinishers.clear();
+      if (typeof window !== 'undefined' && window.GaloNativeTts && typeof window.GaloNativeTts.stop === 'function') {
+        try { window.GaloNativeTts.stop(); } catch (_) {}
+      }
       if (this._galoAudio) {
         try {
           this._galoAudio.onplay = null;
@@ -5144,6 +5152,19 @@
         } catch (_) {}
       }
       this.setGaloMood('idle');
+    },
+
+    _onNativeTtsStart(seq) {
+      if (this._galoSpeechSeq !== seq) return;
+      this._galoSpeaking = true;
+      this.setGaloMood('talking');
+    },
+
+    _onNativeTtsDone(seq) {
+      if (this._galoSpeechSeq !== seq) return;
+      const fn = this._nativeTtsFinishers && this._nativeTtsFinishers.get(seq);
+      if (this._nativeTtsFinishers) this._nativeTtsFinishers.delete(seq);
+      if (typeof fn === 'function') fn();
     },
 
     formatTextForSpeech(raw) {
@@ -5462,6 +5483,28 @@
         }
       };
 
+      const nativeTts = (typeof window !== 'undefined' && window.GaloNativeTts && typeof window.GaloNativeTts.speak === 'function')
+        ? window.GaloNativeTts
+        : null;
+      if (nativeTts && (!nativeTts.isReady || nativeTts.isReady())) {
+        try {
+          if (!this._nativeTtsFinishers) this._nativeTtsFinishers = new Map();
+          this._nativeTtsFinishers.set(speechSeq, finishSpeaking);
+          this._galoSpeaking = true;
+          this.setGaloMood('talking');
+          const userRate = Math.max(0.75, Math.min(1.25, Number(this._speechRate || localStorage.getItem('grafoparada_speech_rate') || 1.0)));
+          const rate = tone === 'arriving' ? Math.min(1.3, 1.04 * userRate) : (tone === 'alert' ? Math.max(0.8, 0.96 * userRate) : userRate);
+          const pitch = tone === 'arriving' ? 1.03 : 0.98;
+          nativeTts.speak(clean, rate, pitch, speechSeq);
+          setTimeout(() => {
+            if (this._galoSpeechSeq === speechSeq && this._nativeTtsFinishers && this._nativeTtsFinishers.has(speechSeq)) {
+              this._onNativeTtsDone(speechSeq);
+            }
+          }, Math.max(4000, clean.length * 110 + 1800));
+          return;
+        } catch (_) {}
+      }
+
       const usePiper = Boolean(
         this._piperVoiceReady &&
         !(opts && opts.fastSpeech && !(this._ttsCache && this._ttsCache.has(`piper:${clean}`)))
@@ -5544,12 +5587,14 @@
           const retryMsg = 'Muita zoada por aqui e não captei direito. Pode repetir mais perto?';
           if (liveStatusEl) liveStatusEl.textContent = retryMsg;
           this.appendChatBubble('galo', retryMsg);
+          this.showQuickGaloPopup(retryMsg, { autoHideMs: 6500 });
           this.setGaloMood('idle');
           this.speakGalo(retryMsg, 'info', { fastSpeech: true });
           return;
         }
         if (liveStatusEl) liveStatusEl.textContent = `Pronto para ajudar em ${this.getActiveRmrCity()} · RMR`;
-        this.askGalo(transcript, { fromVoice: true });
+        const jarvisOpen = Boolean(document.getElementById('galo-modal') && document.getElementById('galo-modal').classList.contains('open'));
+        this.askGalo(transcript, { fromVoice: true, quickOverlay: !jarvisOpen });
       };
       this.recognition.onend = () => {
         this.isListening = false;
