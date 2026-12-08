@@ -601,6 +601,51 @@ def test_repeat_speech_rate_and_live_origin_daqui():
     assert "shopping recife" in out["daquiActs"][0]["dest"]
 
 
+def test_opcional_vs_vem_terminal_detection():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const window = {{}};
+    const document = {{
+      addEventListener: () => {{}},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: () => null
+    }};
+    const ctx = vm.createContext({{
+      window, document, console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined,
+      localStorage: {{
+        getItem: (k) => (k in store ? store[k] : null),
+        setItem: (k, v) => {{ store[k] = String(v); }},
+        removeItem: (k) => {{ delete store[k]; }}
+      }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    const rt = ctx.window.RealTransit;
+    rt.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    rt.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+
+    const opt195 = app.isOptionalFareLine('195');
+    const opt191 = app.isOptionalFareLine('191');
+    const opt199 = app.isOptionalFareLine('199');
+    const vemActs = app.inferLocalGaloActions('quero ir pro cabo pelos terminais sem opcional');
+
+    process.stdout.write(JSON.stringify({{ opt195, opt191, opt199, vemActs }}));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+    assert out["opt195"] is True
+    assert out["opt191"] is True
+    assert out["opt199"] is False
+    assert out["vemActs"][0]["type"] == "plan_route"
+    assert out["vemActs"][0]["prefer_vem"] is True
+
+
+
 
 
 

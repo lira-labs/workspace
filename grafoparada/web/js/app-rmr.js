@@ -1188,6 +1188,15 @@
       d.value = tmp;
     },
 
+    isOptionalFareLine(code) {
+      const c = String(code || '').trim();
+      if (!c) return false;
+      if (['191', '195', '041', '064', '072', '160', '229', '342'].includes(c)) return true;
+      const rt = window.RealTransit;
+      const lineObj = rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[c];
+      return Boolean(lineObj && /\bopcional\b/i.test(String(lineObj.name || '')));
+    },
+
     findRoutes(opts = {}) {
       const originEl = document.getElementById('route-origin-input');
       const destEl = document.getElementById('route-dest-input');
@@ -1256,10 +1265,18 @@
           });
         }).sort((a, b) => (a.totalMin || 30) - (b.totalMin || 30));
       }
-      if (opts && opts.preferDirect) {
+      if (opts && opts.preferVem) {
+        options.sort((a, b) => ((a.isOptionalLine ? 1 : 0) - (b.isOptionalLine ? 1 : 0)) || (a.totalMin || 30) - (b.totalMin || 30));
+      } else if (opts && opts.preferDirect) {
         options.sort((a, b) => (b.isDirect ? 1 : 0) - (a.isDirect ? 1 : 0) || (a.totalMin || 30) - (b.totalMin || 30));
       } else if (opts && opts.lessWalking) {
         options.sort((a, b) => (a.walkMeters || 200) - (b.walkMeters || 200) || (a.totalMin || 30) - (b.totalMin || 30));
+      }
+      options = options.map((opt) => Object.assign({}, opt, {
+        isOptionalLine: Array.isArray(opt.codes) && opt.codes.some((c) => this.isOptionalFareLine(c))
+      }));
+      if (opts && opts.preferVem) {
+        options.sort((a, b) => ((a.isOptionalLine ? 1 : 0) - (b.isOptionalLine ? 1 : 0)) || (a.totalMin || 30) - (b.totalMin || 30));
       }
       if (!options.length) {
         this._lastPlannedOptions = [];
@@ -1295,6 +1312,9 @@
           const hubsText = cleanHubs.length && !tag.toLowerCase().includes('via ')
             ? ` · via ${cleanHubs.join(', ')}`
             : '';
+          const fareTag = opt.isOptionalLine
+            ? ' · Opcional (tarifa especial)'
+            : (!opt.isDirect ? ' · VEM via Terminal' : ' · Convencional (VEM)');
           const walkStr = Number.isFinite(opt.walkMeters) && opt.walkMeters > 0
             ? ` · ~${opt.walkMeters}m a pé`
             : '';
@@ -1303,7 +1323,7 @@
               <span class="line-code-badge">${esc(codes || 'RMR')}</span>
               <div class="line-info">
                 <div class="line-name">${esc(tag)}</div>
-                <div class="line-meta">≈ ${totalMin} min${esc(walkStr)} · ${esc(transfers)}${esc(hubsText)}</div>
+                <div class="line-meta">≈ ${totalMin} min${esc(walkStr)} · ${esc(transfers)}${esc(hubsText)}${esc(fareTag)}</div>
               </div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
@@ -3916,7 +3936,8 @@
         this.navigate('rotas');
         const options = this.findRoutes({
           preferDirect: Boolean(action.prefer_direct),
-          lessWalking: Boolean(action.less_walking)
+          lessWalking: Boolean(action.less_walking),
+          preferVem: Boolean(action.prefer_vem)
         });
         this.closeJarvis();
         if (Array.isArray(options) && options.length) {
@@ -4125,7 +4146,7 @@
     sanitizeSpokenDestination(raw) {
       return String(raw || '')
         .replace(/^(?:(?:para|pra|pro|ao|no|na|em|ate|até)\s+|(?:a|o|as|os)\s+)+/i, '')
-        .replace(/\b(daqui a pouco|mais tarde|amanha|depois|agora de manha|de manha|de tarde|de noite|sem baldeacao|direto|pouca caminhada|por favor|por gentileza|com letra grande|hoje|agora|obrigad[oa]|valeu|galo|galinho|ne|né|ta|tá|viu|certo|mesmo)\b.*$/i, '')
+        .replace(/\b(daqui a pouco|mais tarde|amanha|depois|agora de manha|de manha|de tarde|de noite|sem baldeacao|direto|pouca caminhada|sem opcional|com vem|pelos? terminais|pelo terminal|linha comum|mais barata|mais barato|por favor|por gentileza|com letra grande|hoje|agora|obrigad[oa]|valeu|galo|galinho|ne|né|ta|tá|viu|certo|mesmo)\b.*$/i, '')
         .replace(/\b(?:as|às)\s+\d{1,2}(?:h|:\d{2}|\s*horas?)\b.*$/i, '')
         .replace(/\s+(?:e|mas|entao|porque)\s*$/i, '')
         .trim();
@@ -4429,6 +4450,7 @@
         return acts;
       }
       const rt = window.RealTransit;
+      const preferVemFlag = /\b(com\s+vem|sem\s+opcional|pelos?\s+termina(?:l|is)|linha\s+comum|mais\s+barat[ao]|trabalhador)\b/.test(q);
       if (rt && typeof rt.extractOriginDest === 'function') {
         const pair = rt.extractOriginDest(q || query);
         const pairDest = pair && pair.dest ? this.sanitizeSpokenDestination(pair.dest) : '';
@@ -4441,7 +4463,8 @@
             origin: cleanOrigin,
             dest: pairDest,
             prefer_direct: /\b(sem baldeacao|direto)\b/.test(q),
-            less_walking: /\b(pouca caminhada|andar pouco|idoso|idosa)\b/.test(q)
+            less_walking: /\b(pouca caminhada|andar pouco|idoso|idosa)\b/.test(q),
+            prefer_vem: preferVemFlag
           });
           return acts;
         }
@@ -4454,7 +4477,8 @@
             type: 'plan_route',
             dest: destOnly,
             prefer_direct: /\b(sem baldeacao|direto)\b/.test(q),
-            less_walking: /\b(pouca caminhada|andar pouco|idoso|idosa)\b/.test(q)
+            less_walking: /\b(pouca caminhada|andar pouco|idoso|idosa)\b/.test(q),
+            prefer_vem: preferVemFlag
           });
           return acts;
         }
@@ -4467,7 +4491,8 @@
             type: 'plan_route',
             dest: cleanDest,
             prefer_direct: /\b(sem baldeacao|direto)\b/.test(q),
-            less_walking: /\b(pouca caminhada|andar pouco|idoso|idosa)\b/.test(q)
+            less_walking: /\b(pouca caminhada|andar pouco|idoso|idosa)\b/.test(q),
+            prefer_vem: preferVemFlag
           });
           return acts;
         }
@@ -4661,15 +4686,30 @@
         const hubs = Array.isArray(best.hubs) ? best.hubs.filter(Boolean) : [];
         const totalMin = Math.round(best.totalMin || 30);
         const destLabel = routeAction.dest || 'seu destino';
+        const isBestOptional = Boolean(best.isOptionalLine || codes.some((c) => this.isOptionalFareLine(c)));
+        const vemAlt = this._lastPlannedOptions.find((o) => o !== best && !o.isOptionalLine && !(Array.isArray(o.codes) && o.codes.some((c) => this.isOptionalFareLine(c)))) || null;
+        let vemNote = '';
+        if (isBestOptional && vemAlt && Array.isArray(vemAlt.codes) && vemAlt.codes.length) {
+          const altMin = Math.round(vemAlt.totalMin || 35);
+          const altHubs = Array.isArray(vemAlt.hubs) && vemAlt.hubs.length ? ` via ${vemAlt.hubs.join(' e ')}` : '';
+          if (vemAlt.codes.length >= 2 && !vemAlt.isDirect) {
+            vemNote = ` Pelo VEM nos terminais, você também pode ir na linha ${vemAlt.codes[0]}${altHubs} e seguir na ${vemAlt.codes[1]}, em cerca de ${altMin} minutos.`;
+          } else {
+            vemNote = ` Pelo VEM convencional, há também a linha ${vemAlt.codes[0]}${altHubs}, em cerca de ${altMin} minutos.`;
+          }
+        }
         if (codes.length >= 2 && !best.isDirect) {
           const hubStr = hubs.length ? hubs.join(' e depois ') : 'o terminal de integração';
-          replyText = `Para ir até ${destLabel}, pegue primeiro a linha ${codes[0]}, faça integração em ${hubStr} e siga na linha ${codes[1]}. Tempo total estimado de ${totalMin} minutos.`;
+          replyText = `Para ir até ${destLabel}, pegue primeiro a linha ${codes[0]}, faça integração em ${hubStr} e siga na linha ${codes[1]}. Tempo total estimado de ${totalMin} minutos.${vemNote}`;
           speechText = replyText;
         } else if (codes.length >= 1) {
           const walkNote = Number.isFinite(best.walkMeters) && best.walkMeters > 0
             ? ` Caminhada de cerca de ${best.walkMeters} metros até a parada.`
             : '';
-          if (!replyText || !replyText.includes(codes[0])) {
+          if (isBestOptional) {
+            replyText = `Para ${destLabel}, a linha ${codes[0]} vai direto em cerca de ${totalMin} minutos, mas é Opcional (tarifa especial).${vemNote}${walkNote}`;
+            speechText = replyText;
+          } else if (!replyText || !replyText.includes(codes[0])) {
             replyText = `Para ${destLabel}, a melhor opção direta é a linha ${codes[0]}, com cerca de ${totalMin} minutos.${walkNote}`;
             speechText = replyText;
           }
