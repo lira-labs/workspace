@@ -4131,7 +4131,7 @@
       }
 
       const clean = normalizedQuery
-        .replace(/\b(oi laya|ola laya|ei laya|laya|estou perdid[oa]|tou perdid[oa]|to perdid[oa]|me perdi|nao sei onde estou|socorro me ajude|me ajude|me ajuda|agora a noite|nesta noite|a noite|de noite|pela noite|hoje a noite|vamos la|por favor|hoje|pode ser|me diz|me fale|quero saber como|me passa o caminho|me ajuda a tracar uma rota|pode encontrar uma rota de onibus|quero planejar meu deslocamento|qual trajeto voce recomenda para|quais opcoes de transporte publico existem|qual e o melhor caminho de transporte publico|tem como|como faco para voltar|como faco pra voltar|como faco para ir|como faco pra ir|como faco para|como volto|como chego|como vou|como fico|como ir|quero voltar|quero ir|preciso voltar|preciso ir|gostaria de|gostaria|qual busao pega|qual onibus pega|qual linha pega|qual busao|qual onibus|qual linha|qual|quais)\b/g, ' ')
+        .replace(/\b(oi laya|ola laya|ei laya|laya|ei galo|oi galo|fala galo|galinho|galo|estou perdid[oa]|tou perdid[oa]|to perdid[oa]|me perdi|nao sei onde estou|socorro me ajude|me ajude|me ajuda|agora a noite|nesta noite|a noite|de noite|pela noite|hoje a noite|de madrugada|pela manha|de manha|de tarde|a tarde|vamos la|por favor|hoje|agora|pode ser|me diz|me fale|quero saber como|me passa o caminho|me ajuda a tracar uma rota|pode encontrar uma rota de onibus|quero planejar meu deslocamento|qual trajeto voce recomenda para|quais opcoes de transporte publico existem|qual e o melhor caminho de transporte publico|tem como|que horas passa|que horas sai|o ultimo onibus|ultimo onibus|tem onibus|passa onibus|como faco para voltar|como faco pra voltar|como faco para ir|como faco pra ir|como faco para|como volto|como chego|como vou|como fico|como ir|quero voltar|quero ir|preciso voltar|preciso ir|gostaria de|gostaria|qual busao pega|qual onibus pega|qual linha pega|qual busao|qual onibus|qual linha|qual|quais)\b/g, ' ')
         .replace(/\b(?:para|pra)\s+(?:ir|voltar|chegar)\s+(?:para o|para a|para|pra|pro|ate o|ate a|ate|no|na|em|ao)\b/g, ' para ')
         .replace(/\s+/g, ' ')
         .trim();
@@ -4151,7 +4151,7 @@
           if (
             origin.length >= 2 &&
             dest.length >= 2 &&
-            !/^(ir|voltar|chegar|sair|partir|indo|viajar|pegar|pega|onibus|busao|rota|como|qual|quais|quero|preciso)$/i.test(origin)
+            !/^(ir|vai|vou|voltar|chegar|sair|partir|indo|viajar|pegar|pega|onibus|busao|rota|como|qual|quais|quero|preciso|madrugada|manha|tarde|noite|ultimo|ultima|primeiro|primeira|passa)$/i.test(origin)
           ) {
             return { origin, dest };
           }
@@ -4174,7 +4174,7 @@
         .replace(/\s+/g, ' ')
         .trim();
       const targetText = lostCleaned || q;
-      const m = targetText.match(/(?:ir|vou|vai|indo|chegar|chego|voltar|me leva|levar|rota|trajeto|caminho|onibus|busao|pegar|pego|passa|partiu|preciso ir|quero ir)\s+(?:ate|para|pra|pro|no|na|ao|em)\s+(.+)/i)
+      const m = targetText.match(/(?:ir|vou|vai|indo|chegar|chego|voltar|me leva|levar|me bota|bota|rota|trajeto|caminho|onibus|busao|pegar|pego|passa|partiu|preciso ir|quero ir)\s+(?:ate|para|pra|pro|no|na|ao|em)\s+(.+)/i)
         || targetText.match(/^(?:para|pra|pro|ate)\s+(.+)/i);
       if (m && m[1]) {
         const cand = m[1].replace(/\b(por favor|hoje|agora|rapido|de onibus|mas tou perdido|mas estou perdido|sem baldeacao|direto|pouca caminhada)\b/g, '').trim();

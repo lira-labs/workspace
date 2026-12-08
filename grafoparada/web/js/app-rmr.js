@@ -2252,7 +2252,7 @@
       if (/\b(ja peguei|subi no onibus|entrei no onibus|embarquei)\b/.test(q)) {
         return `Boa viagem${callName}! Já marquei que você está a bordo e vou acompanhando as paradas.`;
       }
-      if (/\b(parar|encerra[r]?|desliga[r]?|finaliza[r]?|termina[r]?)\s+(?:a\s+)?(navegacao|viagem|rota)\b|\b(cheguei no destino|ja cheguei|cheguei na parada final|desci do onibus)\b/.test(q)) {
+      if (/\b(parar|encerra[r]?|cancel[ae]r?|desliga[r]?|finaliza[r]?|termina[r]?)\s+(?:a\s+)?(navegacao|viagem|rota)\b|\b(cheguei no destino|ja cheguei|cheguei na parada final|desci do onibus)\b/.test(q)) {
         return `Navegação encerrada${callName}! Qualquer coisa é só me chamar.`;
       }
       if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b|\bquero ir pra casa\b/.test(q)) {
@@ -2280,6 +2280,11 @@
         this._speechRate = 0.82;
         try { localStorage.setItem('grafoparada_speech_rate', '0.82'); } catch (_) {}
         return 'Beleza, vou falar mais devagar agora.';
+      }
+      if (/\b(fala(?:r)?\s+mais\s+rapido|aumenta(?:r)?\s+(?:a\s+)?velocidade(?:\s+da\s+voz)?|voz\s+mais\s+rapida)\b/.test(q)) {
+        this._speechRate = 1.15;
+        try { localStorage.setItem('grafoparada_speech_rate', '1.15'); } catch (_) {}
+        return 'Beleza, vou falar mais rápido agora.';
       }
       if (/\b(fala normal|velocidade normal|pode falar normal)\b/.test(q)) {
         this._speechRate = 1.0;
@@ -2540,7 +2545,7 @@
           if (waitInfo) return `Na ${stop.name}: ${waitInfo.label}.`;
         }
       }
-      if (/\b(acidente|batida|colisao|transito|engarrafamento|congestionamento|lento|travado|alagamento|alagado|desvio|obra|interdicao|chove|chuva|clima|bloqueio|greve)\b/.test(q)) {
+      if (/\b(acidente|batida|colisao|transito|engarrafamento|congestionamento|lento|travado|alagamento|alagado|desvio|obra|interdicao|chove|chover|chovendo|chuva|clima|previsao do tempo|bloqueio|greve)\b/.test(q)) {
         const ad = this.alertsData || {};
         const weather = ad.weather && ad.weather.summary ? ad.weather.summary : 'Tempo estável na RMR';
         const traffic = ad.traffic_summary || 'Trânsito normal nos principais corredores';
@@ -4391,7 +4396,7 @@
       let s = norm(raw || '');
       if (!s) return '';
       const asrFixes = [
-        [/\b(?:camara\s+gibe?|camara\s+jibe?|camaragib)\b/g, 'camaragibe'],
+        [/\b(?:camara\s+gibe?|camara\s+jibe?|camaragib|camargibe)\b/g, 'camaragibe'],
         [/\b(?:ti\s+pelo\s+pidas|t\s+i\s+pelopidas?|ter\s+pelopidas|terminal\s+pelopidas|pelopidas\s+silveira|ti\s+pelopida)\b/g, 'ti pelopidas'],
         [/\b(?:boas\s+viagens|boa\s+viag[ei])\b/g, 'boa viagem'],
         [/\b(?:caixa\s+nga|cachanga)\b/g, 'caxanga'],
@@ -4617,7 +4622,7 @@
         acts.push({ type: 'next_stop' });
       } else if (/\b(inverte|inverter|outro sentido|trocar sentido)\b/.test(q)) {
         acts.push({ type: 'invert_direction' });
-      } else if (/\b(parar|encerra[r]?|desliga[r]?|finaliza[r]?|termina[r]?)\s+(?:a\s+)?(navegacao|viagem|rota)\b|\b(cheguei no destino|ja cheguei|cheguei na parada final|desci do onibus)\b/.test(q)) {
+      } else if (/\b(parar|encerra[r]?|cancel[ae]r?|desliga[r]?|finaliza[r]?|termina[r]?)\s+(?:a\s+)?(navegacao|viagem|rota)\b|\b(cheguei no destino|ja cheguei|cheguei na parada final|desci do onibus)\b/.test(q)) {
         acts.push({ type: 'stop_navigation' });
       } else if (/\b(me avise|me avisa|liga o alarme|alarme de descida|desembarque)\b/.test(q)) {
         acts.push({ type: 'toggle_alarm' });
@@ -4739,8 +4744,11 @@
         acts.push({ type: 'set_speech_rate', rate: 0.86 });
         return acts;
       }
-      if (/\b(velocidade\s+normal(?:\s+da\s+voz)?|voz\s+normal)\b/.test(q)) {
+      if (/\b(fala\s+normal|pode\s+falar\s+normal|velocidade\s+normal(?:\s+da\s+voz)?|voz\s+normal)\b/.test(q)) {
         acts.push({ type: 'set_speech_rate', rate: 1.0 });
+        return acts;
+      }
+      if (/\b(chove|chover|chovendo|chuva|clima|previsao do tempo|vai chover|transito|engarrafamento|congestionamento)\b/.test(q) && !/\b(ir|vou|quero ir|me leva|rota|caminho|onibus)\b/.test(q)) {
         return acts;
       }
       const rt = window.RealTransit;

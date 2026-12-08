@@ -892,6 +892,16 @@ def test_new_functions_unit_and_integration():
       const olindaRecifeAntigoActs = app.inferLocalGaloActions('tem algum onibus de olinda pro recife antigo');
       const paraDeFalarActs = app.inferLocalGaloActions('para de falar');
       const linhasOlindaActs = app.inferLocalGaloActions('linhas de olinda');
+      const falaMaisRapidoActs = app.inferLocalGaloActions('fala mais rapido');
+      const falaMaisRapidoReply = app.answerContextualGaloLocal('fala mais rapido');
+      const falaNormalActs = app.inferLocalGaloActions('fala normal');
+      const vaiChoverActs = app.inferLocalGaloActions('vai chover hoje no recife');
+      const vaiChoverReply = app.answerContextualGaloLocal('vai chover hoje no recife');
+      const meBotaTacarunaActs = app.inferLocalGaloActions('ei galo me bota no shopping tacaruna agora');
+      const cancelaRotaActs = app.inferLocalGaloActions('cancela a rota');
+      const qualLinhaJoanaActs = app.inferLocalGaloActions('qual linha vai pro ti joana bezerra');
+      const ultimoCamargibeActs = app.inferLocalGaloActions('que horas passa o ultimo onibus pra camargibe');
+      const madrugadaIburaActs = app.inferLocalGaloActions('tem onibus de madrugada pro ibura');
 
       // 6. Full async askGalo multi-turn confirmation
       app.voiceEnabled = false;
@@ -908,6 +918,7 @@ def test_new_functions_unit_and_integration():
         speakingOnStart, doneAfterStale, doneAfterValid, nativeStopCalls,
         faculBrief, portoOptsVem: (portoOptsVem || []).map((o) => ({{ codes: o.codes, isOpt: o.isOptionalLine, isDirect: o.isDirect }})),
         noHomeReply, withHomeReply, favLineReply, unfavLineReply, boardReply, stopNavReply, voltaInicioActs, comoVoltoInicioActs, comoVoltoInicioReply, olindaRecifeAntigoActs, paraDeFalarActs, linhasOlindaActs,
+        falaMaisRapidoActs, falaMaisRapidoReply, falaNormalActs, vaiChoverActs, vaiChoverReply, meBotaTacarunaActs, cancelaRotaActs, qualLinhaJoanaActs, ultimoCamargibeActs, madrugadaIburaActs,
         hasFollowUpAfterPlan, followUpClearedAfterSim, navActiveAfterSim, alarmOnAfterSim
       }}));
       process.exit(0);
@@ -939,6 +950,16 @@ def test_new_functions_unit_and_integration():
     assert out["olindaRecifeAntigoActs"][0]["type"] == "plan_route" and "olinda" in out["olindaRecifeAntigoActs"][0]["origin"]
     assert out["paraDeFalarActs"] == [{"type": "stop_speech"}]
     assert out["linhasOlindaActs"] == [{"type": "filter_city", "target": "olinda"}]
+    assert out["falaMaisRapidoActs"] == [{"type": "set_speech_rate", "rate": 1.15}]
+    assert "mais rápido" in out["falaMaisRapidoReply"].lower()
+    assert out["falaNormalActs"] == [{"type": "set_speech_rate", "rate": 1}]
+    assert out["vaiChoverActs"] == []
+    assert out["vaiChoverReply"] and ("tempo" in out["vaiChoverReply"].lower() or "chuva" in out["vaiChoverReply"].lower() or "transito" in out["vaiChoverReply"].lower() or "trânsito" in out["vaiChoverReply"].lower())
+    assert out["meBotaTacarunaActs"][0]["type"] == "plan_route" and out["meBotaTacarunaActs"][0]["dest"] == "shopping tacaruna"
+    assert out["cancelaRotaActs"] == [{"type": "stop_navigation"}]
+    assert out["qualLinhaJoanaActs"][0]["type"] == "plan_route" and out["qualLinhaJoanaActs"][0]["dest"] == "ti joana bezerra" and "origin" not in out["qualLinhaJoanaActs"][0]
+    assert out["ultimoCamargibeActs"][0]["type"] == "plan_route" and out["ultimoCamargibeActs"][0]["dest"] == "camaragibe" and "origin" not in out["ultimoCamargibeActs"][0]
+    assert out["madrugadaIburaActs"] == []
     assert out["hasFollowUpAfterPlan"] is True
     assert out["followUpClearedAfterSim"] is True
     assert out["navActiveAfterSim"] is True
