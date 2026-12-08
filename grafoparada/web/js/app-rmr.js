@@ -2335,6 +2335,9 @@
       if (/^(oi|ola|ei|fala|e ai|bom dia|boa tarde|boa noite)(\s+galo|\s+galinho)?$/.test(q)) {
         return `Oi${callName}! Eu sou o Galinho. Posso te dizer quais ônibus passam perto, traçar rotas, avisar de trânsito, segurança na parada e quando seu ônibus estiver chegando.`;
       }
+      if (/\b(como faco|onde faco|fazer|tirar|solicitar|pedir|cadastro)\b.*\b(cartao vem|vem)\b/.test(q)) {
+        return 'Você pode fazer ou recarregar seu cartão VEM no Posto de Atendimento da Soledade (Boa Vista), nos Terminais Integrados do SEI ou pelo aplicativo VEM.';
+      }
       if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para|vai\s+pro|vai\s+para|aba\s+do|tela\s+do|meu|meus|quais)\b.*\b(vem|cartao vem|saldo vem|bilhete)\b|^(?:aba\s+do\s+)?vem$/.test(q)) {
         return 'Abri a tela do VEM! A integração temporal no Grande Recife vale por até 2 horas no mesmo sentido com o cartão VEM Comum, Trabalhador ou Estudante.';
       }
@@ -4678,6 +4681,9 @@
         acts.push({ type: 'set_accessibility', reset: true });
         return acts;
       }
+      if (acts.some((a) => a && a.type === 'set_accessibility')) {
+        return acts;
+      }
       if (/\b(comec[ae]r?|inici[ae]r?|ativ[ae]r?|abr[ae]r?)\s+(?:a\s+)?(navegacao|viagem|rota guiada|guia)\b|\bvamos navegar\b/.test(q)) {
         const m = q.match(/\b(\d{2,4})\b/);
         acts.push({ type: 'start_navigation', route_code: m ? m[1] : null });
@@ -4690,7 +4696,7 @@
         acts.push({ type: 'invert_direction' });
       } else if (/\b(parar|encerra[r]?|cancel[ae]r?|desliga[r]?|finaliza[r]?|termina[r]?)\s+(?:a\s+)?(navegacao|viagem|rota)\b|\b(cheguei no destino|ja cheguei|cheguei na parada final|desci do onibus)\b/.test(q)) {
         acts.push({ type: 'stop_navigation' });
-      } else if (/\b(me avise|me avisa|liga o alarme|desliga o alarme|desativ[ae]r? o alarme|alarme de descida|desembarque)\b/.test(q)) {
+      } else if (/\b(me avise|me avisa|me lembra de descer|lembra de descer|avisa quando chegar|liga o alarme|desliga o alarme|desativ[ae]r? o alarme|alarme de descida|desembarque)\b/.test(q)) {
         acts.push({ type: 'toggle_alarm' });
       }
       if (/\b(teve batida|batida aqui|acidente aqui|transito travado)\b/.test(q)) {

@@ -1021,7 +1021,11 @@ def test_regional_asr_and_edge_cases_marathon():
       tiCaxanga: app.inferLocalGaloActions('quero ir pro ti caxanga'),
       queroIShop: app.inferLocalGaloActions('quero i pro shop recife'),
       linhaMacaxeira: app.inferLocalGaloActions('linha pro ti macaxeira'),
-      desligaAlarme: app.inferLocalGaloActions('desliga o alarme')
+      desligaAlarme: app.inferLocalGaloActions('desliga o alarme'),
+      temaEscuro: app.inferLocalGaloActions('muda para o tema escuro'),
+      metroCajueiro: app.inferLocalGaloActions('tem metro ate cajueiro seco'),
+      lembraDescer: app.inferLocalGaloActions('ei galo me lembra de descer na praca do derby'),
+      fazerVem: app.answerContextualGaloLocal('como faco pra fazer o cartao vem')
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -1055,6 +1059,10 @@ def test_regional_asr_and_edge_cases_marathon():
     assert data["queroIShop"][0]["dest"] == "shopping recife" and "origin" not in data["queroIShop"][0]
     assert data["linhaMacaxeira"][0]["dest"] == "ti macaxeira" and "origin" not in data["linhaMacaxeira"][0]
     assert data["desligaAlarme"] == [{"type": "toggle_alarm"}]
+    assert data["temaEscuro"] == [{"type": "set_accessibility", "night_mode": True}]
+    assert data["metroCajueiro"][0]["dest"] == "cajueiro seco" and "origin" not in data["metroCajueiro"][0]
+    assert data["lembraDescer"] == [{"type": "toggle_alarm"}]
+    assert "soledade" in data["fazerVem"].lower() or "terminais" in data["fazerVem"].lower()
 
 
 
