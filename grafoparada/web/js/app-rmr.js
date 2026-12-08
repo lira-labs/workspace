@@ -2527,7 +2527,9 @@
             : null;
           const isSel = Boolean(this._lastSelectedStop && Math.abs(this._lastSelectedStop.lat - st.lat) < 1e-4 && Math.abs(this._lastSelectedStop.lon - st.lon) < 1e-4);
           const pillAria = distM !== null ? `${label}, a ${distM} metros` : label;
-          return `<button type="button" class="map-nearby-pill${isSel ? ' active' : ''}" aria-label="${esc(pillAria)}" aria-pressed="${isSel ? 'true' : 'false'}" onclick="RmrApp.focusNearbyStopFromPill(${Number(st.lat)}, ${Number(st.lon)})"><span aria-hidden="true">${esc(label.slice(0, 22))}</span>${distM !== null ? `<span aria-hidden="true" style="opacity:0.75;">${distM}m</span>` : ''}</button>`;
+          const shortLabel = label.replace(/^Parada\s+/i, '').replace(/\s+perto de\s+/i, ' · ');
+          const displayLabel = shortLabel.length > 26 ? `${shortLabel.slice(0, 25).trim()}…` : shortLabel;
+          return `<button type="button" class="map-nearby-pill${isSel ? ' active' : ''}" aria-label="${esc(pillAria)}" aria-pressed="${isSel ? 'true' : 'false'}" onclick="RmrApp.focusNearbyStopFromPill(${Number(st.lat)}, ${Number(st.lon)})"><span aria-hidden="true">${esc(displayLabel)}</span>${distM !== null ? `<span aria-hidden="true" style="opacity:0.75;">${distM}m</span>` : ''}</button>`;
         }).join('');
       }
     },
@@ -2914,7 +2916,10 @@
               const sName = this.humanizeStopName(st.name || st.stop_name, st.lat, st.lon);
               return `<li>${esc(sName)}</li>`;
             }).join('');
-            itinEl.innerHTML = `<details><summary style="font-size:0.78rem; font-weight:700; cursor:pointer;">Itinerário textual da linha ${esc(activeCode)} (${stops.length} paradas)</summary><ol style="margin:6px 0 0 18px; padding:0; font-size:0.76rem; line-height:1.45;">${sample}${stops.length > 8 ? `<li>… e mais ${stops.length - 8} parada(s) até o terminal final.</li>` : ''}</ol></details>`;
+            const restHtml = stops.length > 8
+              ? `<details style="margin-top:6px;"><summary style="font-size:0.75rem;font-weight:700;cursor:pointer;">Ver mais ${stops.length - 8} parada(s) até o terminal final</summary><ol start="9" style="margin:6px 0 0 18px;padding:0;font-size:0.75rem;line-height:1.45;">${stops.slice(8).map((st) => `<li>${esc(this.humanizeStopName(st.name || st.stop_name, st.lat, st.lon))}</li>`).join('')}</ol></details>`
+              : '';
+            itinEl.innerHTML = `<details><summary style="font-size:0.78rem; font-weight:700; cursor:pointer;">Itinerário textual da linha ${esc(activeCode)} (${stops.length} paradas)</summary><ol style="margin:6px 0 0 18px; padding:0; font-size:0.76rem; line-height:1.45;">${sample}</ol>${restHtml}</details>`;
           } else {
             itinEl.innerHTML = '';
           }
@@ -3028,7 +3033,7 @@
       const hud = document.getElementById('nav-hud-card');
       const btn = document.getElementById('btn-map-nav-toggle');
       if (hud) hud.classList.add('active');
-      if (btn) btn.textContent = 'Parar';
+      if (btn) btn.textContent = 'Encerrar';
       this.renderNavStep();
       this.speakNavStep();
       const bStop = stops[boardingIndex];
