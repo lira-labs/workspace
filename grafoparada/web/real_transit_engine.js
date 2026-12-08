@@ -5727,7 +5727,15 @@
           `• <em>"Qual o primeiro e último ônibus da linha 199?"</em><br>` +
           `• <em>"Horários de ônibus em Abreu e Lima"</em>`,
         speechTone: 'info',
-        speech: 'Posso consultar rotas e horários das 393 linhas do Recife. Me diga origem e destino ou o número da linha.'
+        speech: (() => {
+          const naturalFallbacks = [
+            'Não peguei o finalzinho. Para onde você quer ir ou qual linha procura?',
+            'Pode repetir rapidinho? Me diz o destino, terminal ou número do ônibus.',
+            'Tô te ouvindo! Fala o bairro, parada ou linha que eu busco pra você.'
+          ];
+          this._fallbackRotateIdx = ((this._fallbackRotateIdx || 0) + 1) % naturalFallbacks.length;
+          return naturalFallbacks[this._fallbackRotateIdx];
+        })()
       };
     },
 
