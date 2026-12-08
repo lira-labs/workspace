@@ -2,6 +2,7 @@
   'use strict';
 
   const STORAGE_FAVS = 'grafoparada_rmr_favorites';
+  const STORAGE_FAV_STOPS = 'grafoparada_rmr_favorite_stops';
   const STORAGE_VOICE = 'grafoparada_rmr_voice';
   const STORAGE_NAME = 'grafoparada_rmr_user_name';
 
@@ -48,6 +49,7 @@
     mapFilter: 'all',
     mapExtraLayer: null,
     favorites: safeParseJson(localStorage.getItem(STORAGE_FAVS), ['199', '2060']),
+    favoriteStops: safeParseJson(localStorage.getItem(STORAGE_FAV_STOPS), []),
     voiceEnabled: localStorage.getItem(STORAGE_VOICE) !== '0',
     userName: localStorage.getItem(STORAGE_NAME) || '',
     galoHistory: [],
@@ -1077,34 +1079,140 @@
       }
     },
 
+    setFavoriteLine(code, shouldSave = true) {
+      const c = String(code || (window.RealTransit && window.RealTransit.activeRouteCode) || '').trim();
+      if (!c) return { ok: false, code: null };
+      const idx = this.favorites.indexOf(c);
+      if (shouldSave) {
+        if (idx < 0) this.favorites.unshift(c);
+        this.toast(`Linha ${c} salva nos favoritos!`);
+      } else {
+        if (idx >= 0) this.favorites.splice(idx, 1);
+        this.toast(`Linha ${c} removida dos favoritos.`);
+      }
+      try { localStorage.setItem(STORAGE_FAVS, JSON.stringify(this.favorites)); } catch (_) {}
+      this.refreshTrackView();
+      this.renderFavorites();
+      return { ok: true, code: c, saved: shouldSave };
+    },
+
+    resolveStopForFavorite(placeQuery = null) {
+      const rt = window.RealTransit;
+      if (placeQuery && rt && typeof rt.resolvePlaceLocation === 'function') {
+        const hit = rt.resolvePlaceLocation(String(placeQuery).trim());
+        if (hit && Number.isFinite(Number(hit.lat)) && Number.isFinite(Number(hit.lon))) {
+          const catStop = typeof rt.findNearestCatalogStop === 'function'
+            ? rt.findNearestCatalogStop(Number(hit.lat), Number(hit.lon))
+            : null;
+          if (catStop) {
+            return {
+              name: catStop.name || hit.label || placeQuery,
+              lat: Number(catStop.lat),
+              lon: Number(catStop.lon),
+              lines: Array.isArray(catStop.lines) ? catStop.lines.slice(0, 8) : []
+            };
+          }
+          return { name: hit.label || placeQuery, lat: Number(hit.lat), lon: Number(hit.lon), lines: [] };
+        }
+      }
+      if (this._lastSelectedStop && this._lastSelectedStop.name) {
+        return {
+          name: this._lastSelectedStop.name,
+          lat: Number(this._lastSelectedStop.lat),
+          lon: Number(this._lastSelectedStop.lon),
+          lines: Array.isArray(this._lastSelectedStop.lines) ? this._lastSelectedStop.lines.slice(0, 8) : []
+        };
+      }
+      const userLoc = rt && (rt.userLocation || (rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? rt.userAdaptState : null));
+      if (userLoc && rt && typeof rt.findNearestCatalogStop === 'function') {
+        const nearest = rt.findNearestCatalogStop(Number(userLoc.lat), Number(userLoc.lon));
+        if (nearest) {
+          return {
+            name: nearest.name,
+            lat: Number(nearest.lat),
+            lon: Number(nearest.lon),
+            lines: Array.isArray(nearest.lines) ? nearest.lines.slice(0, 8) : []
+          };
+        }
+      }
+      return null;
+    },
+
+    setFavoriteStop(placeOrStop = null, shouldSave = true) {
+      if (!Array.isArray(this.favoriteStops)) this.favoriteStops = [];
+      const target = (placeOrStop && typeof placeOrStop === 'object' && placeOrStop.name)
+        ? placeOrStop
+        : this.resolveStopForFavorite(typeof placeOrStop === 'string' ? placeOrStop : null);
+      if (!target || !target.name) return { ok: false, stop: null };
+      const targetKey = norm(target.name);
+      const idx = this.favoriteStops.findIndex((s) => s && norm(s.name) === targetKey);
+      if (shouldSave) {
+        if (idx >= 0) this.favoriteStops.splice(idx, 1);
+        this.favoriteStops.unshift(target);
+        this.toast(`Parada "${target.name}" salva nos favoritos!`);
+      } else {
+        if (idx >= 0) this.favoriteStops.splice(idx, 1);
+        this.toast(`Parada "${target.name}" removida dos favoritos.`);
+      }
+      try { localStorage.setItem(STORAGE_FAV_STOPS, JSON.stringify(this.favoriteStops)); } catch (_) {}
+      this.renderFavorites();
+      return { ok: true, stop: target, saved: shouldSave };
+    },
+
+    openFavoriteStop(idx) {
+      const s = Array.isArray(this.favoriteStops) ? this.favoriteStops[idx] : null;
+      if (!s) return;
+      this._lastSelectedStop = { name: s.name, lat: s.lat, lon: s.lon, lines: s.lines || [] };
+      this.navigate('mapa');
+      setTimeout(() => {
+        if (this.map && Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lon))) {
+          this.map.setView([Number(s.lat), Number(s.lon)], 17, { animate: true });
+        }
+        this.showStopInMapCard(s.name, s.lines || [], 'Parada favorita', s.lat, s.lon);
+        this.renderNearbyStopsLayer();
+      }, 140);
+    },
+
     toggleFavoriteCurrent() {
       const code = (window.RealTransit && window.RealTransit.activeRouteCode) || '199';
       const idx = this.favorites.indexOf(code);
-      if (idx >= 0) {
-        this.favorites.splice(idx, 1);
-        this.toast(`Linha ${code} removida dos favoritos.`);
-      } else {
-        this.favorites.unshift(code);
-        this.toast(`Linha ${code} salva nos favoritos!`);
-      }
-      localStorage.setItem(STORAGE_FAVS, JSON.stringify(this.favorites));
-      this.refreshTrackView();
-      this.renderFavorites();
+      this.setFavoriteLine(code, idx < 0);
     },
 
     renderFavorites() {
       const container = document.getElementById('favorites-list');
       if (!container) return;
-      if (!this.favorites.length) {
-        container.innerHTML = '<div class="empty-state">Você ainda não favoritou nenhuma linha. Abra uma linha e toque na estrela ☆.</div>';
+      const favStops = Array.isArray(this.favoriteStops) ? this.favoriteStops : [];
+      if (!this.favorites.length && !favStops.length) {
+        container.innerHTML = '<div class="empty-state">Você ainda não favoritou nenhuma linha ou parada. Diga "favorita a linha 199" ou "salva essa parada".</div>';
         return;
       }
       const popular = (window.RealTransit && window.RealTransit.networkData && window.RealTransit.networkData.popular_lines) || {};
-      container.innerHTML = this.favorites
-        .map((code) => {
+      const blocks = [];
+      if (favStops.length) {
+        blocks.push('<div class="section-label" style="margin:2px 0 6px;">Paradas favoritas</div>');
+        favStops.forEach((s, idx) => {
+          const linesTxt = Array.isArray(s.lines) && s.lines.length ? `Linhas: ${s.lines.slice(0, 4).join(', ')}` : 'Toque para abrir no mapa';
+          blocks.push(`
+            <div class="line-item" style="display:flex; align-items:center; gap:8px;">
+              <button type="button" onclick="RmrApp.openFavoriteStop(${idx})" style="flex:1; display:flex; align-items:center; gap:10px; background:transparent; border:none; color:inherit; text-align:left; padding:0; cursor:pointer; min-width:0;">
+                <span class="line-code-badge" style="background:rgba(16,185,129,0.2); color:#6EE7B7;">📍</span>
+                <div class="line-info">
+                  <div class="line-name">${esc(s.name)}</div>
+                  <div class="line-meta">${esc(linesTxt)}</div>
+                </div>
+              </button>
+              <button type="button" aria-label="Remover parada favorita" onclick="RmrApp.setFavoriteStop(RmrApp.favoriteStops[${idx}], false)" style="border:none; background:transparent; color:#94A3B8; font-size:0.95rem; cursor:pointer; padding:4px 6px;">✕</button>
+            </div>
+          `);
+        });
+      }
+      if (this.favorites.length) {
+        blocks.push('<div class="section-label" style="margin:10px 0 6px;">Linhas favoritas</div>');
+        this.favorites.forEach((code) => {
           const info = popular[code];
           const name = (info && info.name) || 'Linha RMR';
-          return `
+          blocks.push(`
             <button class="line-item" type="button" onclick="RmrApp.openLine('${esc(code)}')">
               <span class="line-code-badge">${esc(code)}</span>
               <div class="line-info">
@@ -1113,9 +1221,10 @@
               </div>
               <span style="color:#F59E0B; font-size:1.1rem;">★</span>
             </button>
-          `;
-        })
-        .join('');
+          `);
+        });
+      }
+      container.innerHTML = blocks.join('');
     },
 
     showPlaceSuggestions(inputEl, showPopularOnEmpty = false) {
@@ -2127,9 +2236,26 @@
         const newsCount = Array.isArray(ad.news_alerts) ? ad.news_alerts.length : 0;
         return `Abri os Avisos da RMR. Clima: ${weather}. ${traffic}.${newsCount ? ` Há ${newsCount} alerta(s) recentes na região.` : ''}`;
       }
-      if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pros?|aba\s+de|tela\s+de|meus)\b.*\b(favoritos|linhas salvas)\b|^(?:meus\s+)?favoritos$/.test(q) && !/\b(quem sou eu|voce sabe)\b/.test(q)) {
-        if (!u.favs.length) return 'Abri seus Favoritos. Você ainda não salvou linhas favoritas; diga "favorita a linha 199" para adicionar.';
-        return `Abri seus Favoritos! Suas linhas salvas são: ${u.favs.slice(0, 4).join(', ')}.`;
+      if (/\b(favorit[ae]r?|salv[ae]r?|adicion[ae]r?|guard[ae]r?|tir[ae]r?|remov[ae]r?|desfavorit[ae]r?)\b.*\b(parada|ponto)\b/.test(q)) {
+        const isUnfav = /\b(tir[ae]r?|remov[ae]r?|desfavorit[ae]r?|exclu[ia]r?)\b/.test(q);
+        const placeMatch = q.match(/\b(?:parada|ponto)\s+(?:de|da|do|em|no|na)?\s*([a-z0-9\s-]{3,40})/);
+        let place = placeMatch && placeMatch[1] ? this.sanitizeSpokenDestination(placeMatch[1]) : null;
+        if (place && /^(?:essa|esta|aqui|perto|atual|mesma|favoritos?|dos favoritos?|nos favoritos?)$/i.test(place)) place = null;
+        const resolved = this.resolveStopForFavorite(place);
+        if (!resolved) {
+          return 'Toque em uma parada no mapa ou ative seu GPS para eu salvar essa parada nos favoritos.';
+        }
+        return isUnfav
+          ? `Removi a parada ${resolved.name} dos seus favoritos.`
+          : `Pronto${callName}! Salvei a parada ${resolved.name} nos seus favoritos.`;
+      }
+      if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pros?|aba\s+de|tela\s+de|meus|quais)\b.*\b(favoritos|linhas salvas|paradas salvas|paradas favoritas)\b|^(?:meus\s+)?favoritos$/.test(q) && !/\b(quem sou eu|voce sabe)\b/.test(q)) {
+        const favStops = Array.isArray(this.favoriteStops) ? this.favoriteStops : [];
+        if (!u.favs.length && !favStops.length) return 'Abri seus Favoritos. Você ainda não salvou linhas ou paradas; diga "favorita a linha 199" ou "salva essa parada".';
+        const parts = [];
+        if (favStops.length) parts.push(`Paradas salvas: ${favStops.slice(0, 3).map((s) => s.name).join(', ')}.`);
+        if (u.favs.length) parts.push(`Linhas salvas: ${u.favs.slice(0, 4).join(', ')}.`);
+        return `Abri seus Favoritos! ${parts.join(' ')}`;
       }
       if (/\b(abr[aei]r?|ver|mostr[ae]r?|vai\s+pro|aba\s+de|tela\s+de|meu)\b.*\b(perfil|conta|configuracoes)\b/.test(q)) {
         const homeTxt = u.home ? `Casa salva em ${u.home}.` : 'Casa ainda não salva.';
@@ -3956,7 +4082,13 @@
         if (favCode && rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[String(favCode)]) {
           rt.loadRoute(String(favCode));
         }
-        this.toggleFavoriteCurrent();
+        if (typeof action.save === 'boolean' && favCode) {
+          this.setFavoriteLine(favCode, action.save);
+        } else {
+          this.toggleFavoriteCurrent();
+        }
+      } else if (action.type === 'set_favorite_stop') {
+        this.setFavoriteStop(action.place || null, action.save !== false);
       } else if (action.type === 'set_accessibility') {
         if (!this.prefs) this.prefs = {};
         if (action.reset) {
@@ -4096,7 +4228,8 @@
         set_map_filter: `Camada do mapa: ${action.target || 'padrão'}`,
         report_stop: 'Aviso colaborativo registrado na parada',
         request_gps: 'Localização GPS atualizada',
-        toggle_favorite: `Favorito atualizado (${action.route_code || ''})`,
+        toggle_favorite: `${action.save === false ? 'Removida dos favoritos' : 'Favorito atualizado'} (${action.route_code || ''})`,
+        set_favorite_stop: action.save === false ? 'Parada removida dos favoritos' : `Parada favoritada${action.place ? ' (' + action.place + ')' : ''}`,
         set_accessibility: action.reset ? 'Acessibilidade restaurada' : 'Visual adaptado para você',
         save_home: `Casa salva (${action.place || ''})`,
         go_home: 'Rota até sua Casa traçada',
@@ -4429,11 +4562,19 @@
           return acts;
         }
       }
-      if (/\b(favorit[ae]r?|salv[ae]r?|adicion[ae]r?\s+(?:aos|nos)\s+favoritos|remov[ae]r?\s+dos\s+favoritos)\b.*\b(linha|onibus|essa|este|atual|\d{2,4})\b|\b(favorita|salva)\s+(?:a\s+)?(\d{2,4})\b/.test(q)) {
+      const isUnfavCmd = /\b(tir[ae]r?|remov[ae]r?|desfavorit[ae]r?|exclu[ia]r?)\b/.test(q);
+      if (/\b(favorit[ae]r?|salv[ae]r?|adicion[ae]r?|guard[ae]r?|tir[ae]r?|remov[ae]r?|desfavorit[ae]r?|exclu[ia]r?)\b.*\b(parada|ponto)\b/.test(q)) {
+        const placeMatch = q.match(/\b(?:parada|ponto)\s+(?:de|da|do|em|no|na)?\s*([a-z0-9\s-]{3,40})/);
+        let place = placeMatch && placeMatch[1] ? this.sanitizeSpokenDestination(placeMatch[1]) : null;
+        if (place && /^(?:essa|esta|aqui|perto|atual|mesma|favoritos?|dos favoritos?|nos favoritos?)$/i.test(place)) place = null;
+        acts.push({ type: 'set_favorite_stop', place: place || null, save: !isUnfavCmd });
+        return acts;
+      }
+      if (/\b(favorit[ae]r?|salv[ae]r?|adicion[ae]r?\s+(?:aos|nos)\s+favoritos|tir[ae]r?\s+dos\s+favoritos|remov[ae]r?\s+dos\s+favoritos|desfavorit[ae]r?)\b.*\b(linha|onibus|essa|este|atual|\d{2,4})\b|\b(favorita|salva|desfavorita|tira|remove)\s+(?:a\s+)?(\d{2,4})\b/.test(q)) {
         const m = q.match(/\b(\d{2,4})\b/);
         const favCode = (m && m[1]) || (window.RealTransit && window.RealTransit.activeRouteCode) || (this.navState && this.navState.code) || (freshCtx && freshCtx.routeCode) || null;
         if (favCode) {
-          acts.push({ type: 'toggle_favorite', route_code: favCode });
+          acts.push({ type: 'toggle_favorite', route_code: favCode, save: !isUnfavCmd });
           return acts;
         }
       }

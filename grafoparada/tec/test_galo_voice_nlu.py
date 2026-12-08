@@ -538,7 +538,7 @@ def test_noisy_street_and_presentation_hall_stress():
     assert res[3]["acts"][0] == {"type": "filter_city", "target": "olinda"}
     assert res[4]["acts"][0] == {"type": "navigate", "target": "perfil"}
     assert res[5]["acts"][0] == {"type": "navigate", "target": "avisos"}
-    assert res[6]["acts"][0] == {"type": "toggle_favorite", "route_code": "199"}
+    assert res[6]["acts"][0] == {"type": "toggle_favorite", "route_code": "199", "save": True}
     assert res[7]["acts"][0] == {"type": "start_navigation", "route_code": "2060"}
     assert res[8]["acts"][0] == {"type": "confirm_boarding"}
     assert res[9]["acts"][0] == {"type": "stop_navigation"}
@@ -643,6 +643,65 @@ def test_opcional_vs_vem_terminal_detection():
     assert out["opt199"] is False
     assert out["vemActs"][0]["type"] == "plan_route"
     assert out["vemActs"][0]["prefer_vem"] is True
+
+
+def test_voice_favorite_stops_and_lines():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const window = {{}};
+    const document = {{
+      addEventListener: () => {{}},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: () => null
+    }};
+    const ctx = vm.createContext({{
+      window, document, console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined,
+      localStorage: {{
+        getItem: (k) => (k in store ? store[k] : null),
+        setItem: (k, v) => {{ store[k] = String(v); }},
+        removeItem: (k) => {{ delete store[k]; }}
+      }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    const rt = ctx.window.RealTransit;
+    rt.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    rt.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+
+    app._lastSelectedStop = {{ name: 'Parada Derby', lat: -8.052, lon: -34.899, lines: ['199', '2060'] }};
+    const favStopActs = app.inferLocalGaloActions('salva essa parada nos favoritos');
+    const favStopReply = app.answerContextualGaloLocal('salva essa parada nos favoritos');
+    const favPlaceActs = app.inferLocalGaloActions('favorita a parada do derby');
+    const unfavStopActs = app.inferLocalGaloActions('tira essa parada dos favoritos');
+    const favLineActs = app.inferLocalGaloActions('favorita a 199');
+    const unfavLineActs = app.inferLocalGaloActions('tira a 199 dos favoritos');
+
+    app.setFavoriteStop(null, true);
+    const savedStopsCount = app.favoriteStops.length;
+    app.setFavoriteLine('199', false);
+    const has199AfterRemove = app.favorites.includes('199');
+
+    process.stdout.write(JSON.stringify({{
+      favStopActs, favStopReply, favPlaceActs, unfavStopActs, favLineActs, unfavLineActs,
+      savedStopsCount, has199AfterRemove
+    }}));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+    assert out["favStopActs"][0]["type"] == "set_favorite_stop" and out["favStopActs"][0]["save"] is True
+    assert "parada derby" in out["favStopReply"].lower()
+    assert out["favPlaceActs"][0]["type"] == "set_favorite_stop" and "derby" in (out["favPlaceActs"][0]["place"] or "")
+    assert out["unfavStopActs"][0]["type"] == "set_favorite_stop" and out["unfavStopActs"][0]["save"] is False
+    assert out["favLineActs"][0] == {"type": "toggle_favorite", "route_code": "199", "save": True}
+    assert out["unfavLineActs"][0] == {"type": "toggle_favorite", "route_code": "199", "save": False}
+    assert out["savedStopsCount"] == 1
+    assert out["has199AfterRemove"] is False
+
 
 
 
