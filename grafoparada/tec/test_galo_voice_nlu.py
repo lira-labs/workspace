@@ -303,9 +303,10 @@ def test_voice_standardization_and_app_coverage():
     const defaultCity = app.getActiveRmrCity();
     const contrastReply = app.answerContextualGaloLocal('ativar alto contraste');
     const contrastActs = app.inferLocalGaloActions('ativar alto contraste');
+    const linesActs = app.inferLocalGaloActions('abrir minhas linhas');
 
     process.stdout.write(JSON.stringify({{
-      honorificDona, honorificSeu, fastestEmptyLines, speechFmt, cleanUfpe, defaultCity, contrastReply, contrastActs
+      honorificDona, honorificSeu, fastestEmptyLines, speechFmt, cleanUfpe, defaultCity, contrastReply, contrastActs, linesActs
     }}));
     """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
@@ -318,6 +319,7 @@ def test_voice_standardization_and_app_coverage():
     assert out["defaultCity"] == "Recife"
     assert "alto contraste" in out["contrastReply"].lower()
     assert out["contrastActs"][0]["type"] == "set_accessibility" and out["contrastActs"][0]["high_contrast"] is True
+    assert out["linesActs"][0] == {"type": "navigate", "target": "linhas"}
 
 
 

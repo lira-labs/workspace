@@ -4185,6 +4185,8 @@
         acts.push({ type: 'navigate', target: 'vem' });
       } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|quais)\b.*\b(avisos|alertas|noticias)\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'avisos' });
+      } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|ir para)\b.*\b(minhas\s+)?linhas\b/.test(q)) {
+        acts.push({ type: 'navigate', target: 'linhas' });
       } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|meus)\b.*\b(favoritos|linhas salvas)\b/.test(q)) {
         acts.push({ type: 'navigate', target: 'favoritos' });
       } else if (/\b(abr[aei]r?|ver|mostr[ae]r?|meu)\b.*\b(perfil|conta|configuracoes)\b/.test(q)) {
