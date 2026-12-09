@@ -2542,6 +2542,81 @@
       const freshCtx = (this._voiceConvoContext && (Date.now() - Number(this._voiceConvoContext.updatedAt || 0)) < 180000)
         ? this._voiceConvoContext
         : null;
+      if (/\b(segunda\s+opcao|2a\s+opcao|outra\s+opcao|outra\s+rota|mais\s+uma\s+opcao|alternativa\s+de\s+rota|proxima\s+opcao)\b/.test(q)) {
+        const opts = Array.isArray(this._lastPlannedOptions) ? this._lastPlannedOptions : [];
+        if (opts.length > 1) {
+          const alt = opts[1];
+          const codes = Array.isArray(alt.codes) ? alt.codes.filter(Boolean) : [];
+          const hubs = Array.isArray(alt.hubs) ? alt.hubs.filter(Boolean) : [];
+          const altMin = Math.round(alt.totalMin || 35);
+          const routeDesc = codes.length >= 2 && !alt.isDirect
+            ? `pegar a linha ${codes[0]}${hubs.length ? ` até ${hubs.join(' e ')}` : ''} e seguir na ${codes[1]}`
+            : `ir na linha ${codes[0] || 'alternativa'}`;
+          return `Na segunda opção, você pode ${routeDesc}, em cerca de ${altMin} minutos. Já selecionei essa rota pra você!`;
+        }
+        if (opts.length === 1) {
+          const onlyCodes = Array.isArray(opts[0].codes) ? opts[0].codes.join(' + ') : 'atual';
+          return `Para esse trajeto só encontrei essa opção principal (${onlyCodes}). Se quiser, peça "sem opcional" ou outro destino!`;
+        }
+        return 'Me diga de onde até onde você quer ir que eu traço as opções de rota para você!';
+      }
+      if (/\b(mais\s+barat[ao]|nao\s+quero\s+pagar\s+duas\s+passagens|uma\s+passagem\s+so|so\s+uma\s+passagem|pagar\s+menos|economizar\s+passagem|sem\s+pagar\s+duas)\b/.test(q) && !/\b(para|pra|pro|ate)\s+[a-z0-9]{3,}/.test(q)) {
+        const opts = Array.isArray(this._lastPlannedOptions) ? this._lastPlannedOptions : [];
+        if (opts.length) {
+          const cheap = opts.find((o) => !o.isOptionalLine && !(Array.isArray(o.codes) && o.codes.some((c) => this.isOptionalFareLine(c))) && (o.isDirect || (o.codes && o.codes.length <= 2))) || opts[0];
+          const codes = Array.isArray(cheap.codes) ? cheap.codes.filter(Boolean) : [];
+          const hubs = Array.isArray(cheap.hubs) ? cheap.hubs.filter(Boolean) : [];
+          const cMin = Math.round(cheap.totalMin || 35);
+          if (codes.length >= 2 && !cheap.isDirect) {
+            return `A opção mais econômica é com cartão VEM pela linha ${codes[0]}${hubs.length ? ` integrando em ${hubs.join(' e ')}` : ''} e seguindo na ${codes[1]} (paga só uma tarifa SEI na integração de 2h), em cerca de ${cMin} min.`;
+          }
+          return `A opção mais barata é a linha convencional ${codes[0] || ''}, aceitando cartão VEM e integração temporal, em cerca de ${cMin} minutos.`;
+        }
+        return 'Para pagar menos, use o cartão VEM nas linhas convencionais do SEI (R$ 4,10 Anel A ou R$ 5,60 Anel B) com integração temporal de até 2 horas nos terminais, evitando linhas Opcionais.';
+      }
+      if (/\b(e\s+se\s+(?:eu\s+)?for\s+de\s+(?:uber|99|taxi)|quanto\s+(?:da|custa|sai)\s+(?:de\s+)?(?:uber|99|taxi)|vale\s+a\s+pena\s+(?:ir\s+de\s+)?(?:uber|99))\b|\b(?:ir|vou)\s+de\s+(?:uber|99|taxi)\b/.test(q)) {
+        const rt = window.RealTransit;
+        const opts = Array.isArray(this._lastPlannedOptions) ? this._lastPlannedOptions : [];
+        const oText = (freshCtx && freshCtx.originName) || (document.getElementById('route-origin-input') && document.getElementById('route-origin-input').value.trim()) || '';
+        const dText = (freshCtx && freshCtx.destName) || (document.getElementById('route-dest-input') && document.getElementById('route-dest-input').value.trim()) || '';
+        const oLoc = oText && rt && typeof rt.resolvePlaceLocation === 'function' ? rt.resolvePlaceLocation(oText) : (rt && rt.userLocation ? rt.userLocation : null);
+        const dLoc = dText && rt && typeof rt.resolvePlaceLocation === 'function' ? rt.resolvePlaceLocation(dText) : null;
+        if (oLoc && dLoc && Number.isFinite(Number(oLoc.lat)) && Number.isFinite(Number(dLoc.lat)) && typeof rt.haversineKm === 'function') {
+          const roadKm = Math.max(1.2, rt.haversineKm(Number(oLoc.lat), Number(oLoc.lon), Number(dLoc.lat), Number(dLoc.lon)) * 1.28);
+          const delayFactor = Number((this.alertsData && this.alertsData.estimated_delay_factor) || 1.0);
+          const carMin = Math.max(5, Math.round(roadKm * 2.1 * delayFactor));
+          const minFare = Math.max(8, Math.round(6.5 + roadKm * 1.85));
+          const maxFare = Math.max(minFare + 4, Math.round(minFare * 1.32));
+          const busPart = opts.length && Array.isArray(opts[0].codes)
+            ? ` Já de ônibus (${opts[0].codes.join(' + ')}) fica em torno de ${Math.round(opts[0].totalMin || 35)} minutos com tarifa SEI.`
+            : '';
+          return `De Uber ou 99 até ${dText || 'o destino'} dá cerca de ${roadKm.toFixed(1)} km (~${carMin} min, estimado entre R$ ${minFare} e R$ ${maxFare}).${busPart}`;
+        }
+        return 'Me diga de onde até onde você quer ir que eu comparo na hora o tempo e custo estimado de Uber/99 contra o ônibus!';
+      }
+      if (/\b(horario|horarios|grade|tabela|que horas|quando\s+(?:sai|passa|comeca|encerra))\b/.test(q) && /\b(domingo|sabado|sábado|feriado|dias?\s+uteis)\b/.test(q)) {
+        const m = q.match(/\b(\d{2,4})\b/);
+        const code = (m && m[1]) || (freshCtx && freshCtx.routeCode) || (this.navState && this.navState.active && this.navState.code) || null;
+        const rt = window.RealTransit;
+        const lineObj = code && rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
+        const lineSched = code && rt && rt.schedulesData && rt.schedulesData.lines && rt.schedulesData.lines[code];
+        if (lineObj && lineSched) {
+          const dayKey = /\b(domingo|feriado)\b/.test(q) ? 'DOM' : (/\bsabado|sábado\b/.test(q) ? 'SAB' : 'DUT');
+          const dayLabel = dayKey === 'DOM' ? 'aos domingos' : (dayKey === 'SAB' ? 'aos sábados' : 'nos dias úteis');
+          const dirObj = (lineSched.ida && lineSched.ida[dayKey]) || (lineSched.volta && lineSched.volta[dayKey]) || null;
+          const deps = dirObj && Array.isArray(dirObj.dep_mins) ? dirObj.dep_mins : [];
+          const fmtMin = (mm) => `${String(Math.floor(mm / 60) % 24).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`;
+          if (deps.length) {
+            return `A linha ${code} (${lineObj.name}) opera ${dayLabel} com ${deps.length} saídas previstas, começando às ${fmtMin(deps[0])} e encerrando às ${fmtMin(deps[deps.length - 1])}.`;
+          }
+          return `A linha ${code} (${lineObj.name}) não tem operação cadastrada ${dayLabel}.`;
+        }
+      }
+      if (/\b(atrasad[oa]|preciso chegar|chegar rapido)\s+(?:para|pra|pro)\s+(?:o\s+)?(?:meu\s+)?(?:trabalho|servico|trampo)\b/.test(q)) {
+        return (this.prefs && this.prefs.workPlace)
+          ? `Bora agilizar! Já tracei a rota mais rápida até seu Trabalho (${this.prefs.workPlace}).`
+          : 'Me diga onde você trabalha (ex: "meu trabalho fica no Recife Antigo") para eu traçar a rota mais rápida!';
+      }
       if (/\b(que horas|quanto tempo|quando passa|quando sai|proximo|próximo|qual o proximo)\b/.test(q)) {
         const m = q.match(/\b(\d{2,4})\b/);
         const code = (m && m[1]) || (freshCtx && freshCtx.routeCode) || (this.navState && this.navState.active && this.navState.code) || null;
@@ -2585,7 +2660,7 @@
           : ' Sem alerta crítico de segurança agora.';
         return `Resumo da ${stop.name}: ${linesPart}${crowdPart}${safetyPart}`.replace(/\s{2,}/g, ' ').trim();
       }
-      if (/\b(passa aqui|passam aqui|onibus aqui|ônibus aqui|passa perto|passam perto|parada perto|linhas daqui)\b/.test(q)) {
+      if (/\b(passa aqui|passam aqui|onibus aqui|ônibus aqui|passa perto|passam perto|parada perto|linhas daqui)\b|\b(?:passa(?:m)?|linha|linhas|onibus|ônibus)\b.*\b(?:na\s+(?:minha\s+)?parada|no\s+(?:meu\s+)?ponto|nessa\s+parada|nesta\s+parada)\b/.test(q)) {
         const stop = this.resolveTargetStopForVoice(null);
         const rt = window.RealTransit;
         if (stop && Array.isArray(stop.lines) && stop.lines.length) {
@@ -2597,6 +2672,15 @@
           });
           return `Na ${stop.name} passam as linhas: ${top.join(', ')}.`;
         }
+        const uLat = rt && rt.userLocation && Number.isFinite(Number(rt.userLocation.lat)) ? Number(rt.userLocation.lat) : null;
+        const uLon = rt && rt.userLocation && Number.isFinite(Number(rt.userLocation.lon)) ? Number(rt.userLocation.lon) : null;
+        if (uLat !== null && uLon !== null && rt && typeof rt.getLinesNearPoint === 'function') {
+          const near = rt.getLinesNearPoint(uLat, uLon, 1.0).slice(0, 4);
+          if (near.length) {
+            return `Perto de você passam as linhas: ${near.map((x) => x.code).join(', ')}.`;
+          }
+        }
+        return 'Ative seu GPS ou toque em uma parada no mapa que eu te digo na hora quais linhas passam lá!';
       }
       if (/\b(diferenca|diferença)\b.*\b(opcional|convencional|vem)\b|\bopcional\b.*\bconvencional\b/.test(q)) {
         return 'Linhas convencionais do SEI aceitam cartão VEM e integração temporal de 2h nos terminais. Já as linhas Opcionais (como 191 e 195) têm tarifa diferenciada paga em dinheiro ou PIX no embarque e não aceitam VEM.';
@@ -4333,6 +4417,15 @@
         if (Array.isArray(options) && options.length) {
           this.selectPlannedRoute(options[0], { origin: action.origin, dest: action.dest });
         }
+      } else if (action.type === 'select_route_option') {
+        const opts = Array.isArray(this._lastPlannedOptions) ? this._lastPlannedOptions : [];
+        if (opts.length) {
+          const idx = Math.max(0, Math.min(Number(action.index || 1), opts.length - 1));
+          const ctx = this._voiceConvoContext || {};
+          this.navigate('rotas');
+          this.selectPlannedRoute(opts[idx], { origin: ctx.originName || null, dest: ctx.destName || null });
+          this.closeJarvis();
+        }
       } else if (action.type === 'load_route' && action.route_code) {
         this.openLine(action.route_code);
         if (action.open_map) this.navigate('mapa');
@@ -4386,10 +4479,14 @@
         this.applyAdaptivePrefs();
       } else if (action.type === 'go_home') {
         const hasHome = Boolean(this.prefs && this.prefs.homePlace);
+        const o = document.getElementById('route-origin-input');
+        if (o && action.origin) o.value = this.sanitizeSpokenDestination(action.origin);
         this.goHome();
         if (hasHome) this.closeJarvis();
       } else if (action.type === 'go_work') {
         const hasWork = Boolean(this.prefs && this.prefs.workPlace);
+        const o = document.getElementById('route-origin-input');
+        if (o && action.origin) o.value = this.sanitizeSpokenDestination(action.origin);
         this.goWork();
         if (hasWork) this.closeJarvis();
       } else if (action.type === 'share_trip') {
@@ -4564,10 +4661,41 @@
       return String(raw || '')
         .replace(/^(?:(?:para|pra|pro|ao|no|na|em|ate|até)\s+|(?:a|o|as|os)\s+)+/i, '')
         .replace(/^(?:(?:a\s+)?(?:minha\s+)?casa\s+(?:em|no|na)\s+)/i, '')
-        .replace(/\b(daqui a pouco|mais tarde|amanha|depois|agora de manha|de manha|de tarde|de noite|sem baldeacao|direto|pouca caminhada|sem opcional|com vem|pelos? terminais|pelo terminal|linha comum|mais barata|mais barato|por favor|por gentileza|com letra grande|hoje|agora|obrigad[oa]|valeu|galo|galinho|ne|né|ta|tá|viu|certo|mesmo)\b.*$/i, '')
+        .replace(/\b(daqui a pouco|mais tarde|amanha|depois|agora de manha|de manha|de tarde|de noite|sem baldeacao|direto|pouca caminhada|sem ser opcional|sem pagar opcional|sem opcional|sem pagar duas passagens|pagando uma passagem|com integracao|sem integracao|com vem|pelos? terminais|pelo terminal|linha comum|mais barata|mais barato|mais em conta|por favor|por gentileza|com letra grande|hoje|agora|obrigad[oa]|valeu|galo|galinho|ne|né|ta|tá|viu|certo|mesmo)\b.*$/i, '')
         .replace(/\b(?:as|às)\s+\d{1,2}(?:h|:\d{2}|\s*horas?)\b.*$/i, '')
         .replace(/\s+(?:e|mas|entao|porque)\s*$/i, '')
         .trim();
+    },
+
+    resolveSpokenPlaceAlias(raw) {
+      const cleaned = this.sanitizeSpokenDestination(raw);
+      if (!cleaned) return '';
+      const n = norm(cleaned);
+      if (/^(?:a\s+|minha\s+)?(?:casa|residencia|lar)$/.test(n)) {
+        return (this.prefs && this.prefs.homePlace) ? String(this.prefs.homePlace).trim() : '';
+      }
+      if (/^(?:o\s+|meu\s+)?(?:trabalho|trampo|servico|emprego|escritorio|firma)$/.test(n)) {
+        return (this.prefs && this.prefs.workPlace) ? String(this.prefs.workPlace).trim() : '';
+      }
+      return cleaned;
+    },
+
+    extractSpokenOriginAlias(q) {
+      const m = String(q || '').match(/\b(?:estou|to|tô|saindo)\s+(?:de\s+|da\s+|do\s+|em\s+|no\s+|na\s+)?(minha\s+casa|casa|meu\s+trabalho|trabalho|meu\s+trampo|trampo|meu\s+servico|servico)\b/i);
+      if (m && m[1]) {
+        const resolved = this.resolveSpokenPlaceAlias(m[1]);
+        if (resolved) return resolved;
+      }
+      const rt = window.RealTransit;
+      if (rt && typeof rt.extractOriginDest === 'function') {
+        const pair = rt.extractOriginDest(q);
+        if (pair && pair.origin) {
+          const resolved = this.resolveSpokenPlaceAlias(pair.origin);
+          const isLiveOrState = /^(?:daqui|aqui|estou aqui|onde estou|meu local|minha localizacao|atrasad[oa]|com pressa|perdid[oa]|esperando|pront[oa]|indo|saindo|querendo)$/i.test(resolved);
+          if (resolved && !isLiveOrState) return resolved;
+        }
+      }
+      return null;
     },
 
     normalizeSpokenPtBrAsr(raw) {
@@ -4911,8 +5039,9 @@
         acts.push({ type: 'guide_to_stop', route_code: m ? m[1] : null });
         return acts;
       }
-      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w|dos?\s+\w|das?\s+\w|de\s+\w))|\bquero ir pra casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w|dos?\s+\w|das?\s+\w|de\s+\w))/.test(q)) {
-        acts.push({ type: 'go_home' });
+      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho|atrasad[oa]|preciso chegar|chegar rapido)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w|dos?\s+\w|das?\s+\w|de\s+\w))|\bquero ir pra casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w|dos?\s+\w|das?\s+\w|de\s+\w))/.test(q)) {
+        const homeOrig = this.extractSpokenOriginAlias(q);
+        acts.push(homeOrig ? { type: 'go_home', origin: homeOrig } : { type: 'go_home' });
         return acts;
       }
       const setNameMatch = q.match(/^(?:meu nome e|meu nome eh|me chamo|pode me chamar de|sou o|sou a)\s+([a-z][a-z\s]{1,30})$/);
@@ -4922,30 +5051,28 @@
         acts.push({ type: 'set_user_name', name: cleanName });
         return acts;
       }
-      const saveWorkMatch = q.match(/(?:meu\s+(?:trabalho|servico|emprego|escritorio|trampo)\s+(?:e|eh|fica)\s+(?:em|no|na)|trabalho\s+(?:em|no|na)|salv[ae]r?\s+(?:como\s+)?(?:o\s+)?(?:meu\s+)?(?:endereco\s+(?:de|do)\s+|meu\s+)?(?:trabalho|servico|trampo)\s+(?:em|no|na|como\s+)?)\s*([a-z0-9\s,-]{3,45})/);
-      if (saveWorkMatch && saveWorkMatch[1]) {
-        const workPlace = this.sanitizeSpokenDestination(saveWorkMatch[1]);
-        if (workPlace.length >= 3) {
-          acts.push({ type: 'save_work', place: workPlace });
-          return acts;
+      const saveHomeMatch = q.match(/(?:minha\s+casa\s+(?:e|eh|fica)\s+(?:em|no|na)|moro\s+(?:em|no|na)|salv[ae]r?\s+(?:como\s+)?(?:o\s+)?(?:meu\s+)?(?:endereco\s+de\s+|a\s+minha\s+|minha\s+)?casa\s+(?:em|no|na|como\s+)?)\s*([a-z0-9\s,-]{3,45}?)(?=\s+e\s+(?:o\s+|a\s+)?(?:meu\s+|minha\s+)?(?:trabalho|servico|emprego|escritorio|trampo)\b|$)/);
+      const saveWorkMatch = q.match(/(?:meu\s+(?:trabalho|servico|emprego|escritorio|trampo)\s+(?:e|eh|fica)\s+(?:em|no|na)|trabalho\s+(?:em|no|na)|salv[ae]r?\s+(?:como\s+)?(?:o\s+)?(?:meu\s+)?(?:endereco\s+(?:de|do)\s+|o\s+meu\s+|meu\s+)?(?:trabalho|servico|trampo)\s+(?:em|no|na|como\s+)?)\s*([a-z0-9\s,-]{3,45}?)(?=\s+e\s+(?:a\s+|o\s+)?(?:minha\s+)?casa\b|$)/);
+      if ((saveHomeMatch && saveHomeMatch[1]) || (saveWorkMatch && saveWorkMatch[1])) {
+        if (saveHomeMatch && saveHomeMatch[1]) {
+          const homePlace = this.sanitizeSpokenDestination(saveHomeMatch[1]);
+          if (homePlace.length >= 3) acts.push({ type: 'save_home', place: homePlace });
         }
+        if (saveWorkMatch && saveWorkMatch[1]) {
+          const workPlace = this.sanitizeSpokenDestination(saveWorkMatch[1]);
+          if (workPlace.length >= 3) acts.push({ type: 'save_work', place: workPlace });
+        }
+        if (acts.length) return acts;
       }
-      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho|to indo|tou indo|indo)\s+(?:para|pra|pro)\s+(?:o\s+)?(?:meu\s+)?(?:trabalho|servico|trampo)\b(?!\s+(?:em|no|na)\s+\w)|\bquero ir pro trabalho\b(?!\s+(?:em|no|na)\s+\w)/.test(q)) {
+      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho|to indo|tou indo|indo|atrasad[oa]|preciso chegar|chegar rapido)\s+(?:para|pra|pro)\s+(?:o\s+)?(?:meu\s+)?(?:trabalho|servico|trampo)\b(?!\s+(?:em|no|na)\s+\w)|\bquero ir pro (?:trabalho|trampo)\b(?!\s+(?:em|no|na)\s+\w)/.test(q)) {
+        const workOrig = this.extractSpokenOriginAlias(q);
         if (this.prefs && this.prefs.workPlace) {
-          acts.push({ type: 'go_work' });
+          acts.push(workOrig ? { type: 'go_work', origin: workOrig } : { type: 'go_work' });
           return acts;
         }
         const routineWork = safeParseJson(localStorage.getItem('grafoparada_custom_routine') || 'null', null);
         if (!routineWork || !routineWork.dest) {
-          acts.push({ type: 'go_work' });
-          return acts;
-        }
-      }
-      const saveHomeMatch = q.match(/(?:minha\s+casa\s+(?:e|eh|fica)\s+(?:em|no|na)|moro\s+(?:em|no|na)|salv[ae]r?\s+(?:como\s+)?(?:o\s+)?(?:meu\s+)?(?:endereco\s+de\s+|minha\s+)?casa\s+(?:em|no|na|como\s+)?)\s*([a-z0-9\s,-]{3,45})/);
-      if (saveHomeMatch && saveHomeMatch[1]) {
-        const homePlace = this.sanitizeSpokenDestination(saveHomeMatch[1]);
-        if (homePlace.length >= 3) {
-          acts.push({ type: 'save_home', place: homePlace });
+          acts.push(workOrig ? { type: 'go_work', origin: workOrig } : { type: 'go_work' });
           return acts;
         }
       }
@@ -4980,19 +5107,52 @@
       if (/\b(chove|chover|chovendo|chuva|clima|previsao do tempo|vai chover|transito|engarrafamento|congestionamento|diferenca|integracao temporal|passe livre|estudantil|usar o aplicativo|usar o app)\b/.test(q) && !/\b(ir|vou|quero ir|me leva|rota|caminho)\b/.test(q)) {
         return acts;
       }
+      if (/\b(qual|quais|que)\s+(?:linha|linhas|onibus|ônibus)\s+passa(?:m)?\s+(?:aqui|perto|na\s+(?:minha\s+)?parada|no\s+(?:meu\s+)?ponto|nessa\s+parada|nesta\s+parada)\b|\bpassa(?:m)?\s+(?:na\s+(?:minha\s+)?parada|no\s+(?:meu\s+)?ponto)\b/.test(q)) {
+        return acts;
+      }
+      if (/\b(e\s+se\s+(?:eu\s+)?for\s+de\s+(?:uber|99|taxi)|quanto\s+(?:da|custa|sai)\s+(?:de\s+)?(?:uber|99|taxi)|vale\s+a\s+pena\s+(?:ir\s+de\s+)?(?:uber|99))\b/.test(q)) {
+        return acts;
+      }
+      if (/\b(horario|horarios|grade|tabela)\b.*\b(\d{2,4})\b|\b(\d{2,4})\b.*\b(domingo|sabado|sábado|feriado|dias?\s+uteis)\b/.test(q)) {
+        return acts;
+      }
+      if (/\b(segunda\s+opcao|2a\s+opcao|outra\s+opcao|outra\s+rota|mais\s+uma\s+opcao|alternativa\s+de\s+rota|proxima\s+opcao)\b/.test(q)) {
+        acts.push({ type: 'select_route_option', index: 1 });
+        return acts;
+      }
       const rt = window.RealTransit;
-      const preferVemFlag = /\b(com\s+vem|sem\s+opcional|pelos?\s+termina(?:l|is)|linha\s+comum|mais\s+barat[ao]|trabalhador)\b/.test(q);
+      const preferVemFlag = /\b(com\s+vem|sem\s+ser\s+opcional|sem\s+pagar\s+opcional|sem\s+opcional|sem\s+pagar\s+duas\s+passagens|pagando\s+uma\s+passagem|com\s+integracao|pelos?\s+termina(?:l|is)|linha\s+comum|mais\s+barat[ao]|mais\s+em\s+conta|trabalhador)\b/.test(q);
+      if (freshCtx && freshCtx.destName && /\b(mais\s+barat[ao]|nao\s+quero\s+pagar\s+duas\s+passagens|uma\s+passagem\s+so|so\s+uma\s+passagem|pagar\s+menos|economizar\s+passagem|sem\s+pagar\s+duas)\b/.test(q) && !/\b(para|pra|pro|ate)\s+[a-z0-9]{3,}/.test(q)) {
+        acts.push({
+          type: 'plan_route',
+          origin: freshCtx.originName || null,
+          dest: freshCtx.destName,
+          prefer_direct: /\b(duas\s+passagens|uma\s+passagem)\b/.test(q),
+          less_walking: false,
+          prefer_vem: true
+        });
+        return acts;
+      }
       if (rt && typeof rt.extractOriginDest === 'function') {
         const pair = rt.extractOriginDest(q || query);
-        const pairDest = pair && pair.dest ? this.sanitizeSpokenDestination(pair.dest) : '';
-        const rawOrigin = pair && pair.origin ? this.sanitizeSpokenDestination(pair.origin) : '';
+        const pairDestRaw = pair && pair.dest ? this.sanitizeSpokenDestination(pair.dest) : '';
+        const rawOrigin = pair && pair.origin ? this.resolveSpokenPlaceAlias(pair.origin) : '';
         const isLiveOrigin = /^(?:daqui|aqui|estou aqui|onde estou(?:\s+agora|\s+no\s+mapa)?|meu local|minha localizacao)$/i.test(rawOrigin);
         const cleanOrigin = (rawOrigin && !isLiveOrigin) ? rawOrigin : null;
-        if (pair && pairDest.length >= 2) {
+        if (pair && pairDestRaw.length >= 2) {
+          const destNorm = norm(pairDestRaw);
+          if (/^(?:a\s+|minha\s+)?(?:casa|residencia|lar)$/.test(destNorm)) {
+            acts.push(cleanOrigin ? { type: 'go_home', origin: cleanOrigin } : { type: 'go_home' });
+            return acts;
+          }
+          if (/^(?:o\s+|meu\s+)?(?:trabalho|trampo|servico|emprego|escritorio|firma)$/.test(destNorm)) {
+            acts.push(cleanOrigin ? { type: 'go_work', origin: cleanOrigin } : { type: 'go_work' });
+            return acts;
+          }
           acts.push({
             type: 'plan_route',
             origin: cleanOrigin,
-            dest: pairDest,
+            dest: pairDestRaw,
             prefer_direct: /\b(sem baldeacao|direto)\b/.test(q),
             less_walking: /\b(pouca caminhada|andar pouco|idoso|idosa)\b/.test(q),
             prefer_vem: preferVemFlag

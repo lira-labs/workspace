@@ -1466,6 +1466,130 @@ def test_prefer_vem_keeps_direct_non_optional_first():
     assert "trabalho" in out["goWorkReply"].lower() and "ifpe ipojuca" in out["goWorkReply"].lower()
 
 
+def test_galinho_intelligent_conversations_and_followups():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const elements = {{
+      'route-origin-input': {{ value: 'IFPE Ipojuca' }},
+      'route-dest-input': {{ value: 'Enseada dos Corais' }},
+      'route-results-list': {{ innerHTML: '', querySelectorAll: () => [] }}
+    }};
+    const ctx = vm.createContext({{
+      window: {{}},
+      document: {{ addEventListener: () => {{}}, querySelector: () => null, querySelectorAll: () => [], getElementById: (id) => elements[id] || null }},
+      console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
+      localStorage: {{ getItem: k => store[k] || null, setItem: (k,v) => store[k]=String(v), removeItem: k => delete store[k] }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    ctx.window.RealTransit.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    ctx.window.RealTransit.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+
+    app.prefs.homePlace = 'Camela';
+    app.prefs.workPlace = 'IFPE Ipojuca';
+    ctx.window.RealTransit.userLocation = {{ lat: -8.385067, lon: -35.042433 }};
+
+    const workToEnseada = app.inferLocalGaloActions('estou no trabalho e quero ir pra Enseada dos Corais');
+    const homeToCosta = app.inferLocalGaloActions('estou em casa e quero ir pro Shopping Costa Dourada');
+    const homeToWork = app.inferLocalGaloActions('to em casa e quero ir pro trabalho');
+    const workToHome = app.inferLocalGaloActions('to no trabalho e quero ir pra casa');
+    const lateWorkActs = app.inferLocalGaloActions('to atrasado pro trampo');
+    const lateWorkReply = app.answerContextualGaloLocal('to atrasado pro trampo');
+    const nearStopActs = app.inferLocalGaloActions('qual linha passa na minha parada?');
+    const nearStopReply = app.answerContextualGaloLocal('qual linha passa na minha parada?');
+    const saveBothActs = app.inferLocalGaloActions('salva minha casa em Camela e meu trabalho no IFPE Ipojuca');
+    const derbyBvActs = app.inferLocalGaloActions('qual onibus eu pego do Derby pra Boa Viagem sem ser opcional?');
+    const sundayActs = app.inferLocalGaloActions('qual horario da 199 no domingo?');
+    const sundayReply = app.answerContextualGaloLocal('qual horario da 199 no domingo?');
+
+    // Set active route planning context for follow-ups
+    const planned = app.findRoutes({{}});
+    app._voiceConvoContext = {{
+      originName: 'IFPE Ipojuca',
+      destName: 'Enseada dos Corais',
+      routeCode: planned && planned[0] && planned[0].codes && planned[0].codes[0],
+      updatedAt: Date.now()
+    }};
+    const uberActs = app.inferLocalGaloActions('e se eu for de uber?');
+    const uberReply = app.answerContextualGaloLocal('e se eu for de uber?');
+    const secondActs = app.inferLocalGaloActions('qual a segunda opcao?');
+    const secondReply = app.answerContextualGaloLocal('qual a segunda opcao?');
+    const cheapActs = app.inferLocalGaloActions('nao quero pagar duas passagens');
+    const cheapReply = app.answerContextualGaloLocal('qual a mais barata?');
+
+    process.stdout.write(JSON.stringify({{
+      workToEnseada,
+      homeToCosta,
+      homeToWork,
+      workToHome,
+      lateWorkActs,
+      lateWorkReply,
+      nearStopActs,
+      nearStopReply,
+      saveBothActs,
+      derbyBvActs,
+      sundayActs,
+      sundayReply,
+      uberActs,
+      uberReply,
+      secondActs,
+      secondReply,
+      cheapActs,
+      cheapReply,
+      plannedCount: Array.isArray(planned) ? planned.length : 0
+    }}));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+
+    assert out["workToEnseada"][0]["type"] == "plan_route"
+    assert out["workToEnseada"][0]["origin"] == "IFPE Ipojuca"
+    assert out["workToEnseada"][0]["dest"] == "enseada dos corais"
+
+    assert out["homeToCosta"][0]["type"] == "plan_route"
+    assert out["homeToCosta"][0]["origin"] == "Camela"
+    assert out["homeToCosta"][0]["dest"] == "shopping costa dourada"
+
+    assert out["homeToWork"] == [{"type": "go_work", "origin": "Camela"}]
+    assert out["workToHome"] == [{"type": "go_home", "origin": "IFPE Ipojuca"}]
+
+    assert out["lateWorkActs"] == [{"type": "go_work"}]
+    assert "ifpe ipojuca" in out["lateWorkReply"].lower()
+
+    assert out["nearStopActs"] == []
+    assert "199" in out["nearStopReply"] or "passam" in out["nearStopReply"].lower()
+
+    assert out["saveBothActs"] == [
+        {"type": "save_home", "place": "camela"},
+        {"type": "save_work", "place": "ifpe ipojuca"},
+    ]
+
+    assert out["derbyBvActs"][0]["type"] == "plan_route"
+    assert out["derbyBvActs"][0]["origin"] == "derby"
+    assert out["derbyBvActs"][0]["dest"] == "boa viagem"
+    assert out["derbyBvActs"][0]["prefer_vem"] is True
+
+    assert out["sundayActs"] == []
+    assert "domingo" in out["sundayReply"].lower() and "199" in out["sundayReply"]
+
+    assert out["uberActs"] == []
+    assert "uber" in out["uberReply"].lower() and "r$" in out["uberReply"].lower()
+
+    assert out["secondActs"] == [{"type": "select_route_option", "index": 1}]
+    if out["plannedCount"] > 1:
+        assert "segunda opção" in out["secondReply"].lower()
+
+    assert out["cheapActs"][0]["type"] == "plan_route"
+    assert out["cheapActs"][0]["prefer_vem"] is True
+    assert "vem" in out["cheapReply"].lower()
+
+
+
 
 
 
