@@ -1227,7 +1227,8 @@ def test_ifpe_ipojuca_to_camela_not_2060():
       locKey: loc && loc.key,
       firstSearchLabel: places && places[0] && places[0].label,
       acts,
-      topCodes: plan && plan.routeOptions && plan.routeOptions[0] && plan.routeOptions[0].codes
+      topCodes: plan && plan.routeOptions && plan.routeOptions[0] && plan.routeOptions[0].codes,
+      allOptions: plan && plan.routeOptions && plan.routeOptions.map(o => o.codes)
     }}));
     """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
@@ -1238,6 +1239,7 @@ def test_ifpe_ipojuca_to_camela_not_2060():
     assert "ifpe ipojuca" in (out["acts"][0]["origin"] or "").lower()
     assert out["acts"][0]["dest"].lower() == "camela"
     assert out["topCodes"] == ["199"]
+    assert out["allOptions"] == [["199"]]
     assert "2060" not in out["topCodes"]
 
 

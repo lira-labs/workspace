@@ -4657,8 +4657,22 @@
       };
 
       const routeOptions = [];
+      const popularLinesMapAll = (this.networkData && this.networkData.popular_lines) || {};
+      const isOptionalCodeFast = (c) => {
+        const sc = String(c || '').trim();
+        if (['191', '195', '041', '064', '072', '160', '229', '342'].includes(sc)) return true;
+        const info = popularLinesMapAll[sc];
+        return Boolean(info && /\bopcional\b/i.test(String(info.name || '')));
+      };
       const nonBacurauDirect = directMatches.filter(m => !m.isBacurau);
-      const rankedDirect = nonBacurauDirect.length ? nonBacurauDirect : directMatches;
+      const rankedDirect = (nonBacurauDirect.length ? nonBacurauDirect : directMatches).slice().sort((a, b) => {
+        const aOpt = isOptionalCodeFast(a.code) ? 1 : 0;
+        const bOpt = isOptionalCodeFast(b.code) ? 1 : 0;
+        if (aOpt !== bOpt && Math.abs((a.totalMin || 30) - (b.totalMin || 30)) <= 15) return aOpt - bOpt;
+        return (a.totalMin || 30) - (b.totalMin || 30);
+      });
+      const directCodeSet = new Set(rankedDirect.map(d => d.code));
+      const hasNonOptDirect = rankedDirect.some(d => !isOptionalCodeFast(d.code));
 
       rankedDirect.slice(0, 2).forEach((d, idx) => {
         const transferConfidence = {
@@ -4686,6 +4700,13 @@
       });
 
       transferCandidates.forEach((t) => {
+        const codes = t.legs.map(l => l.code);
+        const lastCode = codes[codes.length - 1];
+        if (directCodeSet.has(lastCode)) return;
+        const isOptTransfer = codes.some(isOptionalCodeFast);
+        if (hasNonOptDirect && isOptTransfer) return;
+        const firstHub = String((t.hubs && t.hubs[0]) || '');
+        if (hasNonOptDirect && !/^Ti\s/i.test(firstHub)) return;
         const transferConfidence = {
           badge: 'Conexão Segura · ~3 min a pé no TI',
           walkMin: 3,
@@ -4695,10 +4716,7 @@
         const crowdPrediction = buildCrowdPrediction(t.legs[0] && t.legs[0].code);
         t.transferConfidence = transferConfidence;
         t.crowdPrediction = crowdPrediction;
-        const popularLinesMap = (this.networkData && this.networkData.popular_lines) || {};
-        const codes = t.legs.map(l => l.code);
-        const isOptTransfer = codes.some(c => ['191', '195', '041', '064', '072', '160', '229', '342'].includes(String(c || '')) || /\bopcional\b/i.test(String((popularLinesMap[c] && popularLinesMap[c].name) || '')));
-        const hasNonOptYet = routeOptions.some(o => !(o.codes || []).some(c => ['191', '195', '041', '064', '072', '160', '229', '342'].includes(String(c || '')) || /\bopcional\b/i.test(String((popularLinesMap[c] && popularLinesMap[c].name) || ''))));
+        const hasNonOptYet = routeOptions.some(o => !(o.codes || []).some(isOptionalCodeFast));
         if (routeOptions.length >= 4 || (routeOptions.length >= 3 && (hasNonOptYet || isOptTransfer))) return;
         const alreadySame = routeOptions.some(o => o.codes.join(',') === codes.join(','));
         if (!alreadySame) {
