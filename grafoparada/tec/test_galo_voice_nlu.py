@@ -1114,6 +1114,43 @@ def test_followup_does_not_override_explicit_new_dest():
     assert out["newDest"][0]["dest"] == "porto de galinhas" and out["newDest"][0]["prefer_vem"] is True
 
 
+def test_enseada_dos_corais_uses_barra_jangada_and_paiva_corridors():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const elements = {{
+      'route-origin-input': {{ value: 'Centro do Recife' }},
+      'route-dest-input': {{ value: 'enseada dos corais' }},
+      'route-results-list': {{ innerHTML: '', querySelectorAll: () => [] }}
+    }};
+    const ctx = vm.createContext({{
+      window: {{}},
+      document: {{ addEventListener: () => {{}}, querySelector: () => null, querySelectorAll: () => [], getElementById: (id) => elements[id] || null }},
+      console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
+      localStorage: {{ getItem: k => store[k] || null, setItem: (k,v) => store[k]=String(v), removeItem: k => delete store[k] }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    ctx.window.RealTransit.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    ctx.window.RealTransit.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+    const recifeOpts = app.findRoutes({{ origin: 'Centro do Recife', dest: 'enseada dos corais' }});
+    elements['route-origin-input'].value = 'Boa Viagem';
+    const bvOpts = app.findRoutes({{ origin: 'Boa Viagem', dest: 'enseada dos corais' }});
+    process.stdout.write(JSON.stringify({{
+      recifeTop: recifeOpts && recifeOpts[0] ? recifeOpts[0].codes : null,
+      bvTop: bvOpts && bvOpts[0] ? bvOpts[0].codes : null
+    }}));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+    assert out["recifeTop"] and "160" in out["recifeTop"]
+    assert out["bvTop"] and "160" in out["bvTop"]
+
+
 
 
 

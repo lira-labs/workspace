@@ -124,6 +124,26 @@
       }
       hubs.forEach(h => { h.lineSet = new Set(h.lines); });
 
+      const syntheticCorridorHubs = [
+        { name: 'Barra de Jangada (Terminal do Paiva)', lat: -8.2205, lon: -34.934244 },
+        { name: 'PE-60 / Trevo de Garapu (Cabo)', lat: -8.292508, lon: -35.0268 }
+      ];
+      const popMapForSynth = this.networkData.popular_lines || {};
+      for (const sh of syntheticCorridorHubs) {
+        if (hubs.some(u => this.haversineKm(u.lat, u.lon, sh.lat, sh.lon) < 0.25)) continue;
+        const connLines = [];
+        for (const [code, info] of Object.entries(popMapForSynth)) {
+          if (isNightOrRail(code)) continue;
+          const stops = info && Array.isArray(info.stops) ? info.stops : [];
+          if (stops.some(st => this.haversineKm(sh.lat, sh.lon, st.lat, st.lon) <= 0.45)) {
+            connLines.push(code);
+          }
+        }
+        if (connLines.length >= 2) {
+          hubs.push({ idx: hubs.length, name: sh.name, lat: sh.lat, lon: sh.lon, lines: connLines, lineSet: new Set(connLines) });
+        }
+      }
+
       const lineToHubIndices = new Map();
       hubs.forEach((h, idx) => {
         h.lines.forEach(code => {
@@ -3436,7 +3456,8 @@
         { key: 'camela', city: 'Ipojuca', keys: ['camela', 'pedro serafim', 'rua do comercio', 'pe-051'], label: 'Camela (Ipojuca)', defaultLine: '199', alsoServedBy: [], hub: 'TI Cabo', stopName: 'Praça Pedro Serafim (Terminal de Camela)', lat: -8.514931, lon: -35.123469, waitMin: 3, seatsFree: 28 },
         { key: 'ipojuca', city: 'Ipojuca', keys: ['ipojuca', 'trevo de ipojuca', 'upa de ipojuca', 'ruropolis'], label: 'Ipojuca Centro', defaultLine: '198', alsoServedBy: ['199'], hub: 'TI Cabo', stopName: 'Rodovia PE-60 · Trevo Principal de Ipojuca Centro (KM 20)', lat: -8.399372, lon: -35.056842, waitMin: 7, seatsFree: 14 },
         { key: 'suape', city: 'Ipojuca', keys: ['suape', 'trevo de suape', 'refinaria', 'rnest', 'estaleiro', 'contermas', 'portuario'], label: 'Complexo de Suape (PE-60)', defaultLine: '178', alsoServedBy: ['199'], hub: 'TI Cabo', stopName: 'Rodovia PE-60 · Trevo de Suape (KM 14)', lat: -8.385067, lon: -35.042433, waitMin: 6, seatsFree: 12 },
-        { key: 'gaibu', city: 'Cabo de Santo Agostinho', keys: ['gaibu', 'enseada dos corais', 'itapuama', 'paiva', 'praia do paiva', 'enseada'], label: 'Cabo (Gaibu / Enseada / Paiva)', defaultLine: '158', alsoServedBy: ['191', '195', '196'], hub: 'TI Cabo', stopName: 'Trevo de Gaibu / Enseada dos Corais', lat: -8.3270, lon: -34.9565, waitMin: 8, seatsFree: 14 },
+        { key: 'enseada', city: 'Cabo de Santo Agostinho', keys: ['enseada dos corais', 'enseada', 'itapuama', 'paiva', 'praia do paiva'], label: 'Enseada dos Corais / Paiva (Cabo)', defaultLine: '160', alsoServedBy: ['129', '157'], hub: 'Barra de Jangada (Terminal do Paiva)', stopName: 'Av. Bernardo Vieira de Melo / Enseada dos Corais', lat: -8.3085, lon: -34.9505, waitMin: 7, seatsFree: 16 },
+        { key: 'gaibu', city: 'Cabo de Santo Agostinho', keys: ['gaibu', 'calhetas', 'praia de gaibu'], label: 'Cabo (Gaibu / Calhetas)', defaultLine: '157', alsoServedBy: ['160', '129'], hub: 'TI Cabo', stopName: 'Trevo de Gaibu', lat: -8.3270, lon: -34.9565, waitMin: 8, seatsFree: 14 },
         { key: 'porto de galinhas', city: 'Ipojuca', keys: ['porto de galinhas', 'galinhas', 'maracaipe', 'serrambi', 'nossa senhora do o', 'n sra do o', 'muro alto'], label: 'Porto de Galinhas / N. Sra. do Ó', defaultLine: '191', alsoServedBy: ['195', '196'], hub: 'TI Cabo', stopName: 'Porto de Galinhas / Rodovia PE-038', lat: -8.401408, lon: -35.060308, waitMin: 9, seatsFree: 10 },
         { key: 'cabo', city: 'Cabo de Santo Agostinho', keys: ['ti cabo', 'cabo de santo agostinho', 'cabo', 'costa dourada', 'shopping costa dourada', 'dom helder', 'hospital dom helder', 'charneca'], label: 'TI Cabo / Shopping Costa Dourada', defaultLine: '185', alsoServedBy: ['199', '198', '178', '139', '196'], hub: 'TI Cabo', stopName: 'TI Cabo / Shopping Costa Dourada', lat: -8.285065, lon: -35.032398, waitMin: 4, seatsFree: 18 },
         { key: 'pontezinha', city: 'Jaboatão dos Guararapes', keys: ['pontezinha', 'ponte dos carvalhos', 'ti prazeres', 'prazeres', 'girador de prazeres', 'estrada da batalha'], label: 'Jaboatão (Girador de Prazeres / Pontezinha)', defaultLine: '185', alsoServedBy: ['139', '140', '160'], hub: 'TI Cajueiro Seco', stopName: 'Girador de Prazeres / TI Prazeres', lat: -8.1656, lon: -34.9371, waitMin: 5, seatsFree: 16 },
@@ -4561,12 +4582,25 @@
 
         const diverse = [];
         const signatures = new Set();
+        const endCorridors = new Set();
         for (const c of completed) {
           const sig = `${c.legs[0].code}|${c.hubs.join('>')}`;
-          if (!signatures.has(sig)) {
+          const endCorridor = `${c.legs[c.legs.length - 1].code}|${c.hubs[c.hubs.length - 1]}`;
+          if (!signatures.has(sig) && !endCorridors.has(endCorridor)) {
             signatures.add(sig);
+            endCorridors.add(endCorridor);
             diverse.push(c);
             if (diverse.length >= 5) break;
+          }
+        }
+        if (diverse.length < 5) {
+          for (const c of completed) {
+            const sig = `${c.legs[0].code}|${c.hubs.join('>')}`;
+            if (!signatures.has(sig)) {
+              signatures.add(sig);
+              diverse.push(c);
+              if (diverse.length >= 5) break;
+            }
           }
         }
         return diverse;
