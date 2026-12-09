@@ -1550,6 +1550,11 @@ def test_galinho_intelligent_conversations_and_followups():
     const indoCamelaActs = app.inferLocalGaloActions('indo pra camela saindo do ifpe');
     const nextHomeActs = app.inferLocalGaloActions('qual o proximo onibus pra casa?');
 
+    // Regression: goHome() with stale origin "Nossa Senhora do Ó" must reset to GPS at IFPE Ipojuca -> 199 direct (not 196+199)
+    elements['route-origin-input'].value = 'Nossa Senhora do Ó';
+    app.goHome();
+    const goHomeStaleResetTop = app._lastPlannedOptions && app._lastPlannedOptions[0] && app._lastPlannedOptions[0].codes;
+
     process.stdout.write(JSON.stringify({{
       workToEnseada,
       homeToCosta,
@@ -1588,6 +1593,7 @@ def test_galinho_intelligent_conversations_and_followups():
       whereStopReply,
       indoCamelaActs,
       nextHomeActs,
+      goHomeStaleResetTop,
       plannedCount: Array.isArray(planned) ? planned.length : 0
     }}));
     """
@@ -1652,6 +1658,7 @@ def test_galinho_intelligent_conversations_and_followups():
     assert "ifpe" in out["whereStopReply"].lower() and "marco zero" not in out["whereStopReply"].lower()
     assert out["indoCamelaActs"][0]["origin"] == "IFPE Ipojuca" and out["indoCamelaActs"][0]["dest"] == "camela"
     assert out["nextHomeActs"] == [{"type": "go_home"}]
+    assert out["goHomeStaleResetTop"] == ["199"]
 
 
 

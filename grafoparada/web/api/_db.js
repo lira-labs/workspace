@@ -301,6 +301,8 @@ function isProductionEnv() {
 
 function getAllowedOrigins() {
   const allowed = new Set(CANONICAL_PRODUCTION_ORIGINS);
+  allowed.add('https://localhost');
+  allowed.add('capacitor://localhost');
   for (const envName of ['VERCEL_PROJECT_PRODUCTION_URL', 'VERCEL_URL', 'VERCEL_BRANCH_URL']) {
     const raw = typeof process.env[envName] === 'string' ? process.env[envName].trim() : '';
     if (!raw || raw.includes('*') || /\s/.test(raw)) continue;

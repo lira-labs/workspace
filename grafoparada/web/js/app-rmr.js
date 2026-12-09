@@ -734,9 +734,69 @@
           },
           { enableHighAccuracy: true, timeout: 6000 }
         );
+        this.startLiveLocationWatcher();
       } else {
         this.updateMapCard();
       }
+    },
+
+    apiUrl(path) {
+      const clean = String(path || '').startsWith('/') ? path : `/${path}`;
+      const isCapacitor = typeof window !== 'undefined' && (
+        (window.location && window.location.hostname === 'localhost' && window.location.protocol === 'https:')
+        || (window.location && window.location.protocol === 'capacitor:')
+        || Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
+      );
+      return isCapacitor ? `https://grafoparadaweb.vercel.app${clean}` : clean;
+    },
+
+    startLiveLocationWatcher() {
+      if (typeof navigator === 'undefined' || !navigator.geolocation || typeof navigator.geolocation.watchPosition !== 'function') return;
+      if (this._liveGeoWatchId != null) return;
+      const rt = window.RealTransit;
+      if (!rt) return;
+      this._liveGeoWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const lat = pos && pos.coords && pos.coords.latitude;
+          const lon = pos && pos.coords && pos.coords.longitude;
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+          const prev = rt.userLocation;
+          const movedKm = (prev && Number.isFinite(prev.lat) && typeof rt.haversineKm === 'function')
+            ? rt.haversineKm(prev.lat, prev.lon, lat, lon)
+            : 1;
+          rt.userLocation = { lat, lon, accuracy: pos.coords.accuracy || null, source: 'gps', ts: Date.now() };
+          this._gpsUnavailable = false;
+          if (typeof rt.findNearestCatalogStop === 'function' && typeof rt.haversineKm === 'function') {
+            const nearest = rt.findNearestCatalogStop(lat, lon);
+            if (nearest && Number.isFinite(Number(nearest.lat))) {
+              const distMeters = Math.max(0, Math.round(rt.haversineKm(lat, lon, Number(nearest.lat), Number(nearest.lon)) * 1000));
+              const stopName = this.humanizeStopName(nearest.name, nearest.lat, nearest.lon);
+              this.liveStopProximity = {
+                stopName,
+                distMeters,
+                isFar: distMeters > 250,
+                lines: Array.isArray(nearest.lines) ? nearest.lines : [],
+                updatedAt: Date.now()
+              };
+              const locLabel = document.getElementById('home-location-label');
+              if (locLabel) {
+                locLabel.textContent = distMeters <= 80
+                  ? `Na ${stopName} (~${distMeters}m)`
+                  : `A ~${distMeters}m da ${stopName}`;
+              }
+            }
+          }
+          if (movedKm >= 0.025) {
+            if (typeof rt.adaptToUserLocation === 'function') {
+              rt.adaptToUserLocation(lat, lon, 'GPS em tempo real', { fit: false, originSource: 'gps' });
+            }
+            this.updateMapCard();
+            this.renderHomeNearby();
+          }
+        },
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+      );
     },
 
     requestGps() {
@@ -2738,10 +2798,18 @@
       if (/\b(?:em\s+que\s+parada\s+(?:eu\s+)?(?:to|tô|estou)|qual\s+(?:a\s+)?parada\s+mais\s+proxima)\b/.test(q)) {
         const stop = this.resolveTargetStopForVoice(null, { preferUserLocation: true });
         if (stop) {
+          const rt = window.RealTransit;
+          const loc = rt && rt.userLocation;
+          const distM = (loc && Number.isFinite(Number(loc.lat)) && typeof rt.haversineKm === 'function')
+            ? Math.max(0, Math.round(rt.haversineKm(Number(loc.lat), Number(loc.lon), Number(stop.lat), Number(stop.lon)) * 1000))
+            : null;
+          const distTxt = distM !== null
+            ? (distM <= 80 ? ` (bem perto, a ~${distM}m)` : ` (a cerca de ${distM}m de você)`)
+            : '';
           const linesTxt = Array.isArray(stop.lines) && stop.lines.length
             ? `, onde passam as linhas ${stop.lines.slice(0, 4).join(', ')}`
             : '';
-          return `Você está perto da ${stop.name}${linesTxt}.`;
+          return `Você está perto da ${stop.name}${distTxt}${linesTxt}.`;
         }
         return 'Ative seu GPS ou toque em uma parada no mapa que eu te digo na hora onde você está!';
       }
@@ -3489,7 +3557,7 @@
       }
       this.toast(`Obrigado! Reporte registrado: ${label}`);
       if (typeof fetch === 'function') {
-        fetch('/api/telemetry', {
+        fetch(this.apiUrl('/api/telemetry'), {
           method: 'POST',
           keepalive: true,
           headers: { 'Content-Type': 'application/json' },
@@ -3926,7 +3994,7 @@
       try { localStorage.setItem('grafoparada_censored_demand', JSON.stringify(next)); } catch (_) {}
 
       if (typeof fetch === 'function') {
-        fetch('/api/telemetry', {
+        fetch(this.apiUrl('/api/telemetry'), {
           method: 'POST',
           keepalive: true,
           headers: { 'Content-Type': 'application/json' },
@@ -4566,13 +4634,13 @@
         const hasHome = Boolean(this.prefs && this.prefs.homePlace);
         const o = document.getElementById('route-origin-input');
         if (o && action.origin) o.value = this.sanitizeSpokenDestination(action.origin);
-        this.goHome();
+        this.goHome({ keepOrigin: Boolean(action.origin) });
         if (hasHome) this.closeJarvis();
       } else if (action.type === 'go_work') {
         const hasWork = Boolean(this.prefs && this.prefs.workPlace);
         const o = document.getElementById('route-origin-input');
         if (o && action.origin) o.value = this.sanitizeSpokenDestination(action.origin);
-        this.goWork();
+        this.goWork({ keepOrigin: Boolean(action.origin) });
         if (hasWork) this.closeJarvis();
       } else if (action.type === 'share_trip') {
         this.shareTrip();
@@ -5479,7 +5547,7 @@
         try {
           const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
           const timer = ctrl ? setTimeout(() => ctrl.abort(), 4500) : null;
-          const res = await fetch('/api/laya', {
+          const res = await fetch(this.apiUrl('/api/laya'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: ctrl ? ctrl.signal : undefined,
@@ -5521,13 +5589,15 @@
       }
 
       // Grounding determinístico: se o app traçou rota real em #route-results-list, sincronizar com a resposta do Galo
-      const routeAction = actionsToRun.find((a) => a && a.type === 'plan_route');
+      const routeAction = actionsToRun.find((a) => a && (a.type === 'plan_route' || a.type === 'go_home' || a.type === 'go_work'));
       if (routeAction && Array.isArray(this._lastPlannedOptions) && this._lastPlannedOptions.length) {
         const best = this._lastPlannedOptions[0];
         const codes = Array.isArray(best.codes) ? best.codes.filter(Boolean) : [];
         const hubs = Array.isArray(best.hubs) ? best.hubs.filter(Boolean) : [];
         const totalMin = Math.round(best.totalMin || 30);
-        const destLabel = routeAction.dest || 'seu destino';
+        const destLabel = routeAction.dest
+          || (routeAction.type === 'go_home' ? (this.prefs && this.prefs.homePlace) : (routeAction.type === 'go_work' ? (this.prefs && this.prefs.workPlace) : null))
+          || 'seu destino';
         const isBestOptional = Boolean(best.isOptionalLine || codes.some((c) => this.isOptionalFareLine(c)));
         const vemAlt = this._lastPlannedOptions.find((o) => o !== best && !o.isOptionalLine && !(Array.isArray(o.codes) && o.codes.some((c) => this.isOptionalFareLine(c))))
           || this._lastPlannedOptions.find((o) => o !== best && !o.isDirect)
@@ -6581,7 +6651,7 @@
       const listEl = document.getElementById('alerts-detail-list');
       const dotEl = document.getElementById('header-alert-dot');
       try {
-        const res = await fetch('/api/alerts');
+        const res = await fetch(this.apiUrl('/api/alerts'));
         if (!res.ok) throw new Error('alerts_http_' + res.status);
         const data = await res.json();
         this.alertsData = data;
@@ -6825,7 +6895,7 @@
     trackNavTelemetry(eventType, routeCode, stopId, payload) {
       if (!this.prefs || !this.prefs.telemetryConsent) return;
       try {
-        fetch('/api/telemetry', {
+        fetch(this.apiUrl('/api/telemetry'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -6984,11 +7054,16 @@
       if (workInp && this.prefs.workPlace && !workInp.value) workInp.value = this.prefs.workPlace;
     },
 
-    goHome() {
+    goHome(opts = {}) {
       if (!this.prefs || !this.prefs.homePlace) {
         this.openJarvis();
         this.toast('Diga ao Galo onde você mora para salvar sua Casa!');
         return;
+      }
+      const rt = window.RealTransit;
+      const o = document.getElementById('route-origin-input');
+      if (o && !opts.keepOrigin && rt && rt.userLocation && Number.isFinite(Number(rt.userLocation.lat))) {
+        o.value = '';
       }
       const d = document.getElementById('route-dest-input');
       if (d) d.value = this.prefs.homePlace;
@@ -6996,11 +7071,16 @@
       this.findRoutes();
     },
 
-    goWork() {
+    goWork(opts = {}) {
       if (!this.prefs || !this.prefs.workPlace) {
         this.openJarvis();
         this.toast('Diga ao Galo onde você trabalha para salvar seu Trabalho!');
         return;
+      }
+      const rt = window.RealTransit;
+      const o = document.getElementById('route-origin-input');
+      if (o && !opts.keepOrigin && rt && rt.userLocation && Number.isFinite(Number(rt.userLocation.lat))) {
+        o.value = '';
       }
       const d = document.getElementById('route-dest-input');
       if (d) d.value = this.prefs.workPlace;
