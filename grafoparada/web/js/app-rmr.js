@@ -1384,7 +1384,7 @@
         }).sort((a, b) => (a.totalMin || 30) - (b.totalMin || 30));
       }
       if (opts && opts.preferVem) {
-        options.sort((a, b) => ((a.isOptionalLine ? 1 : 0) - (b.isOptionalLine ? 1 : 0)) || ((a.isDirect ? 1 : 0) - (b.isDirect ? 1 : 0)) || (a.totalMin || 30) - (b.totalMin || 30));
+        options.sort((a, b) => ((a.isOptionalLine ? 1 : 0) - (b.isOptionalLine ? 1 : 0)) || ((b.isDirect ? 1 : 0) - (a.isDirect ? 1 : 0)) || (a.totalMin || 30) - (b.totalMin || 30));
       } else if (opts && opts.preferDirect) {
         options.sort((a, b) => (b.isDirect ? 1 : 0) - (a.isDirect ? 1 : 0) || (a.totalMin || 30) - (b.totalMin || 30));
       } else if (opts && opts.lessWalking) {
@@ -1420,7 +1420,7 @@
         options.sort((a, b) => (a.totalMin || 30) - (b.totalMin || 30));
       }
       if (opts && opts.preferVem) {
-        options.sort((a, b) => ((a.isOptionalLine ? 1 : 0) - (b.isOptionalLine ? 1 : 0)) || ((a.isDirect ? 1 : 0) - (b.isDirect ? 1 : 0)) || (a.totalMin || 30) - (b.totalMin || 30));
+        options.sort((a, b) => ((a.isOptionalLine ? 1 : 0) - (b.isOptionalLine ? 1 : 0)) || ((b.isDirect ? 1 : 0) - (a.isDirect ? 1 : 0)) || (a.totalMin || 30) - (b.totalMin || 30));
       }
       if (!options.length) {
         this._lastPlannedOptions = [];

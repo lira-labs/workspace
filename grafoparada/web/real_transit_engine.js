@@ -4547,7 +4547,9 @@
         const bestHubVisits = new Map();
         let expansions = 0;
 
-        while (pq.length > 0 && expansions < 800 && completed.length < 20) {
+        let hasVemCompletion = false;
+        let optCompleted = 0;
+        while (pq.length > 0 && expansions < 800 && completed.length < 28) {
           let bestPos = 0;
           for (let i = 1; i < pq.length; i++) {
             if (pq[i].fScore < pq[bestPos].fScore) bestPos = i;
@@ -4562,22 +4564,28 @@
           if (dHits.length > 0) {
             dHits.sort((a, b) => ((isOptCode(a.code) ? 1 : 0) - (isOptCode(b.code) ? 1 : 0)) || ((destRank.get(a.code) ?? 99) - (destRank.get(b.code) ?? 99)));
             const bestLast = dHits[0];
-            const finalLegMin = estimateTimeCost(hub.lat, hub.lon, dLat, dLon, 0, hub.name, bestLast.code);
-            const totalMin = Math.round(curr.costMin + finalLegMin);
             const fullCodes = curr.legs.concat([bestLast.code]);
-            completed.push({
-              legs: fullCodes.map(getLineMeta),
-              hubs: curr.hubNames,
-              hub: curr.hubNames[0],
-              leg1: getLineMeta(fullCodes[0]),
-              leg2: getLineMeta(fullCodes[fullCodes.length - 1]),
-              isSEI: true,
-              walkMeters: curr.walkMeters,
-              walkMin: curr.walkMin,
-              totalMin,
-              score: totalMin
-            });
-            if (completed.length >= 14) break;
+            const hasOpt = fullCodes.some(isOptCode);
+            if (!hasOpt || optCompleted < 8) {
+              const finalLegMin = estimateTimeCost(hub.lat, hub.lon, dLat, dLon, 0, hub.name, bestLast.code);
+              const totalMin = Math.round(curr.costMin + finalLegMin);
+              if (!hasOpt) hasVemCompletion = true;
+              else optCompleted += 1;
+              completed.push({
+                legs: fullCodes.map(getLineMeta),
+                hubs: curr.hubNames,
+                hub: curr.hubNames[0],
+                leg1: getLineMeta(fullCodes[0]),
+                leg2: getLineMeta(fullCodes[fullCodes.length - 1]),
+                isSEI: true,
+                hasOpt,
+                walkMeters: curr.walkMeters,
+                walkMin: curr.walkMin,
+                totalMin,
+                score: totalMin
+              });
+              if (completed.length >= 14 && hasVemCompletion) break;
+            }
           }
 
           if (curr.legs.length >= 5) continue;
@@ -4603,7 +4611,7 @@
           }
         }
 
-        completed.sort((a, b) => (a.legs.length - b.legs.length) * 4 + (a.totalMin - b.totalMin));
+        completed.sort((a, b) => ((a.hasOpt ? 1 : 0) - (b.hasOpt ? 1 : 0)) * 20 + (a.legs.length - b.legs.length) * 4 + (a.totalMin - b.totalMin));
 
         const diverse = [];
         const signatures = new Set();
