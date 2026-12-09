@@ -1151,6 +1151,48 @@ def test_enseada_dos_corais_uses_barra_jangada_and_paiva_corridors():
     assert out["bvTop"] and "160" in out["bvTop"]
 
 
+def test_congestion_reroute_and_uber_shortcut():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const elements = {{
+      'route-origin-input': {{ value: 'Centro do Recife' }},
+      'route-dest-input': {{ value: 'Olinda' }},
+      'route-results-list': {{ innerHTML: '', querySelectorAll: () => [] }}
+    }};
+    const ctx = vm.createContext({{
+      window: {{}},
+      document: {{ addEventListener: () => {{}}, querySelector: () => null, querySelectorAll: () => [], getElementById: (id) => elements[id] || null }},
+      console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
+      localStorage: {{ getItem: k => store[k] || null, setItem: (k,v) => store[k]=String(v), removeItem: k => delete store[k] }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    ctx.window.RealTransit.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    ctx.window.RealTransit.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+    app.alertsData = {{
+      disruption_level: 'severe',
+      corridors_traffic: [
+        {{ id: 'olinda_pe15', name: 'PE-15 / Olinda - Paulista', lat: -7.995, lon: -34.855, radiusKm: 3.5, current_kmh: 10, free_flow_kmh: 45, level: 'heavy' }}
+      ]
+    }};
+    const opts = app.findRoutes({{ origin: 'Centro do Recife', dest: 'Olinda' }});
+    const html = elements['route-results-list'].innerHTML;
+    process.stdout.write(JSON.stringify({{
+      hasCongestedFlag: opts.some(o => Boolean(o.congestedCorridor)),
+      hasUberLink: html.includes('m.uber.com/ul/') && html.includes('Uber/99')
+    }}));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+    assert out["hasCongestedFlag"] is True
+    assert out["hasUberLink"] is True
+
+
 
 
 

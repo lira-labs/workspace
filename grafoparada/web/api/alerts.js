@@ -52,6 +52,50 @@ const DISRUPTION_KEYWORDS = [
   'agamenon'
 ];
 
+const RMR_TRAFFIC_CORRIDORS = [
+  { id: 'agamenon', name: 'Av. Agamenon Magalhães', lat: -8.055, lon: -34.896, radiusKm: 2.5 },
+  { id: 'mascarenhas', name: 'Av. Mascarenhas de Moraes', lat: -8.126, lon: -34.918, radiusKm: 3.0 },
+  { id: 'br101_sul', name: 'BR-101 Sul / Prazeres', lat: -8.165, lon: -34.938, radiusKm: 3.5 },
+  { id: 'pe60_cabo', name: 'PE-60 / Cabo - Ipojuca', lat: -8.335, lon: -35.034, radiusKm: 5.5 },
+  { id: 'barra_paiva', name: 'Barra de Jangada / Paiva', lat: -8.232, lon: -34.935, radiusKm: 4.0 },
+  { id: 'olinda_pe15', name: 'PE-15 / Olinda - Paulista', lat: -7.995, lon: -34.855, radiusKm: 3.5 }
+];
+
+async function fetchTomTomCorridors(apiKey) {
+  const key = String(apiKey || '').trim();
+  if (!key) return [];
+  const results = await Promise.allSettled(
+    RMR_TRAFFIC_CORRIDORS.map(async (c) => {
+      const url = `https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?point=${c.lat},${c.lon}&unit=KMPH&key=${encodeURIComponent(key)}`;
+      const data = await fetchWithTimeout(url, true);
+      const seg = data && data.flowSegmentData;
+      if (!seg || !Number.isFinite(Number(seg.currentSpeed)) || !Number.isFinite(Number(seg.freeFlowSpeed)) || Number(seg.freeFlowSpeed) <= 0) {
+        return null;
+      }
+      const cur = Math.round(Number(seg.currentSpeed));
+      const free = Math.round(Number(seg.freeFlowSpeed));
+      const ratio = cur / free;
+      const closed = Boolean(seg.roadClosure);
+      const level = (closed || ratio <= 0.45) ? 'heavy' : (ratio <= 0.72 ? 'moderate' : 'normal');
+      return {
+        id: c.id,
+        name: c.name,
+        lat: c.lat,
+        lon: c.lon,
+        radiusKm: c.radiusKm,
+        current_kmh: cur,
+        free_flow_kmh: free,
+        congestion_ratio: Number(ratio.toFixed(2)),
+        road_closure: closed,
+        level
+      };
+    })
+  );
+  return results
+    .filter((r) => r.status === 'fulfilled' && r.value)
+    .map((r) => r.value);
+}
+
 let _alertsCache = null;
 let _alertsCacheAt = 0;
 
@@ -166,16 +210,22 @@ async function handler(req, res) {
     return sendJson(res, 200, { ..._alertsCache, cached: true });
   }
 
-  const [meteoRes, rssRes] = await Promise.allSettled([
+  const tomtomKey = String(process.env.TOMTOM_API_KEY || '').trim();
+  const [meteoRes, rssRes, tomtomRes] = await Promise.allSettled([
     fetchWithTimeout(OPEN_METEO_URL, true),
-    fetchWithTimeout(NEWS_RSS_URL, false)
+    fetchWithTimeout(NEWS_RSS_URL, false),
+    tomtomKey ? fetchTomTomCorridors(tomtomKey) : Promise.resolve([])
   ]);
 
   const meteoJson = meteoRes.status === 'fulfilled' ? meteoRes.value : null;
   const rssXml = rssRes.status === 'fulfilled' ? rssRes.value : null;
+  const corridorsTraffic = tomtomRes.status === 'fulfilled' && Array.isArray(tomtomRes.value) ? tomtomRes.value : [];
 
   const weather = meteoJson && meteoJson.current ? classifyRain(meteoJson.current) : null;
   const newsAlerts = rssXml ? parseRssAlerts(rssXml, 5) : [];
+
+  const heavyCorridors = corridorsTraffic.filter((c) => c.level === 'heavy');
+  const moderateCorridors = corridorsTraffic.filter((c) => c.level === 'moderate');
 
   const severeNews = newsAlerts.some((n) => {
     const t = n.title.toLowerCase();
@@ -187,9 +237,9 @@ async function handler(req, res) {
   });
 
   let disruptionLevel = 'normal';
-  if ((weather && weather.rain_severity === 'heavy') || severeNews) {
+  if ((weather && weather.rain_severity === 'heavy') || severeNews || heavyCorridors.length > 0) {
     disruptionLevel = 'severe';
-  } else if ((weather && weather.rain_severity === 'moderate') || accidentNews || newsAlerts.length > 0) {
+  } else if ((weather && weather.rain_severity === 'moderate') || accidentNews || moderateCorridors.length > 0 || newsAlerts.length > 0) {
     disruptionLevel = 'attention';
   }
 
@@ -197,26 +247,31 @@ async function handler(req, res) {
   if (disruptionLevel === 'severe') delayFactor = 1.35;
   else if (disruptionLevel === 'attention') delayFactor = 1.18;
 
-  const trafficSummary = disruptionLevel === 'severe'
-    ? 'Ocorrência severa/alagamento na RMR · previsão +35% no tempo'
-    : (accidentNews
-      ? 'Trânsito intenso / batida reportada na RMR · previsão +18% no tempo'
-      : (disruptionLevel === 'attention'
-        ? 'Atenção no trânsito da RMR · previsão +18% no tempo'
-        : 'Trânsito normal na RMR'));
+  const congestedNames = [...heavyCorridors, ...moderateCorridors].slice(0, 2).map((c) => `${c.name} (${c.current_kmh} km/h)`).join(', ');
+  const trafficSummary = congestedNames
+    ? `Trânsito ${heavyCorridors.length ? 'intenso' : 'moderado'} em ${congestedNames}`
+    : (disruptionLevel === 'severe'
+      ? 'Ocorrência severa/alagamento na RMR · previsão +35% no tempo'
+      : (accidentNews
+        ? 'Trânsito intenso / batida reportada na RMR · previsão +18% no tempo'
+        : (disruptionLevel === 'attention'
+          ? 'Atenção no trânsito da RMR · previsão +18% no tempo'
+          : 'Trânsito normal na RMR')));
 
   const payload = {
     ok: true,
-    available: Boolean(weather || newsAlerts.length > 0),
+    available: Boolean(weather || newsAlerts.length > 0 || corridorsTraffic.length > 0),
     cached: false,
     fetched_at: new Date(now).toISOString(),
     weather,
     news_alerts: newsAlerts,
+    corridors_traffic: corridorsTraffic,
+    traffic_source: corridorsTraffic.length > 0 ? 'tomtom' : 'rss_weather',
     disruption_level: disruptionLevel,
     estimated_delay_factor: delayFactor,
     traffic_summary: trafficSummary,
-    has_traffic_incident: accidentNews || severeNews,
-    multimodal_recommended: disruptionLevel === 'severe' || (weather ? weather.rain_severity === 'moderate' : false)
+    has_traffic_incident: accidentNews || severeNews || heavyCorridors.length > 0,
+    multimodal_recommended: disruptionLevel === 'severe' || heavyCorridors.length > 0 || (weather ? weather.rain_severity === 'moderate' : false)
   };
 
   if (payload.available) {
@@ -230,3 +285,4 @@ module.exports = handler;
 module.exports.classifyRain = classifyRain;
 module.exports.parseRssAlerts = parseRssAlerts;
 module.exports.resetAlertsCacheForTest = resetAlertsCacheForTest;
+module.exports.RMR_TRAFFIC_CORRIDORS = RMR_TRAFFIC_CORRIDORS;

@@ -1390,9 +1390,35 @@
       } else if (opts && opts.lessWalking) {
         options.sort((a, b) => (a.walkMeters || 200) - (b.walkMeters || 200) || (a.totalMin || 30) - (b.totalMin || 30));
       }
-      options = options.map((opt) => Object.assign({}, opt, {
-        isOptionalLine: Array.isArray(opt.codes) && opt.codes.some((c) => this.isOptionalFareLine(c))
-      }));
+      const busyCorridors = (this.alertsData && Array.isArray(this.alertsData.corridors_traffic))
+        ? this.alertsData.corridors_traffic.filter((c) => c && (c.level === 'heavy' || c.level === 'moderate'))
+        : [];
+      options = options.map((opt) => {
+        const codes = Array.isArray(opt.codes) ? opt.codes : [];
+        let congestedCorridor = null;
+        if (busyCorridors.length && rt.networkData && rt.networkData.popular_lines && typeof rt.haversineKm === 'function') {
+          for (const corr of busyCorridors) {
+            const rKm = Number(corr.radiusKm || 3);
+            const hitsCorr = codes.some((code) => {
+              const info = rt.networkData.popular_lines[String(code)];
+              const stops = (info && info.stops) || [];
+              return stops.some((st) => rt.haversineKm(Number(corr.lat), Number(corr.lon), Number(st.lat), Number(st.lon)) <= rKm);
+            });
+            if (hitsCorr && (!congestedCorridor || corr.level === 'heavy')) {
+              congestedCorridor = corr;
+            }
+          }
+        }
+        const corrPenalty = congestedCorridor ? (congestedCorridor.level === 'heavy' ? 18 : 8) : 0;
+        return Object.assign({}, opt, {
+          isOptionalLine: codes.some((c) => this.isOptionalFareLine(c)),
+          congestedCorridor,
+          totalMin: Math.round((opt.totalMin || 30) + corrPenalty)
+        });
+      });
+      if (busyCorridors.length && !(opts && (opts.preferVem || opts.preferDirect || opts.lessWalking))) {
+        options.sort((a, b) => (a.totalMin || 30) - (b.totalMin || 30));
+      }
       if (opts && opts.preferVem) {
         options.sort((a, b) => ((a.isOptionalLine ? 1 : 0) - (b.isOptionalLine ? 1 : 0)) || ((a.isDirect ? 1 : 0) - (b.isDirect ? 1 : 0)) || (a.totalMin || 30) - (b.totalMin || 30));
       }
@@ -1436,26 +1462,72 @@
           const walkStr = Number.isFinite(opt.walkMeters) && opt.walkMeters > 0
             ? ` · ~${opt.walkMeters}m a pé`
             : '';
+          const congStr = opt.congestedCorridor
+            ? ` · ⚠️ Trânsito ${opt.congestedCorridor.level === 'heavy' ? 'intenso' : 'moderado'} (${opt.congestedCorridor.name}${opt.congestedCorridor.current_kmh ? ` ${opt.congestedCorridor.current_kmh} km/h` : ''})`
+            : '';
           return `
             <button class="line-item" type="button" data-route-idx="${idx}">
               <span class="line-code-badge">${esc(codes || 'RMR')}</span>
               <div class="line-info">
                 <div class="line-name">${esc(tag)}</div>
-                <div class="line-meta">≈ ${totalMin} min${esc(walkStr)} · ${esc(transfers)}${esc(hubsText)}${esc(fareTag)}</div>
+                <div class="line-meta">≈ ${totalMin} min${esc(walkStr)} · ${esc(transfers)}${esc(hubsText)}${esc(fareTag)}${esc(congStr)}</div>
               </div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
           `;
         })
-        .join('');
+        .join('') + this.buildRideShortcutHtml(origPlace, destText, options);
 
-      Array.from(listEl.querySelectorAll('.line-item')).forEach((btn, idx) => {
+      Array.from(listEl.querySelectorAll('button.line-item[data-route-idx]')).forEach((btn, idx) => {
         btn.onclick = () => {
           const opt = options[idx];
           if (opt) this.selectPlannedRoute(opt, { origin: originText, dest: destText });
         };
       });
       return options;
+    },
+
+    buildRideShortcutHtml(origPlace, destText, options) {
+      const rt = window.RealTransit;
+      if (!rt || !origPlace || !Number.isFinite(Number(origPlace.lat)) || !Array.isArray(options) || !options.length) return '';
+      const best = options[0];
+      const bestMin = Math.round(best.totalMin || 30);
+      const hasCongestion = Boolean(best.congestedCorridor || (this.alertsData && this.alertsData.disruption_level === 'severe'));
+      if (!hasCongestion && bestMin < 55) return '';
+
+      const destLoc = destText && typeof rt.resolvePlaceLocation === 'function' ? rt.resolvePlaceLocation(destText) : null;
+      let target = null;
+      if (destLoc && Number.isFinite(Number(destLoc.lat)) && typeof rt.haversineKm === 'function') {
+        const dKm = rt.haversineKm(Number(origPlace.lat), Number(origPlace.lon), Number(destLoc.lat), Number(destLoc.lon));
+        const maxDirectKm = hasCongestion ? 12.0 : 8.5;
+        if (dKm >= 0.8 && dKm <= maxDirectKm) {
+          target = { name: destText, lat: Number(destLoc.lat), lon: Number(destLoc.lon), km: dKm };
+        }
+      }
+      if (!target && !best.isDirect && Array.isArray(best.hubs) && best.hubs[0] && typeof rt.resolvePlaceLocation === 'function') {
+        const hubName = best.hubs[0];
+        const hubLoc = rt.resolvePlaceLocation(hubName);
+        if (hubLoc && Number.isFinite(Number(hubLoc.lat)) && typeof rt.haversineKm === 'function') {
+          const hKm = rt.haversineKm(Number(origPlace.lat), Number(origPlace.lon), Number(hubLoc.lat), Number(hubLoc.lon));
+          if (hKm >= 0.8 && hKm <= 25.0) {
+            const nextCode = Array.isArray(best.codes) && best.codes[1] ? ` + linha ${best.codes[1]}` : '';
+            target = { name: `${hubName}${nextCode}`, hubOnly: hubName, lat: Number(hubLoc.lat), lon: Number(hubLoc.lon), km: hKm };
+          }
+        }
+      }
+      if (!target) return '';
+      const carMin = Math.max(4, Math.round((target.km * 1.25 / 26) * 60));
+      const uberUrl = `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=${target.lat.toFixed(6)}&dropoff[longitude]=${target.lon.toFixed(6)}&dropoff[nickname]=${encodeURIComponent(target.hubOnly || destText)}`;
+      return `
+        <a class="line-item" href="${esc(uberUrl)}" target="_blank" rel="noopener noreferrer" style="border-left:4px solid #f59e0b;text-decoration:none;">
+          <span class="line-code-badge" style="background:#fef3c7;color:#92400e;">🚗</span>
+          <div class="line-info">
+            <div class="line-name">Atalho rápido (Uber/99) até ${esc(target.name)}</div>
+            <div class="line-meta">~${carMin} min de carro (${target.km.toFixed(1)} km)${hasCongestion ? ' · Evita corredor lento' : ' · Economiza tempo na volta'}</div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#92400e" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+        </a>
+      `;
     },
 
     selectPlannedRoute(opt, meta = {}) {
@@ -5094,22 +5166,25 @@
             vemNote = ` Pelo VEM convencional, há também a linha ${vemAlt.codes[0]}${altHubs}, em cerca de ${altMin} minutos.`;
           }
         }
+        const trafficNote = best.congestedCorridor
+          ? ` Atenção: ${best.congestedCorridor.name} está com trânsito ${best.congestedCorridor.level === 'heavy' ? 'intenso' : 'moderado'}${best.congestedCorridor.current_kmh ? ` (${best.congestedCorridor.current_kmh} km/h)` : ''}.`
+          : '';
         const followUpPrompt = (isBestOptional && vemAlt)
           ? ' Quer que eu comece a acompanhar, ou prefere ir pelo terminal?'
           : ' Quer que eu comece a acompanhar e te avise na hora de descer?';
         if (codes.length >= 2 && !best.isDirect) {
           const hubStr = hubs.length ? hubs.join(' e depois ') : 'o terminal de integração';
-          replyText = `Para ir até ${destLabel}, pegue primeiro a linha ${codes[0]}, faça integração em ${hubStr} e siga na linha ${codes[1]}. Tempo total estimado de ${totalMin} minutos.${vemNote}${followUpPrompt}`;
+          replyText = `Para ir até ${destLabel}, pegue primeiro a linha ${codes[0]}, faça integração em ${hubStr} e siga na linha ${codes[1]}. Tempo total estimado de ${totalMin} minutos.${trafficNote}${vemNote}${followUpPrompt}`;
           speechText = replyText;
         } else if (codes.length >= 1) {
           const walkNote = Number.isFinite(best.walkMeters) && best.walkMeters > 0
             ? ` Caminhada de cerca de ${best.walkMeters} metros até a parada.`
             : '';
           if (isBestOptional) {
-            replyText = `Para ${destLabel}, a linha ${codes[0]} vai direto em cerca de ${totalMin} minutos, mas é Opcional (tarifa especial).${vemNote}${walkNote}${followUpPrompt}`;
+            replyText = `Para ${destLabel}, a linha ${codes[0]} vai direto em cerca de ${totalMin} minutos, mas é Opcional (tarifa especial).${trafficNote}${vemNote}${walkNote}${followUpPrompt}`;
             speechText = replyText;
           } else if (!replyText || !replyText.includes(codes[0])) {
-            replyText = `Para ${destLabel}, a melhor opção direta é a linha ${codes[0]}, com cerca de ${totalMin} minutos.${walkNote}${followUpPrompt}`;
+            replyText = `Para ${destLabel}, a melhor opção direta é a linha ${codes[0]}, com cerca de ${totalMin} minutos.${trafficNote}${walkNote}${followUpPrompt}`;
             speechText = replyText;
           }
         }

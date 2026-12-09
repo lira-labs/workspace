@@ -4682,6 +4682,47 @@ describe('/api/alerts — Clima Recife (Open-Meteo) e Notícias RMR (RSS)', () =
       globalThis.fetch = prevFetch;
     }
   });
+
+  it('agrega corridors_traffic via TomTom quando TOMTOM_API_KEY esta configurada', async () => {
+    const alerts = require('../api/alerts');
+    alerts.resetAlertsCacheForTest();
+    const prevKey = process.env.TOMTOM_API_KEY;
+    const prevFetch = globalThis.fetch;
+    process.env.TOMTOM_API_KEY = 'fake-tomtom-key';
+    try {
+      globalThis.fetch = async (url) => {
+        if (String(url).includes('api.tomtom.com')) {
+          const isPe60 = String(url).includes('-8.335');
+          return {
+            ok: true,
+            json: async () => ({
+              flowSegmentData: {
+                currentSpeed: isPe60 ? 12 : 45,
+                freeFlowSpeed: 50,
+                roadClosure: false
+              }
+            })
+          };
+        }
+        return null;
+      };
+      const rTt = createMockRes();
+      await alerts({ method: 'GET', headers: { origin: 'https://grafoparadaweb.vercel.app' } }, rTt);
+      assert.equal(rTt.statusCode, 200);
+      const body = rTt.json();
+      assert.equal(body.traffic_source, 'tomtom');
+      assert.equal(body.disruption_level, 'severe');
+      assert.equal(body.multimodal_recommended, true);
+      const pe60 = body.corridors_traffic.find((c) => c.id === 'pe60_cabo');
+      assert.equal(pe60.level, 'heavy');
+      assert.equal(pe60.current_kmh, 12);
+    } finally {
+      globalThis.fetch = prevFetch;
+      if (prevKey === undefined) delete process.env.TOMTOM_API_KEY;
+      else process.env.TOMTOM_API_KEY = prevKey;
+      alerts.resetAlertsCacheForTest();
+    }
+  });
 });
 
 describe('secrets.vault.enc — formato AES-256-GCM e CLI vault.mjs', () => {
