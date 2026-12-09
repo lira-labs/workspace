@@ -964,7 +964,7 @@ def test_new_functions_unit_and_integration():
     assert out["cancelaRotaActs"] == [{"type": "stop_navigation"}]
     assert out["qualLinhaJoanaActs"][0]["type"] == "plan_route" and out["qualLinhaJoanaActs"][0]["dest"] == "ti joana bezerra" and "origin" not in out["qualLinhaJoanaActs"][0]
     assert out["ultimoCamargibeActs"][0]["type"] == "plan_route" and out["ultimoCamargibeActs"][0]["dest"] == "camaragibe" and "origin" not in out["ultimoCamargibeActs"][0]
-    assert out["madrugadaIburaActs"] == []
+    assert out["madrugadaIburaActs"][0]["type"] == "plan_route" and out["madrugadaIburaActs"][0]["dest"] == "ibura" and "origin" not in out["madrugadaIburaActs"][0]
     assert out["ifpaCamilaActs"][0]["type"] == "plan_route" and out["ifpaCamilaActs"][0]["dest"] == "camela" and "ifpe" in out["ifpaCamilaActs"][0]["origin"]
     assert out["saveCasaCamilaActs"] == [{"type": "save_home", "place": "camela"}]
     assert "camela" in out["saveCasaCamilaReply"].lower()
@@ -1028,7 +1028,14 @@ def test_regional_asr_and_edge_cases_marathon():
       fazerVem: app.answerContextualGaloLocal('como faco pra fazer o cartao vem'),
       rodoviaria: app.inferLocalGaloActions('quero ir pra rodoviaria do recife'),
       pracaSe: app.inferLocalGaloActions('como chego na praca do se'),
-      voltaVozNormal: app.inferLocalGaloActions('volta a voz ao normal')
+      voltaVozNormal: app.inferLocalGaloActions('volta a voz ao normal'),
+      poucaCaminhada: app.inferLocalGaloActions('me da uma rota com pouca caminhada pro derby'),
+      terminaisPorto: app.inferLocalGaloActions('prefiro ir pelos terminais pra porto de galinhas'),
+      ativaLeitura: app.inferLocalGaloActions('ativa a leitura automatica'),
+      desativaLeitura: app.inferLocalGaloActions('desativa a leitura automatica'),
+      comoUsarApp: app.inferLocalGaloActions('como eu faco pra usar o aplicativo'),
+      ondeSalvoCasa: app.answerContextualGaloLocal('onde eu salvo minha casa'),
+      tempoOlinda: app.inferLocalGaloActions('quanto tempo de onibus ate olinda')
     }};
     process.stdout.write(JSON.stringify(out));
     """
@@ -1069,6 +1076,13 @@ def test_regional_asr_and_edge_cases_marathon():
     assert data["rodoviaria"][0]["dest"] == "ti tip"
     assert data["pracaSe"][0]["dest"] == "olinda"
     assert data["voltaVozNormal"] == [{"type": "set_speech_rate", "rate": 1}]
+    assert data["poucaCaminhada"][0]["dest"] == "derby" and data["poucaCaminhada"][0]["less_walking"] is True and "origin" not in data["poucaCaminhada"][0]
+    assert data["terminaisPorto"][0]["dest"] == "porto de galinhas" and data["terminaisPorto"][0]["prefer_vem"] is True and "origin" not in data["terminaisPorto"][0]
+    assert data["ativaLeitura"] == [{"type": "set_accessibility", "voice_auto": True}]
+    assert data["desativaLeitura"] == [{"type": "set_accessibility", "voice_auto": False}]
+    assert data["comoUsarApp"] == []
+    assert "minha casa fica em" in data["ondeSalvoCasa"].lower()
+    assert data["tempoOlinda"][0]["dest"] == "olinda" and "origin" not in data["tempoOlinda"][0]
 
 
 

@@ -2326,10 +2326,10 @@
       if (/^(?:para de falar|pare de falar|fica quieto|fica calado|tira o som|sem som|cala a boca|silencio|chega de falar|desliga a voz|mutar voz)(?:\s+galo|\s+galinho)?$/.test(q)) {
         return 'Certo, fiquei em silêncio.';
       }
-      if (/\b(desativ[ae]r?|deslig[ae]r?|parar)\b.*\b(narracao automatica|voz automatica)\b/.test(q)) {
+      if (/\b(desativ[ae]r?|deslig[ae]r?|parar)\b.*\b(narracao automatica|voz automatica|leitura automatica|leitura por voz)\b/.test(q)) {
         return 'Desativei a narração automática.';
       }
-      if (/\b(ativ[ae]r?|lig[ae]r?)\b.*\b(narracao automatica|voz automatica)\b|\b(ler tudo em voz alta)\b/.test(q)) {
+      if (/\b(ativ[ae]r?|lig[ae]r?)\b.*\b(narracao automatica|voz automatica|leitura automatica|leitura por voz)\b|\b(ler tudo em voz alta)\b/.test(q)) {
         return 'Ativei a narração automática para ler os avisos e etapas em voz alta.';
       }
       if (/^(oi|ola|ei|fala|e ai|bom dia|boa tarde|boa noite)(\s+galo|\s+galinho)?$/.test(q)) {
@@ -2391,7 +2391,10 @@
         if (u.voiceProf && u.voiceProf.centroidHz) parts.push('E sua voz já está treinada aqui comigo!');
         return parts.join(' ');
       }
-      if (/\b(quem e voce|quem eh voce|o que voce faz|como voce funciona|me ajuda|quais funcoes)\b/.test(q)) {
+      if (/\b(onde|como)\b.*\b(salv[ao]r?|coloc[ao]r?|defin[io]r?|cadastr[ao]r?)\b.*\b(minha\s+casa|meu\s+endereco)\b/.test(q)) {
+        return 'Para salvar sua casa, é só me dizer: "minha casa fica em Boa Viagem", por exemplo, ou abrir a aba Perfil.';
+      }
+      if (/\b(quem e voce|quem eh voce|o que voce faz|como voce funciona|como eu faco.*usar|como usar o app|como usar o aplicativo|me ajuda|quais funcoes)\b/.test(q)) {
         return 'Eu sou o Galinho do Grafoparada! Funciono direto no seu aparelho para traçar rotas na Região Metropolitana, mostrar paradas no Street View, avisar quando o ônibus está chegando e alertar sobre trânsito ou paradas de risco.';
       }
       if (/\b(nao sei onde fica|onde fica.*parada|mostra.*parada|ver.*parada|street view|como e a parada|dentro da integracao|baia|plataforma)\b/.test(q)) {
@@ -4674,9 +4677,9 @@
         acts.push({ type: 'stop_speech' });
         return acts;
       }
-      if (/\b(desativ[ae]r?|deslig[ae]r?|parar)\b.*\b(narracao automatica|voz automatica)\b/.test(q)) {
+      if (/\b(desativ[ae]r?|deslig[ae]r?|parar)\b.*\b(narracao automatica|voz automatica|leitura automatica|leitura por voz)\b/.test(q)) {
         acts.push({ type: 'set_accessibility', voice_auto: false });
-      } else if (/\b(ativ[ae]r?|lig[ae]r?)\b.*\b(narracao automatica|voz automatica)\b|\b(ler tudo em voz alta)\b/.test(q)) {
+      } else if (/\b(ativ[ae]r?|lig[ae]r?)\b.*\b(narracao automatica|voz automatica|leitura automatica|leitura por voz)\b|\b(ler tudo em voz alta)\b/.test(q)) {
         acts.push({ type: 'set_accessibility', voice_auto: true });
       }
       if (/\b(voltar ao normal|resetar visual|desativar acessibilidade)\b/.test(q)) {
@@ -4834,7 +4837,7 @@
         acts.push({ type: 'set_speech_rate', rate: 1.0 });
         return acts;
       }
-      if (/\b(chove|chover|chovendo|chuva|clima|previsao do tempo|vai chover|transito|engarrafamento|congestionamento|diferenca|integracao temporal|passe livre|estudantil)\b/.test(q) && !/\b(ir|vou|quero ir|me leva|rota|caminho)\b/.test(q)) {
+      if (/\b(chove|chover|chovendo|chuva|clima|previsao do tempo|vai chover|transito|engarrafamento|congestionamento|diferenca|integracao temporal|passe livre|estudantil|usar o aplicativo|usar o app)\b/.test(q) && !/\b(ir|vou|quero ir|me leva|rota|caminho)\b/.test(q)) {
         return acts;
       }
       const rt = window.RealTransit;
