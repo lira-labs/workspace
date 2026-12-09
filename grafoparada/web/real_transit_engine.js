@@ -4120,8 +4120,8 @@
           .replace(/^laya\s+/i, '')
           .replace(/\b(a noite|de noite|agora a noite|nesta noite|amanha|de manha|pela manha|de tarde|a tarde|de madrugada|mais tarde|daqui a pouco|nesse horario|nessa hora|fim de semana|sabado|domingo|como volto|como faco|como chego|como ir|quero voltar|quero ir|preciso voltar|preciso ir|por favor|gastando o menor tempo possivel|com integracao se precisar|incluindo possiveis integracoes|usando transporte publico|e onde devo fazer baldeacao|qual linha e onde|quais linhas posso usar|qual rota devo fazer|de onibus me diga o trajeto|me diga o trajeto|me orienta|me passa o caminho|o que faco|na rmr)\b.*$/i, '')
           .replace(/^(?:saindo|partindo|sair|ir|voltar|indo|viajar|chegar|pegar|pega|estou|tou|to)(?:\s+(?:la|aqui))?\s+/i, '')
-          .replace(/^(?:(?:no\s+ponto\s+de|perto\s+de|no|na|nos|nas|em|de|da|do|dos|das|o|a|os|as|ao|aos)\s+)+/i, '')
-          .replace(/\s+\b(?:e\s+)?(?:vou|quero|preciso|indo)\b.*$/i, '')
+          .replace(/^(?:(?:no\s+ponto\s+de|na\s+parada\s+d[eoa]|parada\s+d[eoa]|ponto\s+d[eoa]|perto\s+de|no|na|nos|nas|em|de|da|do|dos|das|o|a|os|as|ao|aos)\s+)+/i, '')
+          .replace(/\s+\b(?:e\s+)?(?:vou|quero|preciso|indo|qual\s+onibus|qual\s+busao|qual\s+linha|que\s+onibus)\b.*$/i, '')
           .replace(/\s+/g, ' ')
           .trim();
         if (!/\bonde estou agora\b/i.test(out)) {
@@ -4142,8 +4142,8 @@
 
       const normalizedQuery = withoutNegated.replace(/[:;?!.,]+/g, ' ').replace(/\s+/g, ' ').trim();
 
-      // 0a. Ordem invertida: "preciso/quero/como chego em <DEST> saindo de / daqui do <ORIG>"
-      const invertedRe = /\b(?:preciso|quero|como)\s+(?:chegar|chego|ir|vou)\s+(?:a|ao|em|no|na|para|pra|pro)\s+([a-z0-9\s-]+?)\s+(?:saindo|daqui)\s+(?:de|do|da)\s+([a-z0-9\s-]+?)(?=\s+(?:me orienta|por favor|na rmr)|$)/i;
+      // 0a. Ordem invertida: "preciso/quero/como chego/indo em <DEST> saindo de / daqui do <ORIG>"
+      const invertedRe = /\b(?:preciso\s+chegar|preciso\s+ir|quero\s+chegar|quero\s+ir|como\s+chego|como\s+ir|indo|ir|vou)\s+(?:a|ao|em|no|na|para|pra|pro)\s+([a-z0-9\s-]+?)\s+(?:saindo|daqui)\s+(?:de|do|da)\s+([a-z0-9\s-]+?)(?=\s+(?:me orienta|por favor|na rmr)|$)/i;
       const invMatch = normalizedQuery.match(invertedRe);
       if (invMatch && invMatch[1] && invMatch[2]) {
         const candDest = sanitizePlace(invMatch[1]);
@@ -4194,7 +4194,7 @@
       }
 
       const clean = normalizedQuery
-        .replace(/\b(oi laya|ola laya|ei laya|laya|ei galo|oi galo|fala galo|galinho|galo|estou perdid[oa]|tou perdid[oa]|to perdid[oa]|me perdi|nao sei onde estou|socorro me ajude|me ajude|me ajuda|agora a noite|nesta noite|a noite|de noite|pela noite|hoje a noite|de madrugada|pela manha|de manha|de tarde|a tarde|vamos la|por favor|hoje|agora|pode ser|me diz|me fale|quero saber como|me passa o caminho|me ajuda a tracar uma rota|pode encontrar uma rota de onibus|quero planejar meu deslocamento|qual trajeto voce recomenda para|quais opcoes de transporte publico existem|qual e o melhor caminho de transporte publico|tem como|que horas passa|que horas sai|o ultimo onibus|ultimo onibus|tem alguma linha|tem algum onibus|existe alguma linha|alguma linha|algum onibus|tem metro|tem onibus|passa onibus|me da uma rota com pouca caminhada|com pouca caminhada|pouca caminhada|sem baldeacao|pelos? terminais|prefiro ir|quanto tempo de onibus|quanto tempo|como faco para voltar|como faco pra voltar|como faco para ir|como faco pra ir|como faco para|como volto|como chego|como vou|como fico|como ir|quero voltar|quero ir|preciso voltar|preciso ir|gostaria de|gostaria|qual busao pega|qual onibus pega|qual linha pega|qual busao|qual onibus|qual linha|qual|quais)\b/g, ' ')
+        .replace(/\b(oi laya|ola laya|ei laya|laya|ei galo|oi galo|fala galo|galinho|galo|na verdade|mudei de ideia|de ideia|esqueci|estou perdid[oa]|tou perdid[oa]|to perdid[oa]|me perdi|nao sei onde estou|socorro me ajude|me ajude|me ajuda|agora a noite|nesta noite|a noite|de noite|pela noite|hoje a noite|de madrugada|pela manha|de manha|de tarde|a tarde|vamos la|por favor|hoje|agora|pode ser|me diz|me fale|quero saber como|me passa o caminho|me ajuda a tracar uma rota|pode encontrar uma rota de onibus|quero planejar meu deslocamento|qual trajeto voce recomenda para|quais opcoes de transporte publico existem|qual e o melhor caminho de transporte publico|tem como|que horas passa|que horas sai|o ultimo onibus|ultimo onibus|tem alguma linha|tem algum onibus|existe alguma linha|alguma linha|algum onibus|tem metro|tem onibus|passa onibus|me da uma rota com pouca caminhada|com pouca caminhada|pouca caminhada|sem baldeacao|pelos? terminais|prefiro ir|quanto tempo de onibus|quanto tempo|como faco para voltar|como faco pra voltar|como faco para ir|como faco pra ir|como faco para|como volto|como chego|como vou|como fico|como ir|quero voltar|quero ir|preciso voltar|preciso ir|gostaria de|gostaria|qual busao pega|qual onibus pega|qual linha pega|qual busao|qual onibus|qual linha|qual|quais)\b/g, ' ')
         .replace(/\b(?:para|pra)\s+(?:ir|voltar|chegar)\s+(?:para o|para a|para|pra|pro|ate o|ate a|ate|no|na|em|ao)\b/g, ' para ')
         .replace(/\s+/g, ' ')
         .trim();
@@ -4212,8 +4212,8 @@
         if (m && m[1] && m[2]) {
           const origin = sanitizePlace(m[1]);
           const dest = sanitizePlace(m[2]);
-          const isJunkOrigin = /^(ir|i|vai|vou|voltar|chegar|sair|partir|indo|viajar|pegar|pega|me leva|leva|traca|mostra|onibus|busao|linha|rota|como|qual|quais|quero|quero i|preciso|madrugada|manha|tarde|noite|ultimo|ultima|primeiro|primeira|passa|nao|não|tem|falta|bacurau|ei|visse)$/i.test(origin)
-            || /\b(visse|alguma rota|tem alguma|nao quero|andar muito|falta|bacurau|quanto tempo)\b/i.test(origin);
+          const isJunkOrigin = /^(ir|i|vai|vou|voltar|chegar|sair|partir|indo|viajar|pegar|pega|me leva|leva|traca|mostra|onibus|busao|linha|rota|como|qual|quais|quero|quero i|preciso|madrugada|manha|tarde|noite|ultimo|ultima|primeiro|primeira|passa|nao|não|tem|falta|bacurau|ei|visse|verdade|ideia|ideia me leva|esqueci)$/i.test(origin)
+            || /\b(visse|alguma rota|tem alguma|nao quero|andar muito|falta|bacurau|quanto tempo|mudei de ideia|ideia me leva|na verdade)\b/i.test(origin);
           const isBarePatternValid = pi !== 3 || Boolean(this.resolvePlaceLocation(origin) || this._findPlaceMentionInQuery(origin) || this._isLiveLocationPhrase(origin));
           if (
             origin.length >= 2 &&

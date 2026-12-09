@@ -1541,6 +1541,15 @@ def test_galinho_intelligent_conversations_and_followups():
     app.executeGaloAction(costaFromIfpeActs[0]);
     const costaFromIfpeTop = app._lastPlannedOptions && app._lastPlannedOptions[0] && app._lastPlannedOptions[0].codes;
 
+    // Regression: route switching + stop location with preferUserLocation even when _voiceConvoContext has another dest
+    app._voiceConvoContext = {{ originName: 'IFPE Ipojuca', destName: 'Recife Antigo', routeCode: '199', updatedAt: Date.now() }};
+    const switchDestActs = app.inferLocalGaloActions('troca o destino pra Boa Viagem');
+    const switchOrigActs = app.inferLocalGaloActions('esqueci, estou no TI Cabo');
+    const saindoOrigActs = app.inferLocalGaloActions('saindo de Piedade agora');
+    const whereStopReply = app.answerContextualGaloLocal('em que parada eu to?');
+    const indoCamelaActs = app.inferLocalGaloActions('indo pra camela saindo do ifpe');
+    const nextHomeActs = app.inferLocalGaloActions('qual o proximo onibus pra casa?');
+
     process.stdout.write(JSON.stringify({{
       workToEnseada,
       homeToCosta,
@@ -1573,6 +1582,12 @@ def test_galinho_intelligent_conversations_and_followups():
       ifpeStopLabel,
       costaFromIfpeActs,
       costaFromIfpeTop,
+      switchDestActs,
+      switchOrigActs,
+      saindoOrigActs,
+      whereStopReply,
+      indoCamelaActs,
+      nextHomeActs,
       plannedCount: Array.isArray(planned) ? planned.length : 0
     }}));
     """
@@ -1631,6 +1646,12 @@ def test_galinho_intelligent_conversations_and_followups():
     assert "ifpe" in out["ifpeStopLabel"].lower() and "suape" not in out["ifpeStopLabel"].lower()
     assert out["costaFromIfpeActs"][0]["dest"] == "shopping costa dourada"
     assert out["costaFromIfpeTop"] in (["196"], ["199"])
+    assert out["switchDestActs"][0]["origin"] == "IFPE Ipojuca" and out["switchDestActs"][0]["dest"] == "boa viagem"
+    assert out["switchOrigActs"][0]["origin"] == "ti cabo" and out["switchOrigActs"][0]["dest"] == "Recife Antigo"
+    assert out["saindoOrigActs"][0]["origin"] == "piedade" and out["saindoOrigActs"][0]["dest"] == "Recife Antigo"
+    assert "ifpe" in out["whereStopReply"].lower() and "marco zero" not in out["whereStopReply"].lower()
+    assert out["indoCamelaActs"][0]["origin"] == "IFPE Ipojuca" and out["indoCamelaActs"][0]["dest"] == "camela"
+    assert out["nextHomeActs"] == [{"type": "go_home"}]
 
 
 
