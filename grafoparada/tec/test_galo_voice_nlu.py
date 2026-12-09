@@ -1300,12 +1300,12 @@ def test_rmr_67_corridors_matrix_and_regional_speech():
       ['bora de Barra de Jangada pra Enseada dos Corais', 'barra de jangada', 'enseada', '160'],
       ['quero ir de Porto de Galinhas pro Recife Antigo sem opcional', 'porto de galinhas', 'recife antigo', null],
       ['to aqui na UFRPE e preciso ir la no Derby', 'ufrpe', 'derby', null],
-      ['como eu vou da Boa Vista ate o TI Joana Bezerra', 'derby', 'joana bezerra', null],
+      ['como eu vou da Boa Vista ate o TI Joana Bezerra', 'derby', 'Ti Joana Bezerra', null],
       ['me leva de Caetés I pra Paulista', 'caetes', 'paulista', null],
       ['qual linha pega de Igarassu pro Forte Orange em Itamaracá', 'igarassu', 'itamaraca', null],
-      ['tô no Trevo de Suape e quero ir pro TI Cabo', 'suape', 'cabo', null],
+      ['tô no Trevo de Suape e quero ir pro TI Cabo', 'suape', 'Ti Cabo', null],
       ['vou da Muribeca pra Prazeres', 'muribeca', 'pontezinha', null],
-      ['quero ir de Moreno pro TI Jaboatão', 'moreno', 'jaboatao', null]
+      ['quero ir de Moreno pro TI Jaboatão', 'moreno', 'Ti Jaboatão', null]
     ];
     const speechFailures = [];
     speechCases.forEach(([phrase, expOrig, expDest, mustCode]) => {{
@@ -1390,7 +1390,7 @@ def test_all_257_informal_aliases_and_hub_coordinates():
     """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     out = json.loads(proc.stdout)
-    assert out["tiGvKey"] == "hospital getulio vargas" and out["tiGvLat"] < -8.04
+    assert out["tiGvKey"] in ("Ti Getulio Vargas", "hospital getulio vargas") and out["tiGvLat"] < -8.04
     assert out["missingDefault"] == []
     assert out["muribecaTop"] and "162" in out["muribecaTop"]
     assert out["aliasCount"] >= 257

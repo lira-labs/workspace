@@ -3499,8 +3499,8 @@
         { key: 'macaxeira', city: 'Recife', keys: ['macaxeira', 'ti macaxeira', 'nova descoberta', 'vasco da gama'], label: 'TI Macaxeira', defaultLine: '2060', alsoServedBy: ['202', '522', '516', '330'], hub: 'TI Macaxeira', stopName: 'TI Macaxeira', lat: -8.0061, lon: -34.9298, waitMin: 4, seatsFree: 16 },
         { key: 'joana bezerra', city: 'Recife', keys: ['joana bezerra', 'ti joana', 'ti jb', 'coelhos', 'imip', 'ilha do leite'], label: 'TI Joana Bezerra / IMIP', defaultLine: '080', alsoServedBy: ['101', '104', '1981', '2043'], hub: 'TI Joana Bezerra', stopName: 'Terminal Integrado Joana Bezerra', lat: -8.0689, lon: -34.8958, waitMin: 3, seatsFree: 20 },
         { key: 'afogados', city: 'Recife', keys: ['afogados', 'ti afogados', 'largo da paz', 'real da torre'], label: 'Afogados / Largo da Paz', defaultLine: '050', alsoServedBy: ['2040', '914', '330'], hub: 'TI Afogados', stopName: 'Largo de Afogados / TI Afogados', lat: -8.0785, lon: -34.9065, waitMin: 4, seatsFree: 16 },
-        { key: 'barro', city: 'Recife', keys: ['barro', 'ti barro', 'tejipio', 'sancho', 'ti recife'], label: 'TI Barro / TI Recife', defaultLine: '202', alsoServedBy: ['101', '914', '291'], hub: 'TI Barro', stopName: 'TI Barro', lat: -8.0882, lon: -34.9459, waitMin: 5, seatsFree: 15 },
-        { key: 'jaboatao', city: 'Jaboatão dos Guararapes', keys: ['jaboatao', 'jaboatao centro', 'ti jaboatao', 'cavaleiro', 'ti cavaleiro', 'mercadao de cavaleiro', 'feira de cavaleiro', 'sucupira', 'socorro'], label: 'Jaboatão Centro / Mercadão de Cavaleiro', defaultLine: '200', alsoServedBy: ['219', '272', '242'], hub: 'TI Jaboatão', stopName: 'TI Jaboatão Centro / Cavaleiro', lat: -8.1128, lon: -35.0148, waitMin: 5, seatsFree: 16 },
+        { key: 'barro', city: 'Recife', keys: ['barro', 'ti barro', 'tejipio', 'sancho'], label: 'TI Barro', defaultLine: '202', alsoServedBy: ['101', '914', '291'], hub: 'TI Barro', stopName: 'TI Barro', lat: -8.0882, lon: -34.9459, waitMin: 5, seatsFree: 15 },
+        { key: 'jaboatao', city: 'Jaboatão dos Guararapes', keys: ['jaboatao', 'jaboatao centro', 'ti jaboatao', 'sucupira', 'socorro'], label: 'Jaboatão Centro / TI Jaboatão', defaultLine: '200', alsoServedBy: ['219', '272', '242'], hub: 'TI Jaboatão', stopName: 'TI Jaboatão Centro', lat: -8.1128, lon: -35.0148, waitMin: 5, seatsFree: 16 },
         { key: 'camaragibe', city: 'Camaragibe', keys: ['camaragibe', 'ti camaragibe', 'camara shopping', 'shopping camara', 'vila da fabrica', 'timbi', 'aldeia', 'km 10 aldeia', 'alberto maia'], label: 'Camaragibe (TI / Camará Shopping / Aldeia)', defaultLine: '2490', alsoServedBy: ['2420', '2450', '2441'], hub: 'TI Camaragibe', stopName: 'TI Camaragibe / Camará Shopping', lat: -8.0235, lon: -34.9788, waitMin: 4, seatsFree: 18 },
         { key: 'torroes', city: 'Recife', keys: ['torroes', 'cordeiro', 'san martin', 'bongi', 'mustardinha', 'mangueira', 'unibra'], label: 'Torrões / Cordeiro / San Martin', defaultLine: '321', alsoServedBy: ['312', '331', '440'], hub: 'TI Getúlio Vargas', stopName: 'Av. Abdias de Carvalho / Torrões', lat: -8.0628, lon: -34.9332, waitMin: 5, seatsFree: 15 },
         { key: 'torre', city: 'Recife', keys: ['torre', 'madalena', 'prado', 'zumbi', 'carrefour torre', 'carrefour da torre', 'benfica', 'beira rio'], label: 'Torre / Madalena / Zumbi', defaultLine: '411', alsoServedBy: ['2040', '412', '414', '440'], hub: 'Praça do Derby', stopName: 'Rua Real da Torre / Mercado da Madalena', lat: -8.0492, lon: -34.9102, waitMin: 4, seatsFree: 14 },
@@ -3760,6 +3760,13 @@
             bestCorrScore = sc;
             exactCorridor = c;
           }
+        }
+      }
+      if (exactCorridor && bestCorrScore >= 2500) return exactCorridor;
+      if (this.networkData && Array.isArray(this.networkData.hub_graph)) {
+        const exactHub = this.networkData.hub_graph.find(h => this.normalizeText(h.name) === pNorm || this.normalizeText(h.name) === pInformal);
+        if (exactHub && Number.isFinite(Number(exactHub.lat)) && Number.isFinite(Number(exactHub.lon))) {
+          return { key: exactHub.name, label: exactHub.name, lat: Number(exactHub.lat), lon: Number(exactHub.lon), stopName: exactHub.name };
         }
       }
       if (exactCorridor) return exactCorridor;
