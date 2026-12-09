@@ -1222,13 +1222,18 @@ def test_ifpe_ipojuca_to_camela_not_2060():
     const places = rt.searchRmrPlaces('IFPE Ipojuca');
     const acts = app.inferLocalGaloActions('eu tou no ifpe ipojuca e quero ir pra casa em Camela');
     const plan = rt.planSmartTrip('IFPE Ipojuca', 'Camela');
+    const camela = rt.resolvePlaceLocation('Camela');
+    const pickIda = rt.pickBestDirection(rt.networkData.popular_lines['199'], [loc.lat, loc.lon], [camela.lat, camela.lon]);
+    const pickVolta = rt.pickBestDirection(rt.networkData.popular_lines['199'], [camela.lat, camela.lon], [loc.lat, loc.lon]);
 
     process.stdout.write(JSON.stringify({{
       locKey: loc && loc.key,
       firstSearchLabel: places && places[0] && places[0].label,
       acts,
       topCodes: plan && plan.routeOptions && plan.routeOptions[0] && plan.routeOptions[0].codes,
-      allOptions: plan && plan.routeOptions && plan.routeOptions.map(o => o.codes)
+      allOptions: plan && plan.routeOptions && plan.routeOptions.map(o => o.codes),
+      pickIdaDir: pickIda && pickIda.dir,
+      pickVoltaDir: pickVolta && pickVolta.dir
     }}));
     """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
@@ -1240,6 +1245,8 @@ def test_ifpe_ipojuca_to_camela_not_2060():
     assert out["acts"][0]["dest"].lower() == "camela"
     assert out["topCodes"] == ["199"]
     assert out["allOptions"] == [["199"]]
+    assert out["pickIdaDir"] == "ida"
+    assert out["pickVoltaDir"] == "volta"
     assert "2060" not in out["topCodes"]
 
 

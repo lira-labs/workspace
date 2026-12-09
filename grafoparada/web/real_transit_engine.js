@@ -473,15 +473,25 @@
         let destIdx = stops.length - 1;
         let forwardOk = true;
         if (Array.isArray(destCoords)) {
-          destDist = Infinity;
+          let anyDist = Infinity, anyIdx = stops.length - 1;
+          let fwdDist = Infinity, fwdIdx = -1;
           stops.forEach((st, i) => {
             if (!st || !st.lat || !st.lon) return;
             const d = this.haversineKm(destCoords[0], destCoords[1], st.lat, st.lon);
-            if (d < destDist) { destDist = d; destIdx = i; }
+            if (d < anyDist) { anyDist = d; anyIdx = i; }
+            if (i >= boardIdx && d < fwdDist) { fwdDist = d; fwdIdx = i; }
           });
-          forwardOk = destIdx >= boardIdx;
+          if (fwdIdx >= 0 && fwdDist <= anyDist + 0.65) {
+            destDist = fwdDist;
+            destIdx = fwdIdx;
+            forwardOk = true;
+          } else {
+            destDist = anyDist;
+            destIdx = anyIdx;
+            forwardOk = destIdx >= boardIdx;
+          }
         }
-        const score = boardDist + destDist + (forwardOk ? 0 : 8.0);
+        const score = boardDist + destDist + (forwardOk ? 0 : 25.0);
         return { boardIdx, destIdx, boardDist, destDist, forwardOk, score };
       };
 
