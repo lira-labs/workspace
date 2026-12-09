@@ -1555,6 +1555,11 @@ def test_galinho_intelligent_conversations_and_followups():
     app.goHome();
     const goHomeStaleResetTop = app._lastPlannedOptions && app._lastPlannedOptions[0] && app._lastPlannedOptions[0].codes;
 
+    // Regression: IFPE Ipojuca -> UFRPE with preferVem must offer non-optional VEM terminal route (e.g. 196/198/199 -> 185 -> 2060/524/522)
+    elements['route-origin-input'].value = 'IFPE Ipojuca';
+    elements['route-dest-input'].value = 'UFRPE';
+    const ufrpeVemOpts = app.findRoutes({{ preferVem: true }});
+
     process.stdout.write(JSON.stringify({{
       workToEnseada,
       homeToCosta,
@@ -1594,6 +1599,8 @@ def test_galinho_intelligent_conversations_and_followups():
       indoCamelaActs,
       nextHomeActs,
       goHomeStaleResetTop,
+      ufrpeVemIsOpt: Boolean(ufrpeVemOpts && ufrpeVemOpts[0] && ufrpeVemOpts[0].isOptionalLine),
+      ufrpeVemCodes: ufrpeVemOpts && ufrpeVemOpts[0] && ufrpeVemOpts[0].codes,
       plannedCount: Array.isArray(planned) ? planned.length : 0
     }}));
     """
@@ -1659,6 +1666,7 @@ def test_galinho_intelligent_conversations_and_followups():
     assert out["indoCamelaActs"][0]["origin"] == "IFPE Ipojuca" and out["indoCamelaActs"][0]["dest"] == "camela"
     assert out["nextHomeActs"] == [{"type": "go_home"}]
     assert out["goHomeStaleResetTop"] == ["199"]
+    assert out["ufrpeVemIsOpt"] is False and len(out["ufrpeVemCodes"] or []) >= 2
 
 
 

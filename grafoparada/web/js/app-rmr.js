@@ -2432,10 +2432,12 @@
         ? this._voiceFollowUpIntent
         : null;
       if (followUp && followUp.type === 'route_next_step') {
-        if (/^(?:sim|pode ir|bora|inicia|iniciar|acompanha|acompanhar|me avisa|comeca|comecar|vai|isso|pode|quero)$/i.test(q)) {
+        if (/^(?:sim|pode ir|bora|inicia|iniciar|acompanha|acompanhar|me avisa|comeca|comecar|vai|isso|pode|quero)$/i.test(q) || /\b(?:pode\s+acompanhar|acompanh[ae]\s+(?:pra\s+mim|a\s+rota)|ainda\s+nao\s+peguei|nao\s+peguei\s+o\s+onibus)\b/.test(q)) {
           const codeLabel = followUp.routeCode ? ` a linha ${followUp.routeCode}` : '';
           followUp._consumedByReply = true;
-          return `Combinado${callName}! Já comecei a acompanhar${codeLabel} e ativei o alarme de descida.`;
+          return /\bainda\s+nao\s+peguei|nao\s+peguei\b/.test(q)
+            ? `Combinado${callName}! Já comecei a acompanhar${codeLabel} na parada e vou te avisar quando o ônibus estiver chegando e na hora de descer.`
+            : `Combinado${callName}! Já comecei a acompanhar${codeLabel} e ativei o alarme de descida.`;
         }
         if (/^(?:nao|agora nao|depois|deixa pra la|nao precisa)$/i.test(q)) {
           this._voiceFollowUpIntent = null;
@@ -5618,7 +5620,11 @@
         const followUpPrompt = (isBestOptional && vemAlt)
           ? ' Quer que eu comece a acompanhar, ou prefere ir pelo terminal?'
           : ' Quer que eu comece a acompanhar e te avise na hora de descer?';
-        if (codes.length >= 2 && !best.isDirect) {
+        if (codes.length >= 3 && !best.isDirect) {
+          const legSteps = codes.map((c, idx) => (idx < hubs.length ? `linha ${c} até ${hubs[idx]}` : `linha ${c}`)).join(', depois ');
+          replyText = `Para ir até ${destLabel}, pegue a ${legSteps}. Tempo total estimado de ${totalMin} minutos.${trafficNote}${vemNote}${followUpPrompt}`;
+          speechText = replyText;
+        } else if (codes.length >= 2 && !best.isDirect) {
           const hubStr = hubs.length ? hubs.join(' e depois ') : 'o terminal de integração';
           replyText = `Para ir até ${destLabel}, pegue primeiro a linha ${codes[0]}, faça integração em ${hubStr} e siga na linha ${codes[1]}. Tempo total estimado de ${totalMin} minutos.${trafficNote}${vemNote}${followUpPrompt}`;
           speechText = replyText;
@@ -5946,6 +5952,9 @@
             }
             return;
           } else if (this._lastSpeechEndAt && (Date.now() - this._lastSpeechEndAt) < (wakeMatch ? 350 : 1200)) {
+            return;
+          }
+          if (!wakeMatch && this.isSpeaking) {
             return;
           }
           if (!wakeMatch && this._lastSpokenText) {

@@ -4691,14 +4691,103 @@
           }
         }
 
-        completed.sort((a, b) => ((a.hasOpt ? 1 : 0) - (b.hasOpt ? 1 : 0)) * 20 + (a.legs.length - b.legs.length) * 18 + (a.totalMin - b.totalMin));
+        if (!hasVemCompletion) {
+          const vemOrig = origSortedForSeeds.filter(o => !isOptCode(o.code));
+          const vemDest = destBus.filter(d => !isOptCode(d.code));
+          if (vemOrig.length && vemDest.length) {
+            const vemSeedsByHub = new Map();
+            for (const o of vemOrig) {
+              const walkMin = o.distanceKm ? Math.max(1, Math.round((o.distanceKm * 1000) / 78)) : 2;
+              const walkMeters = o.distanceKm ? Math.round(o.distanceKm * 1000) : 120;
+              for (const h1Idx of (lineToHubIndices.get(o.code) || [])) {
+                const h1 = hubs[h1Idx];
+                const legCost = walkMin + 4 + estimateTimeCost(oLat, oLon, h1.lat, h1.lon, 1, h1.name, o.code);
+                const arr = vemSeedsByHub.get(h1Idx) || [];
+                if (arr.length < 2) {
+                  arr.push({
+                    hubIdx: h1Idx,
+                    legs: [o.code],
+                    hubNames: [h1.name],
+                    costMin: legCost,
+                    fScore: legCost + heuristicToDest(h1.lat, h1.lon),
+                    walkMeters,
+                    walkMin
+                  });
+                  vemSeedsByHub.set(h1Idx, arr);
+                }
+              }
+            }
+            const vemPq = [];
+            vemSeedsByHub.forEach(arr => arr.forEach(s => vemPq.push(s)));
+            const vemVisits = new Map();
+            let vemExp = 0;
+            let vemDone = 0;
+            while (vemPq.length > 0 && vemExp < 600 && vemDone < 4) {
+              let bestPos = 0;
+              for (let i = 1; i < vemPq.length; i++) {
+                if (vemPq[i].fScore < vemPq[bestPos].fScore) bestPos = i;
+              }
+              const curr = vemPq[bestPos];
+              vemPq[bestPos] = vemPq[vemPq.length - 1];
+              vemPq.pop();
+              vemExp += 1;
+
+              const hub = hubs[curr.hubIdx];
+              const dHits = vemDest.filter(d => !curr.legs.includes(d.code) && hub.lineSet.has(d.code));
+              if (dHits.length > 0) {
+                dHits.sort((a, b) => (destRank.get(a.code) ?? 99) - (destRank.get(b.code) ?? 99));
+                const bestLast = dHits[0];
+                const fullCodes = curr.legs.concat([bestLast.code]);
+                const finalLegMin = estimateTimeCost(hub.lat, hub.lon, dLat, dLon, 0, hub.name, bestLast.code);
+                const totalMin = Math.round(curr.costMin + finalLegMin);
+                hasVemCompletion = true;
+                vemDone += 1;
+                completed.push({
+                  legs: fullCodes.map(getLineMeta),
+                  hubs: curr.hubNames,
+                  hub: curr.hubNames[0],
+                  leg1: getLineMeta(fullCodes[0]),
+                  leg2: getLineMeta(fullCodes[fullCodes.length - 1]),
+                  isSEI: true,
+                  hasOpt: false,
+                  walkMeters: curr.walkMeters,
+                  walkMin: curr.walkMin,
+                  totalMin,
+                  score: totalMin
+                });
+                continue;
+              }
+              if (curr.legs.length >= 4) continue;
+              const vCount = vemVisits.get(curr.hubIdx) || 0;
+              if (vCount >= 2) continue;
+              vemVisits.set(curr.hubIdx, vCount + 1);
+              for (const edge of edges[curr.hubIdx]) {
+                if (isOptCode(edge.code) || curr.legs.includes(edge.code)) continue;
+                const nh = hubs[edge.targetIdx];
+                if (curr.hubNames.includes(nh.name)) continue;
+                const nextCost = curr.costMin + edge.stepMin;
+                vemPq.push({
+                  hubIdx: edge.targetIdx,
+                  legs: curr.legs.concat([edge.code]),
+                  hubNames: curr.hubNames.concat([nh.name]),
+                  costMin: nextCost,
+                  fScore: nextCost + heuristicToDest(nh.lat, nh.lon),
+                  walkMeters: curr.walkMeters,
+                  walkMin: curr.walkMin
+                });
+              }
+            }
+          }
+        }
+
+        completed.sort((a, b) => ((a.hasOpt ? 1 : 0) - (b.hasOpt ? 1 : 0)) * 80 + (a.legs.length - b.legs.length) * 18 + (a.totalMin - b.totalMin));
 
         const diverse = [];
         const signatures = new Set();
         const endCorridors = new Set();
         for (const c of completed) {
           const sig = `${c.legs[0].code}|${c.hubs.join('>')}`;
-          const endCorridor = `${c.legs[c.legs.length - 1].code}|${c.hubs[c.hubs.length - 1]}`;
+          const endCorridor = `${c.hasOpt ? 'opt' : 'vem'}|${c.legs[c.legs.length - 1].code}|${c.hubs[c.hubs.length - 1]}`;
           if (!signatures.has(sig) && !endCorridors.has(endCorridor)) {
             signatures.add(sig);
             endCorridors.add(endCorridor);
