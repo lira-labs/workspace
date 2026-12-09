@@ -1428,11 +1428,19 @@ def test_prefer_vem_keeps_direct_non_optional_first():
     const tacVem = app.findRoutes({{ preferVem: true }});
     const recArena = ctx.window.RealTransit.planSmartTrip('Recife Antigo', 'Arena de Pernambuco');
     const jabIga = ctx.window.RealTransit.planSmartTrip('IFPE Jaboatão', 'Igarassu');
+
+    // Simulate user physically at IFPE Ipojuca with stale '2060' history in slotCounts
+    const slot = app.getTimeSlot();
+    store['grafoparada_galo_memory'] = JSON.stringify({{ slotCounts: {{ [slot]: {{ '2060:ida': 9 }} }} }});
+    ctx.window.RealTransit.userLocation = {{ lat: -8.385067, lon: -35.042433 }};
+    const antIpojuca = app.getGaloAnticipation();
+
     process.stdout.write(JSON.stringify({{
       ipoTop: ipoVem && ipoVem[0] && ipoVem[0].codes,
       tacTop: tacVem && tacVem[0] && tacVem[0].codes,
       recArenaLegs: recArena && recArena.routeOptions && recArena.routeOptions[0] && recArena.routeOptions[0].codes.length,
-      jabIgaLegs: jabIga && jabIga.routeOptions && jabIga.routeOptions[0] && jabIga.routeOptions[0].codes.length
+      jabIgaLegs: jabIga && jabIga.routeOptions && jabIga.routeOptions[0] && jabIga.routeOptions[0].codes.length,
+      antIpojucaCode: antIpojuca && antIpojuca.code
     }}));
     """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
@@ -1441,6 +1449,7 @@ def test_prefer_vem_keeps_direct_non_optional_first():
     assert out["tacTop"] in (["050"], ["043"])
     assert out["recArenaLegs"] == 2
     assert out["jabIgaLegs"] == 2
+    assert out["antIpojucaCode"] != "2060" and out["antIpojucaCode"] in ("199", "196", "198", "191", "195")
 
 
 

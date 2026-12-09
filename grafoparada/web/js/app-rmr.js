@@ -365,21 +365,41 @@
         if (c > bestCount) { bestCount = c; bestKey = k; }
       });
 
+      const uLat = (rt && rt.userLocation && Number.isFinite(Number(rt.userLocation.lat)))
+        ? Number(rt.userLocation.lat)
+        : (rt && rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lat)) ? Number(rt.userAdaptState.lat) : null);
+      const uLon = (rt && rt.userLocation && Number.isFinite(Number(rt.userLocation.lon)))
+        ? Number(rt.userLocation.lon)
+        : (rt && rt.userAdaptState && Number.isFinite(Number(rt.userAdaptState.lon)) ? Number(rt.userAdaptState.lon) : null);
+      const rawNear = (uLat !== null && uLon !== null && rt && typeof rt.getLinesNearPoint === 'function')
+        ? rt.getLinesNearPoint(uLat, uLon, 1.2)
+        : [];
+      const dayNear = rawNear.filter((x) => !x.isBacurau);
+      const nearLines = dayNear.length ? dayNear : rawNear;
+      const nearCodeSet = new Set(nearLines.map((x) => String(x.code)));
+      const hasSavedFavs = Boolean(localStorage.getItem(STORAGE_FAVS));
+      const favNear = (this.favorites || []).find((f) => nearCodeSet.has(String(f)));
+
       let code = null;
       let dir = 'ida';
       let reason = 'sugerida pela sua região atual';
-      if (bestKey) {
+      if (bestKey && (!nearCodeSet.size || nearCodeSet.has(String(bestKey.split(':')[0])))) {
         const [c, d] = bestKey.split(':');
         code = c; dir = d || 'ida';
         reason = `seu trajeto mais usado neste horário (${slot})`;
-      } else if (this.favorites && this.favorites.length) {
+      } else if (favNear) {
+        code = String(favNear);
+        reason = hasSavedFavs ? 'sua linha favorita na parada próxima' : 'linha sugerida na sua parada próxima';
+      } else if (nearLines.length) {
+        code = String(nearLines[0].code);
+        reason = 'linha mais próxima da sua parada atual';
+      } else if (hasSavedFavs && this.favorites && this.favorites.length) {
         code = this.favorites[0];
-        const hasSavedFavs = Boolean(localStorage.getItem(STORAGE_FAVS));
-        reason = hasSavedFavs ? 'sua linha favorita' : 'sugerida para a sua região';
+        reason = 'sua linha favorita';
       } else if (rt && rt.activeRouteCode) {
         code = rt.activeRouteCode;
       } else {
-        code = '199';
+        code = (this.favorites && this.favorites[0]) || '199';
       }
 
       const est = (rt && typeof rt.getScheduledEstimate === 'function') ? rt.getScheduledEstimate(code, dir) : null;
@@ -701,6 +721,7 @@
             applyLocation(lat, lon);
             this.updateGreeting();
             this.renderHomeNearby();
+            this.renderHomeJarvisCard();
             if (forceGps) this.toast('Localização atualizada.');
           },
           () => {
@@ -748,6 +769,7 @@
           this.updateGreeting();
           this.updateCityAdaptedPrompts();
           this.renderHomeNearby();
+          this.renderHomeJarvisCard();
           this.toast('Localização atualizada.');
         },
         () => {
