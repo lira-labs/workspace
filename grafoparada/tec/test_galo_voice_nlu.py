@@ -1193,6 +1193,54 @@ def test_congestion_reroute_and_uber_shortcut():
     assert out["hasUberLink"] is True
 
 
+def test_ifpe_ipojuca_to_camela_not_2060():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const elements = {{
+      'route-origin-input': {{ value: '' }},
+      'route-dest-input': {{ value: '' }},
+      'route-results-list': {{ innerHTML: '', querySelectorAll: () => [] }}
+    }};
+    const ctx = vm.createContext({{
+      window: {{}},
+      document: {{ addEventListener: () => {{}}, querySelector: () => null, querySelectorAll: () => [], getElementById: (id) => elements[id] || null }},
+      console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
+      localStorage: {{ getItem: k => store[k] || null, setItem: (k,v) => store[k]=String(v), removeItem: k => delete store[k] }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    ctx.window.RealTransit.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    ctx.window.RealTransit.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+    const rt = ctx.window.RealTransit;
+
+    const loc = rt.resolvePlaceLocation('IFPE Ipojuca');
+    const places = rt.searchRmrPlaces('IFPE Ipojuca');
+    const acts = app.inferLocalGaloActions('eu tou no ifpe ipojuca e quero ir pra casa em Camela');
+    const plan = rt.planSmartTrip('IFPE Ipojuca', 'Camela');
+
+    process.stdout.write(JSON.stringify({{
+      locKey: loc && loc.key,
+      firstSearchLabel: places && places[0] && places[0].label,
+      acts,
+      topCodes: plan && plan.routeOptions && plan.routeOptions[0] && plan.routeOptions[0].codes
+    }}));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+    assert out["locKey"] == "ifpe ipojuca"
+    assert "ifpe ipojuca" in (out["firstSearchLabel"] or "").lower()
+    assert out["acts"][0]["type"] == "plan_route"
+    assert "ifpe ipojuca" in (out["acts"][0]["origin"] or "").lower()
+    assert out["acts"][0]["dest"].lower() == "camela"
+    assert out["topCodes"] == ["199"]
+    assert "2060" not in out["topCodes"]
+
+
 
 
 

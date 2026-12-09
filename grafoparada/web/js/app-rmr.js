@@ -2331,7 +2331,7 @@
       if (/\b(parar|encerra[r]?|cancel[ae]r?|desliga[r]?|finaliza[r]?|termina[r]?)\s+(?:a\s+)?(navegacao|viagem|rota)\b|\b(cheguei no destino|ja cheguei|cheguei na parada final|desci do onibus)\b/.test(q)) {
         return `Navegação encerrada${callName}! Qualquer coisa é só me chamar.`;
       }
-      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b(?!\s+(?:amarela|forte|caiada|nova))|\bquero ir pra casa\b(?!\s+(?:amarela|forte|caiada|nova))/.test(q)) {
+      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w))|\bquero ir pra casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w))/.test(q)) {
         return u.home
           ? `Traçando a melhor rota até sua Casa em ${u.home}!`
           : `Você ainda não salvou onde mora${callName}. Me diga seu bairro, por exemplo: minha casa fica em Boa Viagem.`;
@@ -4515,6 +4515,7 @@
     sanitizeSpokenDestination(raw) {
       return String(raw || '')
         .replace(/^(?:(?:para|pra|pro|ao|no|na|em|ate|até)\s+|(?:a|o|as|os)\s+)+/i, '')
+        .replace(/^(?:(?:a\s+)?(?:minha\s+)?casa\s+(?:em|no|na)\s+)/i, '')
         .replace(/\b(daqui a pouco|mais tarde|amanha|depois|agora de manha|de manha|de tarde|de noite|sem baldeacao|direto|pouca caminhada|sem opcional|com vem|pelos? terminais|pelo terminal|linha comum|mais barata|mais barato|por favor|por gentileza|com letra grande|hoje|agora|obrigad[oa]|valeu|galo|galinho|ne|né|ta|tá|viu|certo|mesmo)\b.*$/i, '')
         .replace(/\b(?:as|às)\s+\d{1,2}(?:h|:\d{2}|\s*horas?)\b.*$/i, '')
         .replace(/\s+(?:e|mas|entao|porque)\s*$/i, '')
@@ -4862,7 +4863,7 @@
         acts.push({ type: 'guide_to_stop', route_code: m ? m[1] : null });
         return acts;
       }
-      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b(?!\s+(?:amarela|forte|caiada|nova))|\bquero ir pra casa\b(?!\s+(?:amarela|forte|caiada|nova))/.test(q)) {
+      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w))|\bquero ir pra casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w))/.test(q)) {
         acts.push({ type: 'go_home' });
         return acts;
       }
