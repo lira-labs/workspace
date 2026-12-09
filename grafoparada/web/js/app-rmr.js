@@ -4876,8 +4876,8 @@
       if (!s) return '';
       const asrFixes = [
         [/\b(?:camara\s+gibe?|camara\s+jibe?|camaragib|camargibe)\b/g, 'camaragibe'],
-        [/\b(?:camila|canela|camela)\b/g, 'camela'],
-        [/\bifpa\b/g, 'ifpe'],
+        [/\b(?:camila|camilo|canela|canelas|camelia|camelha|camelo|carmela|caramela|camala|kamela|camella|camilla|camela)\b/g, 'camela'],
+        [/\b(?:ifpa|ifp)\b/g, 'ifpe'],
         [/\bti\s+samba\b/g, 'ti xamba'],
         [/\bsuapi\b/g, 'suape'],
         [/\bponte\s+de\s+carvalho\b/g, 'ponte dos carvalhos'],
