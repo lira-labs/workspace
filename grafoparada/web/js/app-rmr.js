@@ -2331,7 +2331,7 @@
       if (/\b(parar|encerra[r]?|cancel[ae]r?|desliga[r]?|finaliza[r]?|termina[r]?)\s+(?:a\s+)?(navegacao|viagem|rota)\b|\b(cheguei no destino|ja cheguei|cheguei na parada final|desci do onibus)\b/.test(q)) {
         return `Navegação encerrada${callName}! Qualquer coisa é só me chamar.`;
       }
-      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w))|\bquero ir pra casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w))/.test(q)) {
+      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w|dos?\s+\w|das?\s+\w|de\s+\w))|\bquero ir pra casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w|dos?\s+\w|das?\s+\w|de\s+\w))/.test(q)) {
         return u.home
           ? `Traçando a melhor rota até sua Casa em ${u.home}!`
           : `Você ainda não salvou onde mora${callName}. Me diga seu bairro, por exemplo: minha casa fica em Boa Viagem.`;
@@ -4863,7 +4863,7 @@
         acts.push({ type: 'guide_to_stop', route_code: m ? m[1] : null });
         return acts;
       }
-      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w))|\bquero ir pra casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w))/.test(q)) {
+      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho)\s+(?:para|pra)\s+(?:a\s+)?(?:minha\s+)?casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w|dos?\s+\w|das?\s+\w|de\s+\w))|\bquero ir pra casa\b(?!\s+(?:amarela|forte|caiada|nova|em\s+\w|no\s+\w|na\s+\w|dos?\s+\w|das?\s+\w|de\s+\w))/.test(q)) {
         acts.push({ type: 'go_home' });
         return acts;
       }

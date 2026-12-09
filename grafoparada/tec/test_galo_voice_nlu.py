@@ -1331,6 +1331,64 @@ def test_rmr_67_corridors_matrix_and_regional_speech():
     assert out["speechFailures"] == []
 
 
+def test_all_257_informal_aliases_and_hub_coordinates():
+    aliases_path = ROOT / "web" / "data" / "rmr_informal_aliases.json"
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const ctx = vm.createContext({{
+      window: {{}},
+      document: {{ addEventListener: () => {{}}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null }},
+      console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
+      localStorage: {{ getItem: k => store[k] || null, setItem: (k,v) => store[k]=String(v), removeItem: k => delete store[k] }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    const rt = ctx.window.RealTransit;
+    rt.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    rt.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    rt.informalAliases = JSON.parse(fs.readFileSync({json.dumps(str(aliases_path))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+
+    const tiGv = rt.resolvePlaceLocation('Ti Getulio Vargas');
+    const missingDefault = rt.getSemanticCorridors().filter(c => !rt.networkData.popular_lines[c.defaultLine]).map(c => c.key);
+    const muribecaPlan = rt.planSmartTrip('Muribeca', 'Jaboatão Centro');
+    const muribecaTop = muribecaPlan && muribecaPlan.routeOptions && muribecaPlan.routeOptions[0] && muribecaPlan.routeOptions[0].codes;
+
+    const list = (rt.informalAliases && rt.informalAliases.aliases) || [];
+    const unresolved = [];
+    const nluFailed = [];
+    list.forEach(item => {{
+      const a = item.alias;
+      const loc = rt.resolvePlaceLocation(a);
+      if (!loc || !Number.isFinite(Number(loc.lat))) unresolved.push(a);
+      const acts = app.inferLocalGaloActions('quero ir pra ' + a);
+      if (!acts || !acts[0] || acts[0].type !== 'plan_route') nluFailed.push(a);
+    }});
+
+    process.stdout.write(JSON.stringify({{
+      tiGvKey: tiGv && tiGv.key,
+      tiGvLat: tiGv && tiGv.lat,
+      missingDefault,
+      muribecaTop,
+      aliasCount: list.length,
+      unresolved,
+      nluFailed
+    }}));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+    assert out["tiGvKey"] == "hospital getulio vargas" and out["tiGvLat"] < -8.04
+    assert out["missingDefault"] == []
+    assert out["muribecaTop"] and "162" in out["muribecaTop"]
+    assert out["aliasCount"] >= 257
+    assert out["unresolved"] == []
+    assert out["nluFailed"] == []
+
+
 
 
 
