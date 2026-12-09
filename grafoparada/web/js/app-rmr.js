@@ -1349,6 +1349,7 @@
       if (box) box.style.display = 'none';
       if (!listEl || !window.RealTransit) return;
 
+      const rt = window.RealTransit;
       let originText = (originEl && originEl.value.trim()) || '';
       const destText = (destEl && destEl.value.trim()) || '';
       if (!destText) {
@@ -1357,33 +1358,61 @@
       }
       const origNorm = norm(originText);
       const isPlaceholderOrigin = !originText || origNorm === 'atual' || origNorm === 'aqui' || origNorm === 'daqui' || origNorm === 'localizacao atual'
-        || origNorm.includes('minha localizacao') || origNorm.includes('minha posicao')
+        || origNorm.includes('minha localizacao') || origNorm.includes('sua localizacao') || origNorm.includes('minha posicao')
         || origNorm.includes('gps indisponivel') || origNorm.includes('escolha sua parada');
+      let gpsOriginObj = null;
       if (isPlaceholderOrigin) {
-        const cityFallback = typeof this.getActiveRmrCity === 'function' ? this.getActiveRmrCity() : 'recife';
-        const cityLabelMap = {
-          recife: 'Centro do Recife', olinda: 'Olinda', jaboatao: 'Jaboatão', paulista: 'Paulista',
-          cabo: 'Cabo de Santo Agostinho', camaragibe: 'Camaragibe', igarassu: 'Igarassu', ipojuca: 'Ipojuca',
-          abreu: 'Abreu e Lima', moreno: 'Moreno', itamaraca: 'Itamaracá', itapissuma: 'Itapissuma'
-        };
-        originText = (window.RealTransit.userAdaptState && window.RealTransit.userAdaptState.stopName)
-          || (this.prefs && this.prefs.homePlace)
-          || cityLabelMap[cityFallback]
-          || 'Centro do Recife';
-        if (originEl) originEl.value = originText;
+        const uLat = rt.userLocation && Number.isFinite(Number(rt.userLocation.lat)) ? Number(rt.userLocation.lat) : null;
+        const uLon = rt.userLocation && Number.isFinite(Number(rt.userLocation.lon)) ? Number(rt.userLocation.lon) : null;
+        if (uLat !== null && uLon !== null) {
+          let nearestPlaceLabel = null;
+          if (rt.schedulesData && Array.isArray(rt.schedulesData.rmr_places) && typeof rt.haversineKm === 'function') {
+            let bestKm = 1.5;
+            for (const p of rt.schedulesData.rmr_places) {
+              if (!p || !Number.isFinite(Number(p.lat)) || !Number.isFinite(Number(p.lon))) continue;
+              const dKm = rt.haversineKm(uLat, uLon, Number(p.lat), Number(p.lon));
+              if (dKm <= bestKm) {
+                bestKm = dKm;
+                nearestPlaceLabel = p.label || p.key || null;
+              }
+            }
+          }
+          const gpsLabel = nearestPlaceLabel
+            || (rt.userAdaptState && rt.userAdaptState.stopName)
+            || 'Sua localização (GPS)';
+          gpsOriginObj = { lat: uLat, lon: uLon, label: gpsLabel };
+          originText = gpsLabel;
+          if (originEl) originEl.value = gpsLabel;
+        } else {
+          const cityFallback = typeof this.getActiveRmrCity === 'function' ? this.getActiveRmrCity() : 'recife';
+          const cityLabelMap = {
+            recife: 'Centro do Recife', olinda: 'Olinda', jaboatao: 'Jaboatão', paulista: 'Paulista',
+            cabo: 'Cabo de Santo Agostinho', camaragibe: 'Camaragibe', igarassu: 'Igarassu', ipojuca: 'Ipojuca',
+            abreu: 'Abreu e Lima', moreno: 'Moreno', itamaraca: 'Itamaracá', itapissuma: 'Itapissuma'
+          };
+          const homeCandidate = (this.prefs && this.prefs.homePlace && norm(this.prefs.homePlace) !== norm(destText))
+            ? this.prefs.homePlace
+            : null;
+          originText = (rt.userAdaptState && rt.userAdaptState.stopName)
+            || homeCandidate
+            || cityLabelMap[cityFallback]
+            || 'Centro do Recife';
+          if (originEl) originEl.value = originText;
+        }
       }
 
-      const rt = window.RealTransit;
-      let plan = rt.planSmartTrip(originText, destText);
+      let plan = rt.planSmartTrip(gpsOriginObj || originText, destText);
       if (isPlaceholderOrigin && (!plan || !Array.isArray(plan.routeOptions) || !plan.routeOptions.length) && originText !== 'Centro do Recife') {
         originText = 'Centro do Recife';
         if (originEl) originEl.value = originText;
         plan = rt.planSmartTrip(originText, destText);
       }
       const isBoaVistaOrig = /\b(boa vista|hospicio|soledade|unicap)\b/.test(norm(originText));
-      const origPlace = isBoaVistaOrig
-        ? { lat: -8.0598, lon: -34.8878 }
-        : (typeof rt.resolvePlaceLocation === 'function' ? rt.resolvePlaceLocation(originText) : null);
+      const origPlace = gpsOriginObj
+        ? gpsOriginObj
+        : (isBoaVistaOrig
+          ? { lat: -8.0598, lon: -34.8878 }
+          : (typeof rt.resolvePlaceLocation === 'function' ? rt.resolvePlaceLocation(originText) : null));
       let options = (plan && Array.isArray(plan.routeOptions)) ? [...plan.routeOptions] : [];
       if (origPlace && Number.isFinite(Number(origPlace.lat)) && Number.isFinite(Number(origPlace.lon)) && rt.networkData && rt.networkData.popular_lines && typeof rt.haversineKm === 'function') {
         options = options.map((opt) => {
@@ -1407,7 +1436,12 @@
             waitMin: (est && Number.isFinite(est.waitMin) && !est.isNextDay) ? Math.round(est.waitMin) : null,
             totalMin: Math.round((opt.totalMin || 28) + walkMin * 0.5 + waitWeight + transferPenalty + stopSpread)
           });
-        }).sort((a, b) => (a.totalMin || 30) - (b.totalMin || 30));
+        }).sort((a, b) => {
+          const aLegs = (a.isDirect || (a.codes && a.codes.length <= 1)) ? 1 : (a.codes ? a.codes.length : 2);
+          const bLegs = (b.isDirect || (b.codes && b.codes.length <= 1)) ? 1 : (b.codes ? b.codes.length : 2);
+          if (aLegs !== bLegs && Math.abs((a.totalMin || 30) - (b.totalMin || 30)) <= 35) return aLegs - bLegs;
+          return (a.totalMin || 30) - (b.totalMin || 30);
+        });
       }
       if (opts && opts.preferVem) {
         options.sort((a, b) => ((a.isOptionalLine ? 1 : 0) - (b.isOptionalLine ? 1 : 0)) || ((b.isDirect ? 1 : 0) - (a.isDirect ? 1 : 0)) || (a.totalMin || 30) - (b.totalMin || 30));

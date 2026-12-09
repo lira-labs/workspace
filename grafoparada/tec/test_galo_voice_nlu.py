@@ -1522,6 +1522,11 @@ def test_galinho_intelligent_conversations_and_followups():
     const cheapActs = app.inferLocalGaloActions('nao quero pagar duas passagens');
     const cheapReply = app.answerContextualGaloLocal('qual a mais barata?');
 
+    // Regression: goHome with empty origin input + GPS at IFPE Ipojuca must use 199 direct (never 196+199 or 185+199)
+    elements['route-origin-input'].value = '';
+    elements['route-dest-input'].value = 'Camela';
+    const gpsHomeOpts = app.findRoutes({{}});
+
     process.stdout.write(JSON.stringify({{
       workToEnseada,
       homeToCosta,
@@ -1541,6 +1546,8 @@ def test_galinho_intelligent_conversations_and_followups():
       secondReply,
       cheapActs,
       cheapReply,
+      gpsHomeTop: gpsHomeOpts && gpsHomeOpts[0] && gpsHomeOpts[0].codes,
+      gpsHomeDirect: Boolean(gpsHomeOpts && gpsHomeOpts[0] && gpsHomeOpts[0].isDirect),
       plannedCount: Array.isArray(planned) ? planned.length : 0
     }}));
     """
@@ -1587,6 +1594,8 @@ def test_galinho_intelligent_conversations_and_followups():
     assert out["cheapActs"][0]["type"] == "plan_route"
     assert out["cheapActs"][0]["prefer_vem"] is True
     assert "vem" in out["cheapReply"].lower()
+    assert out["gpsHomeTop"] == ["199"]
+    assert out["gpsHomeDirect"] is True
 
 
 

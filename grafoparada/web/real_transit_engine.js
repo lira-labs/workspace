@@ -4430,10 +4430,16 @@
     },
 
     _computeDeterministicTrip(originRaw, destRaw, telemetryStops) {
-      const origNorm = this.normalizeText(originRaw);
-      const destNorm = this.normalizeText(destRaw);
-      const origPlace = this.resolvePlaceLocation(origNorm);
-      const destPlace = this.resolvePlaceLocation(destNorm);
+      const isOrigObj = originRaw && typeof originRaw === 'object' && Number.isFinite(Number(originRaw.lat)) && Number.isFinite(Number(originRaw.lon));
+      const isDestObj = destRaw && typeof destRaw === 'object' && Number.isFinite(Number(destRaw.lat)) && Number.isFinite(Number(destRaw.lon));
+      const origNorm = isOrigObj ? this.normalizeText(originRaw.label || 'sua localizacao') : this.normalizeText(originRaw);
+      const destNorm = isDestObj ? this.normalizeText(destRaw.label || 'destino') : this.normalizeText(destRaw);
+      const origPlace = isOrigObj
+        ? { key: origNorm || 'gps', label: originRaw.label || 'Sua localização', lat: Number(originRaw.lat), lon: Number(originRaw.lon) }
+        : this.resolvePlaceLocation(origNorm);
+      const destPlace = isDestObj
+        ? { key: destNorm || 'dest_gps', label: destRaw.label || 'Destino', lat: Number(destRaw.lat), lon: Number(destRaw.lon) }
+        : this.resolvePlaceLocation(destNorm);
 
       // 1. Busca geográfica completa sobre todas as 393 linhas (IDA + VOLTA)
       let geoDirect = [];
