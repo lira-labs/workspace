@@ -4635,7 +4635,7 @@
           acts.push({ type: 'toggle_alarm' });
           return acts;
         }
-        if (followUp.destLabel && /\b(pelo terminal|pelos terminais|com vem|sem opcional|a outra|prefiro o terminal)\b/.test(q)) {
+        if (followUp.destLabel && /\b(pelo terminal|pelos terminais|com vem|sem opcional|a outra|prefiro o terminal)\b/.test(q) && !/\b(?:para|pra|pro|ate)\s+[a-z]{3,}/.test(q)) {
           acts.push({ type: 'plan_route', dest: followUp.destLabel, prefer_vem: true });
           return acts;
         }
