@@ -1241,6 +1241,96 @@ def test_ifpe_ipojuca_to_camela_not_2060():
     assert "2060" not in out["topCodes"]
 
 
+def test_rmr_67_corridors_matrix_and_regional_speech():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const ctx = vm.createContext({{
+      window: {{}},
+      document: {{ addEventListener: () => {{}}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null }},
+      console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
+      localStorage: {{ getItem: k => store[k] || null, setItem: (k,v) => store[k]=String(v), removeItem: k => delete store[k] }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    const rt = ctx.window.RealTransit;
+    rt.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    rt.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+
+    const corridors = rt.getSemanticCorridors();
+    const collisions = [];
+    corridors.forEach(c => {{
+      const byKey = rt.resolvePlaceLocation(c.key);
+      const byLabel = rt.resolvePlaceLocation(c.label);
+      if (!byKey || byKey.key !== c.key) collisions.push({{ test: c.key, got: byKey && byKey.key }});
+      if (!byLabel || byLabel.key !== c.key) collisions.push({{ test: c.label, got: byLabel && byLabel.key }});
+    }});
+
+    let zeroOpts = 0;
+    let sameCityDetours = 0;
+    for (let i = 0; i < corridors.length; i++) {{
+      for (let j = 0; j < corridors.length; j++) {{
+        if (i === j) continue;
+        const o = corridors[i], d = corridors[j];
+        if (rt.haversineKm(o.lat, o.lon, d.lat, d.lon) < 0.4) continue;
+        const plan = rt.planSmartTrip(o.label, d.label);
+        const opts = (plan && plan.routeOptions) || [];
+        if (!opts.length) {{ zeroOpts++; continue; }}
+        if (o.city === d.city && o.city !== 'Recife' && opts[0].totalMin > 110) sameCityDetours++;
+      }}
+    }}
+
+    const speechCases = [
+      ['eu tou no ifpe ipojuca e quero ir pra casa em Camela', 'ifpe ipojuca', 'camela', '199'],
+      ['tô no IFPE Cabo e quero ir pra casa em Boa Viagem', 'ifpe cabo', 'boa viagem', null],
+      ['qual o buzu do Shopping Tacaruna pra Olinda', 'santo amaro', 'olinda', null],
+      ['bora de Barra de Jangada pra Enseada dos Corais', 'barra de jangada', 'enseada', '160'],
+      ['quero ir de Porto de Galinhas pro Recife Antigo sem opcional', 'porto de galinhas', 'recife antigo', null],
+      ['to aqui na UFRPE e preciso ir la no Derby', 'ufrpe', 'derby', null],
+      ['como eu vou da Boa Vista ate o TI Joana Bezerra', 'derby', 'joana bezerra', null],
+      ['me leva de Caetés I pra Paulista', 'caetes', 'paulista', null],
+      ['qual linha pega de Igarassu pro Forte Orange em Itamaracá', 'igarassu', 'itamaraca', null],
+      ['tô no Trevo de Suape e quero ir pro TI Cabo', 'suape', 'cabo', null],
+      ['vou da Muribeca pra Prazeres', 'muribeca', 'pontezinha', null],
+      ['quero ir de Moreno pro TI Jaboatão', 'moreno', 'jaboatao', null]
+    ];
+    const speechFailures = [];
+    speechCases.forEach(([phrase, expOrig, expDest, mustCode]) => {{
+      const acts = app.inferLocalGaloActions(phrase);
+      const act = acts && acts[0];
+      if (!act || act.type !== 'plan_route') {{ speechFailures.push({{ phrase, err: 'NOT_PLAN_ROUTE' }}); return; }}
+      const oLoc = act.origin ? rt.resolvePlaceLocation(act.origin) : null;
+      const dLoc = act.dest ? rt.resolvePlaceLocation(act.dest) : null;
+      if (!oLoc || oLoc.key !== expOrig || !dLoc || dLoc.key !== expDest) {{
+        speechFailures.push({{ phrase, expOrig, gotOrig: oLoc && oLoc.key, expDest, gotDest: dLoc && dLoc.key }});
+        return;
+      }}
+      const plan = rt.planSmartTrip(act.origin, act.dest);
+      const topCodes = (plan && plan.routeOptions && plan.routeOptions[0] && plan.routeOptions[0].codes) || [];
+      if (!topCodes.length || (mustCode && !topCodes.includes(mustCode))) speechFailures.push({{ phrase, topCodes }});
+    }});
+
+    process.stdout.write(JSON.stringify({{
+      corridorCount: corridors.length,
+      collisions,
+      zeroOpts,
+      sameCityDetours,
+      speechFailures
+    }}));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+    assert out["corridorCount"] >= 67
+    assert out["collisions"] == []
+    assert out["zeroOpts"] == 0
+    assert out["sameCityDetours"] == 0
+    assert out["speechFailures"] == []
+
+
 
 
 

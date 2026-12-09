@@ -3722,6 +3722,22 @@
       let bestCorrScore = 0;
       for (let i = 0; i < corridors.length; i++) {
         const c = corridors[i];
+        const labelNorm = this.normalizeText(c.label || '');
+        const keyNorm = this.normalizeText(c.key || '');
+        if (labelNorm && (pNorm === labelNorm || pInformal === labelNorm)) {
+          const sc = 3000 + labelNorm.length;
+          if (sc > bestCorrScore) {
+            bestCorrScore = sc;
+            exactCorridor = c;
+          }
+        }
+        if (keyNorm && (pNorm === keyNorm || pInformal === keyNorm)) {
+          const sc = 2500 + keyNorm.length;
+          if (sc > bestCorrScore) {
+            bestCorrScore = sc;
+            exactCorridor = c;
+          }
+        }
         const keys = Array.isArray(c.keys) ? c.keys : [];
         for (let j = 0; j < keys.length; j++) {
           const kNorm = this.normalizeText(keys[j]);
@@ -4149,7 +4165,8 @@
         const candOrigin = sanitizePlace(expOrigMatch[1]);
         const afterOrig = normalizedQuery.slice((expOrigMatch.index || 0) + expOrigMatch[0].length);
         const destMatch = afterOrig.match(/\b(?:para\s+o|para\s+a|para|pra|pro|ate\s+o|ate\s+a|ate|rumo\s+a|->)\s+([a-z0-9\s.-]{2,60})$/i)
-          || afterOrig.match(/\b(?:ir|voltar|chegar|sair|seguir|daqui|aqui)\b.*?\b(?:para\s+o|para\s+a|para|pra|pro|ate\s+o|ate\s+a|ate|rumo\s+a|->)\s+([a-z0-9\s.-]{2,60})/i);
+          || afterOrig.match(/\b(?:ir|voltar|chegar|sair|seguir|daqui|aqui)\b.*?\b(?:para\s+o|para\s+a|para|pra|pro|ate\s+o|ate\s+a|ate|rumo\s+a|->)\s+([a-z0-9\s.-]{2,60})/i)
+          || afterOrig.match(/\b(?:ir|voltar|chegar|sair|seguir)\s+(?:la\s+|ali\s+)?(?:no|na|em|ao)\s+([a-z0-9\s.-]{2,60})/i);
         const isGenericOrigin = /^(aqui|daqui|mapa|no mapa|onde estou|onde estou agora|onde estou no mapa|minha parada|minha localizacao|meu local|atual|casa|rua|onibus|busao|ponto|parada)$/i.test(candOrigin);
         if (candOrigin.length >= 2 && !isGenericOrigin && destMatch && destMatch[1]) {
           const candDest = sanitizePlace(destMatch[1]);
