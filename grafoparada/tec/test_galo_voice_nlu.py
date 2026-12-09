@@ -1536,6 +1536,10 @@ def test_galinho_intelligent_conversations_and_followups():
     const passesCostaReply = app.answerContextualGaloLocal('o 199 passa no shopping costa dourada?');
     const compoundA11y = app.inferLocalGaloActions('ativa letra grande e fala mais devagar');
     const saveBothReply = app.answerContextualGaloLocal('salva minha casa em Camela e meu trabalho no IFPE Ipojuca');
+    const ifpeStopLabel = app.humanizeStopName('030170', -8.385067, -35.042433);
+    const costaFromIfpeActs = app.inferLocalGaloActions('quero ir pro shopping costa dourada daqui do ifpe');
+    app.executeGaloAction(costaFromIfpeActs[0]);
+    const costaFromIfpeTop = app._lastPlannedOptions && app._lastPlannedOptions[0] && app._lastPlannedOptions[0].codes;
 
     process.stdout.write(JSON.stringify({{
       workToEnseada,
@@ -1566,6 +1570,9 @@ def test_galinho_intelligent_conversations_and_followups():
       passesCostaReply,
       compoundA11y,
       saveBothReply,
+      ifpeStopLabel,
+      costaFromIfpeActs,
+      costaFromIfpeTop,
       plannedCount: Array.isArray(planned) ? planned.length : 0
     }}));
     """
@@ -1621,6 +1628,9 @@ def test_galinho_intelligent_conversations_and_followups():
     assert out["passesCostaActs"] == [] and "sim" in out["passesCostaReply"].lower()
     assert out["compoundA11y"] == [{"type": "set_accessibility", "large_text": True}, {"type": "set_speech_rate", "rate": 0.86}]
     assert "casa" in out["saveBothReply"].lower() and "trabalho" in out["saveBothReply"].lower()
+    assert "ifpe" in out["ifpeStopLabel"].lower() and "suape" not in out["ifpeStopLabel"].lower()
+    assert out["costaFromIfpeActs"][0]["dest"] == "shopping costa dourada"
+    assert out["costaFromIfpeTop"] in (["196"], ["199"])
 
 
 

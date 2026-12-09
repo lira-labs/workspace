@@ -1727,9 +1727,12 @@
         { name: 'TI Igarassu', city: 'Igarassu', icon: '🚉', lat: -7.8342, lon: -34.9068, hub: true, query: 'TI Igarassu' },
         { name: 'Shopping Igarassu', city: 'Igarassu', icon: '🏬', lat: -7.8482, lon: -34.9112, hub: false, query: 'Cruz de Rebouças' },
         // Ipojuca
-        { name: 'Porto de Galinhas', city: 'Ipojuca', icon: '🏖️', lat: -8.4014, lon: -35.0603, hub: true, query: 'Porto de Galinhas' },
-        { name: 'Complexo de Suape', city: 'Ipojuca', icon: '⚓', lat: -8.3851, lon: -35.0424, hub: true, query: 'Suape' },
+        { name: 'IFPE Campus Ipojuca', city: 'Ipojuca', icon: '🎓', lat: -8.3851, lon: -35.0424, hub: true, query: 'IFPE Ipojuca' },
+        { name: 'Porto de Galinhas', city: 'Ipojuca', icon: '🏖️', lat: -8.5045, lon: -35.0020, hub: true, query: 'Porto de Galinhas' },
+        { name: 'Complexo de Suape', city: 'Ipojuca', icon: '⚓', lat: -8.3955, lon: -34.9725, hub: true, query: 'Suape' },
         { name: 'Ipojuca Centro', city: 'Ipojuca', icon: '📍', lat: -8.3994, lon: -35.0568, hub: false, query: 'Ipojuca' },
+        { name: 'Nossa Senhora do Ó', city: 'Ipojuca', icon: '📍', lat: -8.4450, lon: -35.0050, hub: false, query: 'Nossa Senhora do Ó' },
+        { name: 'Camela', city: 'Ipojuca', icon: '📍', lat: -8.5149, lon: -35.1235, hub: true, query: 'Camela' },
         // Moreno
         { name: 'Centro de Moreno', city: 'Moreno', icon: '📍', lat: -8.1185, lon: -35.0915, hub: true, query: 'Moreno' },
         // Itamaracá
@@ -4736,6 +4739,26 @@
       }
       if (/^(?:o\s+|meu\s+)?(?:trabalho|trampo|servico|emprego|escritorio|firma)$/.test(n)) {
         return (this.prefs && this.prefs.workPlace) ? String(this.prefs.workPlace).trim() : '';
+      }
+      if (/^(?:o\s+)?ifpe$/.test(n)) {
+        if (this.prefs && this.prefs.workPlace && /\bifpe\b/i.test(this.prefs.workPlace)) {
+          return String(this.prefs.workPlace).trim();
+        }
+        const rt = window.RealTransit;
+        const uLat = rt && rt.userLocation && Number(rt.userLocation.lat);
+        const uLon = rt && rt.userLocation && Number(rt.userLocation.lon);
+        if (Number.isFinite(uLat) && Number.isFinite(uLon) && rt && typeof rt.resolvePlaceLocation === 'function' && typeof rt.haversineKm === 'function') {
+          const campusKeys = ['ifpe ipojuca', 'ifpe cabo', 'ifpe jaboatao', 'ifpe olinda', 'ifpe paulista', 'ifpe igarassu', 'ifpe abreu e lima', 'ifpe recife'];
+          let bestIfpe = null;
+          let bestKm = 8.0;
+          for (const k of campusKeys) {
+            const p = rt.resolvePlaceLocation(k);
+            if (!p || !Number.isFinite(Number(p.lat))) continue;
+            const d = rt.haversineKm(uLat, uLon, Number(p.lat), Number(p.lon));
+            if (d <= bestKm) { bestKm = d; bestIfpe = p.label || k; }
+          }
+          if (bestIfpe) return bestIfpe;
+        }
       }
       return cleaned;
     },
