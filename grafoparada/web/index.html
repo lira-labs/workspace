@@ -17,10 +17,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=151" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=152" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
-  <script src="real_transit_engine.js?v=151"></script>
+  <script src="real_transit_engine.js?v=152"></script>
   <script src="js/galo-sprite.js?v=9"></script>
 </head>
 <body>
@@ -55,6 +55,7 @@
           <span id="home-location-label">Detectar minha localização</span>
         </button>
         <button id="btn-home-go-home" class="location-chip" type="button" style="display:none; margin-top:8px;" onclick="RmrApp.goHome()">🏠 Ir para Casa</button>
+        <button id="btn-home-go-work" class="location-chip" type="button" style="display:none; margin-top:8px; margin-left:6px;" onclick="RmrApp.goWork()">💼 Ir para Trabalho</button>
       </div>
 
       <!-- Card Vivo do Galinho · Copiloto de Mobilidade -->
@@ -341,9 +342,15 @@
 
           <div style="border-top:1px solid rgba(148,163,184,0.18); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
             <div class="field-box">
-              <input id="profile-name-input" class="field-input" type="text" aria-label="Seu nome completo ou apelido" placeholder="Ou só seu nome (ex: Alyne)" />
+              <input id="profile-name-input" class="field-input" type="text" aria-label="Seu nome completo ou apelido" placeholder="Seu nome ou apelido (ex: Alyne)" />
             </div>
-            <button id="btn-profile-save" class="btn-secondary" type="button" onclick="RmrApp.saveProfile()">Salvar nome neste aparelho</button>
+            <div class="field-box">
+              <input id="profile-home-input" class="field-input" type="text" aria-label="Onde fica sua Casa" placeholder="🏠 Casa (ex: Camela, Boa Viagem)" />
+            </div>
+            <div class="field-box">
+              <input id="profile-work-input" class="field-input" type="text" aria-label="Onde fica seu Trabalho ou Faculdade" placeholder="💼 Trabalho / Faculdade (ex: IFPE Ipojuca, Recife Antigo)" />
+            </div>
+            <button id="btn-profile-save" class="btn-secondary" type="button" onclick="RmrApp.saveProfile()">Salvar perfil neste aparelho</button>
           </div>
         </div>
 
@@ -595,7 +602,7 @@
     </div>
   </div>
 
-  <script src="js/laya-decision-engine.js?v=151"></script>
-  <script src="js/app-rmr.js?v=151"></script>
+  <script src="js/laya-decision-engine.js?v=152"></script>
+  <script src="js/app-rmr.js?v=152"></script>
 </body>
 </html>

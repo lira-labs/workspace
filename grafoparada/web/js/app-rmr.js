@@ -63,7 +63,8 @@
       nightMode: typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false,
       vibration: true,
       voiceAuto: false,
-      homePlace: ''
+      homePlace: '',
+      workPlace: ''
     }),
     toastTimer: null,
 
@@ -457,9 +458,12 @@
         ? `encerrou hoje${ant.nextDepFormatted ? ` · amanhã às ${esc(ant.nextDepFormatted)}` : ''}`
         : `sai em ${this.renderWaitPill(ant.waitMin, isDelayed)}`;
       const isRaining = Boolean(this.alertsData && this.alertsData.weather && this.alertsData.weather.is_raining);
+      const hrNow = new Date().getHours();
       const contextTip = isRaining
         ? ' · Chuva na RMR: prefira parada coberta'
-        : ((this.prefs && this.prefs.homePlace && new Date().getHours() >= 17) ? ` · Casa: ${this.prefs.homePlace}` : '');
+        : ((this.prefs && this.prefs.homePlace && hrNow >= 17)
+          ? ` · Casa: ${this.prefs.homePlace}`
+          : ((this.prefs && this.prefs.workPlace && hrNow >= 5 && hrNow < 11) ? ` · Trabalho: ${this.prefs.workPlace}` : ''));
       insightEl.innerHTML = `Linha ${esc(ant.code)} · ${esc(ant.name)} · ${whenHtml}${esc(contextTip)}`;
       if (goBtn) goBtn.textContent = ant.isNextDay ? `Ver trajeto da ${ant.code}` : `Ir de ${ant.code} agora`;
       if (voiceBtn) {
@@ -2122,9 +2126,10 @@
       const firstName = this.getUserFirstName();
       const favs = Array.isArray(this.favorites) ? this.favorites.slice(0, 6) : [];
       const home = this.prefs && this.prefs.homePlace ? String(this.prefs.homePlace).trim() : '';
+      const work = this.prefs && this.prefs.workPlace ? String(this.prefs.workPlace).trim() : '';
       const routine = safeParseJson(localStorage.getItem('grafoparada_custom_routine') || 'null', null);
       const voiceProf = safeParseJson(localStorage.getItem('grafoparada_voice_profile') || 'null', null);
-      return { firstName, favs, home, routine, voiceProf };
+      return { firstName, favs, home, work, routine, voiceProf };
     },
 
     updateVoiceProfileUI() {
@@ -2357,6 +2362,17 @@
         return u.home
           ? `Traçando a melhor rota até sua Casa em ${u.home}!`
           : `Você ainda não salvou onde mora${callName}. Me diga seu bairro, por exemplo: minha casa fica em Boa Viagem.`;
+      }
+      const saveWorkReplyMatch = q.match(/(?:meu\s+(?:trabalho|servico|emprego|escritorio|trampo)\s+(?:e|eh|fica)\s+(?:em|no|na)|trabalho\s+(?:em|no|na)|salv[ae]r?\s+(?:como\s+)?(?:o\s+)?(?:meu\s+)?(?:endereco\s+(?:de|do)\s+|meu\s+)?(?:trabalho|servico|trampo)\s+(?:em|no|na|como\s+)?)\s*([a-z0-9\s,-]{3,45})/);
+      if (saveWorkReplyMatch && saveWorkReplyMatch[1]) {
+        const workPlace = this.sanitizeSpokenDestination(saveWorkReplyMatch[1]);
+        if (workPlace.length >= 3) {
+          return `Pronto${callName}! Salvei seu Trabalho em ${workPlace}.`;
+        }
+      }
+      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho|to indo|tou indo|indo)\s+(?:para|pra|pro)\s+(?:o\s+)?(?:meu\s+)?(?:trabalho|servico|trampo)\b(?!\s+(?:em|no|na)\s+\w)|\bquero ir pro trabalho\b(?!\s+(?:em|no|na)\s+\w)/.test(q)) {
+        if (u.work) return `Traçando a melhor rota até seu Trabalho em ${u.work}!`;
+        if (!u.routine) return `Você ainda não salvou onde trabalha${callName}. Me diga o bairro ou local, por exemplo: meu trabalho fica no Recife Antigo.`;
       }
       const saveHomeReplyMatch = q.match(/(?:minha\s+casa\s+(?:e|eh|fica)\s+(?:em|no|na)|moro\s+(?:em|no|na)|salv[ae]r?\s+(?:como\s+)?(?:o\s+)?(?:meu\s+)?(?:endereco\s+de\s+|minha\s+)?casa\s+(?:em|no|na|como\s+)?)\s*([a-z0-9\s,-]{3,45})/);
       if (saveHomeReplyMatch && saveHomeReplyMatch[1]) {
@@ -4364,10 +4380,18 @@
         this.prefs.homePlace = String(action.place).trim();
         this.saveAdaptivePrefs();
         this.applyAdaptivePrefs();
+      } else if (action.type === 'save_work' && action.place) {
+        this.prefs.workPlace = String(action.place).trim();
+        this.saveAdaptivePrefs();
+        this.applyAdaptivePrefs();
       } else if (action.type === 'go_home') {
         const hasHome = Boolean(this.prefs && this.prefs.homePlace);
         this.goHome();
         if (hasHome) this.closeJarvis();
+      } else if (action.type === 'go_work') {
+        const hasWork = Boolean(this.prefs && this.prefs.workPlace);
+        this.goWork();
+        if (hasWork) this.closeJarvis();
       } else if (action.type === 'share_trip') {
         this.shareTrip();
       } else if (action.type === 'focus_map') {
@@ -4489,8 +4513,10 @@
         set_favorite_stop: action.save === false ? 'Parada removida dos favoritos' : `Parada favoritada${action.place ? ' (' + action.place + ')' : ''}`,
         set_accessibility: action.reset ? 'Acessibilidade restaurada' : 'Visual adaptado para você',
         save_home: `Casa salva (${action.place || ''})`,
+        save_work: `Trabalho salvo (${action.place || ''})`,
         set_user_name: `Nome salvo (${action.name || ''})`,
         go_home: (this.prefs && this.prefs.homePlace) ? 'Rota até sua Casa traçada' : 'Informe seu bairro para salvar sua Casa',
+        go_work: (this.prefs && this.prefs.workPlace) ? 'Rota até seu Trabalho traçada' : 'Informe onde trabalha para salvar seu Trabalho',
         share_trip: 'Compartilhamento da viagem aberto',
         focus_map: 'Mapa focado',
         open_routine: 'Favoritos / Rotina abertos',
@@ -4896,6 +4922,25 @@
         acts.push({ type: 'set_user_name', name: cleanName });
         return acts;
       }
+      const saveWorkMatch = q.match(/(?:meu\s+(?:trabalho|servico|emprego|escritorio|trampo)\s+(?:e|eh|fica)\s+(?:em|no|na)|trabalho\s+(?:em|no|na)|salv[ae]r?\s+(?:como\s+)?(?:o\s+)?(?:meu\s+)?(?:endereco\s+(?:de|do)\s+|meu\s+)?(?:trabalho|servico|trampo)\s+(?:em|no|na|como\s+)?)\s*([a-z0-9\s,-]{3,45})/);
+      if (saveWorkMatch && saveWorkMatch[1]) {
+        const workPlace = this.sanitizeSpokenDestination(saveWorkMatch[1]);
+        if (workPlace.length >= 3) {
+          acts.push({ type: 'save_work', place: workPlace });
+          return acts;
+        }
+      }
+      if (/\b(me leva|leva|ir|vou|voltar|volta|rota|caminho|to indo|tou indo|indo)\s+(?:para|pra|pro)\s+(?:o\s+)?(?:meu\s+)?(?:trabalho|servico|trampo)\b(?!\s+(?:em|no|na)\s+\w)|\bquero ir pro trabalho\b(?!\s+(?:em|no|na)\s+\w)/.test(q)) {
+        if (this.prefs && this.prefs.workPlace) {
+          acts.push({ type: 'go_work' });
+          return acts;
+        }
+        const routineWork = safeParseJson(localStorage.getItem('grafoparada_custom_routine') || 'null', null);
+        if (!routineWork || !routineWork.dest) {
+          acts.push({ type: 'go_work' });
+          return acts;
+        }
+      }
       const saveHomeMatch = q.match(/(?:minha\s+casa\s+(?:e|eh|fica)\s+(?:em|no|na)|moro\s+(?:em|no|na)|salv[ae]r?\s+(?:como\s+)?(?:o\s+)?(?:meu\s+)?(?:endereco\s+de\s+|minha\s+)?casa\s+(?:em|no|na|como\s+)?)\s*([a-z0-9\s,-]{3,45})/);
       if (saveHomeMatch && saveHomeMatch[1]) {
         const homePlace = this.sanitizeSpokenDestination(saveHomeMatch[1]);
@@ -5088,6 +5133,7 @@
         nav_active: Boolean(this.navState && this.navState.active),
         user_name: this.userName || null,
         user_home: (this.prefs && this.prefs.homePlace) || null,
+        user_work: (this.prefs && this.prefs.workPlace) || null,
         user_routine: safeParseJson(localStorage.getItem('grafoparada_custom_routine') || 'null', null),
         conversation_context: this._voiceConvoContext || null,
         alerts_summary: (this.alertsData && this.alertsData.traffic_summary) || (this.alertsData && this.alertsData.weather && this.alertsData.weather.summary) || null
@@ -6488,8 +6534,22 @@
 
     async saveProfile() {
       const input = document.getElementById('profile-name-input');
+      const homeInp = document.getElementById('profile-home-input');
+      const workInp = document.getElementById('profile-work-input');
       const name = input ? input.value.trim() : '';
+      const homeVal = homeInp ? homeInp.value.trim() : null;
+      const workVal = workInp ? workInp.value.trim() : null;
+      if (homeVal !== null || workVal !== null) {
+        if (homeVal !== null) this.prefs.homePlace = homeVal;
+        if (workVal !== null) this.prefs.workPlace = workVal;
+        this.saveAdaptivePrefs();
+        this.applyAdaptivePrefs();
+      }
       if (!name) {
+        if (homeVal || workVal) {
+          this.toast('Casa e Trabalho salvos neste aparelho!');
+          return;
+        }
         this.toast('Digite seu nome para salvar o perfil.');
         return;
       }
@@ -6602,6 +6662,19 @@
           homeBtn.style.display = 'none';
         }
       }
+      const workBtn = document.getElementById('btn-home-go-work');
+      if (workBtn) {
+        if (this.prefs.workPlace) {
+          workBtn.style.display = 'inline-flex';
+          workBtn.textContent = `💼 Ir para Trabalho (${this.prefs.workPlace})`;
+        } else {
+          workBtn.style.display = 'none';
+        }
+      }
+      const homeInp = document.getElementById('profile-home-input');
+      if (homeInp && this.prefs.homePlace && !homeInp.value) homeInp.value = this.prefs.homePlace;
+      const workInp = document.getElementById('profile-work-input');
+      if (workInp && this.prefs.workPlace && !workInp.value) workInp.value = this.prefs.workPlace;
     },
 
     goHome() {
@@ -6612,6 +6685,18 @@
       }
       const d = document.getElementById('route-dest-input');
       if (d) d.value = this.prefs.homePlace;
+      this.navigate('rotas');
+      this.findRoutes();
+    },
+
+    goWork() {
+      if (!this.prefs || !this.prefs.workPlace) {
+        this.openJarvis();
+        this.toast('Diga ao Galo onde você trabalha para salvar seu Trabalho!');
+        return;
+      }
+      const d = document.getElementById('route-dest-input');
+      if (d) d.value = this.prefs.workPlace;
       this.navigate('rotas');
       this.findRoutes();
     },

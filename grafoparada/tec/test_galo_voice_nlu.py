@@ -1435,12 +1435,22 @@ def test_prefer_vem_keeps_direct_non_optional_first():
     ctx.window.RealTransit.userLocation = {{ lat: -8.385067, lon: -35.042433 }};
     const antIpojuca = app.getGaloAnticipation();
 
+    const saveWorkActs = app.inferLocalGaloActions('meu trabalho fica no IFPE Ipojuca');
+    const saveWorkReply = app.answerContextualGaloLocal('meu trabalho fica no IFPE Ipojuca');
+    app.prefs.workPlace = 'IFPE Ipojuca';
+    const goWorkActs = app.inferLocalGaloActions('me leva pro trabalho');
+    const goWorkReply = app.answerContextualGaloLocal('me leva pro trabalho');
+
     process.stdout.write(JSON.stringify({{
       ipoTop: ipoVem && ipoVem[0] && ipoVem[0].codes,
       tacTop: tacVem && tacVem[0] && tacVem[0].codes,
       recArenaLegs: recArena && recArena.routeOptions && recArena.routeOptions[0] && recArena.routeOptions[0].codes.length,
       jabIgaLegs: jabIga && jabIga.routeOptions && jabIga.routeOptions[0] && jabIga.routeOptions[0].codes.length,
-      antIpojucaCode: antIpojuca && antIpojuca.code
+      antIpojucaCode: antIpojuca && antIpojuca.code,
+      saveWorkActs,
+      saveWorkReply,
+      goWorkActs,
+      goWorkReply
     }}));
     """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
@@ -1450,6 +1460,10 @@ def test_prefer_vem_keeps_direct_non_optional_first():
     assert out["recArenaLegs"] == 2
     assert out["jabIgaLegs"] == 2
     assert out["antIpojucaCode"] != "2060" and out["antIpojucaCode"] in ("199", "196", "198", "191", "195")
+    assert out["saveWorkActs"] == [{"type": "save_work", "place": "ifpe ipojuca"}]
+    assert "trabalho" in out["saveWorkReply"].lower() and "ifpe ipojuca" in out["saveWorkReply"].lower()
+    assert out["goWorkActs"] == [{"type": "go_work"}]
+    assert "trabalho" in out["goWorkReply"].lower() and "ifpe ipojuca" in out["goWorkReply"].lower()
 
 
 
