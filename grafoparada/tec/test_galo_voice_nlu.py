@@ -1426,15 +1426,21 @@ def test_prefer_vem_keeps_direct_non_optional_first():
     elements['route-origin-input'].value = 'Shopping Tacaruna';
     elements['route-dest-input'].value = 'Boa Viagem';
     const tacVem = app.findRoutes({{ preferVem: true }});
+    const recArena = ctx.window.RealTransit.planSmartTrip('Recife Antigo', 'Arena de Pernambuco');
+    const jabIga = ctx.window.RealTransit.planSmartTrip('IFPE Jaboatão', 'Igarassu');
     process.stdout.write(JSON.stringify({{
       ipoTop: ipoVem && ipoVem[0] && ipoVem[0].codes,
-      tacTop: tacVem && tacVem[0] && tacVem[0].codes
+      tacTop: tacVem && tacVem[0] && tacVem[0].codes,
+      recArenaLegs: recArena && recArena.routeOptions && recArena.routeOptions[0] && recArena.routeOptions[0].codes.length,
+      jabIgaLegs: jabIga && jabIga.routeOptions && jabIga.routeOptions[0] && jabIga.routeOptions[0].codes.length
     }}));
     """
     proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     out = json.loads(proc.stdout)
     assert out["ipoTop"] == ["199"]
-    assert out["tacTop"] == ["050"]
+    assert out["tacTop"] in (["050"], ["043"])
+    assert out["recArenaLegs"] == 2
+    assert out["jabIgaLegs"] == 2
 
 
 

@@ -4566,6 +4566,46 @@
 
         let hasVemCompletion = false;
         let optCompleted = 0;
+
+        // Varredura exata de 1 baldeação (2 ônibus) pelos 42 hubs para nunca perder conexões diretas de 2 linhas
+        const destSortedFor2Leg = [...destBus].sort((a, b) => ((isOptCode(a.code) ? 1 : 0) - (isOptCode(b.code) ? 1 : 0)) || ((destRank.get(a.code) ?? 99) - (destRank.get(b.code) ?? 99)));
+        const directDistKm2Leg = (oLat && dLat) ? this.haversineKm(oLat, oLon, dLat, dLon) : 0;
+        for (let hi = 0; hi < hubs.length; hi++) {
+          const h = hubs[hi];
+          if (oLat && dLat && directDistKm2Leg > 0.5) {
+            const viaKm = this.haversineKm(oLat, oLon, h.lat, h.lon) + this.haversineKm(h.lat, h.lon, dLat, dLon);
+            if (viaKm > Math.max(directDistKm2Leg * 1.75, directDistKm2Leg + 7)) continue;
+          }
+          const oHit = origSortedForSeeds.find(o => h.lineSet.has(o.code));
+          if (!oHit) continue;
+          const dHit = destSortedFor2Leg.find(d => d.code !== oHit.code && h.lineSet.has(d.code));
+          if (!dHit) continue;
+          const walkMin = oHit.distanceKm ? Math.max(1, Math.round((oHit.distanceKm * 1000) / 78)) : 2;
+          const walkMeters = oHit.distanceKm ? Math.round(oHit.distanceKm * 1000) : 120;
+          const leg1Min = walkMin + 4 + estimateTimeCost(oLat, oLon, h.lat, h.lon, 1, h.name, oHit.code);
+          const leg2Min = estimateTimeCost(h.lat, h.lon, dLat, dLon, 0, h.name, dHit.code);
+          const fullCodes = [oHit.code, dHit.code];
+          const hasOpt = fullCodes.some(isOptCode);
+          if (!hasOpt || optCompleted < 8) {
+            if (!hasOpt) hasVemCompletion = true;
+            else optCompleted += 1;
+            const totalMin = Math.round(leg1Min + leg2Min);
+            completed.push({
+              legs: fullCodes.map(getLineMeta),
+              hubs: [h.name],
+              hub: h.name,
+              leg1: getLineMeta(fullCodes[0]),
+              leg2: getLineMeta(fullCodes[1]),
+              isSEI: true,
+              hasOpt,
+              walkMeters,
+              walkMin,
+              totalMin,
+              score: totalMin
+            });
+          }
+        }
+
         while (pq.length > 0 && expansions < 800 && completed.length < 28) {
           let bestPos = 0;
           for (let i = 1; i < pq.length; i++) {
@@ -4628,7 +4668,7 @@
           }
         }
 
-        completed.sort((a, b) => ((a.hasOpt ? 1 : 0) - (b.hasOpt ? 1 : 0)) * 20 + (a.legs.length - b.legs.length) * 4 + (a.totalMin - b.totalMin));
+        completed.sort((a, b) => ((a.hasOpt ? 1 : 0) - (b.hasOpt ? 1 : 0)) * 20 + (a.legs.length - b.legs.length) * 18 + (a.totalMin - b.totalMin));
 
         const diverse = [];
         const signatures = new Set();
