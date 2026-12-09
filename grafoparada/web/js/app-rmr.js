@@ -2695,7 +2695,11 @@
         const rt = window.RealTransit;
         const opts = Array.isArray(this._lastPlannedOptions) ? this._lastPlannedOptions : [];
         const oText = (freshCtx && freshCtx.originName) || (document.getElementById('route-origin-input') && document.getElementById('route-origin-input').value.trim()) || '';
-        const dText = (freshCtx && freshCtx.destName) || (document.getElementById('route-dest-input') && document.getElementById('route-dest-input').value.trim()) || '';
+        const uberDestMatch = q.match(/\b(?:ate|para|pra|pro)\s+([a-z0-9\s-]{3,40})$/);
+        const dText = (uberDestMatch && uberDestMatch[1] ? this.sanitizeSpokenDestination(uberDestMatch[1]) : '')
+          || (freshCtx && freshCtx.destName)
+          || (document.getElementById('route-dest-input') && document.getElementById('route-dest-input').value.trim())
+          || '';
         const oLoc = oText && rt && typeof rt.resolvePlaceLocation === 'function' ? rt.resolvePlaceLocation(oText) : (rt && rt.userLocation ? rt.userLocation : null);
         const dLoc = dText && rt && typeof rt.resolvePlaceLocation === 'function' ? rt.resolvePlaceLocation(dText) : null;
         if (oLoc && dLoc && Number.isFinite(Number(oLoc.lat)) && Number.isFinite(Number(dLoc.lat)) && typeof rt.haversineKm === 'function') {
@@ -2814,6 +2818,24 @@
           return `Você está perto da ${stop.name}${distTxt}${linesTxt}.`;
         }
         return 'Ative seu GPS ou toque em uma parada no mapa que eu te digo na hora onde você está!';
+      }
+      const lineHereMatch = q.match(/\bpassa\s+(?:a\s+linha\s+|o\s+)?(\d{2,4})\s+(?:aqui|perto|nessa\s+parada|na\s+minha\s+parada)\b/);
+      if (lineHereMatch && lineHereMatch[1]) {
+        const lCode = lineHereMatch[1];
+        const stop = this.resolveTargetStopForVoice(null, { preferUserLocation: true });
+        const rt = window.RealTransit;
+        const lineObj = rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[lCode];
+        if (stop && lineObj && typeof rt.haversineKm === 'function') {
+          const allStops = [...(lineObj.stops || []), ...(lineObj.return_stops || [])];
+          let minKm = Infinity;
+          for (const st of allStops) {
+            const d = rt.haversineKm(Number(stop.lat), Number(stop.lon), Number(st.lat), Number(st.lon));
+            if (d < minKm) minKm = d;
+          }
+          return minKm <= 1.0
+            ? `Sim! A linha ${lCode} (${lineObj.name}) passa aí na ${stop.name}.`
+            : `Não, a linha ${lCode} (${lineObj.name}) não passa diretamente na ${stop.name}.`;
+        }
       }
       if (/\b(passa aqui|passam aqui|onibus aqui|ônibus aqui|passa perto|passam perto|parada perto|linhas daqui)\b|\b(?:passa(?:m)?|linha|linhas|onibus|ônibus)\b.*\b(?:na\s+(?:minha\s+)?parada|no\s+(?:meu\s+)?ponto|nessa\s+parada|nesta\s+parada)\b/.test(q)) {
         const stop = this.resolveTargetStopForVoice(null, { preferUserLocation: true });
@@ -4816,7 +4838,7 @@
       return String(raw || '')
         .replace(/^(?:(?:para|pra|pro|ao|no|na|em|ate|até)\s+|(?:a|o|as|os)\s+)+/i, '')
         .replace(/^(?:(?:a\s+)?(?:minha\s+)?casa\s+(?:em|no|na)\s+)/i, '')
-        .replace(/\b(daqui a pouco|mais tarde|amanha|depois|agora de manha|de manha|de tarde|de noite|sem baldeacao|direto|pouca caminhada|sem ser opcional|sem pagar opcional|sem opcional|sem pagar duas passagens|pagando uma passagem|com integracao|sem integracao|com vem|pelos? terminais|pelo terminal|linha comum|mais barata|mais barato|mais em conta|por favor|por gentileza|com letra grande|hoje|agora|obrigad[oa]|valeu|galo|galinho|ne|né|ta|tá|viu|certo|mesmo)\b.*$/i, '')
+        .replace(/\b(daqui a pouco|mais tarde|amanha|depois|agora de manha|de manha|de tarde|de noite|sem baldeacao|direto|pouca caminhada|sem ser opcional|sem pagar opcional|sem opcional|sem pagar duas passagens|pagando uma passagem|com integracao|sem integracao|com vem|pelos? terminais|pelo terminal|linha comum|mais barata|mais barato|mais em conta|por favorzinho|por favor|por gentileza|com letra grande|hoje|agora|obrigad[oa]|valeu|galo|galinho|ne|né|ta|tá|viu|certo|mesmo|sabe|ta ligado|meu rei|visse|vei|boy|mano|bicho|rapaz|mulher)\b.*$/i, '')
         .replace(/\b(?:as|às)\s+\d{1,2}(?:h|:\d{2}|\s*horas?)\b.*$/i, '')
         .replace(/\s+(?:e|mas|entao|porque)\s*$/i, '')
         .trim();
@@ -4876,6 +4898,34 @@
     normalizeSpokenPtBrAsr(raw) {
       let s = norm(raw || '');
       if (!s) return '';
+      // 1. Colapsa gagueira / repetições ("eu eu", "pra pra", "to to", "no no")
+      s = s.replace(/\b([a-z0-9]{1,12})\s+\1\b/g, '$1').replace(/\b([a-z0-9]{1,12})\s+\1\b/g, '$1');
+      // 2. Reduções fonéticas e contrações coloquiais nordestinas
+      s = s
+        .replace(/\b(?:eu\s+)?v[oô]\s+p[aá]\b/g, 'vou pra')
+        .replace(/\bp[aá]\b(?=\s+[a-z0-9]{2,})/g, 'pra')
+        .replace(/\bp[uú]\b(?=\s+[a-z0-9]{2,})/g, 'pro')
+        .replace(/\bpru\b/g, 'pro')
+        .replace(/\ba\s+gente\b/g, 'nos')
+        .replace(/\b(?:nois|noz)\b/g, 'nos')
+        .replace(/\b(?:oce|ce)\b/g, 'voce')
+        .replace(/\bdevagarzinho\b/g, 'devagar')
+        .replace(/\bpor\s+favorzinho\b/g, 'por favor')
+        .replace(/\brapidinho\b/g, 'rapido')
+        .replace(/\bpor\s+terminal\b/g, 'pelo terminal')
+        .replace(/\b(?:busu|buzu|onibo|onibos|busao)\b/g, 'onibus');
+      // 3. Remove vícios de linguagem, hesitações e marcadores de conversa
+      s = s
+        .replace(/\b(?:tipo\s+assim|tipo|ta\s+ligado|ta\s+vendo|meu\s+rei|meu\s+caro|meu\s+chapa|pelo\s+amor\s+de\s+deus|deixa\s+eu\s+ver|pera\s+ai|perai|entende|ei\s+po|po|oxe|oxente|visse|vei|boy|mano|bicho|rapaz|mulher|cara|e{2,}|ha+|hm+|uhm+|mmm+)\b/g, ' ')
+        .replace(/\s+\bsabe\b\s*$/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      // 4. Autocorreção no meio da frase ("quero ir pro cabo, quer dizer, pra boa viagem" / "nao espera pro recife antigo")
+      const selfCorr = s.match(/^(.*?)\b(?:quer\s+dizer|ou\s+melhor|digo|nao\s+espera|espera\s+ai)\b\s*((?:para|pra|pro|a|ao|em|no|na)\s+.+)$/);
+      if (selfCorr && selfCorr[1] && selfCorr[2]) {
+        const prefixVerb = selfCorr[1].match(/\b(quero\s+ir|preciso\s+ir|vou|me\s+leva|leva|ir|como\s+chego|como\s+ir)\b/);
+        s = prefixVerb ? `${prefixVerb[1]} ${selfCorr[2]}` : selfCorr[2];
+      }
       const asrFixes = [
         [/\b(?:camara\s+gibe?|camara\s+jibe?|camaragib|camargibe)\b/g, 'camaragibe'],
         [/\b(?:camila|camilo|canela|canelas|camelia|camelha|camelo|carmela|caramela|camala|kamela|camella|camilla|camela)\b/g, 'camela'],
@@ -5211,7 +5261,7 @@
       const freshCtx = (this._voiceConvoContext && (Date.now() - Number(this._voiceConvoContext.updatedAt || 0)) < 180000)
         ? this._voiceConvoContext
         : null;
-      if (/\b(e pra voltar|como volto|e a volta)\b/.test(q)) {
+      if (/\b(e pra voltar|como volto|e a volta)\b/.test(q) && !/\b(?:voltar|volta)\s+(?:para|pra|pro)\s+[a-z0-9]{2,}/.test(q)) {
         acts.push({ type: 'invert_direction' });
         return acts;
       }
@@ -5288,7 +5338,7 @@
       if (/\b(chove|chover|chovendo|chuva|clima|previsao do tempo|vai chover|transito|engarrafamento|congestionamento|diferenca|integracao temporal|passe livre|estudantil|usar o aplicativo|usar o app)\b/.test(q) && !/\b(ir|vou|quero ir|me leva|rota|caminho)\b/.test(q)) {
         return acts;
       }
-      if (/\b(qual|quais|que)\s+(?:linha|linhas|onibus|ônibus)\s+passa(?:m)?\s+(?:aqui|perto|na\s+(?:minha\s+)?parada|no\s+(?:meu\s+)?ponto|nessa\s+parada|nesta\s+parada)\b|\bpassa(?:m)?\s+(?:na\s+(?:minha\s+)?parada|no\s+(?:meu\s+)?ponto)\b/.test(q)) {
+      if (/\b(qual|quais|que)\s+(?:linha|linhas|onibus|ônibus)\s+passa(?:m)?\s+(?:aqui|perto|na\s+(?:minha\s+)?parada|no\s+(?:meu\s+)?ponto|nessa\s+parada|nesta\s+parada)\b|\bpassa(?:m)?\s+(?:na\s+(?:minha\s+)?parada|no\s+(?:meu\s+)?ponto)\b|\bpassa\s+(?:a\s+linha\s+|o\s+)?\d{2,4}\s+(?:aqui|perto|nessa\s+parada|na\s+minha\s+parada)\b/.test(q)) {
         return acts;
       }
       if (/\b(e\s+se\s+(?:eu\s+)?for\s+de\s+(?:uber|99|taxi)|quanto\s+(?:da|custa|sai)\s+(?:de\s+)?(?:uber|99|taxi)|vale\s+a\s+pena\s+(?:ir\s+de\s+)?(?:uber|99))\b/.test(q)) {
@@ -5404,6 +5454,17 @@
           });
           return acts;
         }
+      }
+      const teleDest = this.sanitizeSpokenDestination(q);
+      if (teleDest.length >= 3 && rt && typeof rt.resolvePlaceLocation === 'function' && rt.resolvePlaceLocation(teleDest)) {
+        acts.push({
+          type: 'plan_route',
+          dest: teleDest,
+          prefer_direct: /\b(sem baldeacao|direto)\b/.test(q),
+          less_walking: /\b(pouca caminhada|andar pouco|andar muito|caminhar muito|menos caminhada|idoso|idosa)\b/.test(q),
+          prefer_vem: preferVemFlag
+        });
+        return acts;
       }
       if (freshCtx && freshCtx.destName && /\b(sem baldeacao|e direto|so direto|direto)\b/.test(q)) {
         acts.push({ type: 'plan_route', dest: freshCtx.destName, prefer_direct: true, less_walking: false });

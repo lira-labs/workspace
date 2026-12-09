@@ -4142,8 +4142,8 @@
 
       const normalizedQuery = withoutNegated.replace(/[:;?!.,]+/g, ' ').replace(/\s+/g, ' ').trim();
 
-      // 0a. Ordem invertida: "preciso/quero/como chego/indo em <DEST> saindo de / daqui do <ORIG>"
-      const invertedRe = /\b(?:preciso\s+chegar|preciso\s+ir|quero\s+chegar|quero\s+ir|como\s+chego|como\s+ir|indo|ir|vou)\s+(?:a|ao|em|no|na|para|pra|pro)\s+([a-z0-9\s-]+?)\s+(?:saindo|daqui)\s+(?:de|do|da)\s+([a-z0-9\s-]+?)(?=\s+(?:me orienta|por favor|na rmr)|$)/i;
+      // 0a. Ordem invertida: "preciso/quero/como chego/indo/vai em <DEST> saindo de / daqui do <ORIG>"
+      const invertedRe = /\b(?:preciso\s+chegar|preciso\s+ir|quero\s+chegar|quero\s+ir|como\s+chego|como\s+ir|indo|vai|vamos|ir|vou)\s+(?:a|ao|em|no|na|para|pra|pro)\s+([a-z0-9\s-]+?)\s+(?:saindo|daqui)\s+(?:de|do|da)\s+([a-z0-9\s-]+?)(?=\s+(?:me orienta|por favor|na rmr)|$)/i;
       const invMatch = normalizedQuery.match(invertedRe);
       if (invMatch && invMatch[1] && invMatch[2]) {
         const candDest = sanitizePlace(invMatch[1]);
@@ -4184,7 +4184,8 @@
         const destMatch = afterOrig.match(/\b(?:para\s+o|para\s+a|para|pra|pro|ate\s+o|ate\s+a|ate|rumo\s+a|->)\s+([a-z0-9\s.-]{2,60})$/i)
           || afterOrig.match(/\b(?:ir|voltar|chegar|sair|seguir|daqui|aqui)\b.*?\b(?:para\s+o|para\s+a|para|pra|pro|ate\s+o|ate\s+a|ate|rumo\s+a|->)\s+([a-z0-9\s.-]{2,60})/i)
           || afterOrig.match(/\b(?:ir|voltar|chegar|sair|seguir)\s+(?:la\s+|ali\s+)?(?:no|na|em|ao)\s+([a-z0-9\s.-]{2,60})/i);
-        const isGenericOrigin = /^(aqui|daqui|mapa|no mapa|onde estou|onde estou agora|onde estou no mapa|minha parada|minha localizacao|meu local|atual|casa|rua|onibus|busao|ponto|parada)$/i.test(candOrigin);
+        const isGenericOrigin = /^(aqui|daqui|mapa|no mapa|onde estou|onde estou agora|onde estou no mapa|minha parada|minha localizacao|meu local|atual|casa|rua|onibus|busao|ponto|parada)$/i.test(candOrigin)
+          || /\b(esperando|faz tempo|queria saber)\b/i.test(candOrigin);
         if (candOrigin.length >= 2 && !isGenericOrigin && destMatch && destMatch[1]) {
           const candDest = sanitizePlace(destMatch[1]);
           if (candDest.length >= 2) {
@@ -4212,8 +4213,8 @@
         if (m && m[1] && m[2]) {
           const origin = sanitizePlace(m[1]);
           const dest = sanitizePlace(m[2]);
-          const isJunkOrigin = /^(ir|i|vai|vou|voltar|chegar|sair|partir|indo|viajar|pegar|pega|me leva|leva|traca|mostra|onibus|busao|linha|rota|como|qual|quais|quero|quero i|preciso|madrugada|manha|tarde|noite|ultimo|ultima|primeiro|primeira|passa|nao|não|tem|falta|bacurau|ei|visse|verdade|ideia|ideia me leva|esqueci)$/i.test(origin)
-            || /\b(visse|alguma rota|tem alguma|nao quero|andar muito|falta|bacurau|quanto tempo|mudei de ideia|ideia me leva|na verdade)\b/i.test(origin);
+          const isJunkOrigin = /^(ir|i|vai|vou|eu|nos|voce|tu|voltar|chegar|sair|partir|indo|viajar|pegar|pega|me leva|leva|traca|mostra|onibus|busao|linha|rota|como|qual|quais|quero|quero i|preciso|madrugada|manha|tarde|noite|ultimo|ultima|primeiro|primeira|passa|nao|não|tem|falta|bacurau|ei|visse|verdade|ideia|ideia me leva|esqueci)$/i.test(origin)
+            || /\b(visse|alguma rota|tem alguma|nao quero|andar muito|falta|bacurau|quanto tempo|mudei de ideia|ideia me leva|na verdade|esperando|faz tempo|queria saber|tudo bem|quer dizer)\b/i.test(origin);
           const isBarePatternValid = pi !== 3 || Boolean(this.resolvePlaceLocation(origin) || this._findPlaceMentionInQuery(origin) || this._isLiveLocationPhrase(origin));
           if (
             origin.length >= 2 &&

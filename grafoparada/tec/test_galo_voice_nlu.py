@@ -1669,6 +1669,69 @@ def test_galinho_intelligent_conversations_and_followups():
     assert out["ufrpeVemIsOpt"] is False and len(out["ufrpeVemCodes"] or []) >= 2
 
 
+def test_galinho_speech_disfluencies_and_language_vices():
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const ctx = vm.createContext({{
+      window: {{}},
+      document: {{ addEventListener: () => {{}}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null }},
+      console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
+      localStorage: {{ getItem: k => store[k] || null, setItem: (k,v) => store[k]=String(v), removeItem: k => delete store[k] }}
+    }});
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    ctx.window.RealTransit.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    ctx.window.RealTransit.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+    app.prefs.homePlace = 'Camela';
+    app.prefs.workPlace = 'IFPE Ipojuca';
+    ctx.window.RealTransit.userLocation = {{ lat: -8.385067, lon: -35.042433 }};
+
+    const stutter = app.inferLocalGaloActions('tipo assim eu eu quero ir pra pra boa viagem ne');
+    const voPa = app.inferLocalGaloActions('ei po visse eu vo pa camela ta ligado');
+    const puCabo = app.inferLocalGaloActions('oxe me leva pu cabo vei sem opcional');
+    const selfCorr1 = app.inferLocalGaloActions('quero ir pro cabo quer dizer pra boa viagem');
+    const selfCorr2 = app.inferLocalGaloActions('me leva pro derby nao espera pro recife antigo');
+    const verboseTac = app.inferLocalGaloActions('oi galinho tudo bem e que eu to na parada esperando faz tempo e tipo queria saber qual onibus vai pro shopping tacaruna');
+    const aGenteInv = app.inferLocalGaloActions('a gente vai pra porto de galinhas saindo de camela visse');
+    const aGenteReply = app.answerContextualGaloLocal('a gente vai pra porto de galinhas saindo de camela visse');
+    const passHereActs = app.inferLocalGaloActions('passa o 199 aqui ne');
+    const passHereReply = app.answerContextualGaloLocal('passa o 199 aqui ne');
+    const teleCabo = app.inferLocalGaloActions('cabo sem opcional por favorzinho');
+    const voltarWork = app.inferLocalGaloActions('e pra voltar pro trabalho tipo agora');
+    const voPaUfrpe = app.inferLocalGaloActions('eu vo pa ufrpe daqui do ifpe por terminal bicho');
+    const uberCamelaReply = app.answerContextualGaloLocal('e se eu for de uber ate camela ne');
+    const devagarActs = app.inferLocalGaloActions('fala mais devagarzinho por favor ne');
+
+    process.stdout.write(JSON.stringify({{
+      stutter, voPa, puCabo, selfCorr1, selfCorr2, verboseTac,
+      aGenteInv, aGenteReply, passHereActs, passHereReply,
+      teleCabo, voltarWork, voPaUfrpe, uberCamelaReply, devagarActs
+    }}));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+
+    assert out["stutter"][0]["dest"] == "boa viagem" and out["stutter"][0].get("origin") is None
+    assert out["voPa"][0]["dest"] == "camela"
+    assert out["puCabo"][0]["dest"] == "cabo" and out["puCabo"][0]["prefer_vem"] is True
+    assert out["selfCorr1"][0]["dest"] == "boa viagem" and out["selfCorr1"][0].get("origin") is None
+    assert out["selfCorr2"][0]["dest"] == "recife antigo"
+    assert out["verboseTac"][0]["dest"] == "shopping tacaruna" and out["verboseTac"][0].get("origin") is None
+    assert out["aGenteInv"][0]["origin"] == "camela" and out["aGenteInv"][0]["dest"] == "porto de galinhas"
+    assert out["aGenteReply"] is None
+    assert out["passHereActs"] == [] and "sim" in out["passHereReply"].lower() and "199" in out["passHereReply"]
+    assert out["teleCabo"][0]["dest"] == "cabo" and out["teleCabo"][0]["prefer_vem"] is True
+    assert out["voltarWork"] == [{"type": "go_work"}]
+    assert out["voPaUfrpe"][0]["origin"] == "IFPE Ipojuca" and out["voPaUfrpe"][0]["dest"] == "ufrpe" and out["voPaUfrpe"][0]["prefer_vem"] is True
+    assert "uber" in out["uberCamelaReply"].lower() and "r$" in out["uberCamelaReply"].lower()
+    assert out["devagarActs"] == [{"type": "set_speech_rate", "rate": 0.86}]
+
+
 
 
 
