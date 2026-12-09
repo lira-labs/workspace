@@ -1527,6 +1527,16 @@ def test_galinho_intelligent_conversations_and_followups():
     elements['route-dest-input'].value = 'Camela';
     const gpsHomeOpts = app.findRoutes({{}});
 
+    // Regression: Round 2-4 colloquial ASR, inverted origin, line-passes check, and compound commands
+    const visseDerby = app.inferLocalGaloActions('ei visse, qual busu vai pro derby?');
+    const falta199Acts = app.inferLocalGaloActions('quanto tempo falta pro 199 passar?');
+    const lessWalkRecife = app.inferLocalGaloActions('nao quero andar muito ate o Recife Antigo');
+    const invertedHr = app.inferLocalGaloActions('como chego no hr daqui do ifpa ipojuca?');
+    const passesCostaActs = app.inferLocalGaloActions('o 199 passa no shopping costa dourada?');
+    const passesCostaReply = app.answerContextualGaloLocal('o 199 passa no shopping costa dourada?');
+    const compoundA11y = app.inferLocalGaloActions('ativa letra grande e fala mais devagar');
+    const saveBothReply = app.answerContextualGaloLocal('salva minha casa em Camela e meu trabalho no IFPE Ipojuca');
+
     process.stdout.write(JSON.stringify({{
       workToEnseada,
       homeToCosta,
@@ -1548,6 +1558,14 @@ def test_galinho_intelligent_conversations_and_followups():
       cheapReply,
       gpsHomeTop: gpsHomeOpts && gpsHomeOpts[0] && gpsHomeOpts[0].codes,
       gpsHomeDirect: Boolean(gpsHomeOpts && gpsHomeOpts[0] && gpsHomeOpts[0].isDirect),
+      visseDerby,
+      falta199Acts,
+      lessWalkRecife,
+      invertedHr,
+      passesCostaActs,
+      passesCostaReply,
+      compoundA11y,
+      saveBothReply,
       plannedCount: Array.isArray(planned) ? planned.length : 0
     }}));
     """
@@ -1596,6 +1614,13 @@ def test_galinho_intelligent_conversations_and_followups():
     assert "vem" in out["cheapReply"].lower()
     assert out["gpsHomeTop"] == ["199"]
     assert out["gpsHomeDirect"] is True
+    assert out["visseDerby"][0].get("origin") is None and out["visseDerby"][0]["dest"] == "derby"
+    assert out["falta199Acts"] == []
+    assert out["lessWalkRecife"][0]["dest"] == "recife antigo" and out["lessWalkRecife"][0]["less_walking"] is True
+    assert out["invertedHr"][0]["origin"] == "ifpe ipojuca" and out["invertedHr"][0]["dest"] == "hr"
+    assert out["passesCostaActs"] == [] and "sim" in out["passesCostaReply"].lower()
+    assert out["compoundA11y"] == [{"type": "set_accessibility", "large_text": True}, {"type": "set_speech_rate", "rate": 0.86}]
+    assert "casa" in out["saveBothReply"].lower() and "trabalho" in out["saveBothReply"].lower()
 
 
 

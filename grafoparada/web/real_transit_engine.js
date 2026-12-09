@@ -4142,8 +4142,8 @@
 
       const normalizedQuery = withoutNegated.replace(/[:;?!.,]+/g, ' ').replace(/\s+/g, ' ').trim();
 
-      // 0a. Ordem invertida: "preciso/quero chegar em <DEST> saindo de <ORIG>"
-      const invertedRe = /\b(?:preciso|quero)\s+(?:chegar|ir)\s+(?:a|ao|em|no|na|para|pra)\s+([a-z0-9\s-]+?)\s+saindo\s+(?:de|do|da)\s+([a-z0-9\s-]+?)(?=\s+(?:me orienta|por favor|na rmr)|$)/i;
+      // 0a. Ordem invertida: "preciso/quero/como chego em <DEST> saindo de / daqui do <ORIG>"
+      const invertedRe = /\b(?:preciso|quero|como)\s+(?:chegar|chego|ir|vou)\s+(?:a|ao|em|no|na|para|pra)\s+([a-z0-9\s-]+?)\s+(?:saindo|daqui)\s+(?:de|do|da)\s+([a-z0-9\s-]+?)(?=\s+(?:me orienta|por favor|na rmr)|$)/i;
       const invMatch = normalizedQuery.match(invertedRe);
       if (invMatch && invMatch[1] && invMatch[2]) {
         const candDest = sanitizePlace(invMatch[1]);
@@ -4206,15 +4206,20 @@
         /^([a-z0-9\s.-]{2,40}?)\s+\b(?:para o|para a|para|pra|pro|ate o|ate a|ate|->|rumo a)\s+([a-z0-9\s.-]{2,40})$/i
       ];
 
-      for (const p of patterns) {
+      for (let pi = 0; pi < patterns.length; pi++) {
+        const p = patterns[pi];
         const m = clean.match(p);
         if (m && m[1] && m[2]) {
           const origin = sanitizePlace(m[1]);
           const dest = sanitizePlace(m[2]);
+          const isJunkOrigin = /^(ir|i|vai|vou|voltar|chegar|sair|partir|indo|viajar|pegar|pega|me leva|leva|traca|mostra|onibus|busao|linha|rota|como|qual|quais|quero|quero i|preciso|madrugada|manha|tarde|noite|ultimo|ultima|primeiro|primeira|passa|nao|não|tem|falta|bacurau|ei|visse)$/i.test(origin)
+            || /\b(visse|alguma rota|tem alguma|nao quero|andar muito|falta|bacurau|quanto tempo)\b/i.test(origin);
+          const isBarePatternValid = pi !== 3 || Boolean(this.resolvePlaceLocation(origin) || this._findPlaceMentionInQuery(origin) || this._isLiveLocationPhrase(origin));
           if (
             origin.length >= 2 &&
             dest.length >= 2 &&
-            !/^(ir|i|vai|vou|voltar|chegar|sair|partir|indo|viajar|pegar|pega|me leva|leva|traca|mostra|onibus|busao|linha|rota|como|qual|quais|quero|quero i|preciso|madrugada|manha|tarde|noite|ultimo|ultima|primeiro|primeira|passa)$/i.test(origin)
+            !isJunkOrigin &&
+            isBarePatternValid
           ) {
             return { origin, dest };
           }
@@ -4237,7 +4242,7 @@
         .replace(/\s+/g, ' ')
         .trim();
       const targetText = lostCleaned || q;
-      const m = targetText.match(/(?:ir|quero i|vou|vai|indo|chegar|chego|voltar|me leva|levar|me bota|bota|me da uma rota|rota|trajeto|caminho|linha|metro|vlt|onibus|busao|pegar|pego|passa|partiu|preciso ir|quero ir|prefiro ir|quanto tempo)\b[^]*?\b(?:ate|para|pra|pro|no|na|ao|em)\s+(.+)/i)
+      const m = targetText.match(/(?:ir|quero i|vou|vai|indo|chegar|chego|voltar|andar|caminhar|me leva|levar|me bota|bota|me da uma rota|rota|trajeto|caminho|linha|metro|vlt|onibus|busao|pegar|pego|passa|partiu|preciso ir|quero ir|prefiro ir|quanto tempo)\b[^]*?\b(?:ate|para|pra|pro|no|na|ao|em)\s+(.+)/i)
         || targetText.match(/^(?:para|pra|pro|ate)\s+(.+)/i);
       if (m && m[1]) {
         const cand = m[1].replace(/\b(por favor|hoje|agora|rapido|de onibus|mas tou perdido|mas estou perdido|sem baldeacao|direto|pouca caminhada)\b/g, '').trim();
@@ -4450,28 +4455,40 @@
         origGeoLines = this.getLinesNearPoint(origPlace.lat, origPlace.lon, 1.2);
         destGeoLines = this.getLinesNearPoint(destPlace.lat, destPlace.lon, 1.2);
 
-        const destMap = new Map(destGeoLines.map(d => [d.code, d]));
-        origGeoLines.forEach(o => {
-          const dMatch = destMap.get(o.code);
-          if (dMatch) {
-            const rideDistKm = this.haversineKm(origPlace.lat, origPlace.lon, destPlace.lat, destPlace.lon);
-            const walkM = Math.round(o.distanceKm * 1000);
-            const walkMin = Math.max(1, Math.round(walkM / 78));
-            const rideMin = Math.max(8, Math.round((rideDistKm / 20) * 60) + 5);
-            geoDirect.push({
-              code: o.code,
-              label: o.label,
-              name: o.name,
-              isBacurau: o.isBacurau,
-              walkMeters: walkM,
-              walkMin,
-              rideMin,
-              totalMin: walkMin + 4 + rideMin,
-              totalWalkKm: o.distanceKm + dMatch.distanceKm,
-              reason: `Liga ${origPlace.label} a ${destPlace.label}`
-            });
-          }
-        });
+        const collectGeoDirect = (oList, dList) => {
+          const out = [];
+          const destMap = new Map(dList.map(d => [d.code, d]));
+          oList.forEach(o => {
+            const dMatch = destMap.get(o.code);
+            if (dMatch) {
+              const rideDistKm = this.haversineKm(origPlace.lat, origPlace.lon, destPlace.lat, destPlace.lon);
+              const walkM = Math.round(o.distanceKm * 1000);
+              const walkMin = Math.max(1, Math.round(walkM / 78));
+              const rideMin = Math.max(8, Math.round((rideDistKm / 20) * 60) + 5);
+              out.push({
+                code: o.code,
+                label: o.label,
+                name: o.name,
+                isBacurau: o.isBacurau,
+                walkMeters: walkM,
+                walkMin,
+                rideMin,
+                totalMin: walkMin + 4 + rideMin,
+                totalWalkKm: o.distanceKm + dMatch.distanceKm,
+                reason: `Liga ${origPlace.label} a ${destPlace.label}`
+              });
+            }
+          });
+          return out;
+        };
+
+        geoDirect = collectGeoDirect(origGeoLines, destGeoLines);
+        if (!geoDirect.some(g => !g.isBacurau)) {
+          const origWide = this.getLinesNearPoint(origPlace.lat, origPlace.lon, 1.45);
+          const destWide = this.getLinesNearPoint(destPlace.lat, destPlace.lon, 1.45);
+          const wideDirect = collectGeoDirect(origWide, destWide);
+          if (wideDirect.length > 0) geoDirect = wideDirect;
+        }
         geoDirect.sort((a, b) => (a.isBacurau - b.isBacurau) || (a.totalWalkKm - b.totalWalkKm));
       }
 
