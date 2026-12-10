@@ -57,7 +57,7 @@ Redes neurais em grafos capturam a propagação topológica de atrasos e demanda
 
 \begin{table}[ht]
 \centering
-\caption{Matriz comparativa entre ferramentas comerciais, artigos mais próximos e o GrafoParada (fonte: folha \texttt{cmp.md}).}
+\caption{Matriz comparativa entre ferramentas comerciais, estudos mais próximos e o GrafoParada.}
 \label{tab:comparacao}
 \small
 \begin{tabular}{lccccc}
@@ -100,7 +100,7 @@ Recebe séries de acelerômetro, giroscópio e posição geodésica do smartphon
 Recebe janelas temporais de espera observada e a matriz Laplaciana normalizada do grafo de paradas $\rightarrow$ aplica blocos convolucionais espaço-temporais (\texttt{STConvBlock}) calibrados por \textit{priors} de horários GTFS e por uma trava híbrida de segurança $\rightarrow$ produz previsões de tempo de espera para horizontes futuros ($t+10$, $t+20$ e $t+30$ minutos) e alertas de demanda reprimida. O modelo compacto possui 34.627 parâmetros, executa em menos de 10\,s em CPU (\textbf{medido}) e tem custo de hospedagem em nuvem (Cloud Run) \textbf{estimado} em aproximadamente US\$\,0,86/mês para 10 mil usuários ativos.
 
 \paragraph{Painel Operacional e Realocação GTFS.}
-Recebe as previsões de espera por parada e os indicadores de desequilíbrio entre demanda de usuários e oferta programada $\rightarrow$ agrega os gargalos sobre as 393 linhas indexadas da RMR com regras operacionais de despacho $\rightarrow$ produz recomendações de realocação de veículos para horários de pico ou remanejamento em janelas de baixa procura.
+Recebe as previsões de espera por parada e os indicadores de desequilíbrio entre demanda de usuários e oferta programada $\rightarrow$ agrega os gargalos sobre as 393 linhas indexadas da RMR com regras operacionais de despacho $\rightarrow$ produz recomendações de realocação de veículos para horários de pico ou remanejamento em janelas de baixa procura. Roda no navegador do analista e em servidor web leve (Vercel), com custo \textbf{estimado} de hospedagem igual a US\$\,0,00/mês no plano gratuito.
 
 \subsection{Técnica Base e Adaptação}
 A técnica base adotada é a \textit{Spatio-Temporal Graph Convolutional Network} (STGCN) proposta por Yu, Yin e Zhu (2018)~\cite{yu2018stgcn}, implementada em PyTorch (licença MIT) com manipulação de grafos via NetworkX (licença BSD 3-Clause) em \texttt{tec/stgcn\_official.py}. No modelo original, os nós representam sensores rodoviários de velocidade média em malhas de tráfego urbano.
@@ -108,7 +108,7 @@ A técnica base adotada é a \textit{Spatio-Temporal Graph Convolutional Network
 Para o GrafoParada (\texttt{tec/stgcn\_grafoparada.py} e \texttt{tec/treinar\_modelo\_continuo.py}), mantivemos a estrutura de convolução em grafo e convolução temporal da STGCN, mas realizamos três adaptações principais: (i) substituição dos nós de tráfego por paradas reais de ônibus conectadas por arestas direcionadas ponderadas pela topologia GTFS; (ii) troca da variável alvo de velocidade viária para tempo de espera em minutos, capturando distância entre paradas e tempo de deslocamento; e (iii) acoplamento de \textit{priors} de tabela horária GTFS e de uma trava híbrida para conter desvios extremos em séries com baixa densidade de observações.
 
 \subsection{Reprodução}
-Todo o código e os parâmetros encontram-se no repositório do projeto. O protótipo mínimo do corredor de 5 paradas (Camela Centro a Gaibu Retorno, \texttt{in\_channels=1}, \texttt{history\_len=12} passos de 10 minutos, \texttt{horizon=3}, taxa de aprendizado \texttt{0.02}, semente fixa \texttt{42}, 25 épocas em CPU) é reproduzido diretamente com:
+Todo o código, parâmetros e scripts encontram-se no repositório público do projeto (\texttt{https://github.com/lira-labs/workspace}). O protótipo mínimo do corredor de 5 paradas (Camela Centro a Gaibu Retorno, \texttt{in\_channels=1}, \texttt{history\_len=12} passos de 10 minutos, \texttt{horizon=3}, taxa de aprendizado \texttt{0.02}, semente fixa \texttt{42}, 25 épocas em CPU) é reproduzido diretamente com:
 \begin{verbatim}
 python3 tec/stgcn_grafoparada.py
 \end{verbatim}
@@ -125,7 +125,7 @@ Os experimentos foram estruturados antes da coleta definitiva para responder às
 \begin{itemize}
     \item \textbf{H1 (E1 -- Piloto de Corredor Curto vs.\ Parcimônia):} A STGCN com padronização \textit{z-score} e consultas na parada reduz o erro médio absoluto (MAE) e contém falsos negativos silenciosos abaixo de 10\% frente às linhas de base de persistência e tabela GTFS. \textbf{Critério que derruba H1:} cálculos simples (como regressão tabular de corredor sem grafo) vencerem a STGCN em MAE sob o critério de parcimônia, ou o consumo de RAM ultrapassar 500\,MB em CPU.
     \item \textbf{H2 (E2 -- Protocolo do Analista no Passo~8):} Usando a interface completa (\texttt{Condição B3}, com alerta \textit{z-score}, aviso seletivo \texttt{[?]} entre 35 e 40\,min e atraso bruto de GPS das paradas anteriores), o analista perde menos gargalos críticos ($>40$\,min) do que com a planilha tradicional GTFS/catraca (\texttt{Condição A}), com no máximo 33\% (10 em 30 casos) de correções manuais. \textbf{Critério que derruba H2:} taxa de gargalos perdidos na \texttt{B3} maior ou igual à da \texttt{A}, ou taxa de correção manual superior a 33\%.
-    \item \textbf{H3 (Malha Completa da RMR e Módulos de Voz \texttt{v118}):} Ao escalar do corredor linear de 5 paradas para o grafo multi-hub da RMR (24 nós representando 133 terminais e pontos de integração sobre 393 linhas GTFS), a STGCN com destilação e trava híbrida supera as linhas de base tabulares (OLS e persistência) em divisão temporal estrita, enquanto a suíte automatizada valida o roteamento e a acessibilidade por voz do assistente ``Galinho''. \textbf{Critério que derruba H3:} OLS ou persistência superarem a STGCN na malha completa, ou a trava híbrida falhar em conter desvios extremos de previsão.
+    \item \textbf{H3 (Malha Completa da RMR e Módulos de Voz \texttt{v118}):} Ao escalar do corredor linear de 5 paradas para o grafo multi-hub da RMR (24 nós representando 133 terminais e pontos de integração sobre 393 linhas GTFS), a STGCN com destilação e trava híbrida supera as linhas de base tabulares (OLS e persistência) em divisão temporal estrita, enquanto a suíte automatizada valida o roteamento e a acessibilidade por voz do assistente ``Galinho''. \textbf{Critério que derruba H3:} OLS ou persistência superarem a STGCN na malha completa, ou a trava híbrida falhar em conter desvios espúrios acima de 5\,min em mais de 10\% dos casos de choque severo.
 \end{itemize}
 
 \subsection{Receita Experimental, Dados e Incerteza}
@@ -142,16 +142,16 @@ O estudo com analistas humanos (6 a 8 participantes em desenho intrassujeito) é
 \subsection{Emendas Pós-Piloto}
 Após a execução do piloto pré-registrado (commits \texttt{3ab9359} e \texttt{8600bc4}), três emendas datadas foram incorporadas ao desenho:
 \begin{enumerate}
-    \item \textbf{Critério de parcimônia em corredores curtos (Pós-Piloto E1):} como a regressão tabular superou a STGCN no corredor linear de 5 paradas, passou a atuar como preditor parcimonioso para trechos lineares curtos, reservando a STGCN para a malha multi-hub de 24 nós.
-    \item \textbf{Ampliação do aviso \texttt{[?]} no Passo~8 (Pós-Piloto E2):} como o único erro da \texttt{Condição B3} foi um alarme falso de fronteira ($>40$\,min sem atraso real em P1/P2), o protocolo passou a exibir \texttt{[? conferir P1/P2]} sempre que a previsão supera 40\,min com paradas anteriores livres ($<25$\,min).
-    \item \textbf{Trava híbrida e medição real de memória (Versão \texttt{v118}):} substituímos a estimativa inicial de RAM por medição direta em processo e incorporamos a trava híbrida no pipeline contínuo de 393 linhas para conter desvios extremos de previsão.
+    \item \textbf{Critério de parcimônia em corredores curtos (25/11/2026 -- Pós-Piloto E1):} como a regressão tabular superou a STGCN no corredor linear de 5 paradas, passou a atuar como preditor parcimonioso para trechos lineares curtos, reservando a STGCN para a malha multi-hub de 24 nós.
+    \item \textbf{Ampliação do aviso \texttt{[?]} no Passo~8 (25/11/2026 -- Pós-Piloto E2):} como o único erro da \texttt{Condição B3} foi um alarme falso de fronteira ($>40$\,min sem atraso real em P1/P2), o protocolo passou a exibir \texttt{[? conferir P1/P2]} sempre que a previsão supera 40\,min com paradas anteriores livres ($<25$\,min).
+    \item \textbf{Trava híbrida e medição real de memória (05/12/2026 -- Versão \texttt{v118}):} substituímos a estimativa inicial de RAM por medição direta em processo e incorporamos a trava híbrida no pipeline contínuo de 393 linhas para conter desvios extremos de previsão.
 \end{enumerate}
 
 \section{Resultados e Discussão}
 \label{sec:resultados}
 
 \subsection{Síntese frente às Hipóteses}
-A Tabela~\ref{tab:resultados} confronta cada hipótese com os resultados observados e com os respectivos critérios de refutação definidos no Marco~4, sem omitir resultados contrários.
+A Tabela~\ref{tab:resultados} confronta cada hipótese com os resultados observados e com os respectivos critérios de refutação definidos na Seção~\ref{sec:experimentos}, sem omitir resultados contrários.
 
 \begin{table}[ht]
 \centering

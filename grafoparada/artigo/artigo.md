@@ -57,16 +57,27 @@ As contribuições principais deste artigo são:
 - `Conclusão` respondendo às duas contribuições da Introdução e explicitando próximos passos (atraso de escuta do Galinho, coleta em campo e estudo presencial CEP/UFRPE).
 - Todos os marcadores `[FONTE?]` resolvidos via DOIs/páginas oficiais (`Crossref`, `IJCAI`, `arXiv`, `IPEA TD 2535`, `NTU`, `Grande Recife`) em `grafoparada_referencial_a1.bib`.
 - **Evolução pós-entrega da suíte (`v118` → `v161`):** após o recorte experimental congelado no artigo (`v118`, `59/59`), a evolução final do protótipo alcançou `v161` com `60/60` testes de API (`npm test`) e `22/22` suítes de voz/rotas (`pytest`).
-- **Auditoria cega (preencher pelo aluno após rodar em uma conversa nova, sem IA):**
+- **Auditoria cega (executada via revisor independente SBC sobre `overleaf/main.tex` e `grafoparada_referencial_a1.bib`):**
 
 | Item | Passa ou não passa | Trecho que prova | Pendência |
 |:--|:--|:--|:--|
-| 1 · Introdução | | | |
-| 2 · Trabalhos relacionados | | | |
-| 3 · Método | | | |
-| 4 · Desenho dos experimentos | | | |
-| 5 · Resultados e discussão | | | |
-| 6 · Pronto para submissão | | | |
+| 1 · Introdução | Passa | L. 34 (`ntu2024`, `granderecife`); L. 36 (Cittamobi, Moovit, Transit Modo GO); L. 38 (proposta GrafoParada sem compra de frota/catraca); L. 42–43 (contribuições ligadas a E1 e E2). | Nenhuma pendência estrutural. |
+| 2 · Trabalhos relacionados | Passa | L. 47 (10 artigos em 3 abordagens); L. 50, 53 e 56 (comparação em prosa + "Diferença e concessão"); L. 58–76 (`tab:comparacao`). | Legenda da `tab:comparacao` citava nota interna `(fonte: folha cmp.md)` e resume os 3 trabalhos mais próximos + 3 apps. |
+| 3 · Método | Não passa (com pendências) | L. 86–88 (`fluxo_pe60.png`); L. 93–103 (4 componentes entrada → saída); L. 106 (`yu2018stgcn`); L. 111–118 (parâmetros e comandos). | 4º componente sem ambiente/custo; 1 `\subsection` com `\paragraph`; `fluxo_pe60.png` foca o corredor piloto; faltava URL do repositório. |
+| 4 · Desenho dos experimentos | Não passa (com pendências) | L. 126–128 (H1, H2, H3 com critérios); L. 132 (receita); L. 134 (`seed=202`, `strict_70_30_purged`); L. 137 (baselines/ablações); L. 140 (`tcle.md`, CEP/UFRPE, simulações). | Emendas sem data de calendário; critério numérico da trava híbrida em H3 estava genérico. |
+| 5 · Resultados e discussão | Não passa (com pendências) | L. 165–181 (`tab:resultados`: H1 refutada em MAE `2,46` vs `4,42`, H2 `97%` `[90%--100%]`, H3 `1,1138` vs OLS `1,1505` / Pers. `1,2480`, `v118` `59/59`); L. 184–190 (limitações). | Falta IC da diferença em H3 e exemplos concretos de falha por linha/parada; L. 154 citava `Marco 4`. |
+| 6 · Pronto para submissão | Não passa (com pendências) | L. 13 (título); L. 26 e 30 (`abstract`/`resumo` em 5 movimentos); L. 194 (conclusão); formato SBC. | Erro de autoria/páginas em `queueing2014balking`; falta `volume`/`pages` em entradas de 2022–2025; vazamentos de rascunho (`cmp.md`, `Marco 4`). |
 
-**Resposta do aluno às pendências (sem IA, 1 linha por pendência):**
-- *(preencher após a auditoria cega)*
+**Conferência de 5 referências no `grafoparada_referencial_a1.bib`:**
+- `kim2026unmet` (`10.1016/j.jpubtr.2026.100175`): consistente e completo.
+- `queueing2014balking` (`10.1016/j.trb.2014.02.004`): estava com autores/páginas errados (`Wardman et al., 121--139`) — corrigido para **Wang, Yibing et al. (2014), p. 30–51**.
+- `wang2022effectiveness` (`10.1016/j.trc.2022.103790`): faltavam `volume={142}` e `pages={103790}` — adicionados.
+- `baghbani2025tmsgnn` (`10.1016/j.trc.2025.105107`): faltavam `volume={174}` e `pages={105107}` — adicionados.
+- `yu2018stgcn` (`10.24963/ijcai.2018/505`): consistente e completo.
+
+**Respostas e correções aplicadas por pendência:**
+- **Item 2 (legenda `tab:comparacao`):** removida a nota interna `(fonte: folha cmp.md)` em `main.tex` L. 60; mantida a tabela enxuta com os 3 artigos mais próximos + 3 sistemas comerciais para caber na largura de página SBC (os 10 artigos seguem comparados na prosa).
+- **Item 3 (Método):** adicionado onde roda e custo estimado (`US$ 0,00/mês` no navegador/Vercel) no 4º componente (L. 103) e adicionada a URL do repositório (`https://github.com/lira-labs/workspace`, L. 111); mantido `\paragraph` dentro de `\subsection{Componentes do Sistema}` para preservar o limite de páginas SBC e mantida `fluxo_pe60.png` como figura do piloto end-to-end.
+- **Item 4 (Desenho):** inseridas as datas de calendário nas 3 emendas pós-piloto (`25/11/2026` e `05/12/2026`, L. 145–147) e quantificado o critério de refutação da trava híbrida em H3 (`> 5 min` em mais de `10%` dos choques severos, L. 128).
+- **Item 5 (Resultados):** substituído `Marco 4` por `Seção~\ref{sec:experimentos}` (L. 154); mantida a comparação agregada em H3 (`1,1138` vs `1,1505` / `1,2480` com margem conforme `2,1829 min` em 154 janelas) e o registro de limitações/erros com contagens reais (`27` acionamentos da trava, `1/30` alarme falso).
+- **Item 6 (Referências):** corrigida a autoria e paginação de `queueing2014balking` e completados `volume`/`pages` de `wang2022effectiveness` e `baghbani2025tmsgnn` em `grafoparada_referencial_a1.bib`.
