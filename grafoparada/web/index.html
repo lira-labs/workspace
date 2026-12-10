@@ -17,10 +17,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=163" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=166" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
-  <script src="real_transit_engine.js?v=163"></script>
+  <script src="real_transit_engine.js?v=166"></script>
   <script src="js/galo-sprite.js?v=9"></script>
 </head>
 <body>
@@ -48,14 +48,22 @@
     <!-- 1. INÍCIO -->
     <section id="view-inicio" class="view-section active" aria-label="Início">
       <div class="hero-banner">
-        <h1 id="home-greeting" class="hero-greeting">Olá! 👋</h1>
+        <h1 id="home-greeting" class="hero-greeting">Olá!</h1>
         <p class="hero-desc">Horários e rotas do Grande Recife.</p>
+        <div class="hero-kpi-strip" aria-label="Status da malha RMR">
+          <span class="hero-kpi-dot" aria-hidden="true"></span>
+          <span>67 corredores RMR</span>
+          <span aria-hidden="true">·</span>
+          <span>393 linhas GTFS</span>
+          <span aria-hidden="true">·</span>
+          <span>Integração VEM 2h</span>
+        </div>
         <button id="btn-home-location" class="location-chip" type="button" onclick="RmrApp.requestGps()">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
           <span id="home-location-label">Detectar minha localização</span>
         </button>
-        <button id="btn-home-go-home" class="location-chip" type="button" style="display:none; margin-top:8px;" onclick="RmrApp.goHome()">🏠 Ir para Casa</button>
-        <button id="btn-home-go-work" class="location-chip" type="button" style="display:none; margin-top:8px; margin-left:6px;" onclick="RmrApp.goWork()">💼 Ir para Trabalho</button>
+        <button id="btn-home-go-home" class="location-chip" type="button" style="display:none; margin-top:8px;" onclick="RmrApp.goHome()">Ir para Casa</button>
+        <button id="btn-home-go-work" class="location-chip" type="button" style="display:none; margin-top:8px; margin-left:6px;" onclick="RmrApp.goWork()">Ir para Trabalho</button>
       </div>
 
       <!-- Card Vivo do Galinho · Copiloto de Mobilidade -->
@@ -345,10 +353,10 @@
               <input id="profile-name-input" class="field-input" type="text" aria-label="Seu nome completo ou apelido" placeholder="Seu nome ou apelido (ex: Alyne)" />
             </div>
             <div class="field-box">
-              <input id="profile-home-input" class="field-input" type="text" aria-label="Onde fica sua Casa" placeholder="🏠 Casa (ex: Camela, Boa Viagem)" />
+              <input id="profile-home-input" class="field-input" type="text" aria-label="Onde fica sua Casa" placeholder="Casa (ex: Camela, Boa Viagem)" />
             </div>
             <div class="field-box">
-              <input id="profile-work-input" class="field-input" type="text" aria-label="Onde fica seu Trabalho ou Faculdade" placeholder="💼 Trabalho / Faculdade (ex: IFPE Ipojuca, Recife Antigo)" />
+              <input id="profile-work-input" class="field-input" type="text" aria-label="Onde fica seu Trabalho ou Faculdade" placeholder="Trabalho / Faculdade (ex: IFPE Ipojuca, Recife Antigo)" />
             </div>
             <button id="btn-profile-save" class="btn-primary" type="button" onclick="RmrApp.saveProfile()">Salvar perfil neste aparelho</button>
           </div>
@@ -396,7 +404,7 @@
         </button>
 
         <button id="btn-profile-voice-test" class="line-item" type="button" onclick="RmrApp.testUserVoice()">
-          <div class="tile-icon green" style="width:40px; height:40px;" aria-hidden="true">🎙️</div>
+          <div class="tile-icon green" style="width:40px; height:40px;" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></div>
           <div class="line-info">
             <div class="line-name">Testar minha voz</div>
             <div id="profile-voice-test-status" class="line-meta">Fale por 1,5s para o Galinho conferir seu timbre salvo</div>
@@ -602,7 +610,7 @@
     </div>
   </div>
 
-  <script src="js/laya-decision-engine.js?v=163"></script>
-  <script src="js/app-rmr.js?v=163"></script>
+  <script src="js/laya-decision-engine.js?v=166"></script>
+  <script src="js/app-rmr.js?v=166"></script>
 </body>
 </html>

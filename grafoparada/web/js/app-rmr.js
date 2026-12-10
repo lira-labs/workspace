@@ -634,7 +634,7 @@
       const logoutBtn = document.getElementById('btn-profile-logout');
 
       if (greetEl) {
-        greetEl.textContent = this.userName ? `Olá, ${this.userName}! 👋` : 'Olá! 👋';
+        greetEl.textContent = this.userName ? `Olá, ${this.userName}!` : 'Olá!';
       }
       if (nameDisp) {
         nameDisp.textContent = this.userName || 'Visitante RMR';
@@ -3147,11 +3147,11 @@
         const warnSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
         const icon = L.divIcon({
           className: '',
-          html: `<div style="background:${bg};color:#fff;font-weight:800;font-size:11px;padding:3px 8px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.28);white-space:nowrap;display:inline-flex;align-items:center;">${warnSvg}${risk.riskyNow ? 'Alerta agora' : esc(c.windowsLabel)}</div>`,
+          html: `<div style="background:${bg};color:#fff;font-weight:800;font-size:11px;padding:4px 7px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.28);white-space:nowrap;display:inline-flex;align-items:center;gap:3px;">${warnSvg}${risk.riskyNow ? 'Alerta' : 'Atenção'}</div>`,
           iconSize: null,
           iconAnchor: [42, 12]
         });
-        L.marker([c.lat, c.lon], { icon, keyboard: false })
+        L.marker([c.lat, c.lon], { icon, keyboard: false, zIndexOffset: 900 })
           .bindPopup(`<strong>${esc(c.name)}</strong><br/><span style="font-size:0.8rem;">Horário crítico: ${esc(c.windowsLabel)}</span><br/><span style="font-size:0.78rem;color:#475569;">${esc(c.tip)}</span>`)
           .addTo(this.mapLandmarksLayer);
       });
@@ -7163,7 +7163,7 @@
       if (homeBtn) {
         if (this.prefs.homePlace) {
           homeBtn.style.display = 'inline-flex';
-          homeBtn.textContent = `🏠 Ir para Casa (${this.prefs.homePlace})`;
+          homeBtn.textContent = `Ir para Casa (${this.prefs.homePlace})`;
         } else {
           homeBtn.style.display = 'none';
         }
@@ -7172,7 +7172,7 @@
       if (workBtn) {
         if (this.prefs.workPlace) {
           workBtn.style.display = 'inline-flex';
-          workBtn.textContent = `💼 Ir para Trabalho (${this.prefs.workPlace})`;
+          workBtn.textContent = `Ir para Trabalho (${this.prefs.workPlace})`;
         } else {
           workBtn.style.display = 'none';
         }

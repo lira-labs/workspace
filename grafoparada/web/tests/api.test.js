@@ -5118,3 +5118,26 @@ describe('RealTransit NLU Round 2 regression', () => {
     assert.equal(rt.extractDestinationOnly('tem bacurau pra boa viagem?'), 'boa viagem');
   });
 });
+
+describe('Enterprise MVP UI & cache-version invariants', () => {
+  it('keeps sw.js and index.html cache versions in sync and enforces desktop sidebar + single-overlay UI', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const webDir = path.join(__dirname, '..');
+    const html = fs.readFileSync(path.join(webDir, 'index.html'), 'utf8');
+    const sw = fs.readFileSync(path.join(webDir, 'sw.js'), 'utf8');
+    const css = fs.readFileSync(path.join(webDir, 'css', 'app-rmr.css'), 'utf8');
+    const appJs = fs.readFileSync(path.join(webDir, 'js', 'app-rmr.js'), 'utf8');
+
+    const swMatch = sw.match(/grafoparada-shell-(v\d+)/);
+    assert.ok(swMatch, 'sw.js should define grafoparada-shell-vNNN');
+    const verNum = swMatch[1].slice(1);
+    assert.ok(html.includes(`css/app-rmr.css?v=${verNum}`), 'index.html CSS cache-buster matches sw.js');
+    assert.ok(html.includes(`js/app-rmr.js?v=${verNum}`), 'index.html JS cache-buster matches sw.js');
+
+    assert.ok(css.includes('@media (min-width: 1024px)'), 'desktop sidebar breakpoint exists');
+    assert.ok(css.includes("content: 'GrafoParada'"), 'desktop sidebar brand header exists');
+    assert.ok(!html.includes('🏠 Ir para Casa'), 'emoji removed from go-home chip');
+    assert.ok(appJs.includes('Operação regular na RMR · Monitoramento ativo'), 'graceful alerts fallback exists');
+  });
+});

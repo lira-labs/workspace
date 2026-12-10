@@ -455,10 +455,31 @@ html, body {
   background: linear-gradient(135deg, #0A3D91 0%, #1B64DA 100%);
   color: #FFFFFF;
   border-radius: var(--rmr-radius);
-  padding: 18px;
+  padding: 15px 16px;
   box-shadow: var(--rmr-shadow);
   position: relative;
   overflow: hidden;
+}
+
+.hero-kpi-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: rgba(241, 245, 249, 0.92);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-kpi-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #34D399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
+  display: inline-block;
 }
 
 .hero-banner::after {
@@ -1251,23 +1272,28 @@ html, body {
 
 .galo-quick-popup {
   position: fixed;
-  right: 16px;
-  bottom: 182px;
-  z-index: 960;
-  width: min(320px, calc(100vw - 32px));
-  background: rgba(15, 23, 42, 0.95);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(148, 163, 184, 0.28);
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: auto;
+  right: auto;
+  z-index: 1090;
+  width: min(360px, calc(100vw - 28px));
+  background: rgba(15, 23, 42, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(56, 189, 248, 0.35);
   border-radius: 16px;
   padding: 12px 14px;
   box-shadow: 0 14px 32px rgba(2, 6, 23, 0.45);
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
   .galo-quick-popup {
-    right: 24px;
-    left: auto;
-    bottom: 164px;
+    left: calc(50% + 110px);
+    top: 18px;
+    bottom: auto;
+    right: auto;
   }
 }
 
@@ -1822,14 +1848,16 @@ html, body {
 @media (max-width: 639px) {
   .galo-jarvis-fab {
     padding: 8px;
-    width: 46px;
-    height: 46px;
+    width: 40px;
+    height: 40px;
     justify-content: center;
     gap: 0;
-    right: 12px;
-    bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 10px);
+    top: 12px;
+    right: 62px;
+    bottom: auto;
   }
-  .galo-fab-label {
+  .galo-fab-label,
+  .galo-wake-fab {
     display: none;
   }
 }
@@ -2054,17 +2082,19 @@ html, body {
 /* Toast */
 .toast {
   position: fixed;
-  bottom: 88px;
+  top: 108px;
+  bottom: auto;
   left: 50%;
   transform: translateX(-50%);
   background: #0F172A;
   color: #FFFFFF;
   padding: 10px 16px;
   border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
   font-size: 0.82rem;
   font-weight: 600;
   z-index: 1300;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
   display: none;
   max-width: min(90vw, 420px);
   text-align: center;
@@ -2173,12 +2203,83 @@ html, body {
 
 @media (min-width: 1120px) {
   .galo-jarvis-fab {
-    right: max(24px, calc((100vw - 1120px) / 2 + 24px));
-    bottom: calc(var(--nav-height) + 14px);
+    right: 28px;
+    bottom: 24px;
   }
   .galo-wake-fab {
-    right: max(24px, calc((100vw - 1120px) / 2 + 24px));
-    bottom: calc(var(--nav-height) + 64px);
+    right: 28px;
+    bottom: 76px;
+  }
+}
+
+@media (min-width: 1024px) {
+  body {
+    background: var(--rmr-bg);
+  }
+  .app-shell {
+    margin: 0 0 0 220px;
+    width: calc(100% - 220px);
+    max-width: none;
+    padding: 20px 28px 48px;
+    border: none;
+    box-shadow: none;
+  }
+  #view-mapa.view-section.active {
+    width: 100%;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 18px;
+  }
+  .bottom-nav {
+    left: 0;
+    top: 0;
+    bottom: 0;
+    transform: none;
+    width: 220px;
+    max-width: 220px;
+    height: 100dvh;
+    padding: 20px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    border-top: none;
+    border-right: 1px solid var(--rmr-border);
+    box-shadow: none;
+  }
+  .bottom-nav::before {
+    content: 'GrafoParada';
+    display: block;
+    font-weight: 800;
+    font-size: 1.05rem;
+    letter-spacing: -0.02em;
+    padding: 6px 12px 16px;
+    margin-bottom: 8px;
+    color: var(--rmr-text);
+    border-bottom: 1px solid var(--rmr-border);
+  }
+  .app-shell.theme-night .bottom-nav::before {
+    color: #F8FAFC;
+    border-bottom-color: #334155;
+  }
+  .nav-tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    width: 100%;
+    height: auto;
+  }
+  .nav-tab.active {
+    background: rgba(37, 99, 235, 0.1);
+  }
+  .app-shell.theme-night .nav-tab.active {
+    background: rgba(59, 130, 246, 0.22);
+  }
+  .galo-jarvis-fab {
+    right: 28px;
+    bottom: 24px;
   }
 }
 
