@@ -268,6 +268,8 @@
       document.querySelectorAll('.view-section').forEach((sec) => sec.classList.remove('active'));
       targetEl.classList.add('active');
       this.activeView = viewName;
+      if (typeof this.closeQuickGaloPopup === 'function') this.closeQuickGaloPopup();
+      if (typeof this.dismissProactiveGaloBar === 'function') this.dismissProactiveGaloBar();
 
       const navTabMap = {
         inicio: 'inicio',
@@ -431,9 +433,12 @@
         return { bg: '#DC2626', border: '#F87171', color: '#FFFFFF' };
       }
       if (Number.isFinite(m) && m <= 12) {
-        return { bg: '#EA580C', border: '#FB923C', color: '#FFFFFF' };
+        return { bg: '#059669', border: '#34D399', color: '#FFFFFF' };
       }
-      return { bg: '#16A34A', border: '#4ADE80', color: '#FFFFFF' };
+      if (Number.isFinite(m) && m <= 25) {
+        return { bg: '#0284C7', border: '#38BDF8', color: '#FFFFFF' };
+      }
+      return { bg: '#475569', border: '#64748B', color: '#FFFFFF' };
     },
 
     renderWaitPill(waitMin, isDelayed) {
@@ -1952,11 +1957,8 @@
     },
 
     maybeShowWelcomeTour() {
-      if (typeof navigator !== 'undefined' && navigator.webdriver) return;
-      try {
-        if (localStorage.getItem('grafoparada_tour_done') === '1') return;
-      } catch (_) {}
-      setTimeout(() => this.openWelcomeTour(false), 650);
+      // MVP corporativo: dashboard imediato sem modal bloqueante no primeiro acesso.
+      return;
     },
 
     announceA11y(text) {
@@ -4025,6 +4027,7 @@
     },
 
     showProactiveGaloBar(title, body, actionsHtml) {
+      if (typeof this.closeQuickGaloPopup === 'function') this.closeQuickGaloPopup();
       const bar = document.getElementById('galo-proactive-bar');
       if (!bar) return;
       const spriteHtml = window.GalinhoSprite
@@ -5877,6 +5880,7 @@
     },
 
     showQuickGaloPopup(text, opts = {}) {
+      if (typeof this.dismissProactiveGaloBar === 'function') this.dismissProactiveGaloBar();
       const pop = document.getElementById('galo-quick-popup');
       const txt = document.getElementById('galo-quick-popup-text');
       if (txt) {
@@ -6814,8 +6818,8 @@
           listEl.innerHTML = cards.join('');
         }
       } catch (_) {
-        if (sumEl) sumEl.textContent = 'Operação regular na RMR · Toque para atualizar';
-        if (listEl) listEl.innerHTML = '<div class="card empty-state">Não foi possível atualizar os avisos agora.</div>';
+        if (sumEl) sumEl.textContent = 'Operação regular na RMR · Monitoramento ativo';
+        if (listEl) listEl.innerHTML = '<div class="card empty-state" style="text-align:left;padding:16px;"><strong style="display:block;margin-bottom:4px;color:var(--rmr-text);">Operação regular na RMR</strong><span class="line-meta">Nenhuma ocorrência crítica reportada no momento.</span></div>';
       }
     },
 

@@ -17,10 +17,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=162" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=163" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
-  <script src="real_transit_engine.js?v=162"></script>
+  <script src="real_transit_engine.js?v=163"></script>
   <script src="js/galo-sprite.js?v=9"></script>
 </head>
 <body>
@@ -329,7 +329,7 @@
             <div class="field-box">
               <input id="profile-email-input" class="field-input" type="email" autocomplete="email" aria-label="Seu e-mail para receber código de acesso" placeholder="Seu e-mail para receber código" />
             </div>
-            <button id="btn-request-otp" class="btn-secondary" type="button" onclick="RmrApp.requestEmailOtp()">Enviar código no e-mail</button>
+            <button id="btn-request-otp" class="btn-primary" type="button" onclick="RmrApp.requestEmailOtp()">Enviar código no e-mail</button>
           </div>
 
           <div id="profile-otp-step" style="display:none; flex-direction:column; gap:8px; padding:10px; border-radius:10px; background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.22);">
@@ -350,7 +350,7 @@
             <div class="field-box">
               <input id="profile-work-input" class="field-input" type="text" aria-label="Onde fica seu Trabalho ou Faculdade" placeholder="💼 Trabalho / Faculdade (ex: IFPE Ipojuca, Recife Antigo)" />
             </div>
-            <button id="btn-profile-save" class="btn-secondary" type="button" onclick="RmrApp.saveProfile()">Salvar perfil neste aparelho</button>
+            <button id="btn-profile-save" class="btn-primary" type="button" onclick="RmrApp.saveProfile()">Salvar perfil neste aparelho</button>
           </div>
         </div>
 
@@ -602,7 +602,7 @@
     </div>
   </div>
 
-  <script src="js/laya-decision-engine.js?v=162"></script>
-  <script src="js/app-rmr.js?v=162"></script>
+  <script src="js/laya-decision-engine.js?v=163"></script>
+  <script src="js/app-rmr.js?v=163"></script>
 </body>
 </html>
