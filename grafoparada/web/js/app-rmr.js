@@ -276,7 +276,7 @@
         rotas: 'rotas',
         linhas: 'linhas',
         acompanhar: 'linhas',
-        mapa: 'linhas',
+        mapa: this.mapShowFullRoute ? 'rotas' : 'linhas',
         ia: 'ia',
         perfil: 'perfil',
         favoritos: this._prevView === 'perfil' ? 'perfil' : 'inicio',
@@ -1566,7 +1566,8 @@
                 .replace(/\bTi\b/gi, 'TI')
                 .replace(/\b(Cdu|Tip|Pe-15|Ur-7|Caxanga)\b/gi, (m) => m.toUpperCase()))
             : [];
-          const transfers = opt.isDirect ? 'Direto' : `${Math.max(1, (opt.codes || []).length - 1)} integração`;
+          const nTransfers = Math.max(1, (opt.codes || []).length - 1);
+          const transfers = opt.isDirect ? 'Direto' : `${nTransfers} ${nTransfers === 1 ? 'integração' : 'integrações'}`;
           let tag = String(opt.tag || 'Rota sugerida')
             .replace(/\bTi\b/gi, 'TI')
             .replace(/\bTI\s+([a-z]{2,4})\b/gi, (_, a) => `TI ${a.toUpperCase()}`);
@@ -1641,7 +1642,29 @@
           }
         }
       }
-      if (!target) return '';
+      if (!target) {
+        if (!destLoc || !Number.isFinite(Number(destLoc.lat)) || typeof rt.haversineKm !== 'function') return '';
+        const fullKm = rt.haversineKm(Number(origPlace.lat), Number(origPlace.lon), Number(destLoc.lat), Number(destLoc.lon));
+        if (!Number.isFinite(fullKm) || fullKm < 0.8) return '';
+        const roadKm = fullKm * 1.24;
+        const appMin = Math.max(5, Math.round((roadKm / 28) * 60));
+        const appCostLow = Math.max(8, Math.round(5.5 + roadKm * 1.9));
+        const appCostHigh = Math.round(appCostLow * 1.25);
+        const busFare = best.isOptionalLine ? 8.5 : (fullKm > 18 ? 5.6 : 4.1);
+        const saving = Math.max(0, Math.round(appCostLow - busFare));
+        const uberUrl = `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=${Number(destLoc.lat).toFixed(6)}&dropoff[longitude]=${Number(destLoc.lon).toFixed(6)}&dropoff[nickname]=${encodeURIComponent(destText)}`;
+        const carSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>';
+        return `
+          <a class="line-item" href="${esc(uberUrl)}" target="_blank" rel="noopener noreferrer" style="border-left:4px solid #38BDF8;text-decoration:none;grid-column:1 / -1;">
+            <span class="line-code-badge" style="background:rgba(56,189,248,0.16);color:#0284C7;display:inline-flex;align-items:center;justify-content:center;">${carSvg}</span>
+            <div class="line-info">
+              <div class="line-name">Comparativo Multimodal · Uber/99 até ${esc(destText)}</div>
+              <div class="line-meta">App: ~${appMin} min · R$ ${appCostLow}–${appCostHigh} (${roadKm.toFixed(1)} km) · Economia de ~R$ ${saving} indo de ônibus</div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+          </a>
+        `;
+      }
       const carMin = Math.max(4, Math.round((target.km * 1.25 / 26) * 60));
       const uberUrl = `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=${target.lat.toFixed(6)}&dropoff[longitude]=${target.lon.toFixed(6)}&dropoff[nickname]=${encodeURIComponent(target.hubOnly || destText)}`;
       return `

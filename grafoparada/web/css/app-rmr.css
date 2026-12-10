@@ -22,6 +22,12 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+#galo-stage-walker {
+  display: none !important;
 }
 
 html, body {
@@ -893,9 +899,12 @@ html, body {
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--rmr-text);
-  white-space: nowrap;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.3;
 }
 
 .line-meta {
@@ -1596,18 +1605,19 @@ html, body {
 
 .quick-prompts {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .prompt-pill {
   background: #FFFFFF;
   border: 1px solid var(--rmr-border);
-  border-radius: 12px;
-  padding: 11px 14px;
+  border-radius: 999px;
+  padding: 8px 13px;
   text-align: left;
   font-family: inherit;
-  font-size: 0.86rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--rmr-blue);
   cursor: pointer;
@@ -2027,6 +2037,7 @@ html, body {
   display: none;
   align-items: flex-end;
   justify-content: center;
+  cursor: default !important;
 }
 
 .galo-jarvis-overlay.open {
@@ -2035,7 +2046,7 @@ html, body {
 
 .galo-jarvis-sheet {
   width: 100%;
-  max-width: 540px;
+  max-width: 580px;
   max-height: 84dvh;
   background: var(--rmr-bg);
   border-top-left-radius: 24px;
@@ -2046,6 +2057,7 @@ html, body {
   gap: 12px;
   box-shadow: 0 -10px 32px rgba(10, 61, 145, 0.25);
   overflow-y: auto;
+  cursor: default !important;
 }
 
 .nav-tab {
@@ -2228,6 +2240,20 @@ html, body {
     width: 100%;
     grid-template-columns: 1.55fr 1fr;
     gap: 18px;
+  }
+  #lines-catalog-list,
+  #route-results-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 12px;
+    align-items: stretch;
+  }
+  .line-name {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
   .bottom-nav {
     left: 0;

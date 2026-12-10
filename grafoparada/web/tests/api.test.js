@@ -5137,7 +5137,11 @@ describe('Enterprise MVP UI & cache-version invariants', () => {
 
     assert.ok(css.includes('@media (min-width: 1024px)'), 'desktop sidebar breakpoint exists');
     assert.ok(css.includes("content: 'GrafoParada'"), 'desktop sidebar brand header exists');
+    assert.ok(css.includes('#lines-catalog-list'), 'desktop grid for lines catalog exists');
+    assert.ok(css.includes('-webkit-line-clamp: 2'), '2-line wrapping for long line names exists');
     assert.ok(!html.includes('🏠 Ir para Casa'), 'emoji removed from go-home chip');
     assert.ok(appJs.includes('Operação regular na RMR · Monitoramento ativo'), 'graceful alerts fallback exists');
+    assert.ok(appJs.includes("nTransfers === 1 ? 'integração' : 'integrações'"), 'integration pluralization exists');
+    assert.ok(appJs.includes('Comparativo Multimodal · Uber/99'), 'multimodal Uber/99 comparison card exists');
   });
 });

@@ -17,10 +17,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app-rmr.css?v=166" />
+  <link rel="stylesheet" href="css/app-rmr.css?v=168" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="laya_voice_engine.js"></script>
-  <script src="real_transit_engine.js?v=166"></script>
+  <script src="real_transit_engine.js?v=168"></script>
   <script src="js/galo-sprite.js?v=9"></script>
 </head>
 <body>
@@ -29,10 +29,10 @@
   <div class="app-shell">
     <!-- Top Header -->
     <header class="top-header">
-      <button class="brand-row" type="button" aria-label="Grafoparada RMR · Ir para Início" onclick="RmrApp.navigate('inicio')" style="cursor:pointer;background:transparent;border:none;padding:0;text-align:left;">
-        <img class="brand-logo" src="img/logo-grafoparada-rmr.jpg?v=11" alt="Grafoparada RMR" />
+      <button class="brand-row" type="button" aria-label="GrafoParada RMR · Ir para Início" onclick="RmrApp.navigate('inicio')" style="cursor:pointer;background:transparent;border:none;padding:0;text-align:left;">
+        <img class="brand-logo" src="img/logo-grafoparada-rmr.jpg?v=11" alt="GrafoParada RMR" />
         <div style="min-width:0;">
-          <div class="brand-title">Grafoparada <span class="rmr-pill">RMR</span></div>
+          <div class="brand-title">GrafoParada <span class="rmr-pill">RMR</span></div>
           <div class="brand-sub">Transporte Público do Grande Recife</div>
         </div>
       </button>
@@ -202,7 +202,7 @@
 
       <div class="field-box">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="lines-search-input" class="field-input" type="text" aria-label="Buscar linha de ônibus por número ou bairro" placeholder="Buscar linha (ex: 060, 199, 1967, Boa Viagem)" autocomplete="off" />
+        <input id="lines-search-input" class="field-input" type="text" aria-label="Buscar linha de ônibus por número ou bairro" placeholder="Buscar linha (ex: 199, 060, Boa Viagem)" autocomplete="off" />
       </div>
 
       <div id="city-filter-chips" class="chips-row">
@@ -356,7 +356,7 @@
               <input id="profile-home-input" class="field-input" type="text" aria-label="Onde fica sua Casa" placeholder="Casa (ex: Camela, Boa Viagem)" />
             </div>
             <div class="field-box">
-              <input id="profile-work-input" class="field-input" type="text" aria-label="Onde fica seu Trabalho ou Faculdade" placeholder="Trabalho / Faculdade (ex: IFPE Ipojuca, Recife Antigo)" />
+              <input id="profile-work-input" class="field-input" type="text" aria-label="Onde fica seu Trabalho ou Faculdade" placeholder="Trabalho / Faculdade (ex: IFPE Ipojuca)" />
             </div>
             <button id="btn-profile-save" class="btn-primary" type="button" onclick="RmrApp.saveProfile()">Salvar perfil neste aparelho</button>
           </div>
@@ -438,7 +438,7 @@
         </div>
 
         <div class="card" style="font-size:0.84rem; color:var(--rmr-muted);">
-          <strong style="color:var(--rmr-text);">Grafoparada RMR · Versão 2.3</strong><br />
+          <strong style="color:var(--rmr-text);">GrafoParada RMR · Versão 2.3</strong><br />
           Transporte Público da Região Metropolitana do Recife.
         </div>
       </div>
@@ -610,7 +610,7 @@
     </div>
   </div>
 
-  <script src="js/laya-decision-engine.js?v=166"></script>
-  <script src="js/app-rmr.js?v=166"></script>
+  <script src="js/laya-decision-engine.js?v=168"></script>
+  <script src="js/app-rmr.js?v=168"></script>
 </body>
 </html>
