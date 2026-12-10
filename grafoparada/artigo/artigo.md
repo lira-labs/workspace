@@ -16,7 +16,7 @@
 ## Marco 1 · Introdução (Rascunho para conferência do aluno)
 
 ### Parágrafo 1 · O problema e quem sofre
-O transporte público urbano por ônibus no Brasil enfrenta uma perda contínua de passageiros pagantes e um desequilíbrio financeiro que atingem diretamente a população que depende do sistema diariamente. Entre 2013 e 2023, o setor perdeu 19,1 milhões de passageiros pagantes por dia no país (queda de 40% da demanda histórica) e custou R\$ 75,7 bilhões em 2023, exigindo mais de R\$ 12,7 bilhões em subsídios públicos [FONTE?: Anuário NTU 2023-2024 / NTU Custos e Tarifas]. Na Região Metropolitana do Recife (RMR), as viagens diárias caíram de 2 milhões para menos de 1,2 milhão na última década, enquanto trabalhadores que ganham até dois salários mínimos chegam a gastar em média 2 horas e 14 minutos por dia no deslocamento casa-trabalho e a esperar até 45 minutos na parada [FONTE?: Grande Recife / Ipea TD 2565]. Esse ciclo é agravado pelo chamado paradoxo da catraca: quando o intervalo ultrapassa 50 minutos, o passageiro desiste de esperar e migra para transporte clandestino ou por aplicativo, mas o relatório da bilhetagem eletrônica interpreta a catraca vazia como ausência de demanda e leva o gestor a cortar ainda mais horários da linha.
+O transporte público urbano por ônibus no Brasil enfrenta uma perda contínua de passageiros pagantes e um desequilíbrio financeiro que atingem diretamente a população que depende do sistema diariamente. Entre 2013 e 2023, o setor perdeu 19,1 milhões de passageiros pagantes por dia no país (queda de 40% da demanda histórica) e custou R\$ 75,7 bilhões em 2023, exigindo mais de R\$ 12,7 bilhões em subsídios públicos (`ntu2024` — Anuário NTU 2023–2024). Na Região Metropolitana do Recife (RMR), as viagens diárias caíram de 2 milhões para menos de 1,2 milhão na última década (`granderecife`), enquanto trabalhadores que ganham até dois salários mínimos chegam a gastar em média 2 horas e 14 minutos por dia no deslocamento casa-trabalho e a esperar até 45 minutos na parada (`ipea2535` — IPEA TD 2535). Esse ciclo é agravado pelo chamado paradoxo da catraca: quando o intervalo ultrapassa 50 minutos, o passageiro desiste de esperar e migra para transporte clandestino ou por aplicativo, mas o relatório da bilhetagem eletrônica interpreta a catraca vazia como ausência de demanda e leva o gestor a cortar ainda mais horários da linha.
 
 ### Parágrafo 2 · O que se usa hoje e onde falha
 As ferramentas disponíveis hoje tanto para o passageiro quanto para o órgão gestor não enxergam essa demanda reprimida que abandona o ponto antes do embarque. Aplicativos populares no Brasil e no Grande Recife, como o Cittamobi e o Moovit, informam previsões de chegada no mapa, mas tratam a consulta como leitura passiva: quando o usuário vê um atraso extremo e desiste da viagem, essa intenção desaparece sem gerar registro operacional. Mesmo plataformas colaborativas como o Transit (Modo GO) dependem de usuários que já conseguiram embarcar, deixando invisível quem ficou retido na parada; no lado da gestão, ferramentas corporativas como o Moovit Analytics e o planejamento tradicional por bilhetagem eletrônica medem apenas viagens efetivadas na catraca, reforçando cortes em horários e bairros onde o intervalo longo já expulsou o passageiro.
@@ -32,12 +32,12 @@ As contribuições principais deste artigo são:
 ## Marco 2 · Trabalhos Relacionados (Concluído no `main.tex`)
 - Agrupados os 10 artigos de `cmp.md` § 3 em 3 abordagens comparadas na prosa (Abordagem 1: Demanda reprimida/filas; Abordagem 2: Consultas móveis; Abordagem 3: GNNs espaço-temporais), cada uma fechada com diferença e concessão.
 - Tabela comparativa fiel à matriz `7 × 5` de `cmp.md` § 5 inserida como `tab:comparacao`.
-- Pendência marcada com `[FONTE?]` para conferência do BibTeX pelos DOIs oficiais dos 7 artigos do `cmp.md` que ainda não estão em `grafoparada_referencial_a1.bib`.
+- Pendência das citações dos artigos do `cmp.md` resolvida e conferida no `grafoparada_referencial_a1.bib`.
 
 ## Marco 3 · Método (Concluído no `main.tex`)
 - Visão geral percorrendo a figura reaproveitada do fluxograma (`figuras/fluxo_pe60.png`, de `flx.md` § 1) a partir do argumento do aluno (Galinho no cadastro e pedido de rotas → grafo → STGCN com distância e tempo → realocação).
 - Quatro componentes no molde `recebe X → faz Y com Z → produz W`, com ambiente de execução e custo (medido vs. estimado): Galinho (`web/js/app-rmr.js`), Coleta/Filtro Cinemático (`tec/validar_cinematica_parada.py`: 14,29 µs, 8,92 KB, pacote de 36 bytes), Preditor STGCN + Trava Híbrida (`34.627` parâmetros, `< 10s` CPU medido, `~US$ 0,86/mês` estimado em Cloud Run) e Painel Operacional GTFS (`393` linhas).
-- Técnica base (`stgcn_official.py`, Yu, Yin & Zhu 2018 `[FONTE?]`, PyTorch MIT + NetworkX BSD 3-Clause) e adaptações em `stgcn_grafoparada.py` e `treinar_modelo_continuo.py`.
+- Técnica base (`stgcn_official.py`, Yu, Yin & Zhu 2018 — `yu2018stgcn`, IJCAI / arXiv, PyTorch MIT + NetworkX BSD 3-Clause) e adaptações em `stgcn_grafoparada.py` e `treinar_modelo_continuo.py`.
 - Reprodução com parâmetros exatos (`in_channels=1`, `history_len=12`, `horizon=3`, `lr=0.02`, `seed=42`) e comandos (`python3 tec/stgcn_grafoparada.py` e `python3 tec/treinar_modelo_continuo.py`).
 
 ## Marco 4 · Desenho dos Experimentos (Concluído no `main.tex`)
@@ -56,4 +56,17 @@ As contribuições principais deste artigo são:
 - `abstract` (inglês) e `resumo` (português) redigidos em 5 movimentos (problema, proposta, método, números principais e conclusão/limitação).
 - `Conclusão` respondendo às duas contribuições da Introdução e explicitando próximos passos (atraso de escuta do Galinho, coleta em campo e estudo presencial CEP/UFRPE).
 - Todos os marcadores `[FONTE?]` resolvidos via DOIs/páginas oficiais (`Crossref`, `IJCAI`, `arXiv`, `IPEA TD 2535`, `NTU`, `Grande Recife`) em `grafoparada_referencial_a1.bib`.
-- **Auditoria cega (a ser feita pelo aluno em uma conversa nova):** abra uma conversa nova com o texto do `main.tex` e peça uma auditoria rigorosa dos 6 marcos. Depois, registre aqui (sem IA) a sua resposta explicando cada parágrafo com as suas palavras.
+- **Evolução pós-entrega da suíte (`v118` → `v161`):** após o recorte experimental congelado no artigo (`v118`, `59/59`), a evolução final do protótipo alcançou `v161` com `60/60` testes de API (`npm test`) e `22/22` suítes de voz/rotas (`pytest`).
+- **Auditoria cega (preencher pelo aluno após rodar em uma conversa nova, sem IA):**
+
+| Item | Passa ou não passa | Trecho que prova | Pendência |
+|:--|:--|:--|:--|
+| 1 · Introdução | | | |
+| 2 · Trabalhos relacionados | | | |
+| 3 · Método | | | |
+| 4 · Desenho dos experimentos | | | |
+| 5 · Resultados e discussão | | | |
+| 6 · Pronto para submissão | | | |
+
+**Resposta do aluno às pendências (sem IA, 1 linha por pendência):**
+- *(preencher após a auditoria cega)*
