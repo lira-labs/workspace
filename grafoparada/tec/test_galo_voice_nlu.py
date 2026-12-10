@@ -1732,6 +1732,63 @@ def test_galinho_speech_disfluencies_and_language_vices():
     assert out["devagarActs"] == [{"type": "set_speech_rate", "rate": 0.86}]
 
 
+def test_galo_round2_schedules_tariffs_bacurau_and_asr():
+    """Regressão: primeiro/último ônibus, intervalo, domingo, VEM temporal, Anel A/B, bacurau, Uber vs ônibus e ASR."""
+    script = f"""
+    const fs = require('fs');
+    const vm = require('vm');
+    const store = {{}};
+    const ctx = {{
+      window: {{}},
+      document: {{
+        getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
+        addEventListener: () => {{}}, createElement: () => ({{ style: {{}}, classList: {{ add: () => {{}}, remove: () => {{}} }}, setAttribute: () => {{}}, appendChild: () => {{}} }})
+      }},
+      console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl, fetch: undefined, setTimeout, clearTimeout, setInterval, clearInterval,
+      navigator: {{ onLine: false }},
+      localStorage: {{ getItem: k => store[k] || null, setItem: (k,v) => store[k]=String(v), removeItem: k => delete store[k] }}
+    }};
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync({json.dumps(str(ENGINE_PATH))}, 'utf8'), ctx);
+    ctx.window.RealTransit.schedulesData = JSON.parse(fs.readFileSync({json.dumps(str(SCHEDULES_PATH))}, 'utf8'));
+    ctx.window.RealTransit.networkData = JSON.parse(fs.readFileSync({json.dumps(str(NETWORK_PATH))}, 'utf8'));
+    vm.runInContext(fs.readFileSync({json.dumps(str(APP_PATH))}, 'utf8'), ctx);
+    const app = ctx.window.RmrApp;
+
+    const first199 = {{ acts: app.inferLocalGaloActions('que horas sai o primeiro 199?'), reply: app.answerContextualGaloLocal('que horas sai o primeiro 199?') }};
+    const last199 = {{ acts: app.inferLocalGaloActions('que horas passa o ultimo 199?'), reply: app.answerContextualGaloLocal('que horas passa o ultimo 199?') }};
+    const sunday199 = {{ acts: app.inferLocalGaloActions('a linha 199 funciona no domingo?'), reply: app.answerContextualGaloLocal('a linha 199 funciona no domingo?') }};
+    const interval199 = {{ acts: app.inferLocalGaloActions('qual o intervalo da 199?'), reply: app.answerContextualGaloLocal('qual o intervalo da 199?') }};
+    const today199 = {{ acts: app.inferLocalGaloActions('qual horario da 199 hoje?'), reply: app.answerContextualGaloLocal('qual horario da 199 hoje?') }};
+    const vemDur = {{ acts: app.inferLocalGaloActions('quanto tempo dura a integracao temporal?'), reply: app.answerContextualGaloLocal('quanto tempo dura a integracao temporal?') }};
+    const twoBuses = {{ acts: app.inferLocalGaloActions('posso pegar dois onibus com um vem?'), reply: app.answerContextualGaloLocal('posso pegar dois onibus com um vem?') }};
+    const anelVal = {{ acts: app.inferLocalGaloActions('qual o valor do anel a e anel b?'), reply: app.answerContextualGaloLocal('qual o valor do anel a e anel b?') }};
+    const cmpUber = {{ acts: app.inferLocalGaloActions('comparar onibus e uber pra boa viagem'), reply: app.answerContextualGaloLocal('comparar onibus e uber pra boa viagem') }};
+    const bacurau = app.inferLocalGaloActions('tem bacurau pra boa viagem?');
+    const asr = ['boa viajem', 'jabotao', 'igaracu', 'camarajibe', 'derbi'].map(x => app.normalizeSpokenPtBrAsr(x));
+
+    process.stdout.write(JSON.stringify({{
+      first199, last199, sunday199, interval199, today199, vemDur, twoBuses, anelVal, cmpUber, bacurau, asr
+    }}));
+    """
+    proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    out = json.loads(proc.stdout)
+
+    assert out["first199"]["acts"] == [] and "primeiro" in out["first199"]["reply"].lower()
+    assert out["last199"]["acts"] == [] and ("último" in out["last199"]["reply"].lower() or "ultimo" in out["last199"]["reply"].lower())
+    assert out["sunday199"]["acts"] == [] and "domingo" in out["sunday199"]["reply"].lower()
+    assert out["interval199"]["acts"] == [] and "intervalo" in out["interval199"]["reply"].lower()
+    assert out["today199"]["acts"] == [] and "199" in out["today199"]["reply"]
+    assert out["vemDur"]["acts"] == [] and "2 horas" in out["vemDur"]["reply"].lower()
+    assert out["twoBuses"]["acts"] == [] and "2 horas" in out["twoBuses"]["reply"].lower()
+    assert out["anelVal"]["acts"] == [] and "4,10" in out["anelVal"]["reply"] and "5,60" in out["anelVal"]["reply"]
+    assert out["cmpUber"]["acts"] == [] and "uber" in out["cmpUber"]["reply"].lower()
+    assert out["bacurau"][0]["type"] == "plan_route" and out["bacurau"][0]["dest"] == "boa viagem"
+    assert out["asr"] == ["boa viagem", "jaboatao", "igarassu", "camaragibe", "derby"]
+
+
+
 
 
 

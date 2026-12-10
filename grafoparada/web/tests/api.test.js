@@ -5097,3 +5097,24 @@ describe('/api/auth — Google OAuth, Email OTP gratuito e consentimento LGPD', 
     }
   });
 });
+
+describe('RealTransit NLU Round 2 regression', () => {
+  it('extractOriginDest ignores Anel A/B tariff queries and extractDestinationOnly handles bacurau', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const vm = require('node:vm');
+    const ctx = {
+      window: {},
+      console, Math, Date, Number, String, Array, Object, Map, Set, RegExp, JSON,
+      isFinite, parseInt, parseFloat, Intl
+    };
+    vm.createContext(ctx);
+    const enginePath = path.join(__dirname, '..', 'real_transit_engine.js');
+    vm.runInContext(fs.readFileSync(enginePath, 'utf8'), ctx);
+    const rt = ctx.window.RealTransit;
+
+    assert.equal(rt.extractOriginDest('qual o valor do anel a e anel b?'), null);
+    assert.equal(rt.extractOriginDest('quanto tempo dura a integracao temporal?'), null);
+    assert.equal(rt.extractDestinationOnly('tem bacurau pra boa viagem?'), 'boa viagem');
+  });
+});

@@ -2715,22 +2715,70 @@
         }
         return 'Me diga de onde até onde você quer ir que eu comparo na hora o tempo e custo estimado de Uber/99 contra o ônibus!';
       }
-      if (/\b(horario|horarios|grade|tabela|que horas|quando\s+(?:sai|passa|comeca|encerra))\b/.test(q) && /\b(domingo|sabado|sábado|feriado|dias?\s+uteis)\b/.test(q)) {
+      if (/\b(comparar|comparacao|diferenca|melhor)\b.*\b(uber|99|taxi)\b|\b(onibus|busao|coletivo)\s+(?:e|ou|vs)\s+(?:uber|99|taxi)\b/.test(q)) {
+        const destMatch = q.match(/\b(?:para|pra|pro|ate)\s+([a-z0-9\s-]{3,40})/);
+        const destHint = destMatch && destMatch[1] ? this.sanitizeSpokenDestination(destMatch[1]) : null;
+        if (destHint) {
+          return `Para ir até ${destHint}, o ônibus sai bem mais barato (R$ 4,10 no Anel A ou R$ 5,60 no Anel B). Se quiser comparar com o Uber/99 agora, traço a rota de ônibus e mostro a estimativa de carro no card!`;
+        }
+        return 'No ônibus você gasta R$ 4,10 (Anel A) ou R$ 5,60 (Anel B), enquanto o Uber/99 costuma sair bem mais caro. Me diga o destino que eu comparo tempo e custo na hora!';
+      }
+      if (/\b(integracao\s+temporal|quanto\s+tempo\s+dura\s+a?\s*integracao|dois\s+onibus\s+com\s+um\s+vem|com\s+o\s+mesmo\s+vem)\b/.test(q)) {
+        return 'Com o cartão VEM (Comum, Estudante ou Trabalhador), a Integração Temporal dura até 2 horas: você pode pegar um segundo ônibus (ou metrô + ônibus) pagando apenas uma tarifa (ou apenas o complemento no Anel B).';
+      }
+      if (/\banel\s+[ab]\b/.test(q) && !/\b(ir|vou|quero\s+ir|me\s+leva|rota|caminho)\b/.test(q)) {
+        return 'Na Região Metropolitana (SEI), o Anel A custa R$ 4,10 e o Anel B custa R$ 5,60, com integração temporal de até 2 horas usando o cartão VEM.';
+      }
+      if (/\b(primeiro|primeira|ultimo|ultima|comeca|encerra|termina)\b/.test(q) && /\b(horario|horarios|que horas|quando\s+(?:sai|passa|comeca|encerra|termina)|onibus|linha|\d{2,4})\b/.test(q)) {
         const m = q.match(/\b(\d{2,4})\b/);
         const code = (m && m[1]) || (freshCtx && freshCtx.routeCode) || (this.navState && this.navState.active && this.navState.code) || null;
         const rt = window.RealTransit;
         const lineObj = code && rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
         const lineSched = code && rt && rt.schedulesData && rt.schedulesData.lines && rt.schedulesData.lines[code];
         if (lineObj && lineSched) {
-          const dayKey = /\b(domingo|feriado)\b/.test(q) ? 'DOM' : (/\bsabado|sábado\b/.test(q) ? 'SAB' : 'DUT');
+          const dow = new Date().getDay();
+          const defaultDay = dow === 0 ? 'DOM' : (dow === 6 ? 'SAB' : 'DUT');
+          const dayKey = /\b(domingo|feriado)\b/.test(q) ? 'DOM' : (/\bsabado\b/.test(q) ? 'SAB' : (/\bdias?\s+uteis\b/.test(q) ? 'DUT' : defaultDay));
           const dayLabel = dayKey === 'DOM' ? 'aos domingos' : (dayKey === 'SAB' ? 'aos sábados' : 'nos dias úteis');
           const dirObj = (lineSched.ida && lineSched.ida[dayKey]) || (lineSched.volta && lineSched.volta[dayKey]) || null;
           const deps = dirObj && Array.isArray(dirObj.dep_mins) ? dirObj.dep_mins : [];
           const fmtMin = (mm) => `${String(Math.floor(mm / 60) % 24).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`;
-          if (deps.length) {
-            return `A linha ${code} (${lineObj.name}) opera ${dayLabel} com ${deps.length} saídas previstas, começando às ${fmtMin(deps[0])} e encerrando às ${fmtMin(deps[deps.length - 1])}.`;
+          if (!deps.length) {
+            return `A linha ${code} (${lineObj.name}) não tem operação cadastrada ${dayLabel}.`;
           }
-          return `A linha ${code} (${lineObj.name}) não tem operação cadastrada ${dayLabel}.`;
+          if (/\b(primeiro|primeira|comeca)\b/.test(q)) {
+            return `O primeiro ônibus da linha ${code} (${lineObj.name}) sai às ${fmtMin(deps[0])} (${dayLabel}).`;
+          }
+          return `O último ônibus da linha ${code} (${lineObj.name}) sai às ${fmtMin(deps[deps.length - 1])} (${dayLabel}).`;
+        }
+      }
+      if (/\b(horario|horarios|grade|tabela|intervalo|headway|frequencia|de\s+quanto\s+em\s+quanto\s+tempo|que horas|quando\s+(?:sai|passa|comeca|encerra)|funciona|opera|roda|circula)\b/.test(q)
+        && (/\b(domingo|sabado|sábado|feriado|dias?\s+uteis|hoje|intervalo|headway|frequencia|de\s+quanto\s+em\s+quanto\s+tempo|horario|horarios|grade|tabela)\b/.test(q))) {
+        const m = q.match(/\b(\d{2,4})\b/);
+        const code = (m && m[1]) || (freshCtx && freshCtx.routeCode) || (this.navState && this.navState.active && this.navState.code) || null;
+        const rt = window.RealTransit;
+        const lineObj = code && rt && rt.networkData && rt.networkData.popular_lines && rt.networkData.popular_lines[code];
+        const lineSched = code && rt && rt.schedulesData && rt.schedulesData.lines && rt.schedulesData.lines[code];
+        if (lineObj && lineSched) {
+          const dow = new Date().getDay();
+          const defaultDay = dow === 0 ? 'DOM' : (dow === 6 ? 'SAB' : 'DUT');
+          const dayKey = /\b(domingo|feriado)\b/.test(q) ? 'DOM' : (/\bsabado|sábado\b/.test(q) ? 'SAB' : (/\bdias?\s+uteis\b/.test(q) ? 'DUT' : defaultDay));
+          const dayLabel = dayKey === 'DOM' ? 'aos domingos' : (dayKey === 'SAB' ? 'aos sábados' : 'nos dias úteis');
+          const dirObj = (lineSched.ida && lineSched.ida[dayKey]) || (lineSched.volta && lineSched.volta[dayKey]) || null;
+          const deps = dirObj && Array.isArray(dirObj.dep_mins) ? dirObj.dep_mins : [];
+          const fmtMin = (mm) => `${String(Math.floor(mm / 60) % 24).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`;
+          if (!deps.length) {
+            return `A linha ${code} (${lineObj.name}) não tem operação cadastrada ${dayLabel}.`;
+          }
+          if (/\b(intervalo|headway|frequencia|de\s+quanto\s+em\s+quanto\s+tempo)\b/.test(q)) {
+            const hw = (dirObj && dirObj.headways_min) || {};
+            const pico = hw.pico_manha || hw.pico_tarde || hw.entre_picos;
+            const entre = hw.entre_picos || hw.noite || pico;
+            if (pico || entre) {
+              return `A linha ${code} (${lineObj.name}) tem intervalo médio de ~${pico} min no pico e ~${entre} min entre picos (${dayLabel}).`;
+            }
+          }
+          return `A linha ${code} (${lineObj.name}) opera ${dayLabel} com ${deps.length} saídas previstas, começando às ${fmtMin(deps[0])} e encerrando às ${fmtMin(deps[deps.length - 1])}.`;
         }
       }
       if (/\b(atrasad[oa]|preciso chegar|chegar rapido)\s+(?:para|pra|pro)\s+(?:o\s+)?(?:meu\s+)?(?:trabalho|servico|trampo)\b/.test(q)) {
@@ -4963,6 +5011,13 @@
         [/\b(?:be\s+erre\s+te|b\s+r\s+t|br\s+te)\b/g, 'brt'],
         [/\b(?:buzu|busu|buzum|busao)\b/g, 'onibus']
       ];
+      asrFixes.push(
+        [/\bboa\s+viajem\b/g, 'boa viagem'],
+        [/\bjabotao\b/g, 'jaboatao'],
+        [/\bigaracu\b/g, 'igarassu'],
+        [/\bcamarajibe\b/g, 'camaragibe'],
+        [/\bderbi\b/g, 'derby']
+      );
       for (const [re, rep] of asrFixes) s = s.replace(re, rep);
 
       const ones = { zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, meia: 6, sete: 7, oito: 8, nove: 9 };
@@ -5335,16 +5390,16 @@
         acts.push({ type: 'set_speech_rate', rate: 1.0 });
         return acts;
       }
-      if (/\b(chove|chover|chovendo|chuva|clima|previsao do tempo|vai chover|transito|engarrafamento|congestionamento|diferenca|integracao temporal|passe livre|estudantil|usar o aplicativo|usar o app)\b/.test(q) && !/\b(ir|vou|quero ir|me leva|rota|caminho)\b/.test(q)) {
+      if (/\b(chove|chover|chovendo|chuva|clima|previsao do tempo|vai chover|transito|engarrafamento|congestionamento|diferenca|integracao temporal|dois onibus com um vem|com o mesmo vem|passe livre|estudantil|usar o aplicativo|usar o app|anel\s+[ab])\b/.test(q) && !/\b(ir|vou|quero ir|me leva|rota|caminho)\b/.test(q)) {
         return acts;
       }
       if (/\b(qual|quais|que)\s+(?:linha|linhas|onibus|ônibus)\s+passa(?:m)?\s+(?:aqui|perto|na\s+(?:minha\s+)?parada|no\s+(?:meu\s+)?ponto|nessa\s+parada|nesta\s+parada)\b|\bpassa(?:m)?\s+(?:na\s+(?:minha\s+)?parada|no\s+(?:meu\s+)?ponto)\b|\bpassa\s+(?:a\s+linha\s+|o\s+)?\d{2,4}\s+(?:aqui|perto|nessa\s+parada|na\s+minha\s+parada)\b/.test(q)) {
         return acts;
       }
-      if (/\b(e\s+se\s+(?:eu\s+)?for\s+de\s+(?:uber|99|taxi)|quanto\s+(?:da|custa|sai)\s+(?:de\s+)?(?:uber|99|taxi)|vale\s+a\s+pena\s+(?:ir\s+de\s+)?(?:uber|99))\b/.test(q)) {
+      if (/\b(e\s+se\s+(?:eu\s+)?for\s+de\s+(?:uber|99|taxi)|quanto\s+(?:da|custa|sai)\s+(?:de\s+)?(?:uber|99|taxi)|vale\s+a\s+pena\s+(?:ir\s+de\s+)?(?:uber|99))\b|\b(comparar|comparacao|diferenca|melhor)\b.*\b(uber|99|taxi)\b|\b(onibus|busao|coletivo)\s+(?:e|ou|vs)\s+(?:uber|99|taxi)\b/.test(q)) {
         return acts;
       }
-      if (/\b(horario|horarios|grade|tabela)\b.*\b(\d{2,4})\b|\b(\d{2,4})\b.*\b(domingo|sabado|sábado|feriado|dias?\s+uteis)\b/.test(q)) {
+      if (/\b(horario|horarios|grade|tabela|intervalo|headway|frequencia|primeiro|primeira|ultimo|ultima)\b.*\b(\d{2,4})\b|\b(\d{2,4})\b.*\b(domingo|sabado|sábado|feriado|dias?\s+uteis|funciona|opera|roda|circula)\b/.test(q)) {
         return acts;
       }
       if (/\b(?:quanto\s+tempo\s+falta|que\s+horas\s+(?:passa|sai)|quando\s+(?:passa|sai))\b.*\b\d{2,4}\b|\b\d{2,4}\b\s+(?:passar|sair)\b/.test(q)) {

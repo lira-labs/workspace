@@ -4194,6 +4194,10 @@
         }
       }
 
+      if (/\b(valor|tarifa|passagem|quanto custa|anel\s+[ab]|integracao\s+temporal|dois\s+onibus\s+com\s+um\s+vem)\b/.test(normalizedQuery) && !/\b(ir|vou|quero ir|me leva|rota|caminho|como chego)\b/.test(normalizedQuery)) {
+        return null;
+      }
+
       const clean = normalizedQuery
         .replace(/\b(oi laya|ola laya|ei laya|laya|ei galo|oi galo|fala galo|galinho|galo|na verdade|mudei de ideia|de ideia|esqueci|estou perdid[oa]|tou perdid[oa]|to perdid[oa]|me perdi|nao sei onde estou|socorro me ajude|me ajude|me ajuda|agora a noite|nesta noite|a noite|de noite|pela noite|hoje a noite|de madrugada|pela manha|de manha|de tarde|a tarde|vamos la|por favor|hoje|agora|pode ser|me diz|me fale|quero saber como|me passa o caminho|me ajuda a tracar uma rota|pode encontrar uma rota de onibus|quero planejar meu deslocamento|qual trajeto voce recomenda para|quais opcoes de transporte publico existem|qual e o melhor caminho de transporte publico|tem como|que horas passa|que horas sai|o ultimo onibus|ultimo onibus|tem alguma linha|tem algum onibus|existe alguma linha|alguma linha|algum onibus|tem metro|tem onibus|passa onibus|me da uma rota com pouca caminhada|com pouca caminhada|pouca caminhada|sem baldeacao|pelos? terminais|prefiro ir|quanto tempo de onibus|quanto tempo|como faco para voltar|como faco pra voltar|como faco para ir|como faco pra ir|como faco para|como volto|como chego|como vou|como fico|como ir|quero voltar|quero ir|preciso voltar|preciso ir|gostaria de|gostaria|qual busao pega|qual onibus pega|qual linha pega|qual busao|qual onibus|qual linha|qual|quais)\b/g, ' ')
         .replace(/\b(?:para|pra)\s+(?:ir|voltar|chegar)\s+(?:para o|para a|para|pra|pro|ate o|ate a|ate|no|na|em|ao)\b/g, ' para ')
@@ -4213,7 +4217,7 @@
         if (m && m[1] && m[2]) {
           const origin = sanitizePlace(m[1]);
           const dest = sanitizePlace(m[2]);
-          const isJunkOrigin = /^(ir|i|vai|vou|eu|nos|voce|tu|voltar|chegar|sair|partir|indo|viajar|pegar|pega|me leva|leva|traca|mostra|onibus|busao|linha|rota|como|qual|quais|quero|quero i|preciso|madrugada|manha|tarde|noite|ultimo|ultima|primeiro|primeira|passa|nao|não|tem|falta|bacurau|ei|visse|verdade|ideia|ideia me leva|esqueci)$/i.test(origin)
+          const isJunkOrigin = /^(ir|i|vai|vou|eu|nos|voce|tu|voltar|chegar|sair|partir|indo|viajar|pegar|pega|me leva|leva|traca|mostra|onibus|busao|linha|rota|como|qual|quais|quero|quero i|preciso|madrugada|manha|tarde|noite|ultimo|ultima|primeiro|primeira|passa|nao|não|tem|falta|bacurau|ei|visse|verdade|ideia|ideia me leva|esqueci|anel|anel a|anel b|valor|tarifa|passagem|preco)$/i.test(origin)
             || /\b(visse|alguma rota|tem alguma|nao quero|andar muito|falta|bacurau|quanto tempo|mudei de ideia|ideia me leva|na verdade|esperando|faz tempo|queria saber|tudo bem|quer dizer)\b/i.test(origin);
           const isBarePatternValid = pi !== 3 || Boolean(this.resolvePlaceLocation(origin) || this._findPlaceMentionInQuery(origin) || this._isLiveLocationPhrase(origin));
           if (
@@ -4243,7 +4247,7 @@
         .replace(/\s+/g, ' ')
         .trim();
       const targetText = lostCleaned || q;
-      const m = targetText.match(/(?:ir|quero i|vou|vai|indo|chegar|chego|voltar|andar|caminhar|me leva|levar|me bota|bota|me da uma rota|rota|trajeto|caminho|linha|metro|vlt|onibus|busao|pegar|pego|passa|partiu|preciso ir|quero ir|prefiro ir|quanto tempo)\b[^]*?\b(?:ate|para|pra|pro|no|na|ao|em)\s+(.+)/i)
+      const m = targetText.match(/(?:ir|quero i|vou|vai|indo|chegar|chego|voltar|andar|caminhar|me leva|levar|me bota|bota|me da uma rota|rota|trajeto|caminho|linha|metro|vlt|onibus|busao|bacurau|madrugada|corujao|pegar|pego|passa|partiu|preciso ir|quero ir|prefiro ir|quanto tempo)\b[^]*?\b(?:ate|para|pra|pro|no|na|ao|em)\s+(.+)/i)
         || targetText.match(/^(?:para|pra|pro|ate)\s+(.+)/i);
       if (m && m[1]) {
         const cand = m[1].replace(/\b(por favor|hoje|agora|rapido|de onibus|mas tou perdido|mas estou perdido|sem baldeacao|direto|pouca caminhada)\b/g, '').trim();
