@@ -1110,17 +1110,37 @@
 
       const baseEta = Number.isFinite(est.waitMin) ? Math.max(1, Math.round(est.waitMin)) : 8;
       const headway = Number.isFinite(est.headwayMin) && est.headwayMin > 0 ? Math.round(est.headwayMin) : 14;
-      const upcoming = Array.isArray(est.upcomingFormatted) ? est.upcomingFormatted : [];
+      const upcoming = Array.isArray(est.upcomingFormatted) ? est.upcomingFormatted.slice() : [];
       const isNextDay = Boolean(est.isNextDay || baseEta > 90);
+      const fmtClock = (mm) => `${String(Math.floor(mm / 60) % 24).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`;
+      if (upcoming.length < 3 && rt.schedulesData && rt.schedulesData.lines && rt.schedulesData.lines[code]) {
+        const lineSched = rt.schedulesData.lines[code];
+        const dirKey = dir === 'volta' && lineSched.volta ? 'volta' : 'ida';
+        const svcKey = est.serviceDay || 'DUT';
+        const deps = (lineSched[dirKey] && lineSched[dirKey][svcKey] && lineSched[dirKey][svcKey].dep_mins) || [];
+        deps.slice(0, 3).forEach((m) => {
+          const clk = fmtClock(m);
+          if (!upcoming.includes(clk)) upcoming.push(clk);
+        });
+      }
+      const parseClockDiff = (clk, fallbackMin) => {
+        if (!clk || !/^\d{2}:\d{2}$/.test(clk)) return fallbackMin;
+        const [hh, mm] = clk.split(':').map(Number);
+        const nowRecife = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Recife' }));
+        const nowMin = nowRecife.getHours() * 60 + nowRecife.getMinutes();
+        const depMin = hh * 60 + mm;
+        const diff = depMin - nowMin;
+        return diff > 0 && diff <= 90 ? diff : fallbackMin;
+      };
       if (statusPill) {
         statusPill.textContent = isNextDay
-          ? (est.nextDepFormatted ? `🟡 Próxima saída às ${est.nextDepFormatted}` : '🟡 Fora de operação agora')
+          ? (est.nextDepFormatted ? `Próxima saída às ${est.nextDepFormatted}` : 'Fora de operação agora')
           : '● Programado · GTFS';
       }
       const arrivals = [
         { min: baseEta, label: est.nextDepFormatted ? `Saída ${est.nextDepFormatted}` : 'Próximo horário', nextDay: isNextDay },
-        { min: baseEta + headway, label: upcoming[1] ? `Saída ${upcoming[1]}` : 'Horário seguinte', nextDay: isNextDay || (baseEta + headway > 90) },
-        { min: baseEta + headway * 2, label: upcoming[2] ? `Saída ${upcoming[2]}` : 'Previsão programada', nextDay: isNextDay || (baseEta + headway * 2 > 90) }
+        { min: parseClockDiff(upcoming[1], baseEta + headway), label: upcoming[1] ? `Saída ${upcoming[1]}` : 'Horário seguinte', nextDay: isNextDay || (baseEta + headway > 90) },
+        { min: parseClockDiff(upcoming[2], baseEta + headway * 2), label: upcoming[2] ? `Saída ${upcoming[2]}` : 'Previsão programada', nextDay: isNextDay || (baseEta + headway * 2 > 90) }
       ];
 
       const serviceDayLabel = { DUT: 'Dia útil', SAB: 'Sábado', DOM: 'Domingo' }[est.serviceDay] || est.serviceDay || 'Operação';
@@ -1141,8 +1161,9 @@
         const stopHint = (rt.userAdaptState && rt.userAdaptState.stopName) || (dirData && dirData.headsign) || '';
         const delayFactor = (this.alertsData && Number(this.alertsData.estimated_delay_factor)) || 1.0;
         const whyTxt = rt.explainPrediction(code, stopHint, { delayFactor });
+        const infoSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-2px;margin-right:6px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
         xaiEl.style.display = 'block';
-        xaiEl.innerHTML = `<div style="font-weight:800; font-size:0.86rem; color:#0A3D91; margin-bottom:3px;">🧠 Por que essa previsão?</div><div class="line-meta" style="color:#1E3A8A;">${esc(whyTxt)}</div>`;
+        xaiEl.innerHTML = `<div style="font-weight:800; font-size:0.86rem; margin-bottom:3px; display:flex; align-items:center;">${infoSvg}Por que essa previsão?</div><div class="line-meta" style="color:inherit; opacity:0.9;">${esc(whyTxt)}</div>`;
       }
 
       const placesCard = document.getElementById('track-places-card');
@@ -1156,18 +1177,19 @@
             return txt.trim();
           };
           const citiesTxt = Array.isArray(kn.cities) && kn.cities.length ? kn.cities.join(', ') : '';
-          const neighTxt = Array.isArray(kn.neighborhoods) && kn.neighborhoods.length
-            ? kn.neighborhoods.slice(0, 6).map(cleanPlace).join(', ')
-            : '';
+          const neighList = Array.isArray(kn.neighborhoods) ? kn.neighborhoods.slice(0, 5).map(cleanPlace).filter(Boolean) : [];
           const refsTxt = Array.isArray(kn.nearby_landmarks) && kn.nearby_landmarks.length
             ? kn.nearby_landmarks.slice(0, 5).map(cleanPlace).join(', ')
             : '';
+          const tlHtml = neighList.length >= 2
+            ? `<div class="track-timeline">${neighList.map((n) => `<div class="track-tl-step"><span class="track-tl-dot" aria-hidden="true"></span>${esc(n)}</div>`).join('')}</div>`
+            : '';
           placesCard.style.display = 'block';
           placesCard.innerHTML =
-            `<div style="font-weight:800; font-size:0.94rem; color:var(--rmr-text); margin-bottom:6px;">📍 Onde esta linha passa</div>` +
-            (citiesTxt ? `<div class="line-meta" style="margin-bottom:4px;"><strong>Cidades:</strong> ${esc(citiesTxt)}</div>` : '') +
-            (neighTxt ? `<div class="line-meta" style="margin-bottom:4px;"><strong>Bairros e polos:</strong> ${esc(neighTxt)}</div>` : '') +
-            (refsTxt ? `<div class="line-meta"><strong>Pontos de referência:</strong> ${esc(refsTxt)}</div>` : '');
+            `<div style="font-weight:800; font-size:0.94rem; color:var(--rmr-text); margin-bottom:6px;">Itinerário e polos atendidos</div>` +
+            tlHtml +
+            (citiesTxt ? `<div class="line-meta" style="margin-top:6px;"><strong>Cidades:</strong> ${esc(citiesTxt)}</div>` : '') +
+            (refsTxt ? `<div class="line-meta" style="margin-top:4px;"><strong>Pontos de referência:</strong> ${esc(refsTxt)}</div>` : '');
         } else {
           placesCard.style.display = 'none';
           placesCard.innerHTML = '';
@@ -1284,10 +1306,18 @@
       if (!container) return;
       const favStops = Array.isArray(this.favoriteStops) ? this.favoriteStops : [];
       if (!this.favorites.length && !favStops.length) {
-        container.innerHTML = '<div class="empty-state">Você ainda não favoritou nenhuma linha ou parada. Diga "favorita a linha 199" ou "salva essa parada".</div>';
+        container.innerHTML = `
+          <div class="card empty-state" style="padding:24px 18px;">
+            <div style="font-weight:800; font-size:0.96rem; color:var(--rmr-text); margin-bottom:6px;">Nenhuma linha ou parada favorita</div>
+            <div class="line-meta" style="margin-bottom:14px;">Salve suas linhas e paradas mais usadas para acompanhar os próximos horários em um toque.</div>
+            <button class="btn-primary" type="button" style="width:auto; padding:10px 18px;" onclick="RmrApp.navigate('linhas')">Explorar linhas da RMR</button>
+          </div>
+        `;
         return;
       }
-      const popular = (window.RealTransit && window.RealTransit.networkData && window.RealTransit.networkData.popular_lines) || {};
+      const rt = window.RealTransit;
+      const popular = (rt && rt.networkData && rt.networkData.popular_lines) || {};
+      const pinSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
       const blocks = [];
       if (favStops.length) {
         blocks.push('<div class="section-label" style="margin:2px 0 6px;">Paradas favoritas</div>');
@@ -1296,7 +1326,7 @@
           blocks.push(`
             <div class="line-item" style="display:flex; align-items:center; gap:8px;">
               <button type="button" onclick="RmrApp.openFavoriteStop(${idx})" style="flex:1; display:flex; align-items:center; gap:10px; background:transparent; border:none; color:inherit; text-align:left; padding:0; cursor:pointer; min-width:0;">
-                <span class="line-code-badge" style="background:rgba(16,185,129,0.2); color:#6EE7B7;">📍</span>
+                <span class="line-code-badge" style="background:rgba(16,185,129,0.2); color:#6EE7B7; display:inline-flex; align-items:center; justify-content:center;">${pinSvg}</span>
                 <div class="line-info">
                   <div class="line-name">${esc(s.name)}</div>
                   <div class="line-meta">${esc(linesTxt)}</div>
@@ -1312,15 +1342,21 @@
         this.favorites.forEach((code) => {
           const info = popular[code];
           const name = (info && info.name) || 'Linha RMR';
+          const est = rt && typeof rt.getScheduledEstimate === 'function' ? rt.getScheduledEstimate(String(code), 'ida') : null;
+          const etaChip = (est && Number.isFinite(est.waitMin) && !est.isNextDay && est.waitMin <= 90)
+            ? this.renderWaitPill(est.waitMin, false)
+            : (est && est.nextDepFormatted ? `<span class="line-meta">Próx. ${esc(est.nextDepFormatted)}</span>` : '');
           blocks.push(`
-            <button class="line-item" type="button" onclick="RmrApp.openLine('${esc(code)}')">
-              <span class="line-code-badge">${esc(code)}</span>
-              <div class="line-info">
-                <div class="line-name">${esc(name)}</div>
-                <div class="line-meta">Toque para acompanhar horários</div>
-              </div>
-              <span style="color:#F59E0B; font-size:1.1rem;">★</span>
-            </button>
+            <div class="line-item" style="display:flex; align-items:center; gap:8px;">
+              <button type="button" onclick="RmrApp.openLine('${esc(code)}')" style="flex:1; display:flex; align-items:center; gap:10px; background:transparent; border:none; color:inherit; text-align:left; padding:0; cursor:pointer; min-width:0;">
+                <span class="line-code-badge">${esc(code)}</span>
+                <div class="line-info">
+                  <div class="line-name">${esc(name)}</div>
+                  <div class="line-meta">Toque para acompanhar horários ${etaChip}</div>
+                </div>
+              </button>
+              <button type="button" aria-label="Remover linha ${esc(code)} dos favoritos" onclick="RmrApp.setFavoriteLine('${esc(code)}', false)" style="border:none; background:transparent; color:#94A3B8; font-size:0.95rem; cursor:pointer; padding:4px 6px;">✕</button>
+            </div>
           `);
         });
       }
